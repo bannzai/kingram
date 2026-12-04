@@ -25,9 +25,15 @@ final class RecordScreenTests: XCTestCase {
     @MainActor
     private func deleteFirstRow(_ app: XCUIApplication, identifier: String) {
         let rowCountBefore = count(app, identifier: identifier)
-        element(app, identifier: identifier).swipeLeft()
+        // 行の中の要素ではなく、なぞって消す操作を持つ一覧の行 (cell) をなぞる
+        let cell = app.cells.containing(.any, identifier: identifier).firstMatch
         let deleteButton = app.buttons["削除"]
-        XCTAssertTrue(deleteButton.waitForExistence(timeout: timeout), "行を左へなぞっても削除のボタンが出ない")
+        // 3 回: CI の runner でなぞる操作が一覧のスクロールと受け取られ、削除のボタンが出なかった回があった (run 47421211997) ため、ボタンが出るまでなぞり直す上限
+        for _ in 0..<3 where !deleteButton.exists {
+            cell.swipeLeft()
+            _ = deleteButton.waitForExistence(timeout: timeout / 3)
+        }
+        XCTAssertTrue(deleteButton.exists, "行を左へなぞっても削除のボタンが出ない")
         deleteButton.tap()
         let deadline = Date().addingTimeInterval(timeout)
         while count(app, identifier: identifier) >= rowCountBefore, Date() < deadline {
