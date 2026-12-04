@@ -38,9 +38,12 @@ func matchingFoods(query: String, foods: [Food]) -> [Food] {
     return foods.filter { katakanaNormalized(text: $0.name).range(of: katakanaNormalized(text: trimmedQuery), options: [.caseInsensitive, .widthInsensitive]) != nil }
 }
 
-/// 食べた量の入力を g の数にする。0 以下・数でない・無限は nil。
+/// 食べた量の上限 (g)。1 回の食事で 1 つの食材を 10 kg より多く食べることは無く、菌の数を整数にする時に Int の範囲を超えない大きさに抑えるため
+private let mealGramsUpperBound = 10_000.0
+
+/// 食べた量の入力を g の数にする。0 以下・上限 (10000 g) より大きい・数でない・無限は nil。
 func parseGrams(text: String) -> Double? {
-    guard let grams = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)), grams.isFinite, grams > 0 else {
+    guard let grams = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)), grams.isFinite, grams > 0, grams <= mealGramsUpperBound else {
         return nil
     }
     return grams
@@ -79,14 +82,17 @@ func dayInterval(date: Date, calendar: Calendar) -> DateInterval {
 }
 
 /// `selectedDay` の日の実感を保存する。その日の実感が既にあれば書き換え、無ければ 1 件足す。何回呼んでもその日の実感は 1 件。
+/// その日の実感は、日の 0 時との一致ではなくその日の区間で探す (保存した後に端末の時間帯が変わると、保存した 0 時と今の時間帯の 0 時がずれるため)。
 func saveFeeling(selectedDay: Date, bellyLightness: Int, skinCondition: Int, mood: Int, calendar: Calendar, context: ModelContext) throws {
-    let feltDate = calendar.startOfDay(for: selectedDay)
-    if let record = try context.fetch(FetchDescriptor<FeelingRecord>(predicate: #Predicate { $0.feltDate == feltDate })).first {
+    let interval = dayInterval(date: selectedDay, calendar: calendar)
+    let start = interval.start
+    let end = interval.end
+    if let record = try context.fetch(FetchDescriptor<FeelingRecord>(predicate: #Predicate { $0.feltDate >= start && $0.feltDate < end })).first {
         record.bellyLightness = bellyLightness
         record.skinCondition = skinCondition
         record.mood = mood
     } else {
-        context.insert(FeelingRecord(feltDate: feltDate, bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood))
+        context.insert(FeelingRecord(feltDate: start, bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood))
     }
     try context.save()
 }

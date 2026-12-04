@@ -132,6 +132,9 @@ struct RecordCalculationTests {
     @Test func parseGramsAcceptsOnlyPositiveFiniteNumbers() {
         #expect(parseGrams(text: "100") == 100)
         #expect(parseGrams(text: "0.5") == 0.5)
+        #expect(parseGrams(text: "10000") == 10000)
+        #expect(parseGrams(text: "10000.1") == nil)
+        #expect(parseGrams(text: "1000000000000000000000") == nil)
         #expect(parseGrams(text: " 45 ") == 45)
         #expect(parseGrams(text: "0") == nil)
         #expect(parseGrams(text: "-1") == nil)
@@ -225,5 +228,19 @@ struct RecordCalculationTests {
 
         try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 4), bellyLightness: 2, skinCondition: 2, mood: 2, calendar: calendar, context: container.mainContext)
         #expect(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>(sortBy: [SortDescriptor(\.feltDate)])).map(\.feltDate) == [date(year: 2026, month: 12, day: 4), date(year: 2026, month: 12, day: 5)])
+    }
+
+    /// 東京で保存した後に時間帯が UTC に変わっても、同じ日の 2 回目の保存は書き換えになり、2 件目を足さない。
+    @Test func savingFeelingAfterTimeZoneChangeRewritesSameRecord() throws {
+        // 入れ物を変数で持ち続ける (mainContext だけを持つと入れ物が先に解放されるため)
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 5, hour: 9), bellyLightness: 1, skinCondition: 1, mood: 1, calendar: calendar, context: container.mainContext)
+        var utcCalendar = Calendar(identifier: .gregorian)
+        utcCalendar.timeZone = TimeZone(identifier: "UTC")!
+        // 東京の 12 月 5 日 0 時は UTC の 12 月 4 日 15 時。UTC の 12 月 4 日を選んで保存し直す
+        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 4, calendar: utcCalendar, context: container.mainContext)
+        let records = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
+        #expect(records.count == 1)
+        #expect(records.first.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [5, 3, 4])
     }
 }

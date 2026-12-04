@@ -42,7 +42,8 @@ struct RecordDayList: View {
         _meals = Query(filter: #Predicate<MealRecord> { $0.eatenDateTime >= start && $0.eatenDateTime < end }, sort: \.eatenDateTime)
         _walks = Query(filter: #Predicate<WalkRecord> { $0.walkedDateTime >= start && $0.walkedDateTime < end }, sort: \.walkedDateTime)
         _stools = Query(filter: #Predicate<StoolRecord> { $0.passedDateTime >= start && $0.passedDateTime < end }, sort: \.passedDateTime)
-        _feelings = Query(filter: #Predicate<FeelingRecord> { $0.feltDate == start })
+        // 0 時との一致ではなく区間で探す。保存した後に端末の時間帯が変わっても、その日の実感を見つけるため (saveFeeling と同じ)
+        _feelings = Query(filter: #Predicate<FeelingRecord> { $0.feltDate >= start && $0.feltDate < end })
     }
 
     /// 4 つの区切りを縦に並べた一覧
