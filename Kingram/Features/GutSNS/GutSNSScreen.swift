@@ -7,7 +7,7 @@ struct GutSNSScreen: View {
     @Environment(\.gutPostSource) private var gutPostSource
     /// 投稿者の菌の色と形を引く、同梱のデータ
     @Environment(\.master) private var master
-    /// タイムラインの読み込みの状態。タブを開くたびに作り直す
+    /// タイムラインの読み込みの状態。タブを切り替えても残り、タブを開くたびと引っ張るたびに受け取り直す
     @State private var timeline = GutSNSTimeline()
 
     /// 見出しと、読み込みの段階に応じた中身。どの段階でも引っ張って更新できるよう、全体を 1 つのスクロールに置く

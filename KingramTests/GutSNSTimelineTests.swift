@@ -41,6 +41,32 @@ private final class SequencedGutPostSource: GutPostSource {
     }
 }
 
+/// 呼ぶたびに止まり、テストが `finish(callIndex:result:)` で結果を渡すまで返さない `GutPostSource`。
+/// 受け取りの完了の順を、始めた順と逆にするために使う。
+private final class GatedGutPostSource: GutPostSource {
+    /// 呼ばれた順の、止まっている受け取り
+    private(set) var waitingCalls: [CheckedContinuation<[GutPost], any Error>] = []
+
+    /// 止まって、テストが渡す結果を返すか投げる
+    func posts() async throws -> [GutPost] {
+        try await withCheckedThrowingContinuation { continuation in
+            waitingCalls.append(continuation)
+        }
+    }
+
+    /// `callIndex` 番目 (0 始まり) に呼ばれた受け取りに `result` を渡して再開させる
+    func finish(callIndex: Int, result: Result<[GutPost], FailingGutPostSource.Failure>) {
+        waitingCalls[callIndex].resume(with: result.mapError { $0 as any Error })
+    }
+
+    /// 止まっている受け取りが `count` 件になるまで待つ
+    func waitUntilWaiting(count: Int) async {
+        while waitingCalls.count < count {
+            await Task.yield()
+        }
+    }
+}
+
 /// 腸内SNS の画面のタイムラインの読み込みの状態のテスト。
 @MainActor
 struct GutSNSTimelineTests {
@@ -127,5 +153,70 @@ struct GutSNSTimelineTests {
         #expect(isFailed(timeline.phase))
         await timeline.load(from: source)
         #expect(loadedPostIDs(timeline.phase) == third.map(\.id))
+    }
+
+    /// 先に始めた受け取りと後に始めた受け取りを始め、後に始めた方を先に、先に始めた方を後に終わらせた時の段階を返す
+    private func phaseAfterReversedCompletion(
+        earlierResult: Result<[GutPost], FailingGutPostSource.Failure>,
+        laterResult: Result<[GutPost], FailingGutPostSource.Failure>
+    ) async -> GutSNSTimeline.Phase {
+        let source = GatedGutPostSource()
+        let timeline = GutSNSTimeline()
+        let earlierLoad = Task { await timeline.load(from: source) }
+        await source.waitUntilWaiting(count: 1)
+        let laterLoad = Task { await timeline.load(from: source) }
+        await source.waitUntilWaiting(count: 2)
+        source.finish(callIndex: 1, result: laterResult)
+        await laterLoad.value
+        source.finish(callIndex: 0, result: earlierResult)
+        await earlierLoad.value
+        return timeline.phase
+    }
+
+    /// 先に始めた受け取りが後から投稿を返しても、後に始めた受け取りの投稿のまま。
+    @Test func earlierSuccessFinishingLastIsDiscarded() async {
+        let later = [makePost(handle: "later", minutesAgo: 1)]
+        #expect(
+            loadedPostIDs(
+                await phaseAfterReversedCompletion(
+                    earlierResult: .success([makePost(handle: "earlier", minutesAgo: 1)]), laterResult: .success(later)))
+                == later.map(\.id))
+    }
+
+    /// 先に始めた受け取りが後から失敗しても、後に始めた受け取りの投稿のまま。
+    @Test func earlierFailureFinishingLastIsDiscarded() async {
+        let later = [makePost(handle: "later", minutesAgo: 1)]
+        #expect(
+            loadedPostIDs(
+                await phaseAfterReversedCompletion(
+                    earlierResult: .failure(FailingGutPostSource.Failure()), laterResult: .success(later)))
+                == later.map(\.id))
+    }
+
+    /// 後に始めた受け取りが失敗した後に、先に始めた受け取りが投稿を返しても、失敗のまま。
+    @Test func laterFailureIsNotOverwrittenByEarlierSuccess() async {
+        #expect(
+            isFailed(
+                await phaseAfterReversedCompletion(
+                    earlierResult: .success([makePost(handle: "earlier", minutesAgo: 1)]),
+                    laterResult: .failure(FailingGutPostSource.Failure()))))
+    }
+
+    /// 重ならない受け取りでは、最後に終わった受け取りの結果になる (番号の比べ方が、続けて呼んだ時の結果を捨てない)。
+    @Test func sequentialLoadsAreNotDiscarded() async {
+        let source = GatedGutPostSource()
+        let timeline = GutSNSTimeline()
+        let first = [makePost(handle: "first", minutesAgo: 1)]
+        let second = [makePost(handle: "second", minutesAgo: 1)]
+        let firstLoad = Task { await timeline.load(from: source) }
+        await source.waitUntilWaiting(count: 1)
+        source.finish(callIndex: 0, result: .success(first))
+        await firstLoad.value
+        #expect(loadedPostIDs(timeline.phase) == first.map(\.id))
+        let secondLoad = Task { await timeline.load(from: source) }
+        await source.waitUntilWaiting(count: 2)
+        source.finish(callIndex: 1, result: .success(second))
+        await secondLoad.value
+        #expect(loadedPostIDs(timeline.phase) == second.map(\.id))
     }
 }
