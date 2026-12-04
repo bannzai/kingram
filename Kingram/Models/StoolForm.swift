@@ -11,4 +11,15 @@ enum StoolForm: String, Codable, CaseIterable {
     case soft
     /// 水っぽい
     case watery
+
+    /// 画面に出す形の名前
+    var title: String {
+        switch self {
+        case .pellets: "コロコロ"
+        case .hard: "かたい"
+        case .banana: "バナナ"
+        case .soft: "やわらか"
+        case .watery: "水っぽい"
+        }
+    }
 }
