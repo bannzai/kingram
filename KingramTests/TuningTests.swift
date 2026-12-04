@@ -55,6 +55,15 @@ struct TuningTests {
         #expect(defaults.dictionary(forKey: tuningOverridesDefaultsKey) == nil)
     }
 
+    /// 上書きに JSON にできない値 (日時) がある時は、止まらずに投げ、起動時は上書きを消して同梱の既定値で始める。
+    @Test func nonJSONOverrideThrowsAndLaunchClearsIt() throws {
+        let defaults = try makeEmptyDefaults()
+        defaults.set(["stoolDepartureRatio": Date()], forKey: tuningOverridesDefaultsKey)
+        #expect(throws: TuningOverridesError.notJSONValue) { try loadTuning(defaults: defaults) }
+        #expect(try makeTuningStoreAtLaunch(defaults: defaults).tuning.stoolDepartureRatio == 0.3)
+        #expect(defaults.dictionary(forKey: tuningOverridesDefaultsKey) == nil)
+    }
+
     /// 起動時に上書きが読める時は、上書きを残して使う。
     @Test func launchKeepsValidOverride() throws {
         let defaults = try makeEmptyDefaults()
