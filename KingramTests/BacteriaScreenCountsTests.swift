@@ -218,10 +218,12 @@ struct BacteriaScreenCountsTests {
         #expect(drawn.filter { $0.id == lactobacillus.id }.count == 80)
     }
 
-    /// 合計がちょうど上限の時と上限より少ない時は、減らさない。上限 0 の時は 1 匹も描かない。
+    /// 合計がちょうど上限の時と上限より少ない時は、減らさない。上限 + 1 の時は上限まで減らす。上限 0 の時は 1 匹も描かない。
     @Test func drawnBacteriaKeepCountsWithinLimit() throws {
         let bifidobacterium = try #require(master.bacteria.first { $0.id == "bacterium:genus:bifidobacterium" })
         #expect(drawnBacteria(rows: [(bifidobacterium, 200)], limit: 200).count == 200)
+        // 上限 + 1 の時は減らして上限ちょうどにする
+        #expect(drawnBacteria(rows: [(bifidobacterium, 201)], limit: 200).count == 200)
         #expect(drawnBacteria(rows: [(bifidobacterium, 30)], limit: 200).count == 30)
         #expect(drawnBacteria(rows: [(bifidobacterium, 30)], limit: 0).isEmpty)
     }
