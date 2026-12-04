@@ -53,7 +53,9 @@
 
     /// 開発者メニューで変えた調整値を、端末の設定に上書きとして書く。同梱の既定値と違う調整値だけを書き、全部が既定値と同じなら上書きを消す。
     /// 同じ調整値で何回書いても、端末の設定は同じになる。
+    // bundle の既定値 .main と defaults の既定値 .standard: アプリが起動時に読む同梱の Tuning.json と上書きの置き場 (loadTuning の既定) と同じにするため (テストは専用の UserDefaults を渡す)
     func writeTuningOverrides(tuning: Tuning, bundle: Bundle = .main, defaults: UserDefaults = .standard) throws {
+        // 同梱の既定値は filter のクロージャの外で 1 回だけ読む (畳むと調整値の項目ごとに同梱のファイルを読み直すため)
         let bundled = try tuningDictionary(tuning: loadBundledJSON(type: Tuning.self, resource: "Tuning", bundle: bundle))
         let overrides = try tuningDictionary(tuning: tuning).filter { key, value in
             (bundled[key] as? NSObject) != (value as? NSObject)

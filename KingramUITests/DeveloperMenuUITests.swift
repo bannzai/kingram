@@ -20,8 +20,8 @@ final class DeveloperMenuUITests: XCTestCase {
         Int(label.prefix { $0.isNumber })
     }
 
-    /// 見本の記録を 2 回入れても件数が変わらず、調整値「食物繊維 1 g あたりに集まる菌の数」を増やすと集めた菌の数が増え、
-    /// 記録を全部消すと 0 件になることを確かめ、開発者メニューのスクリーンショットを添付する。
+    /// 見本の記録を 2 回入れても件数が変わらず、調整値「食物繊維 1 g あたりに集まる菌の数」を増やすと集めた菌の数が増え、既定値に戻すと元の数に戻り、
+    /// 記録を全部消すと 0 件になり、「閉じる」で記録の画面に戻ることを確かめ、開発者メニューのスクリーンショットを添付する。
     @MainActor
     func testSampleRecordsAndTuning() {
         let app = XCUIApplication()
@@ -52,9 +52,17 @@ final class DeveloperMenuUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
+        app.buttons["developer_menu_reset_tuning"].tap()
+        XCTAssertEqual(leadingNumber(label: collected.label) ?? 0, collectedBefore, "既定値に戻しても集めた菌の数が戻らない: \(collected.label)")
+
         app.buttons["developer_menu_delete_all_records"].tap()
         XCTAssertEqual(countIdentifiers.map { app.staticTexts[$0].label }, ["0 件", "0 件", "0 件", "0 件"])
         // 失敗してもテストは止まらずここまで進むため (continueAfterFailure の既定は true)、ほかの UI テストに上書きを持ち越さない
         resetTuning(app: app)
+
+        app.buttons["developer_menu_close"].tap()
+        // 5 秒: CI の runner の Simulator でシートが閉じきるまでの余裕
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "閉じた後に記録の画面に戻らない")
+        XCTAssertFalse(app.buttons["developer_menu_reset_tuning"].exists, "閉じても開発者メニューが残っている")
     }
 }

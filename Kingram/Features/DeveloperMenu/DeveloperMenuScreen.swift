@@ -47,6 +47,7 @@
 
     /// 直近 7 日 (`now` の 6 日前の 0 時から翌日の 0 時まで) に集めた菌の数を、本番の画面と同じ計算の関数と `tuning` で求めた文字 (「105 匹」)。
     /// 同梱のデータを読めなかった時 (`master` が nil) は「同梱のデータを読めない」を返す。
+    // calendar の既定値 .current: 端末の時間帯の日の区切りで記録する本番の画面と同じ日にするため (テストは UTC の暦を渡す)
     func developerMenuCollectedBacteriaText(meals: [MealRecord], stools: [StoolRecord], master: Master?, tuning: Tuning, now: Date, calendar: Calendar = .current) -> String {
         let today = calendar.startOfDay(for: now)
         guard let master,
