@@ -12,6 +12,8 @@ struct KingramApp: App {
     private let master: Master
     /// 腸内SNS の同梱の見本の投稿の全部 (SampleGutPosts.json)。サーバーで AI に投稿を作らせるまで使う
     private let sampleGutPosts: [GutPost]
+    /// UI テストが起動引数 `-uiTestGutPostSource` で頼んだ時だけ使う、何回目の受け取りかを返す `GutPostSource`。頼んでいない時は nil
+    private let uiTestGutPostSource: (any GutPostSource)?
 
     /// 保存データの入れ物と調整値を用意する。用意できない時はアプリを止める
     init() {
@@ -20,6 +22,7 @@ struct KingramApp: App {
             tuningStore = try TuningStore()
             master = try loadBundledJSON(type: Master.self, resource: "Master")
             sampleGutPosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
+            uiTestGutPostSource = makeUITestGutPostSourceIfRequested()
         } catch {
             // 保存データの入れ物と同梱の調整値・データ・見本の投稿は、アプリの作りが正しければ必ず用意できる。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")
@@ -35,7 +38,9 @@ struct KingramApp: App {
                 // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため
                 .environment(
                     \.gutPostSource,
-                    SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen))
+                    uiTestGutPostSource
+                        ?? SampleGutPostSource(
+                            samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen))
         }
         .modelContainer(modelContainer)
     }
@@ -59,5 +64,16 @@ private func isStoredInMemoryOnlyRequested() -> Bool {
         return ProcessInfo.processInfo.arguments.contains("-inMemoryStore")
     #else
         return false
+    #endif
+}
+
+/// UI テストが起動引数 `-uiTestGutPostSource` を渡した時だけ、何回目の受け取りかを返す `GutPostSource` を作る。
+/// 腸内SNS の画面が最初に開かれる前に投稿を受け取るものを決める必要があり、開発者メニューで差し替えると
+/// 画面を開いた時の 1 回目の受け取りを数えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
+private func makeUITestGutPostSourceIfRequested() -> (any GutPostSource)? {
+    #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-uiTestGutPostSource") ? UITestGutPostSource() : nil
+    #else
+        return nil
     #endif
 }
