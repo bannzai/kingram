@@ -1,0 +1,11 @@
+{
+  "bacteriaPerFiberGram": 4,
+  "bacteriaPerTenGramsOfAddFood": 0.7,
+  "stoolDepartureRatio": 0.3,
+  "lookbackDaysBeforeStool": 3,
+  "drawnBacteriaLimit": 200,
+  "bacteriumScale": 1.0,
+  "wiggleSecondsLowerBound": 2.5,
+  "wiggleSecondsUpperBound": 6.5,
+  "gutPostsPerOpen": 12
+}
