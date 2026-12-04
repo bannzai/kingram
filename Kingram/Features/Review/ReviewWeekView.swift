@@ -3,6 +3,7 @@ import SwiftUI
 /// ふりかえりの画面の中身。`today` で終わる 7 日を横に並べ、食物繊維の量・集めた菌・歩いた時間・お通じ・実感の行を日の列が縦にそろう形で出し、
 /// その下にお通じのあった日ごとの、その日までの N 日間 (N は調整値 `lookbackDaysBeforeStool`) のまとめを出す。
 /// 記録を並べるだけで、食事とお通じの因果を示す文・アドバイスの文は出さない (`documents/PROJECT.md` の「表現の制約」)。
+/// 文字の大きさ・余白・角丸は、見本 (`documents/design/mock-2026-12-04/index.html`) の同じ要素の px を目安にした pt の値。
 /// 記録と同梱のデータと調整値を引数で受け取り、保存データの入れ物に触れないため、テストが記録を渡して描ける。
 struct ReviewWeekView: View {
     /// 食べたもの (全期間)
@@ -25,7 +26,7 @@ struct ReviewWeekView: View {
     /// 画面の見出し、7 日の表、お通じまでの N 日間のまとめ
     var body: some View {
         let days = consecutiveDays(lastDay: today, count: reviewDayCount, calendar: calendar)
-        let stoolDays = stoolDaysNewestFirst(days: days, stools: stools, calendar: calendar)
+        let stoolDayIndices = stoolDayIndicesNewestFirst(days: days, stools: stools, calendar: calendar)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(AppTab.review.title)
@@ -39,8 +40,8 @@ struct ReviewWeekView: View {
             }
             .padding(.horizontal, 4)
             .padding(.top, 16)
-            weekTable(days: days, highlightedDays: stoolDays.first.map { consecutiveDays(lastDay: $0, count: tuning.lookbackDaysBeforeStool, calendar: calendar) } ?? [])
-            if stoolDays.isEmpty {
+            weekTable(days: days, highlightedDays: lookbackHighlightedDays(days: days, stools: stools, lookbackDays: tuning.lookbackDaysBeforeStool, calendar: calendar))
+            if stoolDayIndices.isEmpty {
                 Text("お通じを記録した日には\nその日までの \(tuning.lookbackDaysBeforeStool) 日間のまとめが出ます")
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.sub)
@@ -48,8 +49,8 @@ struct ReviewWeekView: View {
                     .padding(.vertical, 8)
                     .accessibilityIdentifier("review_lookback_empty")
             }
-            ForEach(stoolDays, id: \.self) { stoolDay in
-                lookbackCard(stoolDay: stoolDay, dayIndex: days.firstIndex(of: stoolDay) ?? 0)
+            ForEach(stoolDayIndices, id: \.self) { dayIndex in
+                lookbackCard(stoolDay: days[dayIndex], dayIndex: dayIndex)
             }
         }
         .padding(.horizontal, 14)
@@ -58,9 +59,11 @@ struct ReviewWeekView: View {
 
     /// 行の名前の列と、日ごとの列。`highlightedDays` の列 (最後のお通じの日までの N 日間) に背景を敷く。
     private func weekTable(days: [Date], highlightedDays: [Date]) -> some View {
+        // 棒の高さの基準 (その週の最大の日の量)。日の列ごとに求め直さないよう、表で 1 回だけ求める
+        // 日が無い時は最大も無く、記録の無い週と同じ 0 g として扱う
         let maxFiberGrams = days.map { fiberGrams(meals: meals, interval: dayInterval(day: $0, calendar: calendar), master: master) }.max() ?? 0
         // お通じの行の高さは、1 日のお通じの回数の最大に合わせる (回数の多い日も列からはみ出さないように)。記録が無い週でも 1 回分の高さを取る
-        let stoolRowHeight = CGFloat(max(1, days.map { stoolsInInterval(stools: stools, interval: dayInterval(day: $0, calendar: calendar)).count }.max() ?? 0)) * ReviewRowHeight.stoolMark
+        let stoolRowHeight = CGFloat(max(1, maxStoolCountOfDay(days: days, stools: stools, calendar: calendar))) * ReviewRowHeight.stoolMark
         return HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 rowLabel(title: "", height: ReviewRowHeight.header)
@@ -72,6 +75,7 @@ struct ReviewWeekView: View {
                 rowLabel(title: "肌の調子", height: ReviewRowHeight.feeling)
                 rowLabel(title: "気分", height: ReviewRowHeight.feeling)
             }
+            // 64pt: 最も長い行の名前「おなかの軽さ」が 10pt の文字で 1 行に収まる幅
             .frame(width: 64, alignment: .leading)
             ForEach(Array(days.enumerated()), id: \.element) { index, day in
                 dayColumn(day: day, index: index, maxFiberGrams: maxFiberGrams, stoolRowHeight: stoolRowHeight)
@@ -127,6 +131,7 @@ struct ReviewWeekView: View {
                     .foregroundStyle(Palette.sub)
                     .accessibilityIdentifier("review_fiber_\(index)")
                 // 棒の高さは、その週の最大の日を行の高さから文字の分を引いた高さにそろえる。記録の無い日も 2pt の線を出し、日の列があることを見せる
+                // 幅 16pt は見本の棒の幅。18pt は棒の上の数の文字 (9pt) と間の余白の分
                 RoundedRectangle(cornerRadius: 3)
                     .fill(dayFiberGrams > 0 ? Palette.green : Palette.empty)
                     .frame(width: 16, height: maxFiberGrams > 0 && dayFiberGrams > 0 ? max(2, (ReviewRowHeight.fiber - 18) * dayFiberGrams / maxFiberGrams) : 2)
@@ -140,6 +145,7 @@ struct ReviewWeekView: View {
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                        // 30pt: 3 桁の数が 9pt の文字で収まる丸の大きさ。0.85: 見本の丸の濃さ (少し透けて背景の色が見える)
                         .frame(width: 30, height: 30)
                         .background(Palette.collectedBacteria.opacity(0.85), in: Circle())
                 } else {
@@ -158,6 +164,7 @@ struct ReviewWeekView: View {
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                        // 26 × 18pt: 3 桁の分が 9pt の文字で収まる札の大きさ
                         .frame(width: 26, height: 18)
                         .background(Palette.walk, in: RoundedRectangle(cornerRadius: 4))
                 } else {
@@ -205,6 +212,7 @@ struct ReviewWeekView: View {
                 Text("\(value)")
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(.white)
+                    // 18pt: 1 桁の数が 9pt の文字で収まる丸の大きさ (実感の行の高さ 24pt に収まる)
                     .frame(width: 18, height: 18)
                     // 0.2: 5 段階の 1 を 0.2、5 を 1.0 の濃さにする
                     .background(Palette.add.opacity(0.2 * Double(value)), in: Circle())
@@ -220,6 +228,7 @@ struct ReviewWeekView: View {
 
     /// 記録の無い日の印 (見本の灰色の短い線)。
     private var emptyMark: some View {
+        // 6 × 2pt: 見本の記録の無い日の短い線の大きさ
         Rectangle().fill(Palette.empty).frame(width: 6, height: 2)
     }
 

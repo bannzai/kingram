@@ -9,7 +9,7 @@ import XCTest
 /// 画面の中身 `ReviewWeekView` にテストが作った記録を渡して描く。CI が画像を artifact `screenshots` に取り出す。
 nonisolated final class ReviewScreenshotTests: XCTestCase {
     /// 土曜から金曜の 7 日 (2026/11/28〜12/4) に、毎日の食べたものと、
-    /// 4 日の歩いた記録・5 日のお通じ (最後の日は 2 回)・毎日の実感を入れて描き、7 つの日の列とお通じの日ごとのまとめが出ることを確かめる。
+    /// 4 日の歩いた記録・5 日のお通じ (最後の日は 2 回)・毎日の実感を入れて描いた画像を添付する。テストが確かめるのは描けたこと (画像の高さ) だけで、出す数と並びは ReviewCalculationTests が値で確かめ、見た目は添付した画像を目で見る。
     @MainActor
     func testRendersWeekWithRecords() throws {
         var calendar = Calendar(identifier: .gregorian)

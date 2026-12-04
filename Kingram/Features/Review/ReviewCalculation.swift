@@ -20,10 +20,15 @@ func dayInterval(day: Date, calendar: Calendar) -> DateInterval {
     return interval
 }
 
-/// 期間 (`interval.start` 以上 `interval.end` 未満) に食べたものの食物繊維の量 (g) の合計を返す。同梱のデータに無い食材の記録は 0 g として数える。
+/// `date` が期間 (`interval.start` 以上 `interval.end` 未満) に入るかを返す。`DateInterval.contains` は終わりの時刻も含むため、翌日の 0 時の記録が前の日にも入らないように終わりを含めない。
+func isInDayInterval(date: Date, interval: DateInterval) -> Bool {
+    interval.start <= date && date < interval.end
+}
+
+/// 期間に食べたものの食物繊維の量 (g) の合計を返す。同梱のデータに無い食材の記録は 0 g として数える。
 func fiberGrams(meals: [MealRecord], interval: DateInterval, master: Master) -> Double {
     meals
-        .filter { interval.start <= $0.eatenDateTime && $0.eatenDateTime < interval.end }
+        .filter { isInDayInterval(date: $0.eatenDateTime, interval: interval) }
         .reduce(0) { total, meal in
             guard let food = master.foods.first(where: { $0.id == meal.foodID }) else {
                 return total
@@ -39,12 +44,12 @@ func collectedBacteriaTotal(meals: [MealRecord], stools: [StoolRecord], interval
 
 /// 期間に歩いた時間 (分) の合計を返す。
 func walkMinutes(walks: [WalkRecord], interval: DateInterval) -> Int {
-    walks.filter { interval.start <= $0.walkedDateTime && $0.walkedDateTime < interval.end }.reduce(0) { $0 + $1.minutes }
+    walks.filter { isInDayInterval(date: $0.walkedDateTime, interval: interval) }.reduce(0) { $0 + $1.minutes }
 }
 
 /// 期間のお通じを時刻の順に返す。
 func stoolsInInterval(stools: [StoolRecord], interval: DateInterval) -> [StoolRecord] {
-    stools.filter { interval.start <= $0.passedDateTime && $0.passedDateTime < interval.end }.sorted { $0.passedDateTime < $1.passedDateTime }
+    stools.filter { isInDayInterval(date: $0.passedDateTime, interval: interval) }.sorted { $0.passedDateTime < $1.passedDateTime }
 }
 
 /// `day` の日の実感を返す。無い時は nil。同じ日に複数ある時 (記録の画面が 1 日 1 件にするため、通常は起きない) は、並びの最後のものを返す。
@@ -69,7 +74,21 @@ func lookbackCollectedBacteriaTotal(meals: [MealRecord], stools: [StoolRecord], 
     }
 }
 
-/// `days` のうちお通じのあった日を、新しい順に返す。まとめはこの順に並べ、背景は先頭の日 (最後のお通じの日) の N 日に敷く。
-func stoolDaysNewestFirst(days: [Date], stools: [StoolRecord], calendar: Calendar) -> [Date] {
-    days.filter { !stoolsInInterval(stools: stools, interval: dayInterval(day: $0, calendar: calendar)).isEmpty }.sorted(by: >)
+/// `days` のうちお通じのあった日の添字を、新しい順 (添字の大きい順) に返す。まとめはこの順に並べる。
+func stoolDayIndicesNewestFirst(days: [Date], stools: [StoolRecord], calendar: Calendar) -> [Int] {
+    days.indices.filter { !stoolsInInterval(stools: stools, interval: dayInterval(day: days[$0], calendar: calendar)).isEmpty }.sorted(by: >)
+}
+
+/// 表で背景を敷く日 (`days` の中の最後のお通じの日までの `lookbackDays` 日、お通じの日を含む) を古い順に返す。`days` にお通じが無い時は空。
+func lookbackHighlightedDays(days: [Date], stools: [StoolRecord], lookbackDays: Int, calendar: Calendar) -> [Date] {
+    guard let latestStoolDayIndex = stoolDayIndicesNewestFirst(days: days, stools: stools, calendar: calendar).first else {
+        return []
+    }
+    return consecutiveDays(lastDay: days[latestStoolDayIndex], count: lookbackDays, calendar: calendar)
+}
+
+/// `days` の中で 1 日のお通じの回数が最も多い日の回数を返す。表のお通じの行の高さに使う。`days` が空の時は 0。
+func maxStoolCountOfDay(days: [Date], stools: [StoolRecord], calendar: Calendar) -> Int {
+    // 日が無い時は回数の最大も無く、お通じの無い週と同じ 0 回として扱う
+    days.map { stoolsInInterval(stools: stools, interval: dayInterval(day: $0, calendar: calendar)).count }.max() ?? 0
 }

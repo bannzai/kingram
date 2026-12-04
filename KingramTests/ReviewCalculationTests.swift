@@ -218,26 +218,55 @@ struct ReviewCalculationTests {
             )?.mood == 4)
     }
 
-    // MARK: - お通じの日の並び
+    // MARK: - お通じの日の並びと表の背景・行の高さ
 
-    /// お通じのあった日だけを新しい順に返す。1 日に 2 回あっても 1 日として数え、7 日の外のお通じは入らない。
-    /// 先頭が最後のお通じの日で、画面はその日の N 日に背景を敷き、まとめをこの順に並べる。
-    @Test func stoolDaysAreNewestFirstAndOncePerDay() {
-        #expect(
-            stoolDaysNewestFirst(
-                days: consecutiveDays(lastDay: december(day: 5), count: reviewDayCount, calendar: calendar),
-                stools: [
-                    StoolRecord(passedDateTime: december(day: 1, hour: 7), form: .hard),
-                    StoolRecord(passedDateTime: december(day: 4, hour: 7), form: .banana),
-                    StoolRecord(passedDateTime: december(day: 4, hour: 21), form: .soft),
-                    StoolRecord(passedDateTime: december(day: -2, hour: 7), form: .banana),
-                ],
-                calendar: calendar
-            ) == [december(day: 4), december(day: 1)])
+    /// 11/29〜12/5 の 7 日に、12/1 に 1 回、12/4 に 2 回のお通じ。7 日の外の 11/28 にも 1 回。
+    var stoolsAroundWeek: [StoolRecord] {
+        [
+            StoolRecord(passedDateTime: december(day: 1, hour: 7), form: .hard),
+            StoolRecord(passedDateTime: december(day: 4, hour: 7), form: .banana),
+            StoolRecord(passedDateTime: december(day: 4, hour: 21), form: .soft),
+            StoolRecord(passedDateTime: december(day: -2, hour: 7), form: .banana),
+        ]
     }
 
-    /// お通じの無い週は空 (画面はまとめの代わりに説明を出し、背景を敷かない)。
+    /// 11/29〜12/5 の 7 日。
+    var week: [Date] { consecutiveDays(lastDay: december(day: 5), count: reviewDayCount, calendar: calendar) }
+
+    /// お通じのあった日の添字だけを新しい順に返す。1 日に 2 回あっても 1 日として数え、7 日の外のお通じは入らない。
+    /// 12/4 は 7 日の 6 番目 (添字 5)、12/1 は 3 番目 (添字 2)。
+    @Test func stoolDayIndicesAreNewestFirstAndOncePerDay() {
+        #expect(stoolDayIndicesNewestFirst(days: week, stools: stoolsAroundWeek, calendar: calendar) == [5, 2])
+    }
+
+    /// お通じの無い週は空 (画面はまとめの代わりに説明を出す)。
     @Test func weekWithoutStoolHasNoStoolDays() {
-        #expect(stoolDaysNewestFirst(days: consecutiveDays(lastDay: december(day: 5), count: reviewDayCount, calendar: calendar), stools: [], calendar: calendar).isEmpty)
+        #expect(stoolDayIndicesNewestFirst(days: week, stools: [], calendar: calendar).isEmpty)
+    }
+
+    /// 背景を敷くのは、最後のお通じの日 (12/4) までの N 日。最初のお通じの日 (12/1) の N 日ではない。
+    @Test func highlightedDaysAreTheLookbackOfTheLatestStoolDay() {
+        #expect(lookbackHighlightedDays(days: week, stools: stoolsAroundWeek, lookbackDays: 3, calendar: calendar) == [december(day: 2), december(day: 3), december(day: 4)])
+        #expect(lookbackHighlightedDays(days: week, stools: stoolsAroundWeek, lookbackDays: 1, calendar: calendar) == [december(day: 4)])
+    }
+
+    /// お通じの無い週は背景を敷かない。
+    @Test func noHighlightWithoutStool() {
+        #expect(lookbackHighlightedDays(days: week, stools: [], lookbackDays: 3, calendar: calendar).isEmpty)
+    }
+
+    /// お通じの行の高さに使う回数は、1 日の回数の最大 (12/4 の 2 回)。お通じの無い週と日が無い時は 0。
+    @Test func maxStoolCountOfDayIsTheBusiestDay() {
+        #expect(maxStoolCountOfDay(days: week, stools: stoolsAroundWeek, calendar: calendar) == 2)
+        #expect(maxStoolCountOfDay(days: week, stools: [], calendar: calendar) == 0)
+        #expect(maxStoolCountOfDay(days: [], stools: stoolsAroundWeek, calendar: calendar) == 0)
+    }
+
+    /// 期間の始まりの時刻は入り、終わりの時刻 (翌日の 0 時) は入らない。
+    @Test func dayIntervalIncludesStartAndExcludesEnd() {
+        #expect(isInDayInterval(date: december(day: 5), interval: december5))
+        #expect(isInDayInterval(date: december(day: 5, hour: 23, minute: 59, second: 59), interval: december5))
+        #expect(!isInDayInterval(date: december(day: 6), interval: december5))
+        #expect(!isInDayInterval(date: december(day: 4, hour: 23, minute: 59, second: 59), interval: december5))
     }
 }
