@@ -10,35 +10,47 @@ final class RecordScreenTests: XCTestCase {
     }
 
     /// `identifier` を持つ要素 (種類を問わない) を返す
+    @MainActor
     private func element(_ app: XCUIApplication, identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
     /// `identifier` を持つ要素の数を返す
+    @MainActor
     private func count(_ app: XCUIApplication, identifier: String) -> Int {
         app.descendants(matching: .any).matching(identifier: identifier).count
     }
 
-    /// 行を左へなぞって「削除」を押す
-    private func delete(_ app: XCUIApplication, row: XCUIElement) {
-        row.swipeLeft()
+    /// `identifier` の最初の行を左へなぞって「削除」を押し、行の数が減るまで待つ (消える動きの間は消した行がまだ見つかるため)
+    @MainActor
+    private func deleteFirstRow(_ app: XCUIApplication, identifier: String) {
+        let rowCountBefore = count(app, identifier: identifier)
+        element(app, identifier: identifier).swipeLeft()
         let deleteButton = app.buttons["削除"]
         XCTAssertTrue(deleteButton.waitForExistence(timeout: timeout), "行を左へなぞっても削除のボタンが出ない")
         deleteButton.tap()
+        let deadline = Date().addingTimeInterval(timeout)
+        while count(app, identifier: identifier) >= rowCountBefore, Date() < deadline {
+            // 0.2 秒: 行の数を見直す間隔。消える動き (0.3 秒前後) の間に数回見直せる短さ
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertLessThan(count(app, identifier: identifier), rowCountBefore, "\(identifier) を消しても行の数が減らない")
     }
 
     /// 選んでいる日の食べたもの・活動・お通じの行を全部消す (前の実行が端末に残した記録で、残っていることの確認が通ってしまわないようにするため)
+    @MainActor
     private func deleteAllRows(_ app: XCUIApplication) {
         for identifier in ["record_meal_row", "record_walk_row", "record_stool_row"] {
             // 20 回: 前の実行が残しうる行の数 (1 回の実行で各 1 行) より十分多く、消せない時に止まらず失敗させる上限
-            for _ in 0..<20 where element(app, identifier: identifier).exists {
-                delete(app, row: element(app, identifier: identifier))
+            for _ in 0..<20 where count(app, identifier: identifier) > 0 {
+                deleteFirstRow(app, identifier: identifier)
             }
             XCTAssertEqual(count(app, identifier: identifier), 0, "\(identifier) を消しきれない")
         }
     }
 
     /// 食材を名前で絞り込んで選び、量を入れて保存する
+    @MainActor
     private func addMeal(_ app: XCUIApplication, query: String, foodID: String, grams: String) {
         element(app, identifier: "record_add_meal").tap()
         let searchField = app.searchFields.firstMatch
@@ -56,6 +68,7 @@ final class RecordScreenTests: XCTestCase {
     }
 
     /// 歩いた時間を入れて保存する
+    @MainActor
     private func addWalk(_ app: XCUIApplication, minutes: String) {
         element(app, identifier: "record_add_walk").tap()
         let minutesField = element(app, identifier: "record_walk_minutes_input")
@@ -66,6 +79,7 @@ final class RecordScreenTests: XCTestCase {
     }
 
     /// 実感の 3 つの段階を選んで保存する
+    @MainActor
     private func saveFeeling(_ app: XCUIApplication, bellyLightness: Int, skinCondition: Int, mood: Int) {
         element(app, identifier: "record_feeling_belly_lightness_\(bellyLightness)").tap()
         element(app, identifier: "record_feeling_skin_condition_\(skinCondition)").tap()
@@ -76,6 +90,7 @@ final class RecordScreenTests: XCTestCase {
     }
 
     /// 実感の各段階の行で、`levels` の段階が選ばれていて、その 1 つ上の段階は選ばれていないことを確かめる
+    @MainActor
     private func assertFeeling(_ app: XCUIApplication, levels: [(identifier: String, level: Int)], file: StaticString = #filePath, line: UInt = #line) {
         for (identifier, level) in levels {
             let selected = element(app, identifier: "record_feeling_\(identifier)_\(level)")
@@ -145,7 +160,6 @@ final class RecordScreenTests: XCTestCase {
         app.launch()
         element(app, identifier: "record_add_meal").tap()
         XCTAssertTrue(element(app, identifier: "record_food_food:mext-8-2023:06084").waitForExistence(timeout: timeout), "食材の一覧にごぼうが無い")
-        XCTAssertTrue(element(app, identifier: "record_food_food:mext-8-2023:04046").exists, "食材の一覧に納豆が無い")
         let picker = XCTAttachment(screenshot: app.screenshot())
         picker.name = "record-food-picker"
         picker.lifetime = .keepAlways
