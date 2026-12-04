@@ -75,7 +75,13 @@ final class BacteriaScreenTests: XCTestCase {
         let totalBefore = app.descendants(matching: .any)["bacteria_total"].label
         XCUIDevice.shared.press(.home)
         // 5 秒: CI の runner の Simulator でホーム画面に移るまでの余裕 (起動の待ちと同じ)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5), "アプリが後ろに回らない")
+        // 後ろに回ったアプリは、すぐに止められて runningBackgroundSuspended になることがあるため、前に出ていないことを待つ
+        XCTAssertEqual(
+            XCTWaiter().wait(
+                for: [
+                    XCTNSPredicateExpectation(
+                        predicate: NSPredicate { _, _ in [.runningBackground, .runningBackgroundSuspended].contains(app.state) }, object: nil)
+                ], timeout: 5), .completed, "アプリが後ろに回らない")
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "アプリが前に戻らない")
         XCTAssertTrue(app.descendants(matching: .any)["bacteria_count_bacterium:genus:bifidobacterium"].waitForExistence(timeout: 5), "前に戻った後に今日の菌の数の行が出ない")
