@@ -1,18 +1,5 @@
 import SwiftUI
 
-extension StoolForm {
-    /// 記録の画面の選択肢と行に出す名前
-    var title: String {
-        switch self {
-        case .pellets: "コロコロ"
-        case .hard: "かたい"
-        case .banana: "バナナ"
-        case .soft: "やわらか"
-        case .watery: "水っぽい"
-        }
-    }
-}
-
 /// お通じの形の絵。承認済みの見本 (`documents/design/mock-2026-12-04/index.html` の `TYPES`) の 26 × 24 の絵を同じ座標で描く。
 struct StoolFormIcon: View {
     /// 描くお通じの形
