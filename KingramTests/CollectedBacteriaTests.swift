@@ -6,7 +6,8 @@ import Testing
 /// 集めた菌の数の計算のテスト。期待値を手で数えられるように、テストのための小さな同梱のデータを使う。
 struct CollectedBacteriaTests {
     /// 線: 育菌の食材 → n1 → b1・b2、補菌の食材 → n2 → b3、2 本の線で b2 に届く食材 → n1・n3 → b1・b2。
-    /// b1 → m1 → e1・e2、b2 → m1・m2 → (e1・e2)・e2。e3 にはどの線も届かない。
+    /// b1 → m1 → e1・e2、b2 → m1・m2 → (e1・e2)・e2、b4 → (無い代謝物)・m3 → (無い作用)・e3。
+    /// 印はあるが線の無い食材と、無い栄養素を指す線を持つ補菌の食材もある。
     let master = Master(
         foods: [
             Food(id: "food:test:grow", name: "育菌の食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: ["n1"]),
@@ -25,10 +26,12 @@ struct CollectedBacteriaTests {
             Bacterium(id: "b1", name: "菌 1", colorHex: "#000000", shape: .rod, metaboliteIDs: ["m1"]),
             Bacterium(id: "b2", name: "菌 2", colorHex: "#000000", shape: .rod, metaboliteIDs: ["m1", "m2"]),
             Bacterium(id: "b3", name: "菌 3", colorHex: "#000000", shape: .rod, metaboliteIDs: []),
+            Bacterium(id: "b4", name: "菌 4", colorHex: "#000000", shape: .rod, metaboliteIDs: ["m-removed", "m3"]),
         ],
         metabolites: [
             Metabolite(id: "m1", name: "代謝物 1", effectIDs: ["e1", "e2"]),
             Metabolite(id: "m2", name: "代謝物 2", effectIDs: ["e2"]),
+            Metabolite(id: "m3", name: "代謝物 3", effectIDs: ["e-removed", "e3"]),
         ],
         effects: [
             Effect(id: "e1", name: "作用 1", summary: "", isUnderStudy: false),
@@ -236,5 +239,10 @@ struct CollectedBacteriaTests {
     /// 同梱のデータに無い菌の数は、どの領域にも足さない。
     @Test func unknownBacteriumIsIgnoredInEffectCounts() {
         #expect(bacteriaCountsByEffect(collected: ["b-removed": 10], master: master) == ["e1": 0, "e2": 0, "e3": 0])
+    }
+
+    /// 同梱のデータに無い代謝物と、無い作用を指す線は飛ばし、残りの線でたどれる領域にだけ足す。b4 の 6 匹は e3 にだけ足す。
+    @Test func linksToMissingMetaboliteOrEffectAreSkipped() {
+        #expect(bacteriaCountsByEffect(collected: ["b4": 6], master: master) == ["e1": 0, "e2": 0, "e3": 6])
     }
 }

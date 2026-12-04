@@ -16,8 +16,8 @@ enum Palette {
     static let green = Color(hex: 0x3F7D4E)
     /// 薄い緑
     static let greenSoft = Color(hex: 0xE4EFE2)
-    /// 育菌の印
-    static let grow = Color(hex: 0x3F7D4E)
+    /// 育菌の印。見本では基調の緑と別の名前 (`--grow`) で同じ色のため、基調の緑を使う
+    static let grow = green
     /// 補菌の印
     static let add = Color(hex: 0xC9577A)
     /// お通じ

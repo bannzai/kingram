@@ -12,6 +12,8 @@ import SwiftData
     /// 歩いた時間 (分)
     var minutes: Int
 
+    /// 記録を作る。`id` を省くと新しい記録として新しい UUID を振る。
+    /// SwiftData の `@Model` は class で memberwise initializer が無いため書く
     init(id: ID = UUID(), walkedDateTime: Date, minutes: Int) {
         self.id = id
         self.walkedDateTime = walkedDateTime

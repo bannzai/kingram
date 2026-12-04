@@ -15,6 +15,8 @@ import SwiftData
     /// 食べた量 (g)
     var grams: Double
 
+    /// 記録を作る。`id` を省くと新しい記録として新しい UUID を振る。
+    /// SwiftData の `@Model` は class で memberwise initializer が無いため書く
     init(id: ID = UUID(), eatenDateTime: Date, foodID: Food.ID, grams: Double) {
         self.id = id
         self.eatenDateTime = eatenDateTime

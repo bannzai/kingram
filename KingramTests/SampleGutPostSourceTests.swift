@@ -8,6 +8,7 @@ struct SampleGutPostSourceTests {
     /// 同梱の SampleGutPosts.json を読んだもの
     let samplePosts: [GutPost]
 
+    /// 同梱の SampleGutPosts.json を読む。読めない時は投げ、全てのテストが失敗する
     init() throws {
         samplePosts = try loadBundledJSON([GutPost].self, resource: "SampleGutPosts")
     }
