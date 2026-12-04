@@ -18,8 +18,8 @@ struct KingramApp: App {
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
             tuningStore = try TuningStore()
-            master = try loadBundledJSON(Master.self, resource: "Master")
-            sampleGutPosts = try loadBundledJSON([GutPost].self, resource: "SampleGutPosts")
+            master = try loadBundledJSON(type: Master.self, resource: "Master")
+            sampleGutPosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
         } catch {
             // 保存データの入れ物と同梱の調整値・データ・見本の投稿は、アプリの作りが正しければ必ず用意できる。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")

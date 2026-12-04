@@ -26,10 +26,10 @@ struct GutSNSScreen: View {
         }
         .background(Palette.background)
         .refreshable {
-            await timeline.load(from: gutPostSource)
+            await timeline.load(source: gutPostSource)
         }
         .task {
-            await timeline.load(from: gutPostSource)
+            await timeline.load(source: gutPostSource)
         }
     }
 
