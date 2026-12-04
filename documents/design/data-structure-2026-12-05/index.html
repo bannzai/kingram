@@ -33,7 +33,7 @@
 <pre style="margin:4px 0 0;white-space:pre-wrap">cd /Users/bannzai/ghq/github.com/bannzai/kingram
 claude --resume 3b71656d-fd1a-49e3-b528-aa8a8cd54e1c</pre>
 </aside>
-  <p class="sub">2026-12-05 に構想の確認で owner に見せるページ。型は Swift。保存するのは利用者が入れた記録だけで、集めた菌の数と腸内SNS の投稿は保存せず、記録・同梱のデータ・調整値から読むたびに求める。</p>
+  <p class="sub">2026-12-05 に作る中身の確認で owner に見せ、owner の返答を反映したページ。型は Swift。保存するのは利用者が入れた記録だけで、集めた菌の数と腸内SNS の投稿は保存せず、記録・同梱のデータ・調整値から読むたびに求める。</p>
 
   <h2>1. 端末に保存する型 (SwiftData)</h2>
   <p>利用者が入れた事実だけを持つ。食物繊維の量・集めた菌のように他の値から求められるものは持たない。どの型も <code>id: ID</code> (<code>typealias ID = UUID</code>) を持つ。日時のプロパティは <code>〜DateTime</code>、日だけを指すプロパティは <code>〜Date</code> と名付ける。2026-12-05 の owner の返答 ( https://github.com/bannzai/kingram/issues/1#issuecomment-7417231339 ) を反映した形。</p>

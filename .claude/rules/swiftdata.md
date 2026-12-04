@@ -1,10 +1,10 @@
 # SwiftData (端末内の保存データ) の決まり
 
-保存データの形は公開後に変えにくい。形の正は `Kingram/Models/` の `@Model` の型で、新しい型を足す時は `~/.claude/documents/rules/show-new-data-structure-to-owner.md` に従う (新しい型の定義は owner に見せる。既存の型へのプロパティの追加は見せない)。`documents/design/data-structure-2026-12-05/index.html` は、構想の確認で owner に見せたページで、最初の実装はこの形にする (owner の返答で形が変わった時は `documents/DIRECTION.md` の「決めたこと」の行が正)。
+保存データの形は公開後に変えにくい。形の正は `Kingram/Models/` の `@Model` の型で、新しい型を足す時は `~/.claude/documents/rules/show-new-data-structure-to-owner.md` に従う (新しい型の定義は owner に見せる。既存の型へのプロパティの追加は見せない)。`documents/design/data-structure-2026-12-05/index.html` は、作る中身の確認 ( https://github.com/bannzai/kingram/issues/1 ) で owner に見せ、owner の返答 (2026-12-05) を反映したページで、最初の実装はこの形にする。返答の後に agent が足した部分 (同梱のデータの ID の作り方・活動を「歩いた」だけにすること) は、`documents/DIRECTION.md` の「決めたこと」で決めた人が agent の行に当たり、owner が直した時はその行が正。
 
 - `@Model` の型は `Kingram/Models/` に 1 型 1 ファイルで置く。画面や処理の都合で詰め替えた型を作らず、`@Model` の型をそのまま画面に渡す
 - 保存するのは、利用者が入れた記録 (食べたもの・活動・お通じ・実感) だけにする。食物繊維の量・集めた菌の数のように、記録・同梱のデータ・調整値から求められるものは保存せず、読む時に求める。腸内SNS の投稿も保存しない (`documents/DIRECTION.md`「決めたこと」の 2026-12-05 の行)
-- どの `@Model` の型も `typealias ID = UUID` と `var id: ID` を持つ (owner の決定)
+- どの `@Model` の型も `typealias ID = UUID` と `var id: ID` を持つ (owner の決定)。型の別名を作らない決まり (`~/.claude/rules/no-alias-names.md`) の例外で、owner がこの形を指定した
 - 日時のプロパティは `〜DateTime`、日だけを指すプロパティは `〜Date` と名付ける。`〜At` は使わない (owner の決定)
 - 活動は種類ごとに `@Model` の型を分ける (歩いた = `WalkRecord`)。種類を表すプロパティを 1 つの型に持たせない (owner の決定)
 - 食材などの同梱のデータは `@Model` にせず、読むだけの struct にする。記録からは ID で参照し、値を写さない。その時点の値を残す時だけ、記録に Optional のプロパティで写しを持つ (owner の決定)
