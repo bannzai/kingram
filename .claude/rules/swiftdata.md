@@ -1,0 +1,10 @@
+# SwiftData (端末内の保存データ) の決まり
+
+保存データの形は公開後に変えにくい。形の正は `Kingram/Models/` の `@Model` の型で、新しい型を足す時は `~/.claude/documents/rules/show-new-data-structure-to-owner.md` に従う (新しい型の定義は owner に見せる。既存の型へのプロパティの追加は見せない)。`documents/design/data-structure-2026-12-05/index.html` は、構想の確認で owner に見せたページで、最初の実装はこの形にする (owner の返答で形が変わった時は `documents/DIRECTION.md` の「決めたこと」の行が正)。
+
+- `@Model` の型は `Kingram/Models/` に 1 型 1 ファイルで置く。画面や処理の都合で詰め替えた型を作らず、`@Model` の型をそのまま画面に渡す
+- 保存するのは、利用者が入れた記録 (食べたもの・活動・お通じ・実感) だけにする。食物繊維の量・集めた菌の数・腸内SNS の投稿のように、記録・同梱のデータ・調整値から求められるものは保存せず、読む時に求める (`documents/DIRECTION.md`「決めたこと」の 2026-12-05 の行)
+- 食べたものの食材は、日本食品標準成分表の食品番号をそのまま保存する。自分たちで作った番号に置き換えない
+- 公開前は、型を変えた時に保存データを作り直してよい (移行のコードを書かない)。App Store か TestFlight に出した後に型を変える時は、`VersionedSchema` と `SchemaMigrationPlan` で移行を書き、前の版の保存データを新しい版で開けることをテストで確かめる
+- `ModelContainer` はアプリの入口で 1 つだけ作る。テストと Preview は `isStoredInMemoryOnly: true` の container を使い、端末の保存データに触れない
+- 保存データをサーバーへ送らず、CloudKit で同期しない (`documents/adr/0002-on-device-only-infrastructure.md`)
