@@ -30,7 +30,7 @@ struct RecordCalculationTests {
 
     /// 同梱のデータを読む
     init() throws {
-        master = try loadBundledJSON(Master.self, resource: "Master")
+        master = try loadBundledJSON(type: Master.self, resource: "Master")
     }
 
     /// 東京の時間帯で `year` 年 `month` 月 `day` 日 `hour` 時 `minute` 分の日時を返す

@@ -5,7 +5,7 @@ import UIKit
 /// 同梱のデータをアプリの入口で作って全画面に渡す仕組みはまだ無く、ほかの画面の issue と並行して進むため、記録の画面の中で読む。
 let recordScreenMaster: Master = {
     do {
-        return try loadBundledJSON(Master.self, resource: "Master")
+        return try loadBundledJSON(type: Master.self, resource: "Master")
     } catch {
         fatalError("同梱の Master.json を読めない: \(error)")
     }
@@ -22,6 +22,16 @@ struct RecordScreen: View {
 
     /// 上に画面の名前と日付の切り替え、その下にその日の記録
     var body: some View {
+        NavigationStack {
+            content
+                #if DEBUG
+                    .developerMenuToolbar()
+                #endif
+        }
+    }
+
+    /// 上に画面の名前と日付の切り替え、その下にその日の記録
+    private var content: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
                 Text(AppTab.record.title)
