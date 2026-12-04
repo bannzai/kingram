@@ -35,6 +35,29 @@
         }
     }
 
+    /// 開発者メニューの操作を実行し、失敗した時は画面の上に出す理由の文字を返す。成功した時は nil (前の失敗の表示を消すため)。
+    func developerMenuErrorMessage(operation: () throws -> Void) -> String? {
+        do {
+            try operation()
+            return nil
+        } catch {
+            return "失敗: \(error)"
+        }
+    }
+
+    /// 直近 7 日 (`now` の 6 日前の 0 時から翌日の 0 時まで) に集めた菌の数を、本番の画面と同じ計算の関数と `tuning` で求めた文字 (「105 匹」)。
+    /// 同梱のデータを読めなかった時 (`master` が nil) は「同梱のデータを読めない」を返す。
+    func developerMenuCollectedBacteriaText(meals: [MealRecord], stools: [StoolRecord], master: Master?, tuning: Tuning, now: Date, calendar: Calendar = .current) -> String {
+        let today = calendar.startOfDay(for: now)
+        guard let master,
+            let start = calendar.date(byAdding: .day, value: -6, to: today),
+            let end = calendar.date(byAdding: .day, value: 1, to: today)
+        else {
+            return "同梱のデータを読めない"
+        }
+        return "\(Int(collectedBacteria(meals: meals, stools: stools, interval: DateInterval(start: start, end: end), master: master, tuning: tuning).values.reduce(0, +).rounded())) 匹"
+    }
+
     /// 開発者メニュー。調整値の変更と、見本の記録の出し入れをする (`documents/DIRECTION.md` の「開発者メニュー」)。
     /// 操作の結果を確かめるため、記録の件数と、直近 7 日に集めた菌の数も出す。
     struct DeveloperMenuScreen: View {
@@ -84,7 +107,7 @@
                         HStack {
                             Text("直近 7 日")
                             Spacer()
-                            Text(collectedBacteriaText)
+                            Text(developerMenuCollectedBacteriaText(meals: meals, stools: stools, master: master, tuning: tuningStore.tuning, now: .now))
                                 .foregroundStyle(Palette.green)
                                 .accessibilityIdentifier("developer_menu_collected_bacteria")
                         }
@@ -116,19 +139,6 @@
                     }
                 }
             }
-        }
-
-        /// 直近 7 日 (6 日前の 0 時から明日の 0 時まで) に集めた菌の数を、本番の画面と同じ計算の関数と今の調整値で求めた文字。
-        private var collectedBacteriaText: String {
-            let calendar = Calendar.current
-            let today = calendar.startOfDay(for: .now)
-            guard let master,
-                let start = calendar.date(byAdding: .day, value: -6, to: today),
-                let end = calendar.date(byAdding: .day, value: 1, to: today)
-            else {
-                return "同梱のデータを読めない"
-            }
-            return "\(Int(collectedBacteria(meals: meals, stools: stools, interval: DateInterval(start: start, end: end), master: master, tuning: tuningStore.tuning).values.reduce(0, +).rounded())) 匹"
         }
 
         /// 記録の種類の名前と件数の行。
@@ -187,12 +197,7 @@
 
         /// 操作を実行し、失敗した時は理由を画面の上に出す。成功したら前の失敗の理由を消す。
         private func perform(operation: () throws -> Void) {
-            do {
-                try operation()
-                errorMessage = nil
-            } catch {
-                errorMessage = "失敗: \(error)"
-            }
+            errorMessage = developerMenuErrorMessage(operation: operation)
         }
     }
 #endif

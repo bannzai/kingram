@@ -59,6 +59,7 @@
 
     /// 見本の記録を入れる。前に入れた見本の記録 (見本の ID の記録) を消してから入れ直すため、何回入れても見本は 1 組になる。
     /// 利用者が入れた記録は消さない。実感は 1 日 1 件のため、利用者が実感を付けた日には見本の実感を入れない。
+    /// 利用者が見本の実感を付け直して値が見本と変わった記録は、利用者の実感として新しい ID にして残す。
     func replaceSampleRecords(modelContext: ModelContext, now: Date, calendar: Calendar = .current) throws {
         let samples = makeSampleRecords(now: now, calendar: calendar)
         let sampleIDs = Set(samples.meals.map(\.id) + samples.walks.map(\.id) + samples.stools.map(\.id) + samples.feelings.map(\.id))
@@ -71,13 +72,20 @@
         for stool in try modelContext.fetch(FetchDescriptor<StoolRecord>()) where sampleIDs.contains(stool.id) {
             modelContext.delete(stool)
         }
+        let sampleFeelingsByID = Dictionary(uniqueKeysWithValues: samples.feelings.map { ($0.id, $0) })
         var userFeltDates: Set<Date> = []
         for feeling in try modelContext.fetch(FetchDescriptor<FeelingRecord>()) {
-            if sampleIDs.contains(feeling.id) {
-                modelContext.delete(feeling)
-            } else {
-                userFeltDates.insert(feeling.feltDate)
+            if let sample = sampleFeelingsByID[feeling.id] {
+                // 実感の 3 つの値は見本の番号ごとに決まっていて日によらないため、値が見本のままなら入れた時のままの見本として消す
+                if (feeling.bellyLightness, feeling.skinCondition, feeling.mood) == (sample.bellyLightness, sample.skinCondition, sample.mood) {
+                    modelContext.delete(feeling)
+                    continue
+                }
+                // 利用者が見本の日に実感を付け直すと、saveFeeling はその日の見本の記録の値を書き換える (ID は見本のまま)。
+                // その記録は利用者の実感として残し、入れ直す見本と ID がぶつからないように新しい ID にする
+                feeling.id = FeelingRecord.ID()
             }
+            userFeltDates.insert(feeling.feltDate)
         }
         for meal in samples.meals {
             modelContext.insert(meal)

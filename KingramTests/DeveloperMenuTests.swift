@@ -78,6 +78,43 @@ struct DeveloperMenuTests {
         #expect(feelings.filter { $0.feltDate == userFeltDate }.map(\.bellyLightness) == [1])
     }
 
+    /// 見本を入れた後に利用者が見本の日の実感を付け直すと、見本を入れ直してもその実感は利用者の値のまま残り、その日の実感は 1 件のまま。
+    @Test func userFeelingSavedOverSampleSurvivesReinsert() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        let today = calendar.startOfDay(for: now)
+        try saveFeeling(feltDate: today, bellyLightness: 1, skinCondition: 1, mood: 1, context: container.mainContext)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
+        #expect(feelings.filter { $0.feltDate == today }.map(\.bellyLightness) == [1])
+        #expect(feelings.count == 7)
+        #expect(Set(feelings.map(\.id)).count == 7)
+    }
+
+    /// 開発者メニューの操作が成功すると表示する失敗の理由は無く、投げると「失敗: 」で始まる理由を返す。
+    @Test func developerMenuErrorMessageReportsFailure() {
+        /// テストで投げる失敗
+        struct ExpectedFailure: Error {}
+        #expect(developerMenuErrorMessage {} == nil)
+        #expect(developerMenuErrorMessage { throw ExpectedFailure() } == "失敗: ExpectedFailure()")
+    }
+
+    /// 集めた菌の数の文字は、同梱のデータを読めた時は「<数> 匹」、読めなかった時は「同梱のデータを読めない」。
+    @Test func collectedBacteriaTextShowsCountOrUnreadableMaster() throws {
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
+        let tuning = try loadTuning(defaults: makeEmptyDefaults())
+        let samples = makeSampleRecords(now: now, calendar: calendar)
+        let expected = collectedBacteria(
+            meals: samples.meals, stools: samples.stools,
+            interval: DateInterval(start: try #require(calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now))), end: try #require(calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)))), master: master, tuning: tuning
+        ).values.reduce(0, +)
+        #expect(expected > 0)
+        #expect(developerMenuCollectedBacteriaText(meals: samples.meals, stools: samples.stools, master: master, tuning: tuning, now: now, calendar: calendar) == "\(Int(expected.rounded())) 匹")
+        #expect(developerMenuCollectedBacteriaText(meals: samples.meals, stools: samples.stools, master: nil, tuning: tuning, now: now, calendar: calendar) == "同梱のデータを読めない")
+        #expect(developerMenuCollectedBacteriaText(meals: [], stools: [], master: master, tuning: tuning, now: now, calendar: calendar) == "0 匹")
+    }
+
     /// 記録を全部消すと、見本も利用者が入れた記録も、4 種類とも 0 件になる。
     @Test func deletingAllRecordsLeavesNothing() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
