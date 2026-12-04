@@ -21,3 +21,6 @@ lib/firebase_options.dart
 fastlane/report.xml
 fastlane/README.md
 fastlane/metadata/review_information/
+
+# コード網羅率の生データ (LLVM のツールが実行時に書き出す)
+*.profraw
