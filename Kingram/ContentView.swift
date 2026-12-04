@@ -8,7 +8,7 @@ struct ContentView: View {
 
     /// 選んだタブの画面と、画面の下のタブ
     var body: some View {
-        screen(for: selectedTab)
+        screen(tab: selectedTab)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack(spacing: 0) {
                     ForEach(AppTab.allCases) { tab in
@@ -40,7 +40,7 @@ struct ContentView: View {
     }
 
     /// タブごとの画面。
-    @ViewBuilder private func screen(for tab: AppTab) -> some View {
+    @ViewBuilder private func screen(tab: AppTab) -> some View {
         switch tab {
         case .record: RecordScreen()
         case .connection: ConnectionScreen()

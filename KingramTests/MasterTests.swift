@@ -10,7 +10,7 @@ struct MasterTests {
 
     /// 同梱の Master.json を読む。読めない時は投げ、全てのテストが失敗する
     init() throws {
-        master = try loadBundledJSON(Master.self, resource: "Master")
+        master = try loadBundledJSON(type: Master.self, resource: "Master")
     }
 
     /// 食材は 30 品目以上ある (issue #3 の完了条件)。

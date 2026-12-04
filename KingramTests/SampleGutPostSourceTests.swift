@@ -10,7 +10,7 @@ struct SampleGutPostSourceTests {
 
     /// 同梱の SampleGutPosts.json を読む。読めない時は投げ、全てのテストが失敗する
     init() throws {
-        samplePosts = try loadBundledJSON([GutPost].self, resource: "SampleGutPosts")
+        samplePosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
     }
 
     /// 同梱の見本は 20 件以上あり、立場の違う投稿者が 5 つ以上いる。
@@ -22,7 +22,7 @@ struct SampleGutPostSourceTests {
 
     /// 投稿者の菌は、同梱のデータに実在する菌を指す。
     @Test func authorsPointToExistingBacteria() throws {
-        let bacteriumIDs = Set(try loadBundledJSON(Master.self, resource: "Master").bacteria.map(\.id))
+        let bacteriumIDs = Set(try loadBundledJSON(type: Master.self, resource: "Master").bacteria.map(\.id))
         for post in samplePosts {
             if let id = post.author.bacteriumID {
                 #expect(bacteriumIDs.contains(id), "\(post.author.handle) の菌 \(id) が無い")
