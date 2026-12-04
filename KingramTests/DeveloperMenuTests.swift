@@ -82,7 +82,7 @@ struct DeveloperMenuTests {
 
     /// 開発者メニューの調整値の行は、`Tuning` の全てのプロパティちょうど (調整値を足した時に行を足し忘れると落ちる)。
     @Test func tuningFieldsCoverEveryTuningProperty() throws {
-        #expect(Set(tuningFields.map(\.id)) == Set(try tuningDictionary(loadTuning(defaults: makeEmptyDefaults())).keys))
+        #expect(Set(tuningFields.map(\.id)) == Set(try tuningDictionary(tuning: loadTuning(defaults: makeEmptyDefaults())).keys))
         #expect(tuningFields.count == Set(tuningFields.map(\.id)).count)
     }
 
@@ -105,7 +105,7 @@ struct DeveloperMenuTests {
         var tuning = try loadTuning(defaults: defaults)
         tuning.bacteriaPerFiberGram = 5.5
         tuning.drawnBacteriaLimit = 300
-        try writeTuningOverrides(tuning, defaults: defaults)
+        try writeTuningOverrides(tuning: tuning, defaults: defaults)
         let overrides = try #require(defaults.dictionary(forKey: tuningOverridesDefaultsKey))
         #expect(Set(overrides.keys) == ["bacteriaPerFiberGram", "drawnBacteriaLimit"])
         #expect(overrides["drawnBacteriaLimit"] as? Int == 300)
@@ -118,10 +118,10 @@ struct DeveloperMenuTests {
         let bundled = try loadTuning(defaults: defaults)
         var tuning = bundled
         tuning.stoolDepartureRatio = 0.5
-        try writeTuningOverrides(tuning, defaults: defaults)
-        try writeTuningOverrides(bundled, defaults: defaults)
+        try writeTuningOverrides(tuning: tuning, defaults: defaults)
+        try writeTuningOverrides(tuning: bundled, defaults: defaults)
         #expect(defaults.object(forKey: tuningOverridesDefaultsKey) == nil)
-        try writeTuningOverrides(tuning, defaults: defaults)
+        try writeTuningOverrides(tuning: tuning, defaults: defaults)
         removeTuningOverrides(defaults: defaults)
         #expect(try loadTuning(defaults: defaults) == bundled)
     }
@@ -140,7 +140,7 @@ struct DeveloperMenuTests {
         let before = total()
         var tuning = store.tuning
         tuning.bacteriaPerFiberGram += 4
-        try writeTuningOverrides(tuning, defaults: defaults)
+        try writeTuningOverrides(tuning: tuning, defaults: defaults)
         try store.reload()
         #expect(store.tuning.bacteriaPerFiberGram == tuning.bacteriaPerFiberGram)
         #expect(total() > before)

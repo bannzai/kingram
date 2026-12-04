@@ -179,7 +179,7 @@
                 var tuning = tuningStore.tuning
                 tuning[keyPath: keyPath] = newValue
                 perform {
-                    try writeTuningOverrides(tuning)
+                    try writeTuningOverrides(tuning: tuning)
                     try tuningStore.reload()
                 }
             }

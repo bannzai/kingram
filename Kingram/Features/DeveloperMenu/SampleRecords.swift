@@ -19,7 +19,6 @@
         /// 日ごとの実感 (おなかの軽さ・肌の調子・気分)
         let feelings: [(bellyLightness: Int, skinCondition: Int, mood: Int)] = [(4, 3, 4), (2, 3, 3), (3, 3, 4), (4, 4, 5), (2, 2, 3), (3, 4, 4), (5, 4, 4)]
 
-        let today = calendar.startOfDay(for: now)
         var records: (meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], feelings: [FeelingRecord]) = ([], [], [], [])
         // 1 日分の献立。並びは時・分・食材の ID・量 (g)。量は 1 食で食べる量の目安
         for (daysAgo, menu)
@@ -33,11 +32,12 @@
                 [(7, 50, "food:mext-8-2023:07148", 150), (12, 0, "food:mext-8-2023:04051", 40), (18, 30, "food:mext-8-2023:12004", 50)],
             ] as [[(hour: Int, minute: Int, foodID: Food.ID, grams: Double)]]).enumerated()
         {
-            guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) else {
+            guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: now)) else {
                 continue
             }
             /// その日の `hour` 時 `minute` 分
             func dateTime(hour: Int, minute: Int) -> Date {
+                // 時刻を合わせられない日 (夏時間の切り替わりで、その時刻が無い日) は、その日の 0 時に置く。見本の記録はその日のどこかにあれば足りるため
                 calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
             }
             // ID の番号は、記録の種類ごとに 100 ずつ・日ごとに 10 ずつ空ける (1 日の献立は 10 件より少ない)
