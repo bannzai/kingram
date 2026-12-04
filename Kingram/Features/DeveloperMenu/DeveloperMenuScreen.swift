@@ -1,0 +1,198 @@
+#if DEBUG
+    import SwiftData
+    import SwiftUI
+
+    extension View {
+        /// ナビゲーションバーの右に開発者メニューを開くボタンを足す。NavigationStack の中の画面に付ける。DEBUG ビルドだけにある。
+        func developerMenuToolbar() -> some View {
+            modifier(DeveloperMenuToolbar())
+        }
+    }
+
+    /// 開発者メニューを開くボタンと、開いた開発者メニュー。
+    private struct DeveloperMenuToolbar: ViewModifier {
+        /// 開発者メニューを開いているか
+        @State private var isPresented = false
+
+        /// ボタンを足した画面
+        func body(content: Content) -> some View {
+            content
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            isPresented = true
+                        } label: {
+                            Image(systemName: "wrench.and.screwdriver")
+                        }
+                        .tint(Palette.green)
+                        .accessibilityLabel("開発者メニュー")
+                        .accessibilityIdentifier("developer_menu_open")
+                    }
+                }
+                .sheet(isPresented: $isPresented) {
+                    DeveloperMenuScreen()
+                }
+        }
+    }
+
+    /// 開発者メニュー。調整値の変更と、見本の記録の出し入れをする (`documents/DIRECTION.md` の「開発者メニュー」)。
+    /// 操作の結果を確かめるため、記録の件数と、直近 7 日に集めた菌の数も出す。
+    struct DeveloperMenuScreen: View {
+        /// アプリ全体が見る調整値
+        @Environment(TuningStore.self) private var tuningStore
+        /// 記録を書く入れ物
+        @Environment(\.modelContext) private var modelContext
+        /// 開発者メニューを閉じる
+        @Environment(\.dismiss) private var dismiss
+        /// 全ての食べたもの
+        @Query private var meals: [MealRecord]
+        /// 全ての歩いた記録
+        @Query private var walks: [WalkRecord]
+        /// 全てのお通じ
+        @Query private var stools: [StoolRecord]
+        /// 全ての実感
+        @Query private var feelings: [FeelingRecord]
+        /// 同梱のデータ。読めなかった時は nil で、集めた菌の数を出さない
+        @State private var master = try? loadBundledJSON(Master.self, resource: "Master")
+        /// 直前の操作が失敗した理由。失敗していなければ nil
+        @State private var errorMessage: String?
+
+        /// 記録・集めた菌・調整値の 3 つの区切り
+        var body: some View {
+            NavigationStack {
+                Form {
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .foregroundStyle(Palette.add)
+                            .accessibilityIdentifier("developer_menu_error")
+                    }
+                    Section("記録") {
+                        countRow(title: "食べたもの", count: meals.count, identifier: "developer_menu_count_meals")
+                        countRow(title: "歩いた", count: walks.count, identifier: "developer_menu_count_walks")
+                        countRow(title: "お通じ", count: stools.count, identifier: "developer_menu_count_stools")
+                        countRow(title: "実感", count: feelings.count, identifier: "developer_menu_count_feelings")
+                        Button("直近 7 日分の見本の記録を入れる") {
+                            perform { try replaceSampleRecords(modelContext: modelContext, now: .now) }
+                        }
+                        .accessibilityIdentifier("developer_menu_insert_sample_records")
+                        Button("記録を全部消す", role: .destructive) {
+                            perform { try deleteAllRecords(modelContext: modelContext) }
+                        }
+                        .accessibilityIdentifier("developer_menu_delete_all_records")
+                    }
+                    Section("集めた菌") {
+                        HStack {
+                            Text("直近 7 日")
+                            Spacer()
+                            Text(collectedBacteriaText)
+                                .foregroundStyle(Palette.green)
+                                .accessibilityIdentifier("developer_menu_collected_bacteria")
+                        }
+                    }
+                    Section("調整値") {
+                        Button("既定値に戻す") {
+                            perform {
+                                removeTuningOverrides()
+                                try tuningStore.reload()
+                            }
+                        }
+                        .accessibilityIdentifier("developer_menu_reset_tuning")
+                        ForEach(tuningFields) { field in
+                            tuningRow(field: field)
+                        }
+                    }
+                }
+                .scrollContentBackground(.hidden)
+                .background(Palette.background)
+                .tint(Palette.green)
+                .navigationTitle("開発者メニュー")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("閉じる") {
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("developer_menu_close")
+                    }
+                }
+            }
+        }
+
+        /// 直近 7 日 (6 日前の 0 時から明日の 0 時まで) に集めた菌の数を、本番の画面と同じ計算の関数と今の調整値で求めた文字。
+        private var collectedBacteriaText: String {
+            let calendar = Calendar.current
+            let today = calendar.startOfDay(for: .now)
+            guard let master,
+                let start = calendar.date(byAdding: .day, value: -6, to: today),
+                let end = calendar.date(byAdding: .day, value: 1, to: today)
+            else {
+                return "同梱のデータを読めない"
+            }
+            return "\(Int(collectedBacteria(meals: meals, stools: stools, interval: DateInterval(start: start, end: end), master: master, tuning: tuningStore.tuning).values.reduce(0, +).rounded())) 匹"
+        }
+
+        /// 記録の種類の名前と件数の行。
+        private func countRow(title: String, count: Int, identifier: String) -> some View {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(count) 件")
+                    .foregroundStyle(Palette.sub)
+                    .accessibilityIdentifier(identifier)
+            }
+        }
+
+        /// 調整値 1 つの名前・今の値・増やす減らすボタンの行。
+        private func tuningRow(field: TuningField) -> some View {
+            Group {
+                switch field.kind {
+                case .double(let keyPath, let step, let range):
+                    Stepper(value: tuningBinding(keyPath: keyPath), in: range(tuningStore.tuning), step: step) {
+                        tuningLabel(title: field.title, value: tuningStore.tuning[keyPath: keyPath].formatted(.number.precision(.fractionLength(0...2))))
+                    }
+                case .int(let keyPath, let step, let range):
+                    Stepper(value: tuningBinding(keyPath: keyPath), in: range(tuningStore.tuning), step: step) {
+                        tuningLabel(title: field.title, value: "\(tuningStore.tuning[keyPath: keyPath])")
+                    }
+                }
+            }
+            .accessibilityIdentifier("developer_menu_tuning_\(field.id)")
+        }
+
+        /// 調整値の名前と今の値。
+        private func tuningLabel(title: String, value: String) -> some View {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.ink)
+                Text(value)
+                    .font(.headline)
+                    .foregroundStyle(Palette.green)
+            }
+        }
+
+        /// 調整値 1 つを読み書きする Binding。書くと端末の設定に上書きを書き、読み直して全画面に反映する。
+        private func tuningBinding<Value>(keyPath: WritableKeyPath<Tuning, Value>) -> Binding<Value> {
+            Binding {
+                tuningStore.tuning[keyPath: keyPath]
+            } set: { newValue in
+                var tuning = tuningStore.tuning
+                tuning[keyPath: keyPath] = newValue
+                perform {
+                    try writeTuningOverrides(tuning)
+                    try tuningStore.reload()
+                }
+            }
+        }
+
+        /// 操作を実行し、失敗した時は理由を画面の上に出す。成功したら前の失敗の理由を消す。
+        private func perform(operation: () throws -> Void) {
+            do {
+                try operation()
+                errorMessage = nil
+            } catch {
+                errorMessage = "失敗: \(error)"
+            }
+        }
+    }
+#endif

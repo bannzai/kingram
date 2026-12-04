@@ -1,0 +1,154 @@
+import Foundation
+import SwiftData
+import Testing
+
+@testable import Kingram
+
+/// 開発者メニューの操作 (見本の記録の出し入れと調整値の上書き) のテスト。テストは DEBUG ビルドで動く。
+@MainActor
+struct DeveloperMenuTests {
+    /// 見本を作る基準の時刻 (2027-01-15 12:00 UTC)。日付をまたぐ境目から離した時刻にした
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    /// 日の区切りを固定するための暦 (テストを動かす端末の時間帯に結果を左右させないため UTC)
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }()
+
+    /// テストごとに空の端末の設定を作る (アプリの端末の設定に触れないため)。
+    private func makeEmptyDefaults() throws -> UserDefaults {
+        let suiteName = "DeveloperMenuTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        return defaults
+    }
+
+    /// 入れ物の中の、記録の種類ごとの件数 (食べたもの・歩いた・お通じ・実感)。
+    private func recordCounts(modelContext: ModelContext) throws -> [Int] {
+        [
+            try modelContext.fetchCount(FetchDescriptor<MealRecord>()),
+            try modelContext.fetchCount(FetchDescriptor<WalkRecord>()),
+            try modelContext.fetchCount(FetchDescriptor<StoolRecord>()),
+            try modelContext.fetchCount(FetchDescriptor<FeelingRecord>()),
+        ]
+    }
+
+    /// 見本の記録を 2 回入れても 1 組のまま。4 種類とも入り、食べたものと実感は今日から 6 日前までの 7 日に 1 日ずつある。
+    @Test func insertingSampleRecordsTwiceKeepsOneSet() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        let countsAfterFirst = try recordCounts(modelContext: container.mainContext)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        #expect(try recordCounts(modelContext: container.mainContext) == countsAfterFirst)
+        #expect(countsAfterFirst.allSatisfy { $0 > 0 })
+        let sevenDays = Set((0..<7).compactMap { calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: now)) })
+        #expect(Set(try container.mainContext.fetch(FetchDescriptor<MealRecord>()).map { calendar.startOfDay(for: $0.eatenDateTime) }) == sevenDays)
+        #expect(Set(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>()).map(\.feltDate)) == sevenDays)
+    }
+
+    /// 見本を入れ直しても、利用者が入れた記録は残り、利用者が実感を付けた日には見本の実感を入れない (実感は 1 日 1 件)。
+    @Test func insertingSampleRecordsKeepsUserRecords() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        let today = calendar.startOfDay(for: now)
+        let userMeal = MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 123)
+        let userFeeling = FeelingRecord(feltDate: today, bellyLightness: 1, skinCondition: 1, mood: 1)
+        container.mainContext.insert(userMeal)
+        container.mainContext.insert(userFeeling)
+        try container.mainContext.save()
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        #expect(try container.mainContext.fetch(FetchDescriptor<MealRecord>()).contains { $0.id == userMeal.id })
+        #expect(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>()).filter { $0.feltDate == today }.map(\.id) == [userFeeling.id])
+    }
+
+    /// 記録を全部消すと、見本も利用者が入れた記録も、4 種類とも 0 件になる。
+    @Test func deletingAllRecordsLeavesNothing() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        container.mainContext.insert(MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100))
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        try deleteAllRecords(modelContext: container.mainContext)
+        #expect(try recordCounts(modelContext: container.mainContext) == [0, 0, 0, 0])
+    }
+
+    /// 見本の食べたものの食材は、全て同梱の Master.json にあり、育菌か補菌の印の付いた食材を含む (集めた菌が 0 にならない)。
+    @Test func sampleMealsUseBundledFoods() throws {
+        let foodsByID = Dictionary(uniqueKeysWithValues: try loadBundledJSON(Master.self, resource: "Master").foods.map { ($0.id, $0) })
+        let meals = makeSampleRecords(now: now, calendar: calendar).meals
+        #expect(meals.allSatisfy { foodsByID[$0.foodID] != nil })
+        #expect(meals.contains { foodsByID[$0.foodID]?.role == .grow })
+        #expect(meals.contains { foodsByID[$0.foodID]?.role == .add })
+    }
+
+    /// 開発者メニューの調整値の行は、`Tuning` の全てのプロパティちょうど (調整値を足した時に行を足し忘れると落ちる)。
+    @Test func tuningFieldsCoverEveryTuningProperty() throws {
+        #expect(Set(tuningFields.map(\.id)) == Set(try tuningDictionary(loadTuning(defaults: makeEmptyDefaults())).keys))
+        #expect(tuningFields.count == Set(tuningFields.map(\.id)).count)
+    }
+
+    /// 各行の値の範囲は、同梱の既定値を含む (既定値のまま開いた時に、行が範囲の外の値を持たない)。
+    @Test func tuningFieldRangesContainBundledDefaults() throws {
+        let tuning = try loadTuning(defaults: makeEmptyDefaults())
+        for field in tuningFields {
+            switch field.kind {
+            case .double(let keyPath, _, let range):
+                #expect(range(tuning).contains(tuning[keyPath: keyPath]), "\(field.id)")
+            case .int(let keyPath, _, let range):
+                #expect(range(tuning).contains(tuning[keyPath: keyPath]), "\(field.id)")
+            }
+        }
+    }
+
+    /// 上書きには既定値と違う調整値だけを書き、整数の調整値は整数のまま書く。書いた後に読むと、書いた調整値になる。
+    @Test func writingOverridesKeepsOnlyChangedValues() throws {
+        let defaults = try makeEmptyDefaults()
+        var tuning = try loadTuning(defaults: defaults)
+        tuning.bacteriaPerFiberGram = 5.5
+        tuning.drawnBacteriaLimit = 300
+        try writeTuningOverrides(tuning, defaults: defaults)
+        let overrides = try #require(defaults.dictionary(forKey: tuningOverridesDefaultsKey))
+        #expect(Set(overrides.keys) == ["bacteriaPerFiberGram", "drawnBacteriaLimit"])
+        #expect(overrides["drawnBacteriaLimit"] as? Int == 300)
+        #expect(try loadTuning(defaults: defaults) == tuning)
+    }
+
+    /// 既定値と同じ調整値を書くと上書きは消え、既定値に戻すと上書きが消えて既定値を読む。
+    @Test func writingDefaultsOrResettingRemovesOverrides() throws {
+        let defaults = try makeEmptyDefaults()
+        let bundled = try loadTuning(defaults: defaults)
+        var tuning = bundled
+        tuning.stoolDepartureRatio = 0.5
+        try writeTuningOverrides(tuning, defaults: defaults)
+        try writeTuningOverrides(bundled, defaults: defaults)
+        #expect(defaults.object(forKey: tuningOverridesDefaultsKey) == nil)
+        try writeTuningOverrides(tuning, defaults: defaults)
+        removeTuningOverrides(defaults: defaults)
+        #expect(try loadTuning(defaults: defaults) == bundled)
+    }
+
+    /// 開発者メニューで「食物繊維 1 g あたりに集まる菌の数」を上書きして読み直すと、アプリ全体が見る調整値で求めた集めた菌の数が増える。
+    @Test func overridingTuningChangesCollectedBacteria() throws {
+        let defaults = try makeEmptyDefaults()
+        let store = try TuningStore(defaults: defaults)
+        let master = try loadBundledJSON(Master.self, resource: "Master")
+        let samples = makeSampleRecords(now: now, calendar: calendar)
+        let interval = DateInterval(start: .distantPast, end: .distantFuture)
+        /// 今の調整値で求めた、見本の記録で集めた菌の数の合計
+        func total() -> Double {
+            collectedBacteria(meals: samples.meals, stools: samples.stools, interval: interval, master: master, tuning: store.tuning).values.reduce(0, +)
+        }
+        let before = total()
+        var tuning = store.tuning
+        tuning.bacteriaPerFiberGram += 4
+        try writeTuningOverrides(tuning, defaults: defaults)
+        try store.reload()
+        #expect(store.tuning.bacteriaPerFiberGram == tuning.bacteriaPerFiberGram)
+        #expect(total() > before)
+    }
+
+    /// 見本の記録の ID は番号ごとに違い、同じ番号なら同じ。
+    @Test func sampleRecordIDsAreStablePerIndex() {
+        #expect(sampleRecordID(sampleIndex: 3) == sampleRecordID(sampleIndex: 3))
+        #expect(Set((0..<400).map { sampleRecordID(sampleIndex: $0) }).count == 400)
+    }
+}
