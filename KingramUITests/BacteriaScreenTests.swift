@@ -63,4 +63,23 @@ final class BacteriaScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["bacteria_departed"].label.hasPrefix("この 1 週間"), "1 週間の旅立った行が出ない")
         attachScreenshot(app: app, name: "bacteria-3-week")
     }
+
+    /// アプリを後ろに回して前に戻した時 (期間を読み直す時) も、今日の一覧と旅立った行が出たまま、合計が変わらない。
+    @MainActor
+    func testReturningToForegroundKeepsTodayCounts() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", "-sampleRecords"]
+        app.launch()
+        openBacteriaScreen(app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["bacteria_count_bacterium:genus:bifidobacterium"].waitForExistence(timeout: 5), "今日の菌の数の行が出ない")
+        let totalBefore = app.descendants(matching: .any)["bacteria_total"].label
+        XCUIDevice.shared.press(.home)
+        // 5 秒: CI の runner の Simulator でホーム画面に移るまでの余裕 (起動の待ちと同じ)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5), "アプリが後ろに回らない")
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "アプリが前に戻らない")
+        XCTAssertTrue(app.descendants(matching: .any)["bacteria_count_bacterium:genus:bifidobacterium"].waitForExistence(timeout: 5), "前に戻った後に今日の菌の数の行が出ない")
+        XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "前に戻った後に旅立った行が出ない")
+        XCTAssertEqual(app.descendants(matching: .any)["bacteria_total"].label, totalBefore, "同じ日のうちに前に戻ったのに合計が変わった")
+    }
 }
