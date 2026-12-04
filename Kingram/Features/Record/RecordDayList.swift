@@ -1,0 +1,302 @@
+import OSLog
+import SwiftData
+import SwiftUI
+
+/// 記録の保存に失敗した時に書き出すログ
+private let recordLogger = Logger(subsystem: "com.bannzai.kingram", category: "record")
+
+/// 1 日分の記録の一覧。食べたもの・活動・お通じ・実感の 4 つの区切りに、その日の記録を並べ、入れる操作を置く。
+/// 食べたもの・活動・お通じの行は左へなぞると消せる。
+struct RecordDayList: View {
+    /// 並べる日 (その日の 0 時)
+    let selectedDay: Date
+    /// 食材の名前・食物繊維の量・菌を引く同梱のデータ
+    let master: Master
+
+    /// その日の食べたもの (食べた日時の順)
+    @Query private var meals: [MealRecord]
+    /// その日の歩いた記録 (歩いた日時の順)
+    @Query private var walks: [WalkRecord]
+    /// その日のお通じ (あった日時の順)
+    @Query private var stools: [StoolRecord]
+    /// その日の実感。1 日 1 件
+    @Query private var feelings: [FeelingRecord]
+
+    /// 記録を入れて消す入れ物の文脈
+    @Environment(\.modelContext) private var modelContext
+    /// 食べたものの行の菌の数に使う調整値
+    @Environment(TuningStore.self) private var tuningStore
+
+    /// 食材を選ぶ画面を出しているか
+    @State private var isFoodPickerPresented = false
+    /// 歩いた時間を入れる画面を出しているか
+    @State private var isWalkInputPresented = false
+
+    /// `selectedDay` の日の記録を読む一覧を作る。@Query の条件を日ごとに変えるため init で作る
+    init(selectedDay: Date, master: Master) {
+        self.selectedDay = selectedDay
+        self.master = master
+        let interval = dayInterval(date: selectedDay, calendar: .current)
+        let start = interval.start
+        let end = interval.end
+        _meals = Query(filter: #Predicate<MealRecord> { $0.eatenDateTime >= start && $0.eatenDateTime < end }, sort: \.eatenDateTime)
+        _walks = Query(filter: #Predicate<WalkRecord> { $0.walkedDateTime >= start && $0.walkedDateTime < end }, sort: \.walkedDateTime)
+        _stools = Query(filter: #Predicate<StoolRecord> { $0.passedDateTime >= start && $0.passedDateTime < end }, sort: \.passedDateTime)
+        _feelings = Query(filter: #Predicate<FeelingRecord> { $0.feltDate == start })
+    }
+
+    /// 4 つの区切りを縦に並べた一覧
+    var body: some View {
+        List {
+            Section {
+                ForEach(meals) { meal in
+                    MealRow(meal: meal, master: master, tuning: tuningStore.tuning)
+                        .swipeActions { deleteButton(record: meal) }
+                }
+            } header: {
+                sectionHeader(title: "食べたもの", addLabel: "食べたものを足す", addIdentifier: "record_add_meal") { isFoodPickerPresented = true }
+            }
+            Section {
+                ForEach(walks) { walk in
+                    HStack {
+                        Text("歩いた")
+                            .font(.system(size: 15, weight: .semibold))
+                        Spacer()
+                        Text("\(walk.minutes) 分")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Palette.sub)
+                            .accessibilityIdentifier("record_walk_minutes")
+                    }
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("record_walk_row")
+                    .swipeActions { deleteButton(record: walk) }
+                }
+            } header: {
+                sectionHeader(title: "活動", addLabel: "歩いた時間を足す", addIdentifier: "record_add_walk") { isWalkInputPresented = true }
+            }
+            Section {
+                StoolFormPicker { form in
+                    insertAndSave(record: StoolRecord(passedDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), form: form))
+                }
+                ForEach(stools) { stool in
+                    HStack {
+                        Text(stool.passedDateTime, format: .dateTime.hour().minute())
+                            .font(.system(size: 15, weight: .semibold))
+                            .monospacedDigit()
+                        Spacer()
+                        Text(stool.form.title)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Palette.stool)
+                            .accessibilityIdentifier("record_stool_form")
+                    }
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("record_stool_row")
+                    .swipeActions { deleteButton(record: stool) }
+                }
+            } header: {
+                sectionHeader(title: "お通じ")
+            }
+            Section {
+                FeelingForm(savedFeeling: feelings.first) { bellyLightness, skinCondition, mood in
+                    do {
+                        try saveFeeling(selectedDay: selectedDay, bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood, calendar: .current, context: modelContext)
+                    } catch {
+                        recordLogger.error("実感を保存できない: \(error)")
+                    }
+                }
+            } header: {
+                sectionHeader(title: "実感")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .environment(\.locale, Locale(identifier: "ja_JP"))
+        .sheet(isPresented: $isFoodPickerPresented) {
+            FoodPickerSheet(master: master) { food, grams in
+                insertAndSave(record: MealRecord(eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: food.id, grams: grams))
+                isFoodPickerPresented = false
+            }
+        }
+        .sheet(isPresented: $isWalkInputPresented) {
+            WalkInputSheet { minutes in
+                insertAndSave(record: WalkRecord(walkedDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), minutes: minutes))
+                isWalkInputPresented = false
+            }
+        }
+    }
+
+    /// 区切りの見出し
+    private func sectionHeader(title: String) -> some View {
+        Text(title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Palette.sub)
+            .textCase(nil)
+    }
+
+    /// 右に「＋」を置いた区切りの見出し。「＋」を押すと `onAdd` を呼ぶ
+    private func sectionHeader(title: String, addLabel: String, addIdentifier: String, onAdd: @escaping () -> Void) -> some View {
+        HStack {
+            sectionHeader(title: title)
+            Spacer()
+            Button(action: onAdd) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.green)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(addLabel)
+            .accessibilityIdentifier(addIdentifier)
+        }
+    }
+
+    /// 行を左へなぞった時に出す、その記録を消すボタン
+    private func deleteButton(record: some PersistentModel) -> some View {
+        Button(role: .destructive) {
+            modelContext.delete(record)
+            saveContext()
+        } label: {
+            Label("削除", systemImage: "trash")
+        }
+    }
+
+    /// 記録を 1 件入れて保存する。アプリを閉じる前に端末へ書くため、自動の保存を待たずに保存する
+    private func insertAndSave(record: some PersistentModel) {
+        modelContext.insert(record)
+        saveContext()
+    }
+
+    /// 変更を端末へ書く。失敗した時はログに残す (変更は自動の保存でもう一度書かれる)
+    private func saveContext() {
+        do {
+            try modelContext.save()
+        } catch {
+            recordLogger.error("記録を保存できない: \(error)")
+        }
+    }
+}
+
+/// 食べたもの 1 件の行。食材と量、食物繊維の量、育菌・補菌の印と、その食材で集まる菌と数を出す。
+struct MealRow: View {
+    /// 出す記録
+    let meal: MealRecord
+    /// 食材の名前などを引く同梱のデータ
+    let master: Master
+    /// 集まる菌の数の計算に使う調整値
+    let tuning: Tuning
+
+    /// 上の段に食材と量・食物繊維の量、下の段に印と菌の札
+    var body: some View {
+        let food = master.foods.first { $0.id == meal.foodID }
+        let bacteria = displayedCollectedBacteria(meal: meal, master: master, tuning: tuning)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                // 同梱のデータから外した食材の記録は、名前を引けないため ID を出す
+                Text("\(food?.name ?? meal.foodID) \(gramsText(grams: meal.grams)) g")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.ink)
+                Spacer()
+                if let fiberText = fiberGramsText(meal: meal, master: master) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("食物繊維")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Palette.sub)
+                        Text("\(fiberText) g")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Palette.green)
+                            .accessibilityIdentifier("record_meal_fiber")
+                    }
+                }
+            }
+            if food?.role != nil || !bacteria.isEmpty {
+                FlowLayout(spacing: 4) {
+                    if let role = food?.role {
+                        FoodRoleTag(role: role)
+                    }
+                    ForEach(bacteria, id: \.bacterium.id) { item in
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(Color(hexString: item.bacterium.colorHex))
+                                .frame(width: 8, height: 8)
+                            Text("\(item.bacterium.name) \(item.count) 匹")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Palette.ink)
+                        }
+                        .padding(.leading, 6)
+                        .padding(.trailing, 8)
+                        .padding(.vertical, 2)
+                        .background(Palette.background, in: Capsule())
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("record_meal_bacterium")
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("record_meal_row")
+    }
+}
+
+/// 育菌・補菌の印
+struct FoodRoleTag: View {
+    /// 出す印
+    let role: FoodRole
+
+    /// 色付きの丸い札に印の名前
+    var body: some View {
+        Text(role == .grow ? "育菌" : "補菌")
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(role == .grow ? Palette.grow : Palette.add, in: Capsule())
+    }
+}
+
+/// お通じの 5 つの形の選択肢。押すと `onSelect` にその形を渡す。
+struct StoolFormPicker: View {
+    /// 形を押した時に呼ぶ
+    let onSelect: (StoolForm) -> Void
+
+    /// 5 つの形を横に等分して並べる
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(StoolForm.allCases, id: \.self) { form in
+                Button {
+                    onSelect(form)
+                } label: {
+                    VStack(spacing: 2) {
+                        StoolFormIcon(form: form, color: Palette.stool)
+                        Text(form.title)
+                            .font(.system(size: 10))
+                            .lineLimit(1)
+                            // 0.8: 幅 375pt の iPhone で 5 等分した幅に「水っぽい」(4 文字) が 10pt で収まらない時に 8pt まで縮めるため
+                            .minimumScaleFactor(0.8)
+                            .foregroundStyle(Palette.sub)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(Palette.background, in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(form.title)
+                .accessibilityIdentifier("record_stool_form_\(form.rawValue)")
+            }
+        }
+    }
+}
+
+extension Color {
+    /// 同梱のデータの "#RRGGBB" の文字から色を作る。読めない文字は補足の文字の色にする (同梱のデータは MasterTests で形を確かめているため、作りの誤りの時だけ通る)
+    init(hexString: String) {
+        guard let value = UInt32(hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) else {
+            self = Palette.sub
+            return
+        }
+        self.init(hex: value)
+    }
+}

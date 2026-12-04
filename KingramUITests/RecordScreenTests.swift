@@ -1,0 +1,186 @@
+import XCTest
+
+/// 記録の画面の UI テスト。4 種類の記録を入れて一覧に出ることと、アプリを起動し直しても残ること、行を消せること、日付を切り替えられることを確かめる。
+final class RecordScreenTests: XCTestCase {
+    /// 記録の画面の要素を待つ秒数。5 秒: CI の runner の Simulator で、起動や画面の切り替えが画面に出るまでの余裕 (LaunchTests と同じ)
+    private let timeout: TimeInterval = 5
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// `identifier` を持つ要素 (種類を問わない) を返す
+    private func element(_ app: XCUIApplication, identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// `identifier` を持つ要素の数を返す
+    private func count(_ app: XCUIApplication, identifier: String) -> Int {
+        app.descendants(matching: .any).matching(identifier: identifier).count
+    }
+
+    /// 行を左へなぞって「削除」を押す
+    private func delete(_ app: XCUIApplication, row: XCUIElement) {
+        row.swipeLeft()
+        let deleteButton = app.buttons["削除"]
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: timeout), "行を左へなぞっても削除のボタンが出ない")
+        deleteButton.tap()
+    }
+
+    /// 選んでいる日の食べたもの・活動・お通じの行を全部消す (前の実行が端末に残した記録で、残っていることの確認が通ってしまわないようにするため)
+    private func deleteAllRows(_ app: XCUIApplication) {
+        for identifier in ["record_meal_row", "record_walk_row", "record_stool_row"] {
+            // 20 回: 前の実行が残しうる行の数 (1 回の実行で各 1 行) より十分多く、消せない時に止まらず失敗させる上限
+            for _ in 0..<20 where element(app, identifier: identifier).exists {
+                delete(app, row: element(app, identifier: identifier))
+            }
+            XCTAssertEqual(count(app, identifier: identifier), 0, "\(identifier) を消しきれない")
+        }
+    }
+
+    /// 食材を名前で絞り込んで選び、量を入れて保存する
+    private func addMeal(_ app: XCUIApplication, query: String, foodID: String, grams: String) {
+        element(app, identifier: "record_add_meal").tap()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
+        searchField.tap()
+        searchField.typeText(query)
+        let food = element(app, identifier: "record_food_\(foodID)")
+        XCTAssertTrue(food.waitForExistence(timeout: timeout), "絞り込んだ一覧に \(foodID) が無い")
+        food.tap()
+        let gramsField = element(app, identifier: "record_meal_grams")
+        XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
+        gramsField.tap()
+        gramsField.typeText(grams)
+        element(app, identifier: "record_meal_save").tap()
+    }
+
+    /// 歩いた時間を入れて保存する
+    private func addWalk(_ app: XCUIApplication, minutes: String) {
+        element(app, identifier: "record_add_walk").tap()
+        let minutesField = element(app, identifier: "record_walk_minutes_input")
+        XCTAssertTrue(minutesField.waitForExistence(timeout: timeout), "歩いた時間を入れる画面が出ない")
+        minutesField.tap()
+        minutesField.typeText(minutes)
+        element(app, identifier: "record_walk_save").tap()
+    }
+
+    /// 実感の 3 つの段階を選んで保存する
+    private func saveFeeling(_ app: XCUIApplication, bellyLightness: Int, skinCondition: Int, mood: Int) {
+        element(app, identifier: "record_feeling_belly_lightness_\(bellyLightness)").tap()
+        element(app, identifier: "record_feeling_skin_condition_\(skinCondition)").tap()
+        element(app, identifier: "record_feeling_mood_\(mood)").tap()
+        let saveButton = element(app, identifier: "record_feeling_save")
+        XCTAssertTrue(saveButton.isEnabled, "保存済みと違う値を選んだのに実感の保存のボタンが押せない")
+        saveButton.tap()
+    }
+
+    /// 実感の各段階の行で、`levels` の段階が選ばれていて、その 1 つ上の段階は選ばれていないことを確かめる
+    private func assertFeeling(_ app: XCUIApplication, levels: [(identifier: String, level: Int)], file: StaticString = #filePath, line: UInt = #line) {
+        for (identifier, level) in levels {
+            let selected = element(app, identifier: "record_feeling_\(identifier)_\(level)")
+            XCTAssertTrue(selected.waitForExistence(timeout: timeout), "実感の \(identifier) の丸が無い", file: file, line: line)
+            XCTAssertTrue(selected.isSelected, "実感の \(identifier) で \(level) が選ばれていない", file: file, line: line)
+            if level < 5 {
+                XCTAssertFalse(element(app, identifier: "record_feeling_\(identifier)_\(level + 1)").isSelected, "実感の \(identifier) で \(level + 1) が選ばれている", file: file, line: line)
+            }
+        }
+    }
+
+    /// 4 種類の記録を入れると今日の一覧に出て、アプリを起動し直しても残り、行を消すと一覧から消える。
+    /// 起動し直しても残ることを確かめるため、端末に保存する入れ物で起動する。
+    @MainActor
+    func testRecordsAppearAndSurviveRelaunch() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["screen_title_record"].waitForExistence(timeout: timeout), "記録の画面が出ない")
+        deleteAllRows(app)
+
+        // ごぼう (100 g あたり食物繊維 5.7 g) を 100 g → 食物繊維 5.7 g
+        addMeal(app, query: "ごぼう", foodID: "food:mext-8-2023:06084", grams: "100")
+        XCTAssertTrue(element(app, identifier: "record_meal_row").waitForExistence(timeout: timeout), "食べたものの行が出ない")
+        XCTAssertEqual(element(app, identifier: "record_meal_fiber").label, "5.7 g")
+        // ごぼうは 4 つの菌につながる (同梱のデータの線: イヌリン → 2 つ、不溶性食物繊維 → 2 つ)
+        XCTAssertEqual(count(app, identifier: "record_meal_bacterium"), 4)
+
+        addWalk(app, minutes: "30")
+        XCTAssertTrue(element(app, identifier: "record_walk_row").waitForExistence(timeout: timeout), "歩いた記録の行が出ない")
+        XCTAssertEqual(element(app, identifier: "record_walk_minutes").label, "30 分")
+
+        element(app, identifier: "record_stool_form_banana").tap()
+        XCTAssertTrue(element(app, identifier: "record_stool_row").waitForExistence(timeout: timeout), "お通じの行が出ない")
+        XCTAssertEqual(element(app, identifier: "record_stool_form").label, "バナナ")
+
+        // 前の実行が同じ値を残していても、この実行で保存したことを確かめるため、別の値で保存してから目的の値で保存し直す
+        saveFeeling(app, bellyLightness: 1, skinCondition: 1, mood: 1)
+        saveFeeling(app, bellyLightness: 5, skinCondition: 3, mood: 4)
+        XCTAssertFalse(element(app, identifier: "record_feeling_save").isEnabled, "保存した後も実感の保存のボタンが押せる")
+        let feelingLevels = [("belly_lightness", 5), ("skin_condition", 3), ("mood", 4)]
+        assertFeeling(app, levels: feelingLevels)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "record-filled"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(element(app, identifier: "record_meal_row").waitForExistence(timeout: timeout), "起動し直すと食べたものの行が消えている")
+        XCTAssertEqual(element(app, identifier: "record_meal_fiber").label, "5.7 g")
+        XCTAssertEqual(element(app, identifier: "record_walk_minutes").label, "30 分")
+        XCTAssertEqual(element(app, identifier: "record_stool_form").label, "バナナ")
+        assertFeeling(app, levels: feelingLevels)
+        for identifier in ["record_meal_row", "record_walk_row", "record_stool_row"] {
+            XCTAssertEqual(count(app, identifier: identifier), 1, "起動し直した後の \(identifier) が 1 行でない")
+        }
+
+        deleteAllRows(app)
+    }
+
+    /// 食材を選ぶ画面で、名前で絞り込むと当たる食材だけが残る。画面のスクリーンショットを添付する。
+    @MainActor
+    func testFoodPickerFiltersByName() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        element(app, identifier: "record_add_meal").tap()
+        XCTAssertTrue(element(app, identifier: "record_food_food:mext-8-2023:06084").waitForExistence(timeout: timeout), "食材の一覧にごぼうが無い")
+        XCTAssertTrue(element(app, identifier: "record_food_food:mext-8-2023:04046").exists, "食材の一覧に納豆が無い")
+        let picker = XCTAttachment(screenshot: app.screenshot())
+        picker.name = "record-food-picker"
+        picker.lifetime = .keepAlways
+        add(picker)
+
+        let searchField = app.searchFields.firstMatch
+        searchField.tap()
+        searchField.typeText("なっとう")
+        XCTAssertTrue(element(app, identifier: "record_food_food:mext-8-2023:04046").waitForExistence(timeout: timeout), "「なっとう」で納豆が残らない")
+        XCTAssertFalse(element(app, identifier: "record_food_food:mext-8-2023:06084").exists, "「なっとう」でごぼうが残っている")
+    }
+
+    /// 今日より先には進めず、前の日に入れた記録は前の日にだけ出る。
+    @MainActor
+    func testSwitchingDaysShowsEachDaysRecords() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let dateLabel = element(app, identifier: "record_date")
+        XCTAssertTrue(dateLabel.waitForExistence(timeout: timeout), "日付が出ない")
+        let today = dateLabel.label
+        XCTAssertFalse(element(app, identifier: "record_next_day").isEnabled, "今日なのに次の日へ進める")
+
+        element(app, identifier: "record_previous_day").tap()
+        XCTAssertNotEqual(dateLabel.label, today, "前の日に切り替わらない")
+        XCTAssertTrue(element(app, identifier: "record_next_day").isEnabled, "前の日から次の日へ戻れない")
+        addWalk(app, minutes: "15")
+        XCTAssertTrue(element(app, identifier: "record_walk_row").waitForExistence(timeout: timeout), "前の日の歩いた記録の行が出ない")
+        XCTAssertEqual(element(app, identifier: "record_walk_minutes").label, "15 分")
+
+        element(app, identifier: "record_next_day").tap()
+        XCTAssertEqual(dateLabel.label, today, "今日に戻らない")
+        XCTAssertFalse(element(app, identifier: "record_walk_row").exists, "前の日の記録が今日に出ている")
+
+        element(app, identifier: "record_previous_day").tap()
+        XCTAssertTrue(element(app, identifier: "record_walk_row").waitForExistence(timeout: timeout), "前の日に戻ると歩いた記録の行が無い")
+    }
+}
