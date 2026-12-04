@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>腸内細菌と排便の記録アプリ 画面イメージ 4 版</title>
+<style>
+  :root {
+    --bg: #f3f1ea; --ink: #23291f; --sub: #6d7466; --line: #e3e0d6; --card: #ffffff;
+    --green: #3f7d4e; --green-soft: #e4efe2; --grow: #3f7d4e; --add: #c9577a; --poop: #8a5a33;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.5; }
+  header { padding: 32px 40px 8px; max-width: 2200px; margin: 0 auto; }
+  header h1 { font-size: 22px; margin: 0 0 6px; }
+  header p { margin: 0; color: var(--sub); font-size: 14px; max-width: 900px; }
+  .screens { display: flex; flex-wrap: wrap; gap: 36px; padding: 28px 40px 40px; max-width: 2200px; margin: 0 auto; }
+  figure { margin: 0; width: 320px; }
+  figcaption { margin-bottom: 12px; min-height: 84px; }
+  figcaption b { display: block; font-size: 15px; }
+  figcaption span { font-size: 13px; color: var(--sub); }
+  .phone { width: 320px; height: 730px; background: #fbfaf6; border: 8px solid #23291f; border-radius: 38px;
+    overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .bar { padding: 16px 18px 10px; font-weight: 700; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+  .bar small { font-weight: 400; color: var(--sub); font-size: 12px; }
+  .body { flex: 1; overflow: hidden; padding: 0 14px; position: relative; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 9px; }
+  .card h3 { margin: 0 0 6px; font-size: 12.5px; color: var(--sub); font-weight: 600; display: flex; justify-content: space-between; }
+  .tabs { display: flex; border-top: 1px solid var(--line); background: #fff; }
+  .tabs div { flex: 1; text-align: center; font-size: 10px; padding: 9px 0 13px; color: var(--sub); white-space: nowrap; }
+  .tabs .on { color: var(--green); font-weight: 700; }
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #fff; white-space: nowrap; }
+  .tag.grow { background: var(--grow); } .tag.add { background: var(--add); }
+  .tag.study { background: #ebe8de; color: var(--sub); } .tag.rec { background: var(--poop); }
+  .food { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .food:last-child { border-bottom: 0; }
+  .food .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; }
+  .food .top em { font-style: normal; font-weight: 400; font-size: 12px; color: var(--sub); }
+  .food .top em b { color: var(--green); font-size: 14px; }
+  .bugs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 3px; }
+  .bug { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; padding: 1px 7px 1px 5px; border-radius: 999px; background: #f3f1ea; white-space: nowrap; }
+  .bug i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .types { display: flex; gap: 4px; }
+  .types div { flex: 1; text-align: center; font-size: 9.5px; color: var(--sub); padding: 5px 0 3px; border-radius: 8px; background: #f3f1ea; white-space: nowrap; }
+  .types div.on { background: var(--poop); color: #fff; font-weight: 700; }
+  .types svg { display: block; margin: 0 auto 1px; }
+  .scale { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; padding: 3px 0; }
+  .scale span { display: flex; gap: 5px; }
+  .scale i { width: 15px; height: 15px; border-radius: 50%; background: #ebe8de; }
+  .scale i.on { background: var(--green); }
+  .seg { display: inline-flex; background: #ebe8de; border-radius: 9px; padding: 2px; font-size: 12px; font-weight: 600; }
+  .seg button { border: 0; background: transparent; padding: 4px 12px; border-radius: 7px; font: inherit; color: var(--sub); cursor: pointer; }
+  .seg button.on { background: #fff; color: var(--ink); }
+  .total { text-align: center; font-size: 12px; color: var(--sub); margin: 0 0 2px; }
+  .total b { font-size: 26px; color: var(--ink); }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+  .legend div { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 10.5px; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; }
+  .legend b { margin-left: auto; }
+  .gone { font-size: 11.5px; color: var(--poop); font-weight: 600; text-align: center; margin: 6px 0 0; }
+  .w { animation: wig 4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes wig { from { transform: translate(-3px, 2px) rotate(-14deg); } to { transform: translate(4px, -4px) rotate(16deg); } }
+  .fx { display: grid; grid-template-columns: 90px 1fr auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 11.5px; }
+  .fx:last-child { border-bottom: 0; }
+  .fx b { font-size: 12px; white-space: nowrap; }
+  .fx small { color: var(--sub); font-size: 11px; line-height: 1.35; display: block; }
+  .sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 10.5px; color: var(--sub); }
+  .sum b { display: block; font-size: 17px; color: var(--ink); }
+  .dark { background: #1d1630; color: #fff; }
+  .dark .bar small { color: #b9b0d6; }
+  .dark .tabs { background: #140f24; border-color: #33284f; }
+  .dark .tabs div { color: #8d84ab; } .dark .tabs .on { color: #ffd166; }
+  .hp { height: 8px; border-radius: 4px; background: #33284f; overflow: hidden; }
+  .hp i { display: block; height: 100%; border-radius: 4px; }
+  .side { display: flex; align-items: center; gap: 10px; }
+  .side .info { flex: 1; font-size: 12px; }
+  .side .info b { font-size: 14px; display: block; }
+  .log { background: #140f24; border: 1px solid #33284f; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; margin: 10px 0; line-height: 1.7; }
+  .log em { font-style: normal; color: #ffd166; font-weight: 700; }
+  .moves { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .moves div { border-radius: 12px; padding: 8px 10px; font-size: 12.5px; font-weight: 700; color: #1d1630; }
+  .moves small { display: block; font-weight: 400; font-size: 10.5px; opacity: .8; }
+  .party { display: flex; gap: 6px; margin-top: 10px; }
+  .party div { flex: 1; background: #2a2145; border-radius: 10px; text-align: center; font-size: 9.5px; padding: 5px 0; color: #b9b0d6; }
+  .party b { display: block; color: #fff; font-size: 11px; }
+  .post { display: flex; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .post:last-child { border-bottom: 0; }
+  .post svg { flex: none; }
+  .post .who { font-size: 10.5px; color: var(--sub); white-space: nowrap; }
+  .post .who b { font-size: 12.5px; color: var(--ink); }
+  .post p { margin: 1px 0 4px; font-size: 12.5px; line-height: 1.5; }
+  .post .act { display: flex; gap: 22px; font-size: 10.5px; color: var(--sub); }
+  .trend { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; padding: 2px 0; }
+  .trend span { color: var(--sub); font-size: 11px; width: 10px; }
+  .trend em { margin-left: auto; font-style: normal; font-size: 10.5px; color: var(--sub); }
+  footer { max-width: 2200px; margin: 0 auto; padding: 0 40px 48px; font-size: 13px; color: var(--sub); }
+  footer li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>腸内細菌と排便の記録アプリ 画面イメージ 4 版</h1>
+  <p>食べたもの・排便・実感を記録し、「食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用」のつながりと、お通じや実感までの 1 週間をふりかえる案です。最後の画面は、腸内細菌が勝手に運用している SNS で、利用者は眺めるだけです。投稿は記録した食事・活動・お通じから作ります。数値とつながりはすべて見本です。</p>
+  <div style="margin-top:16px;max-width:900px"><aside class="session-origin" style="font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid #d0d7de;border-radius:6px;padding:8px 12px;margin:0 0 16px">
+<div>tmux window: 2.1.294 (IdeaMemo:0)</div>
+<div>セッション再開:</div>
+<pre style="margin:4px 0 0;white-space:pre-wrap">cd /Users/bannzai/ghq/github.com/bannzai/IdeaMemo
+claude --resume 0424feb8-8747-4147-ad91-d7dfbbd4cd76</pre>
+</aside>
+</div>
+</header>
+
+<div class="screens">
+
+  <figure>
+    <figcaption><b>1. 記録</b><span>食べたもの・活動・お通じ・実感を 1 画面で記録する</span></figcaption>
+    <div class="phone">
+      <div class="bar">記録 <small>12月3日 (木)</small></div>
+      <div class="body">
+        <div class="card"><h3>食べたもの <span>＋</span></h3><div id="foods"></div></div>
+        <div class="card">
+          <h3>活動 <span>＋</span></h3>
+          <div class="food"><div class="top">ウォーキング <em>30 分</em></div></div>
+        </div>
+        <div class="card">
+          <h3>お通じ <span>7:40</span></h3>
+          <div class="types" id="types"></div>
+        </div>
+        <div class="card">
+          <h3>実感</h3>
+          <div id="feels"></div>
+        </div>
+      </div>
+      <div class="tabs"><div class="on">記録</div><div>つながり</div><div>菌</div><div>ふりかえり</div><div>腸内SNS</div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption><b>2. つながり</b><span>食材から健康への作用までを 5 段でたどる。食材を選ぶと道筋が光る</span></figcaption>
+    <div class="phone">
+      <div class="bar">つながり <small>ごぼう</small></div>
+      <div class="body">
+        <svg id="chain" viewBox="0 0 292 440" width="292" height="440"></svg>
+        <div class="card" style="margin-top:6px">
+          <h3>ごぼう 100 g</h3>
+          <div class="food"><div class="top">食物繊維 <em><b>5.7 g</b></em></div></div>
+        </div>
+      </div>
+      <div class="tabs"><div>記録</div><div class="on">つながり</div><div>菌</div><div>ふりかえり</div><div>腸内SNS</div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption><b>3. 健康への作用</b><span>作用ごとに、関わる代謝物と今週集めた菌の数を見せる</span></figcaption>
+    <div class="phone">
+      <div class="bar">健康への作用 <small>今週</small></div>
+      <div class="body">
+        <div class="card" id="effects"></div>
+      </div>
+      <div class="tabs"><div>記録</div><div class="on">つながり</div><div>菌</div><div>ふりかえり</div><div>腸内SNS</div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption><b>4. 菌</b><span>集めた菌が腸の中で動く。お通じを記録すると一部が出ていく</span></figcaption>
+    <div class="phone">
+      <div class="bar">菌 <span class="seg" data-seg><button data-r="today" class="on">今日</button><button data-r="week">1 週間</button></span></div>
+      <div class="body">
+        <p class="total"><b data-total></b> 匹</p>
+        <svg id="gut" viewBox="0 0 292 400" width="292" height="400"></svg>
+        <div class="card" style="margin-top:6px"><div class="legend" data-legend></div>
+          <p class="gone">今朝のお通じで 12 匹が旅立った</p></div>
+      </div>
+      <div class="tabs"><div>記録</div><div>つながり</div><div class="on">菌</div><div>ふりかえり</div><div>腸内SNS</div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption><b>5. ふりかえり</b><span>お通じと実感の日までに、何を食べ、どの菌を集め、何をしたかを並べる</span></figcaption>
+    <div class="phone">
+      <div class="bar">ふりかえり <small>1 週間</small></div>
+      <div class="body">
+        <div class="card"><svg id="timeline" viewBox="0 0 264 300" width="264" height="300"></svg></div>
+        <div class="card">
+          <h3>木曜のお通じまでの 3 日間</h3>
+          <div class="sum">
+            <div><b>16.7 g</b>繊維 1 日平均</div>
+            <div><b>89 匹</b>集めた菌</div>
+            <div><b>1 回</b>運動</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>よく食べた食材</h3>
+          <div class="bugs"><span class="bug">ごぼう 3 回</span><span class="bug">納豆 3 回</span><span class="bug">冷やごはん 2 回</span></div>
+        </div>
+      </div>
+      <div class="tabs"><div>記録</div><div>つながり</div><div>菌</div><div class="on">ふりかえり</div><div>腸内SNS</div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption><b>6. 腸内SNS</b><span>腸内細菌が勝手に投稿する。利用者は眺めるだけで、投稿は今日の記録から生まれる</span></figcaption>
+    <div class="phone">
+      <div class="bar">腸内タイムライン <small>住民 40 匹</small></div>
+      <div class="body">
+        <div class="card" id="posts" style="padding:2px 12px"></div>
+        <div class="card">
+          <h3>腸内トレンド</h3>
+          <div class="trend"><span>1</span><b>#ごぼう</b><em>2.4万 件</em></div>
+          <div class="trend"><span>2</span><b>#旅立ち</b><em>1.2万 件</em></div>
+          <div class="trend"><span>3</span><b>#宿主が歩いた</b><em>8,421 件</em></div>
+        </div>
+      </div>
+      <div class="tabs"><div>記録</div><div>つながり</div><div>菌</div><div>ふりかえり</div><div class="on">腸内SNS</div></div>
+    </div>
+  </figure>
+
+</div>
+
+<footer>
+  <b>この見本で仮に置いているもの</b>
+  <ul>
+    <li>食物繊維の量、菌の数、つながりの線 (どの繊維でどの菌が増え、どの代謝物を作り、どの作用に関わるか) はすべて見本で、資料で未確認</li>
+    <li>菌の「匹」は記録から決める見せ方上の数で、腸内の実際の菌の数ではない</li>
+    <li>健康への作用は菌の一般的な働きの紹介で、利用者本人への効果を示すものではない。「研究中」は、研究が進んでいるが結論が出ていない領域</li>
+    <li>腸内SNS の投稿は見本の文。実際は記録をもとに文章を生成する想定で、生成の方法と費用は未検討</li>
+    <li>ふりかえりは記録を並べるだけで、食事とお通じの因果は示さない</li>
+  </ul>
+</footer>
+
+<script>
+/** 菌の種類。色と形は全画面で共通に使う。 */
+const SP = [
+  { id: 'bif', name: 'ビフィズス菌',     color: '#e0913a', shape: 'y' },
+  { id: 'lac', name: '乳酸菌',           color: '#c9577a', shape: 'rod' },
+  { id: 'rum', name: 'ルミノコッカス',   color: '#7a68c9', shape: 'coc' },
+  { id: 'eub', name: 'ユーバクテリウム', color: '#2f97a8', shape: 'rod' },
+  { id: 'bla', name: 'ブラウティア',     color: '#6aa84f', shape: 'coc' },
+  { id: 'nat', name: '納豆菌',           color: '#b08a4a', shape: 'rod' },
+];
+/** 期間ごとの、種類別の集めた菌の数 (見本)。 */
+const COUNT = {
+  today: { bif: 14, lac: 8, rum: 6, eub: 4, bla: 5, nat: 3 },
+  week:  { bif: 62, lac: 35, rum: 28, eub: 19, bla: 21, nat: 12 },
+};
+const byId = Object.fromEntries(SP.map(s => [s.id, s]));
+
+/** 菌 1 匹の SVG を返す。scale は基準の大きさに対する倍率。 */
+function shape(s, scale) {
+  if (s.shape === 'coc') return `<circle r="${4 * scale}" fill="${s.color}"/>`;
+  if (s.shape === 'rod') return `<rect x="${-7 * scale}" y="${-2.6 * scale}" width="${14 * scale}" height="${5.2 * scale}" rx="${2.6 * scale}" fill="${s.color}"/>`;
+  return `<path d="M0 ${6 * scale} V0 M0 0 L${-5 * scale} ${-6 * scale} M0 0 L${5 * scale} ${-6 * scale}" stroke="${s.color}" stroke-width="${3.4 * scale}" stroke-linecap="round" fill="none"/>`;
+}
+/** seed から、毎回同じ並びの 0〜1 の乱数を返す関数を作る (描画のたびに菌の位置を変えないため)。 */
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const chip = id => `<span class="bug"><i style="background:${byId[id].color}"></i>${byId[id].name}</span>`;
+
+/* 1. 記録 */
+document.getElementById('foods').innerHTML = [
+  { name: 'ごぼう 100 g',     fiber: 5.7, kind: 'grow', bugs: ['bif', 'lac'] },
+  { name: '冷やごはん 150 g', fiber: 2.3, kind: 'grow', bugs: ['rum', 'eub'] },
+  { name: '納豆 45 g',        fiber: 3.0, kind: 'add',  bugs: ['nat'] },
+].map(f => `<div class="food">
+    <div class="top">${f.name} <em>食物繊維 <b>${f.fiber.toFixed(1)} g</b></em></div>
+    <div class="bugs"><span class="tag ${f.kind}">${f.kind === 'grow' ? '育菌' : '補菌'}</span>${f.bugs.map(chip).join('')}</div>
+  </div>`).join('');
+/** お通じの形の選択肢。d はアイコンの SVG の中身。 */
+const TYPES = [
+  { name: 'コロコロ', d: '<circle cx="7" cy="13" r="3"/><circle cx="14" cy="9" r="3"/><circle cx="19" cy="15" r="3"/>' },
+  { name: 'かたい',   d: '<rect x="3" y="8" width="20" height="9" rx="3"/>' },
+  { name: 'バナナ',   d: '<path d="M4 9 Q13 21 23 9" fill="none" stroke-width="6" stroke-linecap="round"/>' },
+  { name: 'やわらか', d: '<ellipse cx="9" cy="13" rx="5" ry="4"/><ellipse cx="18" cy="12" rx="5" ry="4"/>' },
+  { name: '水っぽい', d: '<path d="M3 15 Q8 9 13 15 T23 15" fill="none" stroke-width="4" stroke-linecap="round"/>' },
+];
+document.getElementById('types').innerHTML = TYPES.map((t, i) =>
+  `<div class="${i === 2 ? 'on' : ''}"><svg width="26" height="24" viewBox="0 0 26 24" fill="${i === 2 ? '#fff' : '#8a5a33'}" stroke="${i === 2 ? '#fff' : '#8a5a33'}" stroke-width="0">${t.d}</svg>${t.name}</div>`).join('');
+document.getElementById('feels').innerHTML = [['おなかの軽さ', 5], ['肌の調子', 3], ['気分', 4]].map(([n, v]) =>
+  `<div class="scale">${n}<span>${[1, 2, 3, 4, 5].map(i => `<i class="${i <= v ? 'on' : ''}"></i>`).join('')}</span></div>`).join('');
+
+/* 2. つながり */
+/** つながりの 5 段。上から順に並べる。 */
+const ROWS = [
+  { label: '食材',         color: '#3f7d4e', nodes: [['gobo', 'ごぼう'], ['rice', '冷やごはん'], ['natto', '納豆'], ['yog', 'ヨーグルト']] },
+  { label: '栄養素',       color: '#6aa84f', nodes: [['inu', 'イヌリン'], ['rs', '難消化でんぷん'], ['live', '生きた菌']] },
+  { label: '腸内細菌',     color: '#e0913a', nodes: [['bif', 'ビフィズス菌'], ['lac', '乳酸菌'], ['eub', 'ユーバクテリウム'], ['nat', '納豆菌']] },
+  { label: '代謝物',       color: '#7a68c9', nodes: [['ace', '酢酸'], ['lact', '乳酸'], ['but', '酪酸'], ['vk', 'ビタミンK']] },
+  { label: '健康への作用', color: '#2f97a8', nodes: [['ben', '排便'], ['wall', '腸壁'], ['inf', '炎症'], ['imm', '免疫'], ['vit', 'ビタミン']] },
+];
+/** 段をまたぐ線 (見本)。[上の段の id, 下の段の id]。 */
+const LINKS = [
+  ['gobo', 'inu'], ['rice', 'rs'], ['natto', 'live'], ['yog', 'live'],
+  ['inu', 'bif'], ['inu', 'lac'], ['rs', 'eub'], ['rs', 'bif'], ['live', 'nat'], ['live', 'lac'],
+  ['bif', 'ace'], ['bif', 'lact'], ['lac', 'lact'], ['eub', 'but'], ['nat', 'vk'],
+  ['ace', 'ben'], ['lact', 'ben'], ['ace', 'imm'], ['but', 'wall'], ['but', 'inf'], ['vk', 'vit'],
+];
+/** 選んだ食材から下へたどれる id の集合を返す。 */
+function reach(start) {
+  const seen = new Set([start]);
+  for (const [a, b] of LINKS) if (seen.has(a)) seen.add(b);
+  return seen;
+}
+(function renderChain() {
+  const on = reach('gobo'), pos = {}; let out = '';
+  ROWS.forEach((row, r) => {
+    const y = 40 + r * 92;
+    const widths = row.nodes.map(([, n]) => n.length * 10.5 + 14);
+    const gap = (292 - widths.reduce((a, b) => a + b, 0)) / (row.nodes.length + 1);
+    let x = gap;
+    out += `<text x="0" y="${y - 20}" font-size="10" font-weight="700" fill="${row.color}">${row.label}</text>`;
+    row.nodes.forEach(([id, name], i) => {
+      pos[id] = { x: x + widths[i] / 2, y, w: widths[i], name, color: row.color };
+      x += widths[i] + gap;
+    });
+  });
+  for (const [a, b] of LINKS) {
+    const p = pos[a], q = pos[b], lit = on.has(a) && on.has(b);
+    out += `<path d="M${p.x} ${p.y + 11} C${p.x} ${p.y + 45} ${q.x} ${q.y - 45} ${q.x} ${q.y - 11}" fill="none" stroke="${lit ? '#3f7d4e' : '#dedbd0'}" stroke-width="${lit ? 2.2 : 1}"/>`;
+  }
+  for (const id in pos) {
+    const p = pos[id], lit = on.has(id);
+    out += `<rect x="${p.x - p.w / 2}" y="${p.y - 11}" width="${p.w}" height="22" rx="11" fill="${lit ? p.color : '#fff'}" stroke="${lit ? p.color : '#dedbd0'}"/>
+      <text x="${p.x}" y="${p.y + 3.8}" text-anchor="middle" font-size="10.5" font-weight="${lit ? 700 : 400}" fill="${lit ? '#fff' : '#6d7466'}">${p.name}</text>`;
+  }
+  document.getElementById('chain').innerHTML = out;
+})();
+
+/* 3. 健康への作用 */
+document.getElementById('effects').innerHTML = [
+  ['消化・吸収',     '食物繊維の分解 栄養素の利用',  '110 匹', ''],
+  ['排便',           '便通の改善 便秘の軽減',        '97 匹',  'rec'],
+  ['免疫',           '免疫反応の調整',               '62 匹',  ''],
+  ['炎症',           '慢性的な炎症の抑制',           '19 匹',  ''],
+  ['腸壁',           '腸管バリア機能の維持',         '19 匹',  ''],
+  ['ビタミン',       'ビタミンK 一部のB群の生成',    '12 匹',  ''],
+  ['血糖値',         '糖代謝への好影響',             '',       'study'],
+  ['コレステロール', '脂質代謝の調整',               '',       'study'],
+  ['肥満',           'エネルギー代謝 食欲の調整',    '',       'study'],
+  ['精神・脳',       'ストレスや気分への影響',       '',       'study'],
+].map(([area, text, n, tag]) => `<div class="fx"><b>${area}</b><small>${text}</small>
+  <span>${tag === 'study' ? '<span class="tag study">研究中</span>' : (tag === 'rec' ? '<span class="tag rec">記録あり</span> ' : '') + '<b>' + n + '</b>'}</span></div>`).join('');
+
+/* 4. 菌 */
+const GUT_D = 'M54 44 H222 a36 36 0 0 1 0 72 H66 a36 36 0 0 0 0 72 H222 a36 36 0 0 1 0 72 H66 a36 36 0 0 0 0 72 H232';
+/** 指定した期間の菌を腸の中に描き、合計と種類別の数を更新する。 */
+function render(range) {
+  const svg = document.getElementById('gut');
+  svg.innerHTML = `<path d="${GUT_D}" fill="none" stroke="#e7a99c" stroke-width="58" stroke-linecap="round"/><path id="gutPath" d="${GUT_D}" fill="none" stroke="#fbe1da" stroke-width="50" stroke-linecap="round"/>`;
+  const path = svg.querySelector('#gutPath'), len = path.getTotalLength(), r = rng(7);
+  let out = '';
+  for (const s of SP) for (let i = 0; i < COUNT[range][s.id]; i++) {
+    const p = path.getPointAtLength(r() * len);
+    out += `<g transform="translate(${(p.x + (r() - 0.5) * 30).toFixed(1)} ${(p.y + (r() - 0.5) * 30).toFixed(1)}) rotate(${(r() * 360).toFixed(0)})"><g class="w" style="animation-duration:${(2.5 + r() * 4).toFixed(1)}s;animation-delay:${(-r() * 5).toFixed(1)}s">${shape(s, range === 'week' ? 0.8 : 1)}</g></g>`;
+  }
+  svg.insertAdjacentHTML('beforeend', out);
+  document.querySelector('[data-total]').textContent = Object.values(COUNT[range]).reduce((a, b) => a + b, 0);
+  document.querySelector('[data-legend]').innerHTML = SP.map(s => `<div><i style="background:${s.color}"></i>${s.name}<b>${COUNT[range][s.id]}</b></div>`).join('');
+  document.querySelectorAll('[data-seg] button').forEach(b => b.classList.toggle('on', b.dataset.r === range));
+}
+document.querySelectorAll('[data-seg] button').forEach(b => b.addEventListener('click', () => render(b.dataset.r)));
+render(new URLSearchParams(location.search).get('range') === 'week' ? 'week' : 'today');
+
+/* 5. ふりかえり */
+/** 1 週間の日ごとの記録 (見本)。配列は 金曜から木曜の順。 */
+const WEEK = {
+  day:   ['金', '土', '日', '月', '火', '水', '木'],
+  fiber: [12, 8, 15, 17, 9, 19, 14],
+  bugs:  [20, 12, 26, 30, 14, 35, 40],
+  move:  [1, 0, 0, 1, 0, 1, 0],
+  poop:  [1, 0, 1, 1, 0, 1, 2],
+  feel:  [3, 2, 3, 4, 2, 4, 5],
+};
+(function renderTimeline() {
+  const x = i => 62 + i * 31;
+  let out = `<rect x="${x(4) - 15}" y="6" width="${31 * 3}" height="270" rx="8" fill="#f1ede1"/>`;
+  [['食物繊維', 48], ['集めた菌', 100], ['運動', 140], ['お通じ', 180], ['おなかの', 222], ['軽さ', 236]].forEach(([t, y]) =>
+    out += `<text x="0" y="${y}" font-size="10" fill="#6d7466">${t}</text>`);
+  WEEK.day.forEach((d, i) => {
+    const h = WEEK.fiber[i] * 2.4;
+    out += `<rect x="${x(i) - 8}" y="${66 - h}" width="16" height="${h}" rx="3" fill="#3f7d4e"/>
+      <text x="${x(i)}" y="${62 - h}" text-anchor="middle" font-size="8.5" fill="#6d7466">${WEEK.fiber[i]}</text>
+      <circle cx="${x(i)}" cy="97" r="${Math.sqrt(WEEK.bugs[i]) * 1.9}" fill="#e0913a" opacity=".85"/>
+      <text x="${x(i)}" y="100" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">${WEEK.bugs[i]}</text>
+      ${WEEK.move[i] ? `<rect x="${x(i) - 7}" y="130" width="14" height="14" rx="4" fill="#2f97a8"/>` : `<rect x="${x(i) - 3}" y="136" width="6" height="2" fill="#d5d1c4"/>`}
+      ${WEEK.poop[i] ? Array.from({ length: WEEK.poop[i] }, (_, k) => `<circle cx="${x(i) + (k - (WEEK.poop[i] - 1) / 2) * 12}" cy="177" r="5.5" fill="#8a5a33"/>`).join('') : `<rect x="${x(i) - 3}" y="176" width="6" height="2" fill="#d5d1c4"/>`}
+      <text x="${x(i)}" y="292" text-anchor="middle" font-size="10" fill="#6d7466">${d}</text>`;
+  });
+  const fy = v => 250 - v * 9;
+  out += `<polyline points="${WEEK.feel.map((v, i) => x(i) + ',' + fy(v)).join(' ')}" fill="none" stroke="#c9577a" stroke-width="2"/>`;
+  WEEK.feel.forEach((v, i) => out += `<circle cx="${x(i)}" cy="${fy(v)}" r="3.5" fill="#c9577a"/>`);
+  document.getElementById('timeline').innerHTML = out;
+})();
+
+/* 6. 腸内SNS */
+/** タイムラインの投稿 (見本)。sp は SP の id で、無い菌は color と shape を直接持つ。 */
+const POSTS = [
+  { sp: 'bif', handle: 'bifido', time: '3 分前', text: 'ごぼう 100 g 着弾<br>イヌリン祭り開催中', likes: '2.4万' },
+  { sp: 'nat', handle: 'natto_new', time: '12 分前', text: '本日入居しました<br>納豆から来ました', likes: '3,102' },
+  { name: '腸内ニュース速報', color: '#5b6b8c', shape: 'coc', handle: 'gut_news', time: '1 時間前', text: '【速報】お通じで 12 匹が旅立ち<br>住民「いい人たちだった」', likes: '12万' },
+  { sp: 'lac', handle: 'lacto', time: '2 時間前', text: '宿主が 30 分歩いたらしい<br>腸が揺れて酔った', likes: '8,421' },
+  { name: 'ウェルシュ菌', color: '#ef6f6c', shape: 'rod', handle: 'welch', time: '3 時間前', text: '最近この宿主 肉を食わなくて迷惑', likes: '41' },
+];
+document.getElementById('posts').innerHTML = POSTS.map(p => {
+  const s = p.sp ? byId[p.sp] : p;
+  return `<div class="post"><svg width="34" height="34" viewBox="-17 -17 34 34"><circle r="17" fill="${s.color}" opacity=".18"/>${shape(s, 1.5)}</svg>
+    <div><div class="who"><b>${s.name}</b> @${p.handle} · ${p.time}</div><p>${p.text}</p><div class="act"><span>返信</span><span>拡散</span><span>♥ ${p.likes}</span></div></div></div>`;
+}).join('');
+</script>
+</body>
+</html>

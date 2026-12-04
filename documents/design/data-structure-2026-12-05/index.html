@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>きんぐらむ データの形</title>
+<style>
+  :root { --bg: #f3f1ea; --ink: #23291f; --sub: #6d7466; --line: #dedbd0; --card: #ffffff; --code: #f7f6f1; --accent: #3f7d4e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171a15; --ink: #e9ece4; --sub: #a2a99a; --line: #343a30; --card: #20241d; --code: #191c17; --accent: #8fc79b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 40px 0 8px; color: var(--accent); }
+  p { margin: 0 0 12px; }
+  .sub { color: var(--sub); font-size: 14px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--code); white-space: nowrap; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>きんぐらむ データの形</h1>
+<aside class="session-origin" style="font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid #d0d7de;border-radius:6px;padding:8px 12px;margin:0 0 16px">
+<div>tmux window: 2.1.336 (kingram:0)</div>
+<div>セッション再開:</div>
+<pre style="margin:4px 0 0;white-space:pre-wrap">cd /Users/bannzai/ghq/github.com/bannzai/kingram
+claude --resume 3b71656d-fd1a-49e3-b528-aa8a8cd54e1c</pre>
+</aside>
+  <p class="sub">2026-12-05 に構想の確認で owner に見せるページ。型は Swift。保存するのは利用者が入れた記録だけで、集めた菌の数と腸内SNS の投稿は保存せず、記録・同梱のデータ・調整値から読むたびに求める。</p>
+
+  <h2>1. 端末に保存する型 (SwiftData)</h2>
+  <p>利用者が入れた事実だけを持つ。食物繊維の量・集めた菌・投稿のように他の値から求められるものは持たない。</p>
+<pre>/// 食べたもの 1 件。食材 1 つと量。
+@Model final class MealRecord {
+  var eatenAt: Date
+  /// 日本食品標準成分表の食品番号 (例: ごぼう 根 生 は "06084")。同梱の Food.id と同じ値
+  var foodID: String
+  var grams: Double
+}
+
+/// 活動 1 件。運動などの種類と分数。
+@Model final class ActivityRecord {
+  var doneAt: Date
+  /// 同梱の Activity.id
+  var activityID: String
+  var minutes: Int
+}
+
+/// お通じ 1 回。
+@Model final class StoolRecord {
+  var passedAt: Date
+  var form: StoolForm
+}
+
+/// お通じの形。記録の画面の 5 つの選択肢。
+enum StoolForm: String, Codable {
+  case pellets   // コロコロ
+  case hard      // かたい
+  case banana    // バナナ
+  case soft      // やわらか
+  case watery    // 水っぽい
+}
+
+/// 実感 1 件。同じ日に付け直すと、その日の 1 件を書き換える。値はどれも 1〜5。
+@Model final class FeelingRecord {
+  var recordedAt: Date
+  var bellyLightness: Int
+  var skinCondition: Int
+  var mood: Int
+}</pre>
+
+  <h2>2. アプリに同梱するデータ (JSON を読む型)</h2>
+  <p>食材・菌・つながりの線・投稿の型はコードに直接書かず、同梱の <code>Master.json</code> から読む。中身を足す・直す時にコードを変えない。</p>
+<pre>/// 同梱のデータの全体。
+struct Master: Codable {
+  var foods: [Food]
+  var nutrients: [Nutrient]
+  var bacteria: [Bacterium]
+  var metabolites: [Metabolite]
+  var effects: [Effect]
+  var activities: [Activity]
+  var postTemplates: [PostTemplate]
+}
+
+/// 食材。つながりの 1 段目。
+struct Food: Codable, Identifiable {
+  var id: String                 // 成分表の食品番号
+  var name: String
+  var fiberGramsPer100g: Double  // 成分表の食物繊維総量
+  var role: FoodRole?            // 印の無い食材 (肉など) は nil
+  var nutrientIDs: [String]      // 2 段目への線
+}
+enum FoodRole: String, Codable { case grow /* 育菌 */, add /* 補菌 */ }
+
+/// 栄養素。2 段目。
+struct Nutrient: Codable, Identifiable { var id: String; var name: String; var bacteriumIDs: [String] }
+
+/// 腸内細菌。3 段目で、菌の画面と腸内SNS の投稿者にもなる。
+struct Bacterium: Codable, Identifiable {
+  var id: String
+  var name: String
+  var handle: String             // 腸内SNS の @ の後ろ
+  var colorHex: String
+  var shape: BacteriumShape
+  var metaboliteIDs: [String]    // 4 段目への線
+}
+enum BacteriumShape: String, Codable { case branched /* Y 字 */, rod /* 棒 */, coccus /* 球 */ }
+
+/// 代謝物。4 段目。
+struct Metabolite: Codable, Identifiable { var id: String; var name: String; var effectIDs: [String] }
+
+/// 健康への作用。5 段目で、健康への作用の画面の 1 行。
+struct Effect: Codable, Identifiable {
+  var id: String
+  var name: String
+  var summary: String            // 菌の一般的な働きの紹介
+  var isUnderStudy: Bool         // 「研究中」の印だけを出す領域
+}
+
+/// 活動の種類。
+struct Activity: Codable, Identifiable { var id: String; var name: String }
+
+/// 腸内SNS の投稿の型。きっかけに合う記録 1 件につき、型から文を作る。
+struct PostTemplate: Codable, Identifiable {
+  var id: String
+  var trigger: PostTrigger
+  var author: PostAuthor
+  /// 差し込める語: {food} {grams} {minutes} {departed}
+  var text: String
+}
+
+/// 投稿が生まれるきっかけ。
+enum PostTrigger: Codable {
+  case mealRecorded(nutrientID: String?)      // その栄養素を持つ食材を記録した。nil はどの食材でも
+  case activityRecorded
+  case stoolRecorded
+  case foodsNotEaten(foodIDs: [String])       // これらの食材を記録しない日が続いた (日数は調整値)
+}
+
+/// 投稿者。菌か、菌ではないアカウント (腸内ニュース速報など)。
+enum PostAuthor: Codable {
+  case bacterium(id: String)
+  case account(name: String, handle: String, colorHex: String, shape: BacteriumShape)
+}</pre>
+
+  <h2>3. 調整値</h2>
+  <p>作りながら見た目と手触りで決める数。既定値は同梱の <code>Tuning.json</code> に置き、計算と描画の関数に引数で渡す。DEBUG ビルドの開発者メニューで上書きでき、上書きした値は端末の設定 (UserDefaults) に置く。</p>
+<pre>struct Tuning: Codable {
+  var bacteriaPerFiberGram: Double          // 食物繊維 1 g あたりに集まる菌の数
+  var bacteriaPerTenGramsOfAddFood: Double  // 補菌の食材 10 g あたりに集まる菌の数
+  var stoolDepartureRatio: Double           // お通じ 1 回で旅立つ菌の割合
+  var lookbackDaysBeforeStool: Int          // ふりかえりで、お通じの日からさかのぼる日数
+  var postsPerRecord: Int                   // 記録 1 件から生まれる投稿の数
+  var likesLowerBound: Int                  // 投稿のいいねの数の下限
+  var likesUpperBound: Int                  // 投稿のいいねの数の上限
+  var daysUntilNotEatenPost: Int            // 食材を記録しない日が何日続いたら投稿が出るか
+  var minimumActivityMinutesForPost: Int    // 運動で投稿が出る最小の分数
+  var drawnBacteriaLimit: Int               // 腸の中に描く菌の数の上限
+  var bacteriumScale: Double                // 菌の大きさの倍率
+  var wiggleSecondsLowerBound: Double       // 菌が 1 往復する秒数の下限
+  var wiggleSecondsUpperBound: Double       // 菌が 1 往復する秒数の上限
+}</pre>
+
+  <h2>4. 利用者の操作と、読み書きするデータ</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>利用者の操作</th><th>書くデータ</th><th>読むデータ</th></tr>
+    <tr><td>記録の画面で「食べたもの ＋」を押し、食材を選び、量 (g) を入れて保存する</td><td><code>MealRecord</code> を 1 件足す</td><td><code>Master.foods</code> (食材の一覧)</td></tr>
+    <tr><td>保存した食べたものの行を見る (食物繊維 y g と増える菌が出る)</td><td>なし</td><td><code>MealRecord</code>、<code>Food.fiberGramsPer100g</code>、食材 → 栄養素 → 菌 の線</td></tr>
+    <tr><td>「活動 ＋」を押し、種類を選び、分数を入れて保存する</td><td><code>ActivityRecord</code> を 1 件足す</td><td><code>Master.activities</code></td></tr>
+    <tr><td>お通じの形を 5 つから選ぶ (時刻は今。後から直せる)</td><td><code>StoolRecord</code> を 1 件足す</td><td>なし</td></tr>
+    <tr><td>実感の 3 項目を 5 段階で付ける</td><td>その日の <code>FeelingRecord</code> を作るか書き換える</td><td>その日の <code>FeelingRecord</code></td></tr>
+    <tr><td>つながりの画面で食材を選ぶ (道筋が光る)</td><td>なし</td><td><code>Master</code> の 5 段と線</td></tr>
+    <tr><td>健康への作用の画面を開く</td><td>なし</td><td>今週の <code>MealRecord</code>・<code>StoolRecord</code>、<code>Master</code>、<code>Tuning</code></td></tr>
+    <tr><td>菌の画面を開き、今日と 1 週間を切り替える</td><td>なし</td><td>期間内の <code>MealRecord</code>・<code>StoolRecord</code>、<code>Master.bacteria</code>、<code>Tuning</code></td></tr>
+    <tr><td>ふりかえりの画面を開く</td><td>なし</td><td>直近 7 日の 4 種類の記録、<code>Master</code>、<code>Tuning</code></td></tr>
+    <tr><td>腸内SNS の画面を開く (眺めるだけ)</td><td>なし (投稿は保存しない)</td><td>4 種類の記録、<code>Master.postTemplates</code>、<code>Tuning</code></td></tr>
+    <tr><td>開発者メニューで調整値を変える (DEBUG ビルドだけ)</td><td>端末の設定に <code>Tuning</code> の上書きを置く</td><td>同梱の <code>Tuning.json</code> と上書き</td></tr>
+  </table>
+  </div>
+
+  <h2>5. この形で決まること</h2>
+  <p>集めた菌の数と投稿を保存しないため、調整値や投稿の型を変えると、過去の日の数と投稿も変わる。作りながら値を変えて全体の見え方を確かめられる代わりに、公開後に値を変えると利用者が見ていた過去の画面も変わる。公開後に「過去は変えない」としたくなった時は、保存する型を足して移行する。</p>
+  <p>投稿のいいねの数と、同じきっかけに合う型が複数ある時の選び方は、記録の時刻と種類から決まる値を種にして決める (開くたびに変わらないようにするため)。</p>
+</main>
+</body>
+</html>
