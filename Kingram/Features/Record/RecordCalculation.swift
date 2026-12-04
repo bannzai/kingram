@@ -15,6 +15,7 @@ func displayedCollectedBacteria(meal: MealRecord, master: Master, tuning: Tuning
     guard let food = master.foods.first(where: { $0.id == meal.foodID }) else {
         return []
     }
+    // 菌ごとに引く数の表。クロージャの中に畳むと菌の数だけ計算し直すため、先に 1 回だけ求める
     let collectedCounts = collectedBacteria(meal: meal, master: master, tuning: tuning)
     return reachableBacteriumIDs(food: food, master: master).compactMap { bacteriumID in
         guard let count = collectedCounts[bacteriumID], let bacterium = master.bacteria.first(where: { $0.id == bacteriumID }) else {
@@ -88,4 +89,17 @@ func saveFeeling(selectedDay: Date, bellyLightness: Int, skinCondition: Int, moo
         context.insert(FeelingRecord(feltDate: feltDate, bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood))
     }
     try context.save()
+}
+
+/// 実感の保存のボタンを押せるかを返す。3 つとも選んでいて、保存済みの実感 (無ければ nil) と 1 つでも違う時だけ押せる。
+func canSaveFeeling(savedFeeling: FeelingRecord?, bellyLightness: Int?, skinCondition: Int?, mood: Int?) -> Bool {
+    guard let bellyLightness, let skinCondition, let mood else {
+        return false
+    }
+    return savedFeeling?.bellyLightness != bellyLightness || savedFeeling?.skinCondition != skinCondition || savedFeeling?.mood != mood
+}
+
+/// 日付が変わった時に、記録の画面で選ぶ日を返す。変わる前の今日 `previousToday` を選んでいた時は新しい今日 `today`、ほかの日を選んでいた時はその日のまま。
+func selectedDayAfterDateChange(selectedDay: Date, previousToday: Date, today: Date) -> Date {
+    selectedDay == previousToday ? today : selectedDay
 }

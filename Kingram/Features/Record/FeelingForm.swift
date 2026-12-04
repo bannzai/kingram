@@ -39,16 +39,8 @@ struct FeelingForm: View {
                 .frame(maxWidth: .infinity)
         }
         .tint(Palette.green)
-        .disabled(!canSave)
+        .disabled(!canSaveFeeling(savedFeeling: savedFeeling, bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood))
         .accessibilityIdentifier("record_feeling_save")
-    }
-
-    /// 3 つとも選んでいて、保存済みの値と違う時だけ保存できる
-    private var canSave: Bool {
-        guard let bellyLightness, let skinCondition, let mood else {
-            return false
-        }
-        return savedFeeling?.bellyLightness != bellyLightness || savedFeeling?.skinCondition != skinCondition || savedFeeling?.mood != mood
     }
 
     /// 段階の 1 行。左に名前、右に 1〜5 の丸を並べ、選んだ段階までの丸を緑にする

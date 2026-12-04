@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 記録の画面が読む同梱のデータ。アプリの作りが正しければ必ず読めるため、読めない時は作りの誤りとして止める。
 /// 同梱のデータをアプリの入口で作って全画面に渡す仕組みはまだ無く、ほかの画面の issue と並行して進むため、記録の画面の中で読む。
@@ -14,6 +15,10 @@ let recordScreenMaster: Master = {
 struct RecordScreen: View {
     /// 記録を入れて並べる日 (その日の 0 時)
     @State private var selectedDay = Calendar.current.startOfDay(for: .now)
+    /// 画面が最後に確かめた今日 (その日の 0 時)。日付が変わったかを見分けるために持つ
+    @State private var today = Calendar.current.startOfDay(for: .now)
+    /// アプリが前に出ているか。前に戻った時に日付が変わったかを確かめる
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 上に画面の名前と日付の切り替え、その下にその日の記録
     var body: some View {
@@ -58,6 +63,22 @@ struct RecordScreen: View {
                 .id(selectedDay)
         }
         .background(Palette.background)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                followDateChange()
+            }
+        }
+        // 開いたまま 0 時を過ぎた時に届く通知
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            followDateChange()
+        }
+    }
+
+    /// 日付が変わっていたら、今日を選んでいた時だけ新しい今日を選び直す (開いたまま日付が変わった後に入れた記録が、前の日に入らないようにするため)
+    private func followDateChange() {
+        let newToday = Calendar.current.startOfDay(for: .now)
+        selectedDay = selectedDayAfterDateChange(selectedDay: selectedDay, previousToday: today, today: newToday)
+        today = newToday
     }
 
     /// 選んでいる日を `days` 日動かす。今日より先には動かさない

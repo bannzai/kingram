@@ -34,7 +34,7 @@ struct RecordCalculationTests {
     }
 
     /// 東京の時間帯で `year` 年 `month` 月 `day` 日 `hour` 時 `minute` 分の日時を返す
-    func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+    func date(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0) -> Date {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
     }
 
@@ -115,6 +115,17 @@ struct RecordCalculationTests {
         #expect(matchingFoods(query: "存在しない食材", foods: master.foods).isEmpty)
     }
 
+    /// 全角と半角、大文字と小文字を区別しない。同梱のデータに英字の名前が無いため、英字の名前の食材を作って確かめる。
+    @Test func queryIgnoresWidthAndCase() {
+        let foods = [
+            Food(id: "food:test:1", name: "Banana", fiberGramsPer100g: 1, role: nil, nutrientIDs: []),
+            Food(id: "food:test:2", name: "ヨーグルト", fiberGramsPer100g: 0, role: nil, nutrientIDs: []),
+        ]
+        #expect(matchingFoods(query: "BANANA", foods: foods).map(\.id) == ["food:test:1"])
+        #expect(matchingFoods(query: "ｂａｎａｎａ", foods: foods).map(\.id) == ["food:test:1"])
+        #expect(matchingFoods(query: "ﾖｰｸﾞﾙﾄ", foods: foods).map(\.id) == ["food:test:2"])
+    }
+
     // MARK: - 入力の読み取り
 
     /// 量は 0 より大きい有限の数だけを受け付ける。前後の空白は無視する。
@@ -152,19 +163,51 @@ struct RecordCalculationTests {
 
     /// 今日を選んでいる時は今の時刻で入れる。
     @Test func todayUsesNow() {
-        #expect(recordDateTime(selectedDay: date(2026, 12, 5), now: date(2026, 12, 5, 7, 40), calendar: calendar) == date(2026, 12, 5, 7, 40))
+        #expect(recordDateTime(selectedDay: date(year: 2026, month: 12, day: 5), now: date(year: 2026, month: 12, day: 5, hour: 7, minute: 40), calendar: calendar) == date(year: 2026, month: 12, day: 5, hour: 7, minute: 40))
     }
 
     /// ほかの日を選んでいる時は、その日の今と同じ時刻で入れる。
     @Test func otherDayUsesSameClockTime() {
-        #expect(recordDateTime(selectedDay: date(2026, 12, 3), now: date(2026, 12, 5, 7, 40), calendar: calendar) == date(2026, 12, 3, 7, 40))
+        #expect(recordDateTime(selectedDay: date(year: 2026, month: 12, day: 3), now: date(year: 2026, month: 12, day: 5, hour: 7, minute: 40), calendar: calendar) == date(year: 2026, month: 12, day: 3, hour: 7, minute: 40))
     }
 
     /// 1 日はその日の 0 時以上、次の日の 0 時未満。
     @Test func dayIntervalIsMidnightToMidnight() {
-        let interval = dayInterval(date: date(2026, 12, 5, 13), calendar: calendar)
-        #expect(interval.start == date(2026, 12, 5))
-        #expect(interval.end == date(2026, 12, 6))
+        let interval = dayInterval(date: date(year: 2026, month: 12, day: 5, hour: 13), calendar: calendar)
+        #expect(interval.start == date(year: 2026, month: 12, day: 5))
+        #expect(interval.end == date(year: 2026, month: 12, day: 6))
+    }
+
+    // MARK: - 日付が変わった時
+
+    /// 今日を選んでいた時は、日付が変わると新しい今日を選ぶ。
+    @Test func todayFollowsDateChange() {
+        #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 5), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 6)) == date(year: 2026, month: 12, day: 6))
+    }
+
+    /// ほかの日を選んでいた時は、日付が変わってもその日のまま。日付が変わっていない時もそのまま。
+    @Test func otherDayStaysOnDateChange() {
+        #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 3), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 6)) == date(year: 2026, month: 12, day: 3))
+        #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 5), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 5)) == date(year: 2026, month: 12, day: 5))
+    }
+
+    // MARK: - 実感の保存のボタン
+
+    /// 3 つのどれかを選んでいない時は押せない。
+    @Test func feelingCannotBeSavedUntilAllThreeChosen() {
+        #expect(!canSaveFeeling(savedFeeling: nil, bellyLightness: nil, skinCondition: 3, mood: 4))
+        #expect(!canSaveFeeling(savedFeeling: nil, bellyLightness: 5, skinCondition: nil, mood: 4))
+        #expect(!canSaveFeeling(savedFeeling: nil, bellyLightness: 5, skinCondition: 3, mood: nil))
+        #expect(canSaveFeeling(savedFeeling: nil, bellyLightness: 5, skinCondition: 3, mood: 4))
+    }
+
+    /// 保存済みと全部同じなら押せず、1 つだけ違う時はどれが違っても押せる。
+    @Test func feelingCanBeSavedWhenAnyOneDiffers() {
+        let saved = FeelingRecord(feltDate: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 4)
+        #expect(!canSaveFeeling(savedFeeling: saved, bellyLightness: 5, skinCondition: 3, mood: 4))
+        #expect(canSaveFeeling(savedFeeling: saved, bellyLightness: 4, skinCondition: 3, mood: 4))
+        #expect(canSaveFeeling(savedFeeling: saved, bellyLightness: 5, skinCondition: 2, mood: 4))
+        #expect(canSaveFeeling(savedFeeling: saved, bellyLightness: 5, skinCondition: 3, mood: 5))
     }
 
     // MARK: - 実感の保存
@@ -173,14 +216,14 @@ struct RecordCalculationTests {
     @Test func savingFeelingTwiceOnSameDayRewritesOneRecord() throws {
         // 入れ物を変数で持ち続ける (mainContext だけを持つと入れ物が先に解放されるため)
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
-        try saveFeeling(selectedDay: date(2026, 12, 5, 9), bellyLightness: 1, skinCondition: 2, mood: 3, calendar: calendar, context: container.mainContext)
-        try saveFeeling(selectedDay: date(2026, 12, 5, 21), bellyLightness: 5, skinCondition: 3, mood: 4, calendar: calendar, context: container.mainContext)
+        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 5, hour: 9), bellyLightness: 1, skinCondition: 2, mood: 3, calendar: calendar, context: container.mainContext)
+        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 5, hour: 21), bellyLightness: 5, skinCondition: 3, mood: 4, calendar: calendar, context: container.mainContext)
         let sameDay = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
         #expect(sameDay.count == 1)
         #expect(sameDay.first.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [5, 3, 4])
-        #expect(sameDay.first?.feltDate == date(2026, 12, 5))
+        #expect(sameDay.first?.feltDate == date(year: 2026, month: 12, day: 5))
 
-        try saveFeeling(selectedDay: date(2026, 12, 4), bellyLightness: 2, skinCondition: 2, mood: 2, calendar: calendar, context: container.mainContext)
-        #expect(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>(sortBy: [SortDescriptor(\.feltDate)])).map(\.feltDate) == [date(2026, 12, 4), date(2026, 12, 5)])
+        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 4), bellyLightness: 2, skinCondition: 2, mood: 2, calendar: calendar, context: container.mainContext)
+        #expect(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>(sortBy: [SortDescriptor(\.feltDate)])).map(\.feltDate) == [date(year: 2026, month: 12, day: 4), date(year: 2026, month: 12, day: 5)])
     }
 }
