@@ -158,6 +158,7 @@
                 switch field.kind {
                 case .double(let keyPath, let step, let range):
                     Stepper(value: tuningBinding(keyPath: keyPath), in: range(tuningStore.tuning), step: step) {
+                        // 小数第 2 位まで: 1 回押した時に変わる量の最小が 0.05 (お通じ 1 回で旅立つ菌の割合) のため
                         tuningLabel(title: field.title, value: tuningStore.tuning[keyPath: keyPath].formatted(.number.precision(.fractionLength(0...2))))
                     }
                 case .int(let keyPath, let step, let range):

@@ -80,6 +80,8 @@
     /// 見本の記録を入れる。前に入れた見本 (見本の ID の記録) を消してから入れ直すため、いつ何回入れても見本は直近 7 日の 1 組になる。利用者が入れた記録は消さない。
     /// 実感は 1 日 1 件で、利用者が見本の日に実感を付け直すと見本の記録の値が書き換わる (ID は見本のまま)。値が見本の値 (`sampleFeelingValues`) と違う見本の ID の実感は、
     /// 利用者の実感として新しい ID にして残し、利用者の実感がある日には見本の実感を入れない。
+    /// 見本の ID のまま値も見本と同じ実感は、利用者が同じ値で付け直したものでも見本として扱う (直近 7 日から外れると消える)。
+    /// saveFeeling は ID を変えずに値を書き換えるため、保存データでは手を付けていない見本と見分けられない。
     func replaceSampleRecords(modelContext: ModelContext, now: Date, calendar: Calendar = .current) throws {
         let samples = makeSampleRecords(now: now, calendar: calendar)
         let sampleIDs = Set(samples.meals.map(\.id) + samples.walks.map(\.id) + samples.stools.map(\.id))

@@ -101,8 +101,9 @@ struct DeveloperMenuTests {
         #expect(try container.mainContext.fetchCount(FetchDescriptor<FeelingRecord>()) == 7)
     }
 
-    /// 利用者が今日 (2027-01-15) の実感を見本と同じ値 (2・3・3) で付け直し、翌日に入れ直しても、今日の実感は 2・3・3 の 1 件のままで、実感は 7 件。
-    @Test func userFeelingWithSampleValuesSurvivesNextDayReinsert() throws {
+    /// 利用者が今日 (2027-01-15) の実感を見本と同じ値 (2・3・3) で付け直し、翌日に入れ直すと、今日はまだ直近 7 日の中のため、
+    /// 今日の実感は 2・3・3 の 1 件で、実感は全体で 7 件 (見本と見分けられないため、記録は見本として入れ直される)。
+    @Test func feelingWithSampleValuesStaysSameWithinWindowAfterNextDayReinsert() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
         try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
@@ -126,6 +127,20 @@ struct DeveloperMenuTests {
         #expect(feelings.filter { $0.feltDate == oldestDay }.map(\.bellyLightness) == [1])
         #expect(feelings.filter { $0.id == sampleFeelingID(feltDate: $0.feltDate) }.count == 7)
         #expect(Set(feelings.map(\.id)).count == 8)
+    }
+
+    /// 利用者が 6 日前 (2027-01-09) の実感を見本と同じ値 (3・3・4) で付け直し、翌日に入れ直すと、その日は直近 7 日から外れるため、
+    /// 見本として消え、その日の実感は無く、実感は全体で 7 件 (受け入れた穴を固定する)。
+    @Test func feelingWithSampleValuesOutsideNewWindowIsRemovedAsSample() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        let oldestDay = try #require(ISO8601DateFormatter().date(from: "2027-01-09T00:00:00Z"))
+        #expect([sampleFeelingValues(feltDate: oldestDay)].map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[3, 3, 4]])
+        try saveFeeling(feltDate: oldestDay, bellyLightness: 3, skinCondition: 3, mood: 4, context: container.mainContext)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now.addingTimeInterval(86_400), calendar: calendar)
+        let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
+        #expect(feelings.filter { $0.feltDate == oldestDay }.isEmpty)
+        #expect(feelings.count == 7)
     }
 
     /// 見本の実感の値は日だけで決まる: 2027-01-15 は 2・3・3、その翌日は 3・3・4 (いつ見本を入れても同じ)。

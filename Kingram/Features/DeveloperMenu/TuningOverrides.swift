@@ -22,23 +22,23 @@
     /// 開発者メニューに並べる調整値。`Tuning` の全てのプロパティを持つ (足し忘れはテストが見つける)。
     /// 1 回押した時に変わる量と範囲は、見た目と手触りを確かめるために動かす幅で、調整値そのものではない。範囲は既定値 (Tuning.json) を含み、行ごとのコメントに選んだ理由を書く。
     let tuningFields: [TuningField] = [
-        // 0.5 刻み・0〜20: 既定値 4 の 0 倍 (集まらない) から 5 倍までを、1 日分の食物繊維 (20 g 前後) で数百匹の差が出る幅で動かせるように
+        // 0.5 刻み・0〜20: 既定値の 0 倍 (集まらない) から約 5 倍までを、1 日分の食物繊維 (20 g 前後) で数百匹の差が出る幅で動かせるように
         TuningField(id: "bacteriaPerFiberGram", title: "食物繊維 1 g あたりに集まる菌の数 (匹)", kind: .double(\.bacteriaPerFiberGram, step: 0.5, range: { _ in 0...20 })),
-        // 0.1 刻み・0〜10: 既定値 0.7 を小数第 1 位 (既定値の書き方の桁) で動かせ、上は食物繊維 1 g あたりと同じ桁 (補菌が育菌より多く集まる見え方) まで試せるように
+        // 0.1 刻み・0〜10: 既定値を小数第 1 位 (既定値の書き方の桁) で動かせ、上は食物繊維 1 g あたりと同じ桁 (補菌が育菌より多く集まる見え方) まで試せるように
         TuningField(id: "bacteriaPerTenGramsOfAddFood", title: "補菌の食材 10 g あたりに集まる菌の数 (匹)", kind: .double(\.bacteriaPerTenGramsOfAddFood, step: 0.1, range: { _ in 0...10 })),
         // 0.05 刻み・0〜1: 割合として取りうる値の全体。5% 刻みは旅立つ数の違いが画面で見分けられる最小の幅として選んだ
         TuningField(id: "stoolDepartureRatio", title: "お通じ 1 回で旅立つ菌の割合 (0〜1)", kind: .double(\.stoolDepartureRatio, step: 0.05, range: { _ in 0...1 })),
         // 1 日刻み・1〜7: 見本の記録とふりかえりが扱う期間が 1 週間のため
         TuningField(id: "lookbackDaysBeforeStool", title: "ふりかえりで、お通じの日からさかのぼる日数", kind: .int(\.lookbackDaysBeforeStool, step: 1, range: { _ in 1...7 })),
-        // 10 匹刻み・10〜1000: 既定値 200 の 1/20 から 5 倍まで。描画の重さを確かめる上限として 1000 にした
+        // 10 匹刻み・10〜1000: 既定値の約 1/20 から約 5 倍まで。描画の重さを確かめる上限として 1000 にした
         TuningField(id: "drawnBacteriaLimit", title: "腸の中に描く菌の数の上限 (匹)", kind: .int(\.drawnBacteriaLimit, step: 10, range: { _ in 10...1000 })),
         // 0.1 倍刻み・0.1〜3 倍: 0 倍は菌が見えなくなるため下限を 0.1、腸の形からはみ出さない見込みの大きさとして上限を 3 倍にした
         TuningField(id: "bacteriumScale", title: "菌の大きさ (倍)", kind: .double(\.bacteriumScale, step: 0.1, range: { _ in 0.1...3 })),
         // 0.5 秒刻み・0.5 秒〜上限: 0 秒は動きにならないため 0.5 秒から。上限を超えると範囲が逆になるため今の上限まで
         TuningField(id: "wiggleSecondsLowerBound", title: "菌が 1 往復する秒数の下限", kind: .double(\.wiggleSecondsLowerBound, step: 0.5, range: { 0.5...$0.wiggleSecondsUpperBound })),
-        // 0.5 秒刻み・下限〜30 秒: 既定値 6.5 秒の約 5 倍で、止まって見えるほど遅い動きまで試せるように
+        // 0.5 秒刻み・下限〜30 秒: 既定値の約 5 倍で、止まって見えるほど遅い動きまで試せるように
         TuningField(id: "wiggleSecondsUpperBound", title: "菌が 1 往復する秒数の上限", kind: .double(\.wiggleSecondsUpperBound, step: 0.5, range: { $0.wiggleSecondsLowerBound...30 })),
-        // 1 件刻み・1〜50: 既定値 12 の約 4 倍で、投稿が多い一覧のスクロールを試せるように
+        // 1 件刻み・1〜50: 既定値の約 4 倍で、投稿が多い一覧のスクロールを試せるように
         TuningField(id: "gutPostsPerOpen", title: "腸内SNS を開いた時に並べる見本の投稿の数", kind: .int(\.gutPostsPerOpen, step: 1, range: { _ in 1...50 })),
     ]
 
