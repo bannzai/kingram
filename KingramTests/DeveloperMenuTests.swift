@@ -62,6 +62,22 @@ struct DeveloperMenuTests {
         #expect(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>()).filter { $0.feltDate == today }.map(\.id) == [userFeeling.id])
     }
 
+    /// UTC 以外の時間帯でも、見本の実感の日はその時間帯の年月日の UTC の 0 時になり (実感の日の決まり)、利用者が `saveFeeling` で付けた日には見本の実感を入れない。
+    /// 基準の時刻 2027-01-15 08:00 UTC は東京で 17:00 のため、見本の 7 日は東京の 1 月 9 日から 15 日。
+    @Test func sampleFeelingsUseFeltDateOfCalendarTimeZone() throws {
+        var tokyoCalendar = Calendar(identifier: .gregorian)
+        tokyoCalendar.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        let userFeltDate = try #require(ISO8601DateFormatter().date(from: "2027-01-15T00:00:00Z"))
+        try saveFeeling(feltDate: userFeltDate, bellyLightness: 1, skinCondition: 1, mood: 1, context: container.mainContext)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: tokyoCalendar)
+        let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
+        let expectedFeltDates = try (9...15).map { try #require(ISO8601DateFormatter().date(from: String(format: "2027-01-%02dT00:00:00Z", $0))) }
+        #expect(Set(feelings.map(\.feltDate)) == Set(expectedFeltDates))
+        #expect(feelings.count == 7)
+        #expect(feelings.filter { $0.feltDate == userFeltDate }.map(\.bellyLightness) == [1])
+    }
+
     /// 記録を全部消すと、見本も利用者が入れた記録も、4 種類とも 0 件になる。
     @Test func deletingAllRecordsLeavesNothing() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)

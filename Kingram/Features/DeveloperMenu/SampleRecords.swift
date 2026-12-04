@@ -51,7 +51,7 @@
                 records.stools.append(StoolRecord(id: sampleRecordID(sampleIndex: 200 + daysAgo * 10), passedDateTime: dateTime(hour: stool.hour, minute: stool.minute), form: stool.form))
             }
             records.feelings.append(
-                FeelingRecord(id: sampleRecordID(sampleIndex: 300 + daysAgo * 10), feltDate: day, bellyLightness: feelings[daysAgo].bellyLightness, skinCondition: feelings[daysAgo].skinCondition, mood: feelings[daysAgo].mood)
+                FeelingRecord(id: sampleRecordID(sampleIndex: 300 + daysAgo * 10), feltDate: feltDate(dateTime: day, timeZone: calendar.timeZone), bellyLightness: feelings[daysAgo].bellyLightness, skinCondition: feelings[daysAgo].skinCondition, mood: feelings[daysAgo].mood)
             )
         }
         return records
@@ -76,7 +76,7 @@
             if sampleIDs.contains(feeling.id) {
                 modelContext.delete(feeling)
             } else {
-                userFeltDates.insert(calendar.startOfDay(for: feeling.feltDate))
+                userFeltDates.insert(feeling.feltDate)
             }
         }
         for meal in samples.meals {
