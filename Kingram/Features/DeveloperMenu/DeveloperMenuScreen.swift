@@ -53,7 +53,7 @@
         /// 全ての実感
         @Query private var feelings: [FeelingRecord]
         /// 同梱のデータ。読めなかった時は nil で、集めた菌の数を出さない
-        @State private var master = try? loadBundledJSON(Master.self, resource: "Master")
+        @State private var master = try? loadBundledJSON(type: Master.self, resource: "Master")
         /// 直前の操作が失敗した理由。失敗していなければ nil
         @State private var errorMessage: String?
 

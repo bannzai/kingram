@@ -73,7 +73,7 @@ struct DeveloperMenuTests {
 
     /// 見本の食べたものの食材は、全て同梱の Master.json にあり、育菌か補菌の印の付いた食材を含む (集めた菌が 0 にならない)。
     @Test func sampleMealsUseBundledFoods() throws {
-        let foodsByID = Dictionary(uniqueKeysWithValues: try loadBundledJSON(Master.self, resource: "Master").foods.map { ($0.id, $0) })
+        let foodsByID = Dictionary(uniqueKeysWithValues: try loadBundledJSON(type: Master.self, resource: "Master").foods.map { ($0.id, $0) })
         let meals = makeSampleRecords(now: now, calendar: calendar).meals
         #expect(meals.allSatisfy { foodsByID[$0.foodID] != nil })
         #expect(meals.contains { foodsByID[$0.foodID]?.role == .grow })
@@ -130,7 +130,7 @@ struct DeveloperMenuTests {
     @Test func overridingTuningChangesCollectedBacteria() throws {
         let defaults = try makeEmptyDefaults()
         let store = try TuningStore(defaults: defaults)
-        let master = try loadBundledJSON(Master.self, resource: "Master")
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
         let samples = makeSampleRecords(now: now, calendar: calendar)
         let interval = DateInterval(start: .distantPast, end: .distantFuture)
         /// 今の調整値で求めた、見本の記録で集めた菌の数の合計
