@@ -65,7 +65,7 @@ struct ConnectionTests {
     /// 同梱のデータの全ての食材で、光る要素が、同梱のデータの線 (各段の `〜IDs`) を段ごとにたどった結果と一致する。
     /// 期待値は `connectionLines` を使わず、各段の配列を直接たどって求める。
     @Test func bundledDataPathsMatchLinesOfEachTier() throws {
-        let master = try loadBundledJSON(Master.self, resource: "Master")
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
         #expect(!master.foods.isEmpty)
         for food in master.foods {
             let nutrientIDs = Set(food.nutrientIDs)
@@ -81,7 +81,7 @@ struct ConnectionTests {
 
     /// 同梱のデータのごぼうを選ぶと、イヌリンと不溶性食物繊維を通る道筋が光り、ごぼうの線が届かない補菌の栄養素 (生きた乳酸菌) は光らない。
     @Test func bundledBurdockLightsInulinButNotLiveLactobacillus() throws {
-        let lit = reachableConnectionNodeIDs(foodID: "food:mext-8-2023:06084", master: try loadBundledJSON(Master.self, resource: "Master"))
+        let lit = reachableConnectionNodeIDs(foodID: "food:mext-8-2023:06084", master: try loadBundledJSON(type: Master.self, resource: "Master"))
         #expect(lit.contains("nutrient:kingram:inulin"))
         #expect(lit.contains("nutrient:kingram:insoluble-fiber"))
         #expect(!lit.contains("nutrient:kingram:live-lactic-acid-bacteria"))

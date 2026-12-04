@@ -67,7 +67,7 @@ struct HealthEffectCountTests {
 
     /// 同梱のデータの 10 領域のうち、研究中の 4 領域 (血糖値・コレステロール・肥満・精神・脳) は数を出さず、残りの 6 領域は数を出す。
     @Test func bundledUnderStudyEffectsShowNoCount() throws {
-        let master = try loadBundledJSON(Master.self, resource: "Master")
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
         let counts = Dictionary(uniqueKeysWithValues: master.effects.map { ($0.id, 10.0) })
         #expect(master.effects.count == 10)
         #expect(

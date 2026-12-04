@@ -3,7 +3,7 @@ extension Master {
     /// 同梱のデータはアプリの作りが正しければ必ず読めるため、読めない時は作りの誤りとしてアプリを止める。
     static let bundled: Master = {
         do {
-            return try loadBundledJSON(Master.self, resource: "Master")
+            return try loadBundledJSON(type: Master.self, resource: "Master")
         } catch {
             fatalError("同梱の Master.json を読めない: \(error)")
         }
