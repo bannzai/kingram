@@ -7,7 +7,7 @@ import Testing
 /// 開発者メニューの操作 (見本の記録の出し入れと調整値の上書き) のテスト。テストは DEBUG ビルドで動く。
 @MainActor
 struct DeveloperMenuTests {
-    /// 見本を作る基準の時刻 (2027-01-15 12:00 UTC)。日付をまたぐ境目から離した時刻にした
+    /// 見本を作る基準の時刻 (2027-01-15 08:00 UTC)。日付をまたぐ境目から離した時刻にした
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     /// 日の区切りを固定するための暦 (テストを動かす端末の時間帯に結果を左右させないため UTC)
     private let calendar: Calendar = {
