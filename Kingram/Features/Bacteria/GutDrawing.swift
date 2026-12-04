@@ -85,14 +85,14 @@ func gutPath() -> Path {
 /// 腸の中の 1 匹の、時刻 `time` (秒) での揺れ。見本の `@keyframes wig` (位置 (-3, 2)・-14° から (4, -4)・16° へ行き来する) に合わせる。
 ///
 /// `roundTripSeconds` 秒で 1 往復し、`phase` (0〜1) で往復のどこから始めるかをずらす。
-/// `reduceMotion` が真の時 (視差効果を減らす設定) は、時刻によらず往復の真ん中で止める。
+/// `reduceMotion` が真の時 (視差効果を減らす設定) と `roundTripSeconds` が 0 以下の時は、時刻によらず往復の真ん中で止める。
 func bacteriumWiggle(time: Double, roundTripSeconds: Double, phase: Double, reduceMotion: Bool) -> (offset: CGSize, degrees: Double) {
     // 0.5: 往復の真ん中。止める時に、見本の揺れの両端のどちらにも寄せないため
     let progress = reduceMotion || roundTripSeconds <= 0 ? 0.5 : (1 - cos(2 * .pi * (time / roundTripSeconds + phase))) / 2
     return (CGSize(width: -3 + 7 * progress, height: 2 - 6 * progress), -14 + 30 * progress)
 }
 
-/// 0〜1 の乱数を、`seed` が同じなら毎回同じ並びで返す。描き直すたびに菌の位置が変わらないようにするため、見本の `rng` (mulberry32) と同じ式にした。
+/// 0〜1 の乱数を、始めの `state` が同じなら毎回同じ並びで返す。描き直すたびに菌の位置が変わらないようにするため、見本の `rng` (mulberry32) と同じ式にした。
 struct GutRandom {
     /// 次の乱数を求めるための内部の状態
     var state: UInt32

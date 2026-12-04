@@ -7,7 +7,7 @@ enum BacteriaPeriod: String, CaseIterable, Identifiable {
     /// 1 週間 (6 日前の 0 時から明日の 0 時まで。今日を含む直近 7 日)
     case week
 
-    /// UI テストから期間の切り替えを見分けるための名前
+    /// 期間の切り替えの選択肢を並べる時に、期間ごとに見分けるための値
     var id: String { rawValue }
 
     /// 期間の切り替えに出す名前
@@ -36,6 +36,11 @@ enum BacteriaPeriod: String, CaseIterable, Identifiable {
             return DateInterval(start: start, end: end)
         }
     }
+}
+
+/// `interval` の中 (始まりを含み、終わりを含まない) にお通じの記録が 1 件でもあるかを返す。菌の画面の「旅立った」の行を出すかを決める。
+func hasStool(stools: [StoolRecord], interval: DateInterval) -> Bool {
+    stools.contains { interval.start <= $0.passedDateTime && $0.passedDateTime < interval.end }
 }
 
 /// 集めた菌の数 (匹) を、菌の画面の一覧に出す行にして返す。

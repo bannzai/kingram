@@ -1,3 +1,4 @@
+import Combine
 import SwiftData
 import SwiftUI
 
@@ -13,6 +14,10 @@ struct BacteriaScreen: View {
     @Query private var stools: [StoolRecord]
     /// 見ている期間。開いた時は今日
     @State private var period: BacteriaPeriod = .today
+    /// 期間を決める今の時刻。画面が出た時・アプリが前に戻った時・日付が変わった時に読み直す (開いたまま 0 時をまたいでも前の日を今日として出さないため)
+    @State private var now: Date = .now
+    /// アプリが前に出ているか
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 同梱のデータ。画面を出すたびに読み直さないよう、最初に使う時に 1 回だけ読む
     private static let master: Master = {
@@ -27,7 +32,7 @@ struct BacteriaScreen: View {
     /// 上に期間の切り替えと合計、真ん中に腸、下に菌ごとの数の一覧
     var body: some View {
         let tuning = tuningStore.tuning
-        let interval = period.interval(now: .now, calendar: .current)
+        let interval = period.interval(now: now, calendar: .current)
         let rows = bacteriumCountRows(
             collected: collectedBacteria(meals: meals, stools: stools, interval: interval, master: Self.master, tuning: tuning),
             master: Self.master
@@ -101,7 +106,7 @@ struct BacteriaScreen: View {
                         }
                     }
                 }
-                if stools.contains(where: { interval.start <= $0.passedDateTime && $0.passedDateTime < interval.end }) {
+                if hasStool(stools: stools, interval: interval) {
                     Text(
                         "\(period == .today ? "今日" : "この 1 週間")のお通じで \(departedBacteriaCount(meals: meals, stools: stools, interval: interval, master: Self.master, tuning: tuning)) 匹が旅立った"
                     )
@@ -119,6 +124,15 @@ struct BacteriaScreen: View {
             .padding(.bottom, 12)
         }
         .background(Palette.background)
+        .onAppear { now = .now }
+        .onChange(of: scenePhase) { _, newScenePhase in
+            if newScenePhase == .active {
+                now = .now
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            now = .now
+        }
     }
 }
 
@@ -141,7 +155,6 @@ private struct GutCanvas: View {
                 // 色は見本の腸の外側 `#e7a99c` と内側 `#fbe1da`
                 context.stroke(gutPath(), with: .color(Color(hex: 0xE7A99C)), style: StrokeStyle(lineWidth: gutOuterWidth, lineCap: .round, lineJoin: .round))
                 context.stroke(gutPath(), with: .color(Color(hex: 0xFBE1DA)), style: StrokeStyle(lineWidth: gutInnerWidth, lineCap: .round, lineJoin: .round))
-                let time = timeline.date.timeIntervalSinceReferenceDate
                 for (index, bacterium) in bacteria.enumerated() {
                     // 2654435761: 黄金比から作る乗数で、隣り合う番号の種を散らす (Knuth の乗法ハッシュ)。番号ごとに種を変え、数が増えても前からいる菌の位置を変えないため
                     var random = GutRandom(state: UInt32(truncatingIfNeeded: index &+ 1) &* 2_654_435_761)
@@ -153,7 +166,7 @@ private struct GutCanvas: View {
                     )
                     bacteriumContext.rotate(by: .degrees(random.next() * 360))
                     let wiggle = bacteriumWiggle(
-                        time: time,
+                        time: timeline.date.timeIntervalSinceReferenceDate,
                         roundTripSeconds: tuning.wiggleSecondsLowerBound + random.next() * (tuning.wiggleSecondsUpperBound - tuning.wiggleSecondsLowerBound),
                         phase: random.next(),
                         reduceMotion: reduceMotion

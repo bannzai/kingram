@@ -152,6 +152,25 @@ struct BacteriaScreenCountsTests {
                 meals: meals, stools: [StoolRecord(passedDateTime: today(hours: -1), form: .banana)], interval: interval, master: master, tuning: tuning) == 0)
     }
 
+    // MARK: - 期間のお通じ
+
+    /// 「旅立った」の行を出すかは、期間の始まり (0 時ちょうど) を含み、終わり (明日の 0 時ちょうど) を含まない。
+    @Test func hasStoolIncludesStartAndExcludesEnd() {
+        let interval = BacteriaPeriod.today.interval(now: now, calendar: calendar)
+        #expect(hasStool(stools: [StoolRecord(passedDateTime: startOfToday, form: .banana)], interval: interval))
+        #expect(hasStool(stools: [StoolRecord(passedDateTime: today(hours: 23.99), form: .banana)], interval: interval))
+        #expect(!hasStool(stools: [StoolRecord(passedDateTime: today(hours: 24), form: .banana)], interval: interval))
+        #expect(!hasStool(stools: [StoolRecord(passedDateTime: today(hours: -0.01), form: .banana)], interval: interval))
+        #expect(!hasStool(stools: [], interval: interval))
+    }
+
+    /// 昨日だけお通じがある時は、今日には無く、1 週間にはある。
+    @Test func stoolOnlyYesterdayCountsForWeekNotToday() {
+        let stools = [StoolRecord(passedDateTime: today(hours: -16), form: .banana)]
+        #expect(!hasStool(stools: stools, interval: BacteriaPeriod.today.interval(now: now, calendar: calendar)))
+        #expect(hasStool(stools: stools, interval: BacteriaPeriod.week.interval(now: now, calendar: calendar)))
+    }
+
     // MARK: - 描く菌
 
     /// 合計が上限を超える時は、同じ割合で減らす。150 + 100 = 250 匹を上限 200 にすると 120 + 80。
@@ -200,6 +219,16 @@ struct BacteriaScreenCountsTests {
         #expect(first.offset == later.offset && first.degrees == later.degrees)
     }
 
+    /// 往復の秒数が 0 以下の時は、視差効果を減らす設定が無くても、時刻によらず往復の真ん中 (0.5、位置 (0.5, -1)・1°) で止まる (0 で割らない)。
+    @Test func nonPositiveRoundTripStopsWiggle() {
+        for roundTripSeconds in [0.0, -1.0] {
+            for time in [0.0, 1.3] {
+                let wiggle = bacteriumWiggle(time: time, roundTripSeconds: roundTripSeconds, phase: 0.3, reduceMotion: false)
+                #expect(wiggle.offset == CGSize(width: 0.5, height: -1) && wiggle.degrees == 1, "秒数 \(roundTripSeconds)・時刻 \(time)")
+            }
+        }
+    }
+
     /// 設定が無い時は、往復の始まりが見本の (-3, 2)・-14°、半分の時刻で (4, -4)・16° になり、1 往復で始まりに戻る。
     @Test func wiggleMovesBetweenMockEnds() {
         let start = bacteriumWiggle(time: 0, roundTripSeconds: 4, phase: 0, reduceMotion: false)
@@ -208,6 +237,14 @@ struct BacteriaScreenCountsTests {
         #expect(abs(start.offset.width + 3) < 0.000001 && abs(start.offset.height - 2) < 0.000001 && abs(start.degrees + 14) < 0.000001)
         #expect(abs(half.offset.width - 4) < 0.000001 && abs(half.offset.height + 4) < 0.000001 && abs(half.degrees - 16) < 0.000001)
         #expect(abs(round.offset.width - start.offset.width) < 0.000001 && abs(round.degrees - start.degrees) < 0.000001)
+    }
+
+    /// 見本の `rng(7)` (mulberry32) と同じ値を同じ順で返す。期待値は見本の関数を node で実行して得た最初の 3 つ。
+    @Test func gutRandomMatchesMockRng() {
+        var random = GutRandom(state: 7)
+        #expect(random.next() == 0.011704753153026104)
+        #expect(random.next() == 0.061958257574588060)
+        #expect(random.next() == 0.97690763277933002)
     }
 
     /// 同じ種の乱数は毎回同じ並びで、0 以上 1 未満に収まる。
