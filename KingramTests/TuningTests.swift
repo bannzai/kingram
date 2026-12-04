@@ -37,6 +37,21 @@ struct TuningTests {
         #expect(tuning.stoolDepartureRatio == 0.3)
     }
 
+    /// 上書きの値の型が違う時は読み込みが投げ、読み直しは投げて今の調整値を変えない。
+    @Test func brokenOverrideThrowsAndReloadKeepsTheCurrentValue() throws {
+        let defaults = try makeEmptyDefaults()
+        let store = try TuningStore(defaults: defaults)
+        defaults.set(["stoolDepartureRatio": "多め"], forKey: tuningOverridesDefaultsKey)
+        #expect(throws: DecodingError.self) { try loadTuning(defaults: defaults) }
+        #expect(throws: DecodingError.self) { try store.reload() }
+        #expect(store.tuning.stoolDepartureRatio == 0.3)
+    }
+
+    /// 同梱に無い JSON ファイルを読もうとすると、ファイルが無いことを投げる。
+    @Test func missingBundledJSONThrowsNotFound() {
+        #expect(throws: BundledJSONError.self) { try loadBundledJSON(Master.self, resource: "NoSuchResource") }
+    }
+
     /// 上書きを書いた後に読み直すと、アプリ全体が見る 1 つの値が変わる。
     @Test func storeReflectsOverridesAfterReload() throws {
         let defaults = try makeEmptyDefaults()

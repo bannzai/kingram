@@ -13,6 +13,8 @@ struct CollectedBacteriaTests {
             Food(id: "food:test:add", name: "補菌の食材", fiberGramsPer100g: 9, role: .add, nutrientIDs: ["n2"]),
             Food(id: "food:test:none", name: "印の無い食材", fiberGramsPer100g: 3, role: nil, nutrientIDs: ["n1"]),
             Food(id: "food:test:two-paths", name: "2 本の線で同じ菌に届く食材", fiberGramsPer100g: 10, role: .grow, nutrientIDs: ["n1", "n3"]),
+            Food(id: "food:test:no-links", name: "印はあるが線の無い食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: []),
+            Food(id: "food:test:missing-nutrient", name: "無い栄養素を指す線を持つ補菌の食材", fiberGramsPer100g: 0, role: .add, nutrientIDs: ["n-removed", "n2"]),
         ],
         nutrients: [
             Nutrient(id: "n1", name: "栄養素 1", bacteriumIDs: ["b1", "b2"]),
@@ -99,6 +101,18 @@ struct CollectedBacteriaTests {
         expectClose(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:two-paths", grams: 100), master: master, tuning: makeTuning()), ["b1": 20, "b2": 20])
     }
 
+    /// 印があっても、菌までたどれる線が無い食材では集まらない。
+    @Test func foodWithRoleButNoLinksCollectsNothing() {
+        #expect(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:no-links", grams: 200), master: master, tuning: makeTuning()).isEmpty)
+    }
+
+    /// 同梱のデータに無い栄養素を指す線は飛ばし、残りの線でたどれる菌に分ける。45 g → 3.15 匹 → b3 だけ。
+    @Test func linkToMissingNutrientIsSkipped() {
+        expectClose(
+            collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:missing-nutrient", grams: 45), master: master, tuning: makeTuning()),
+            ["b3": 3.15])
+    }
+
     /// 調整値を変えると、集まる数が変わる。
     @Test func changingTuningChangesMealResult() {
         expectClose(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 200), master: master, tuning: makeTuning(bacteriaPerFiberGram: 8)), ["b1": 40, "b2": 40])
@@ -133,7 +147,7 @@ struct CollectedBacteriaTests {
                     MealRecord(eatenDateTime: at(minutes: 180), foodID: "food:test:add", grams: 45),
                 ],
                 stools: [StoolRecord(passedDateTime: at(minutes: 120), form: .banana)],
-                in: day, master: master, tuning: makeTuning()
+                interval: day, master: master, tuning: makeTuning()
             ), ["b1": 14, "b2": 14, "b3": 3.15])
     }
 
@@ -143,7 +157,7 @@ struct CollectedBacteriaTests {
             collectedBacteria(
                 meals: [MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: 200)],
                 stools: [StoolRecord(passedDateTime: at(minutes: 30), form: .soft), StoolRecord(passedDateTime: at(minutes: 20), form: .hard)],
-                in: day, master: master, tuning: makeTuning()
+                interval: day, master: master, tuning: makeTuning()
             ), ["b1": 9.8, "b2": 9.8])
     }
 
@@ -153,8 +167,23 @@ struct CollectedBacteriaTests {
             collectedBacteria(
                 meals: [MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: 200)],
                 stools: [StoolRecord(passedDateTime: at(minutes: 20), form: .banana)],
-                in: day, master: master, tuning: makeTuning(stoolDepartureRatio: 0.5)
+                interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 0.5)
             ), ["b1": 10, "b2": 10])
+    }
+
+    /// 旅立ちの割合が 0 ならお通じで減らず、1 ならその時点の菌が全部旅立ち、その後の食べたものだけが残る。
+    @Test func departureRatioBoundaries() {
+        let meals = [
+            MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: 200),
+            MealRecord(eatenDateTime: at(minutes: 30), foodID: "food:test:add", grams: 45),
+        ]
+        let stools = [StoolRecord(passedDateTime: at(minutes: 20), form: .banana)]
+        expectClose(
+            collectedBacteria(meals: meals, stools: stools, interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 0)),
+            ["b1": 20, "b2": 20, "b3": 3.15])
+        expectClose(
+            collectedBacteria(meals: meals, stools: stools, interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 1)),
+            ["b1": 0, "b2": 0, "b3": 3.15])
     }
 
     /// 食べたものより前のお通じは、後から集めた菌を減らさない。
@@ -163,7 +192,7 @@ struct CollectedBacteriaTests {
             collectedBacteria(
                 meals: [MealRecord(eatenDateTime: at(minutes: 60), foodID: "food:test:grow", grams: 200)],
                 stools: [StoolRecord(passedDateTime: at(minutes: 30), form: .banana)],
-                in: day, master: master, tuning: makeTuning()
+                interval: day, master: master, tuning: makeTuning()
             ), ["b1": 20, "b2": 20])
     }
 
@@ -173,7 +202,7 @@ struct CollectedBacteriaTests {
             collectedBacteria(
                 meals: [MealRecord(eatenDateTime: at(minutes: 60), foodID: "food:test:grow", grams: 200)],
                 stools: [StoolRecord(passedDateTime: at(minutes: 60), form: .banana)],
-                in: day, master: master, tuning: makeTuning()
+                interval: day, master: master, tuning: makeTuning()
             ), ["b1": 14, "b2": 14])
     }
 
@@ -187,13 +216,13 @@ struct CollectedBacteriaTests {
                     MealRecord(eatenDateTime: day.end, foodID: "food:test:add", grams: 100),
                 ],
                 stools: [StoolRecord(passedDateTime: day.end, form: .banana), StoolRecord(passedDateTime: start.addingTimeInterval(-60), form: .banana)],
-                in: day, master: master, tuning: makeTuning()
+                interval: day, master: master, tuning: makeTuning()
             ), ["b1": 20, "b2": 20])
     }
 
     /// 記録が無い期間は空。
     @Test func emptyRecordsCollectNothing() {
-        #expect(collectedBacteria(meals: [], stools: [], in: day, master: master, tuning: makeTuning()).isEmpty)
+        #expect(collectedBacteria(meals: [], stools: [], interval: day, master: master, tuning: makeTuning()).isEmpty)
     }
 
     // MARK: - 健康への作用

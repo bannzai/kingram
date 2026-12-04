@@ -60,6 +60,32 @@ struct SampleGutPostSourceTests {
         #expect(times.allSatisfy { $0 <= now })
     }
 
+    /// 返す投稿の時刻どうしの間隔は、選んだ見本どうしの時刻の間隔と同じ。
+    /// 見本の時刻を 一番新しい投稿・その 60 秒前・その 300 秒前 にして全部を選ぶと、今の時刻・60 秒前・300 秒前 になる。
+    @Test func postsKeepTheIntervalsOfTheSample() async throws {
+        let sampleNewest = Date(timeIntervalSince1970: 1_700_000_000)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(
+            try await SampleGutPostSource(
+                samplePosts: [0.0, 60, 300].map { secondsAgo in
+                    GutPost(
+                        id: UUID(), author: GutPostAuthor(name: "菌", handle: "kin", bacteriumID: nil), text: "",
+                        postedDateTime: sampleNewest.addingTimeInterval(-secondsAgo), likes: 0)
+                },
+                postsPerOpen: 3,
+                now: { now }
+            ).posts().map(\.postedDateTime) == [now, now.addingTimeInterval(-60), now.addingTimeInterval(-300)])
+    }
+
+    /// 件数が 0 か負の値なら投稿を返さず、1 なら今の時刻の 1 件、見本の数ちょうどなら見本の全部を返す。
+    @Test func postsPerOpenBoundaries() async throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(try await SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 0).posts().isEmpty)
+        #expect(try await SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: -1).posts().isEmpty)
+        #expect(try await SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 1, now: { now }).posts().map(\.postedDateTime) == [now])
+        #expect(try await Set(SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: samplePosts.count).posts().map(\.id)) == Set(samplePosts.map(\.id)))
+    }
+
     /// 見本の数より多い件数を頼まれた時は、見本の全部を返す。
     @Test func returnsAllWhenAskedForMoreThanTheSample() async throws {
         #expect(try await SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: samplePosts.count + 5).posts().count == samplePosts.count)

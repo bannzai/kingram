@@ -15,6 +15,8 @@ struct ContentView: View {
                         Button {
                             selectedTab = tab
                         } label: {
+                            // 文字の大きさ・太さ・色・上下の余白は見本の `.tabs` (文字 10px、余白 上 9px・下 13px) に合わせ、余白は 4 の刻みに寄せた。
+                            // 0.8: 幅の狭い iPhone (幅 375pt) で 6 等分した幅に「健康への作用」(6 文字) が 10pt で収まらない時に、8pt まで縮めて 1 行に収める
                             Text(tab.title)
                                 .font(.system(size: 10, weight: tab == selectedTab ? .bold : .regular))
                                 .lineLimit(1)

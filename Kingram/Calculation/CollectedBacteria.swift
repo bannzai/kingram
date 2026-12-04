@@ -44,7 +44,7 @@ func reachableBacteriumIDs(food: Food, master: Master) -> [Bacterium.ID] {
 /// 期間の記録を時刻の順にたどり、食べたものでは `collectedBacteria(meal:master:tuning:)` の数を足し、
 /// お通じでは、その時点で集めた数のうち調整値の「お通じ 1 回で旅立つ菌の割合」を引く (旅立ち)。
 /// 同じ時刻の食べたものとお通じは、食べたものを先に数える。
-func collectedBacteria(meals: [MealRecord], stools: [StoolRecord], in interval: DateInterval, master: Master, tuning: Tuning) -> [Bacterium.ID: Double] {
+func collectedBacteria(meals: [MealRecord], stools: [StoolRecord], interval: DateInterval, master: Master, tuning: Tuning) -> [Bacterium.ID: Double] {
     /// `date` が期間 (`interval.start` 以上 `interval.end` 未満) に入るかを返す。
     func isInInterval(_ date: Date) -> Bool {
         interval.start <= date && date < interval.end
