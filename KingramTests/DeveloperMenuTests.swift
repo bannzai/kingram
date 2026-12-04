@@ -92,18 +92,47 @@ struct DeveloperMenuTests {
         #expect(Set(feelings.map(\.id)).count == 7)
     }
 
-    /// 利用者が見本と同じ値 (今日の見本は 4・3・4) で今日の実感を付け直し、翌日に見本を入れ直しても、今日の実感は 4・3・4 のまま残る。
-    /// 翌日の分だけ見本の実感が増え、ID はぶつからない。
+    /// 日をまたいで入れ直しても、見本の実感は新しい直近 7 日の 1 組だけになる (前の日の見本は残らない)。
+    @Test func reinsertingNextDayKeepsOneSetOfFeelings() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now.addingTimeInterval(86_400), calendar: calendar)
+        #expect(Set(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>()).map(\.feltDate)) == Set(try (10...16).map { try #require(ISO8601DateFormatter().date(from: String(format: "2027-01-%02dT00:00:00Z", $0))) }))
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<FeelingRecord>()) == 7)
+    }
+
+    /// 利用者が今日 (2027-01-15) の実感を見本と同じ値 (2・3・3) で付け直し、翌日に入れ直しても、今日の実感は 2・3・3 の 1 件のままで、実感は 7 件。
     @Test func userFeelingWithSampleValuesSurvivesNextDayReinsert() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
         try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
-        try saveFeeling(feltDate: today, bellyLightness: 4, skinCondition: 3, mood: 4, context: container.mainContext)
+        try saveFeeling(feltDate: today, bellyLightness: 2, skinCondition: 3, mood: 3, context: container.mainContext)
         try replaceSampleRecords(modelContext: container.mainContext, now: now.addingTimeInterval(86_400), calendar: calendar)
         let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
-        #expect(feelings.filter { $0.feltDate == today }.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[4, 3, 4]])
-        #expect(feelings.count == 8)
+        #expect(feelings.filter { $0.feltDate == today }.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[2, 3, 3]])
+        #expect(feelings.count == 7)
+        #expect(Set(feelings.map(\.id)).count == 7)
+    }
+
+    /// 利用者が 6 日前 (2027-01-09) の見本の実感を 1・1・1 に付け直し、翌日に入れ直すと、その日は直近 7 日から外れても利用者の実感として残り、
+    /// 見本の実感は新しい直近 7 日の 7 件 (合わせて 8 件、ID はぶつからない)。
+    @Test func userFeelingOutsideNewWindowSurvivesNextDayReinsert() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        let oldestDay = try #require(ISO8601DateFormatter().date(from: "2027-01-09T00:00:00Z"))
+        try saveFeeling(feltDate: oldestDay, bellyLightness: 1, skinCondition: 1, mood: 1, context: container.mainContext)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now.addingTimeInterval(86_400), calendar: calendar)
+        let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
+        #expect(feelings.filter { $0.feltDate == oldestDay }.map(\.bellyLightness) == [1])
+        #expect(feelings.filter { $0.id == sampleFeelingID(feltDate: $0.feltDate) }.count == 7)
         #expect(Set(feelings.map(\.id)).count == 8)
+    }
+
+    /// 見本の実感の値は日だけで決まる: 2027-01-15 は 2・3・3、その翌日は 3・3・4 (いつ見本を入れても同じ)。
+    @Test func sampleFeelingValuesDependOnlyOnDay() throws {
+        let day = try #require(ISO8601DateFormatter().date(from: "2027-01-15T00:00:00Z"))
+        #expect([sampleFeelingValues(feltDate: day)].map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[2, 3, 3]])
+        #expect([sampleFeelingValues(feltDate: day.addingTimeInterval(86_400))].map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[3, 3, 4]])
     }
 
     /// 開発者メニューの操作が成功すると表示する失敗の理由は無く、投げると「失敗: 」で始まる理由を返す。
@@ -166,6 +195,32 @@ struct DeveloperMenuTests {
         }
     }
 
+    /// 各行の値を範囲の下限と上限にして上書きを書いても、読み直した調整値はその値になる (Stepper が端まで動かしても読み込みが失敗しない)。
+    /// 菌が 1 往復する秒数は、下限を今の上限まで上げた時と、上限を今の下限まで下げた時を確かめる。
+    @Test func writingRangeEndsKeepsTuningReadable() throws {
+        let defaults = try makeEmptyDefaults()
+        let bundled = try loadTuning(defaults: defaults)
+        for field in tuningFields {
+            switch field.kind {
+            case .double(let keyPath, _, let range):
+                for end in [range(bundled).lowerBound, range(bundled).upperBound] {
+                    var tuning = bundled
+                    tuning[keyPath: keyPath] = end
+                    try writeTuningOverrides(tuning: tuning, defaults: defaults)
+                    #expect(try loadTuning(defaults: defaults) == tuning, "\(field.id) = \(end)")
+                    #expect(tuning.wiggleSecondsLowerBound <= tuning.wiggleSecondsUpperBound, "\(field.id) = \(end)")
+                }
+            case .int(let keyPath, _, let range):
+                for end in [range(bundled).lowerBound, range(bundled).upperBound] {
+                    var tuning = bundled
+                    tuning[keyPath: keyPath] = end
+                    try writeTuningOverrides(tuning: tuning, defaults: defaults)
+                    #expect(try loadTuning(defaults: defaults) == tuning, "\(field.id) = \(end)")
+                }
+            }
+        }
+    }
+
     /// 上書きには既定値と違う調整値だけを書き、整数の調整値は整数のまま書く。書いた後に読むと、書いた調整値になる。
     @Test func writingOverridesKeepsOnlyChangedValues() throws {
         let defaults = try makeEmptyDefaults()
@@ -199,10 +254,9 @@ struct DeveloperMenuTests {
         let store = try TuningStore(defaults: defaults)
         let master = try loadBundledJSON(type: Master.self, resource: "Master")
         let samples = makeSampleRecords(now: now, calendar: calendar)
-        let interval = DateInterval(start: .distantPast, end: .distantFuture)
         /// 今の調整値で求めた、見本の記録で集めた菌の数の合計
         func total() -> Double {
-            collectedBacteria(meals: samples.meals, stools: samples.stools, interval: interval, master: master, tuning: store.tuning).values.reduce(0, +)
+            collectedBacteria(meals: samples.meals, stools: samples.stools, interval: DateInterval(start: .distantPast, end: .distantFuture), master: master, tuning: store.tuning).values.reduce(0, +)
         }
         let before = total()
         var tuning = store.tuning
@@ -216,9 +270,8 @@ struct DeveloperMenuTests {
     /// 見本の実感の ID は日ごとに違い、同じ日なら同じで、ほかの見本の記録の ID とぶつからない。
     @Test func sampleFeelingIDsAreStablePerDayAndDistinctFromOtherSamples() throws {
         let day = try #require(ISO8601DateFormatter().date(from: "2027-01-15T00:00:00Z"))
-        let nextDay = day.addingTimeInterval(86_400)
         #expect(sampleFeelingID(feltDate: day) == sampleFeelingID(feltDate: day))
-        #expect(sampleFeelingID(feltDate: day) != sampleFeelingID(feltDate: nextDay))
+        #expect(sampleFeelingID(feltDate: day) != sampleFeelingID(feltDate: day.addingTimeInterval(86_400)))
         #expect(!Set((0..<400).map { sampleRecordID(sampleIndex: $0) }).contains(sampleFeelingID(feltDate: day)))
     }
 

@@ -11,8 +11,21 @@
     /// 見本の実感の ID。実感の日 (`feltDate`) から毎回同じ UUID を作る。先頭の 7 バイトは `sampleRecordID` と同じ "KINGRAM" で、8 バイト目の 1 で実感の見本だと分け、
     /// 末尾の 4 バイトに 1970-01-01 からの日数を入れる。日ごとに違う ID になるため、日をまたいで見本を入れ直しても前の日の実感と ID がぶつからない。
     func sampleFeelingID(feltDate: Date) -> UUID {
-        let days = UInt32(clamping: Int((feltDate.timeIntervalSince1970 / 86_400).rounded(.down)))
+        let days = UInt32(clamping: daysSince1970(feltDate: feltDate))
         return UUID(uuid: (0x4B, 0x49, 0x4E, 0x47, 0x52, 0x41, 0x4D, 1, 0, 0, 0, 0, UInt8((days >> 24) & 0xFF), UInt8((days >> 16) & 0xFF), UInt8((days >> 8) & 0xFF), UInt8(days & 0xFF)))
+    }
+
+    /// 実感の日 (UTC の 0 時) の、1970-01-01 からの日数。
+    private func daysSince1970(feltDate: Date) -> Int {
+        // 86,400 秒: 実感の日は UTC の 0 時で持ち、UTC にはうるう秒を数えない Date の 1 日は常にこの秒数のため
+        Int((feltDate.timeIntervalSince1970 / 86_400).rounded(.down))
+    }
+
+    /// 実感の日の見本の値 (おなかの軽さ・肌の調子・気分)。日だけから決まり、いつ見本を入れたかによらない。
+    /// そのため、見本の ID の実感の値がこの値と違えば、利用者が付け直した実感だと見分けられる。
+    func sampleFeelingValues(feltDate: Date) -> (bellyLightness: Int, skinCondition: Int, mood: Int) {
+        // 1 週間で値が変わるように 7 通りを日ごとに回す (おなかが軽い日も重い日もある 1 週間にするため)
+        [(4, 3, 4), (2, 3, 3), (3, 3, 4), (4, 4, 5), (2, 2, 3), (3, 4, 4), (5, 4, 4)][daysSince1970(feltDate: feltDate) % 7]
     }
 
     /// 今日から 6 日前までの 7 日分の見本の記録 (食べたもの・歩いた・お通じ・実感) を作る。
@@ -23,8 +36,6 @@
         let walkMinutes = [30, 20, 45, 0, 25, 40, 15]
         /// 日ごとのお通じ。nil の日はお通じが無い (旅立ちが無い日もある 1 週間にするため)
         let stools: [(hour: Int, minute: Int, form: StoolForm)?] = [(7, 40, .banana), nil, (8, 10, .hard), (7, 20, .banana), nil, (9, 0, .soft), (7, 30, .banana)]
-        /// 日ごとの実感 (おなかの軽さ・肌の調子・気分)
-        let feelings: [(bellyLightness: Int, skinCondition: Int, mood: Int)] = [(4, 3, 4), (2, 3, 3), (3, 3, 4), (4, 4, 5), (2, 2, 3), (3, 4, 4), (5, 4, 4)]
 
         var records: (meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], feelings: [FeelingRecord]) = ([], [], [], [])
         // 1 日分の献立。並びは時・分・食材の ID・量 (g)。量は 1 食で食べる量の目安
@@ -58,16 +69,17 @@
                 records.stools.append(StoolRecord(id: sampleRecordID(sampleIndex: 200 + daysAgo * 10), passedDateTime: dateTime(hour: stool.hour, minute: stool.minute), form: stool.form))
             }
             let sampleFeltDate = feltDate(dateTime: day, timeZone: calendar.timeZone)
+            let values = sampleFeelingValues(feltDate: sampleFeltDate)
             records.feelings.append(
-                FeelingRecord(id: sampleFeelingID(feltDate: sampleFeltDate), feltDate: sampleFeltDate, bellyLightness: feelings[daysAgo].bellyLightness, skinCondition: feelings[daysAgo].skinCondition, mood: feelings[daysAgo].mood)
+                FeelingRecord(id: sampleFeelingID(feltDate: sampleFeltDate), feltDate: sampleFeltDate, bellyLightness: values.bellyLightness, skinCondition: values.skinCondition, mood: values.mood)
             )
         }
         return records
     }
 
-    /// 見本の記録を入れる。食べたもの・歩いた・お通じは、前に入れた見本 (見本の ID の記録) を消してから入れ直すため、何回入れても見本は 1 組になる。
-    /// 実感は 1 日 1 件で、利用者が見本の日に実感を付け直すと見本の記録がそのまま書き換わり、見本か利用者のものかを見分けられない。
-    /// そのため実感は消さず、実感の無い日にだけ見本の実感を入れる (同じ `now` で何回入れても増えない。日をまたぐと、前の日までの見本の実感は残る)。利用者が入れた記録は消さない。
+    /// 見本の記録を入れる。前に入れた見本 (見本の ID の記録) を消してから入れ直すため、いつ何回入れても見本は直近 7 日の 1 組になる。利用者が入れた記録は消さない。
+    /// 実感は 1 日 1 件で、利用者が見本の日に実感を付け直すと見本の記録の値が書き換わる (ID は見本のまま)。値が見本の値 (`sampleFeelingValues`) と違う見本の ID の実感は、
+    /// 利用者の実感として新しい ID にして残し、利用者の実感がある日には見本の実感を入れない。
     func replaceSampleRecords(modelContext: ModelContext, now: Date, calendar: Calendar = .current) throws {
         let samples = makeSampleRecords(now: now, calendar: calendar)
         let sampleIDs = Set(samples.meals.map(\.id) + samples.walks.map(\.id) + samples.stools.map(\.id))
@@ -80,7 +92,17 @@
         for stool in try modelContext.fetch(FetchDescriptor<StoolRecord>()) where sampleIDs.contains(stool.id) {
             modelContext.delete(stool)
         }
-        let feltDates = Set(try modelContext.fetch(FetchDescriptor<FeelingRecord>()).map(\.feltDate))
+        var userFeltDates: Set<Date> = []
+        for feeling in try modelContext.fetch(FetchDescriptor<FeelingRecord>()) {
+            if feeling.id == sampleFeelingID(feltDate: feeling.feltDate) {
+                if (feeling.bellyLightness, feeling.skinCondition, feeling.mood) == sampleFeelingValues(feltDate: feeling.feltDate) {
+                    modelContext.delete(feeling)
+                    continue
+                }
+                feeling.id = FeelingRecord.ID()
+            }
+            userFeltDates.insert(feeling.feltDate)
+        }
         for meal in samples.meals {
             modelContext.insert(meal)
         }
@@ -90,7 +112,7 @@
         for stool in samples.stools {
             modelContext.insert(stool)
         }
-        for feeling in samples.feelings where !feltDates.contains(feeling.feltDate) {
+        for feeling in samples.feelings where !userFeltDates.contains(feeling.feltDate) {
             modelContext.insert(feeling)
         }
         try modelContext.save()
