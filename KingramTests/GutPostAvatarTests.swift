@@ -30,8 +30,8 @@ struct GutPostAvatarTests {
                 == bacteriumID)
     }
 
-    /// 菌ではないアカウント・同梱のデータに無い ID・ID の一部だけ一致する ID は、菌を引かない。
-    @Test(arguments: [nil, "bacterium:test:c", "bacterium:test:a "])
+    /// 菌ではないアカウント・同梱のデータに無い ID・ある ID の後ろに文字が付いた ID・ある ID の先頭の一部だけの ID は、菌を引かない。
+    @Test(arguments: [nil, "bacterium:test:c", "bacterium:test:a ", "bacterium:test:"])
     func authorBacteriumNotFound(bacteriumID: Bacterium.ID?) {
         #expect(
             gutPostAuthorBacterium(
