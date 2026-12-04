@@ -1,0 +1,43 @@
+/// つながりの 5 段 (食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用) の線を、上の段から順に、段の中は同梱のデータの並びの順で返す。
+/// `from` は上の段の ID、`to` は次の段の ID。ID は種類ごとに接頭辞が違い (`food:`・`nutrient:` 等)、段をまたいで重ならない。
+/// 同梱のデータに無い ID を指す線もそのまま返す (描く側は、描く先の無い線を描かない)。
+func connectionLines(master: Master) -> [(from: String, to: String)] {
+    // 段ごとに (上の段の ID, 線の先の ID の並び) を並べる。flatMap を + でつなぐ 1 つの式では型の推論が終わらないため、型を書いた配列にしている
+    ([
+        master.foods.map { (from: $0.id, toIDs: $0.nutrientIDs) },
+        master.nutrients.map { (from: $0.id, toIDs: $0.bacteriumIDs) },
+        master.bacteria.map { (from: $0.id, toIDs: $0.metaboliteIDs) },
+        master.metabolites.map { (from: $0.id, toIDs: $0.effectIDs) },
+    ] as [[(from: String, toIDs: [String])]])
+    .joined()
+    .flatMap { link in link.toIDs.map { (from: link.from, to: $0) } }
+}
+
+/// 食材 `foodID` から `connectionLines(master:)` の線を下の段へたどって届く ID を、食材自身を含めて返す。
+/// つながりの画面で光らせる段の要素で、線は `from` がこの集合に入るものが光る。
+func reachableConnectionNodeIDs(foodID: Food.ID, master: Master) -> Set<String> {
+    var reached: Set<String> = [foodID]
+    // 線は上の段から順に並ぶため、1 回なめれば下の段まで届く
+    for line in connectionLines(master: master) where reached.contains(line.from) {
+        reached.insert(line.to)
+    }
+    return reached
+}
+
+/// つながりの画面に描く線を `connectionLines(master:)` の順で返す。食材の段から出る線は、選んでいる食材 `shownFoodID` から出るものだけにし、
+/// 食材でない段 (栄養素・腸内細菌・代謝物) から出る線は全て返す。`shownFoodID` が nil の時は食材の段から出る線を返さない。
+/// 食材の段の線を絞るのは、41 品目の線が食材の段の上に重なって道筋が読めなくなるため (`documents/DIRECTION.md` の「決めたこと」)。
+func drawnConnectionLines(master: Master, shownFoodID: Food.ID?) -> [(from: String, to: String)] {
+    connectionLines(master: master).filter { line in line.from == shownFoodID || !master.foods.contains { $0.id == line.from } }
+}
+
+/// つながりの画面で線を描く順に、描く線 (`drawnConnectionLines(master:shownFoodID:)`) と光るかを返す。
+/// 線は `from` が `litNodeIDs` に入る時に光る。光らない線を先に、光る線を後に並べ、それぞれの中は `drawnConnectionLines` の順にする (光る線を光らない線の上に重ねて描くため)。
+func connectionLinesInDrawingOrder(master: Master, shownFoodID: Food.ID?, litNodeIDs: Set<String>) -> [(from: String, to: String, isLit: Bool)] {
+    // sorted は同じ順位の要素の順を保たないため、光らない線と光る線を別々に取り出してつなぐ
+    [false, true].flatMap { isLit in
+        drawnConnectionLines(master: master, shownFoodID: shownFoodID)
+            .filter { litNodeIDs.contains($0.from) == isLit }
+            .map { (from: $0.from, to: $0.to, isLit: isLit) }
+    }
+}
