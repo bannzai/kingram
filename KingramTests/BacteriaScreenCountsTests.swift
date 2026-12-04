@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftData
 import SwiftUI
@@ -151,6 +152,27 @@ struct BacteriaScreenCountsTests {
         #expect(
             departedBacteriaCount(
                 meals: meals, stools: [StoolRecord(passedDateTime: today(hours: -1), form: .banana)], interval: interval, master: master, tuning: tuning) == 0)
+    }
+
+    /// 日付が変わった通知を受けると、その時の時刻を流し、それを渡すと期間が新しい日の今日になる。ほかの通知では流さない。
+    @MainActor
+    @Test func dayChangedNotificationRefreshesTodayInterval() throws {
+        let notificationCenter = NotificationCenter()
+        let nextDay = startOfToday.addingTimeInterval(24 * 60 * 60 + 60)
+        var received: [Date] = []
+        let cancellable = bacteriaDayChangedPublisher(notificationCenter: notificationCenter, currentDate: { nextDay }).sink { received.append($0) }
+        defer { cancellable.cancel() }
+        notificationCenter.post(name: .NSSystemClockDidChange, object: nil)
+        notificationCenter.post(name: .NSCalendarDayChanged, object: nil)
+        // メインの RunLoop に流れ込むまで待つ。条件が成り立つまでの待ちで、1 秒は CI の runner での余裕
+        let deadline = Date.now.addingTimeInterval(1)
+        while received.isEmpty && Date.now < deadline {
+            RunLoop.main.run(until: Date.now.addingTimeInterval(0.01))
+        }
+        #expect(received == [nextDay])
+        #expect(
+            BacteriaPeriod.today.interval(now: try #require(received.first), calendar: calendar).start
+                == startOfToday.addingTimeInterval(24 * 60 * 60))
     }
 
     // MARK: - 期間のお通じ

@@ -130,10 +130,19 @@ struct BacteriaScreen: View {
                 now = .now
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-            now = .now
+        .onReceive(bacteriaDayChangedPublisher(notificationCenter: .default, currentDate: { .now })) { date in
+            now = date
         }
     }
+}
+
+/// 端末の日付が変わった時 (`NSCalendarDayChanged`) に、その時の時刻 (`currentDate` が返す値) をメインのスレッドで流す。
+/// 菌の画面が開いたまま 0 時をまたいだ時に、期間を読み直すために使う。
+func bacteriaDayChangedPublisher(notificationCenter: NotificationCenter, currentDate: @escaping () -> Date) -> AnyPublisher<Date, Never> {
+    notificationCenter.publisher(for: .NSCalendarDayChanged)
+        .map { _ in currentDate() }
+        .receive(on: RunLoop.main)
+        .eraseToAnyPublisher()
 }
 
 /// 腸の形と、その中で揺れる菌を描く面。
