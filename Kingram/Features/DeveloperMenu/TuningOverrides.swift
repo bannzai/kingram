@@ -24,7 +24,7 @@
     let tuningFields: [TuningField] = [
         // 0.5 刻み・0〜20: 既定値 4 の 0 倍 (集まらない) から 5 倍までを、1 日分の食物繊維 (20 g 前後) で数百匹の差が出る幅で動かせるように
         TuningField(id: "bacteriaPerFiberGram", title: "食物繊維 1 g あたりに集まる菌の数 (匹)", kind: .double(\.bacteriaPerFiberGram, step: 0.5, range: { _ in 0...20 })),
-        // 0.1 刻み・0〜10: 既定値 0.7 の 1 割ずつ動かせ、上は食物繊維 1 g あたりと同じ桁 (補菌が育菌より多く集まる見え方) まで試せるように
+        // 0.1 刻み・0〜10: 既定値 0.7 を小数第 1 位 (既定値の書き方の桁) で動かせ、上は食物繊維 1 g あたりと同じ桁 (補菌が育菌より多く集まる見え方) まで試せるように
         TuningField(id: "bacteriaPerTenGramsOfAddFood", title: "補菌の食材 10 g あたりに集まる菌の数 (匹)", kind: .double(\.bacteriaPerTenGramsOfAddFood, step: 0.1, range: { _ in 0...10 })),
         // 0.05 刻み・0〜1: 割合として取りうる値の全体。5% 刻みは旅立つ数の違いが画面で見分けられる最小の幅として選んだ
         TuningField(id: "stoolDepartureRatio", title: "お通じ 1 回で旅立つ菌の割合 (0〜1)", kind: .double(\.stoolDepartureRatio, step: 0.05, range: { _ in 0...1 })),

@@ -12,7 +12,7 @@ struct DeveloperMenuTests {
     /// 日の区切りを固定するための暦 (テストを動かす端末の時間帯に結果を左右させないため UTC)
     private let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        calendar.timeZone = .gmt
         return calendar
     }()
 
