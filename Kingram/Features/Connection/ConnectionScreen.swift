@@ -11,7 +11,6 @@ struct ConnectionScreen: View {
     /// 画面のタイトルと選んでいる食材の名前、5 段のつながり、選んでいる食材の食物繊維の量
     var body: some View {
         let selectedFood = master.foods.first { $0.id == selectedFoodID } ?? master.foods.first
-        let litNodeIDs = selectedFood.map { reachableConnectionNodeIDs(foodID: $0.id, master: master) } ?? []
         VStack(spacing: 0) {
             // 文字の大きさ・余白は見本の `.bar` (タイトル 17px 太字・右の補足 12px、余白 上 16px・左右 18px・下 10px) に合わせ、余白は 4 の刻みに寄せた
             HStack(alignment: .firstTextBaseline) {
@@ -31,7 +30,7 @@ struct ConnectionScreen: View {
             .padding(.bottom, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    chain(litNodeIDs: litNodeIDs, shownFoodID: selectedFood?.id)
+                    chain(litNodeIDs: selectedFood.map { reachableConnectionNodeIDs(foodID: $0.id, master: master) } ?? [], shownFoodID: selectedFood?.id)
                     if let selectedFood {
                         fiberCard(food: selectedFood)
                     }
@@ -72,11 +71,12 @@ struct ConnectionScreen: View {
                 ForEach(master.effects) { node(id: $0.id, name: $0.name, color: Palette.connectionEffect, isLit: litNodeIDs.contains($0.id)) }
             }
         }
+        // 8: 見本の 1 段目の段の名前が、段の領域の上端から 20px 下にあるのに合わせ、上の段の名前とタイトルの間を詰めすぎないよう 4 の刻みで選んだ
         .padding(.top, 8)
         .backgroundPreferenceValue(ConnectionNodeBoundsKey.self) { anchors in
             GeometryReader { proxy in
                 let frames = anchors.mapValues { proxy[$0] }
-                let lines = connectionLines(master: master).filter { line in line.from == shownFoodID || !master.foods.contains { $0.id == line.from } }
+                let lines = drawnConnectionLines(master: master, shownFoodID: shownFoodID)
                 Canvas { context, _ in
                     // 光らない線を先に描き、光る線を上に重ねる
                     for isLit in [false, true] {
@@ -188,7 +188,7 @@ struct ConnectionFlowLayout: Layout {
 
     /// 幅 `proposal.width` で折り返した時の全体の大きさを返す。
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let placed = frames(width: proposal.width ?? .infinity, subviews: subviews)
+        let placed = flowLayoutFrames(sizes: subviews.map { $0.sizeThatFits(.unspecified) }, width: proposal.width ?? .infinity, spacing: spacing)
         return CGSize(
             width: proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? placed.map(\.maxX).max() ?? 0,
             height: placed.map(\.maxY).max() ?? 0
@@ -197,33 +197,33 @@ struct ConnectionFlowLayout: Layout {
 
     /// 各要素を `bounds` の中の折り返した位置に置く。
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, frame) in zip(subviews, frames(width: bounds.width, subviews: subviews)) {
+        for (subview, frame) in zip(subviews, flowLayoutFrames(sizes: subviews.map { $0.sizeThatFits(.unspecified) }, width: bounds.width, spacing: spacing)) {
             subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
     }
+}
 
-    /// 幅 `width` で折り返して真ん中にそろえた時の、各要素の枠を `subviews` の順に返す。
-    private func frames(width: CGFloat, subviews: Subviews) -> [CGRect] {
-        var rows: [[CGSize]] = [[]]
-        for size in subviews.map({ $0.sizeThatFits(.unspecified) }) {
-            if !rows[rows.count - 1].isEmpty, rows[rows.count - 1].reduce(0, { $0 + $1.width + spacing }) + size.width > width {
-                rows.append([])
-            }
-            rows[rows.count - 1].append(size)
+/// 大きさ `sizes` の要素を横に並べ、幅 `width` に収まらない時は次の行へ折り返し、各行を幅の中で真ん中にそろえた時の、各要素の枠を `sizes` の順に返す。
+/// 要素の間と行の間は `spacing` 空ける。1 つで幅を超える要素は、その要素だけの行に置く。`width` が無限の時は真ん中が無いため、各行を左端から並べる。
+func flowLayoutFrames(sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> [CGRect] {
+    var rows: [[CGSize]] = [[]]
+    for size in sizes {
+        if !rows[rows.count - 1].isEmpty, rows[rows.count - 1].reduce(0, { $0 + $1.width + spacing }) + size.width > width {
+            rows.append([])
         }
-        var result: [CGRect] = []
-        var y: CGFloat = 0
-        for row in rows where !row.isEmpty {
-            // 幅が決まっていない時 (無限の幅を提案された時) は真ん中が無いため、左端から並べる
-            var x = width.isFinite ? max(0, (width - row.reduce(0, { $0 + $1.width }) - spacing * CGFloat(row.count - 1)) / 2) : 0
-            for size in row {
-                result.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
-                x += size.width + spacing
-            }
-            y += (row.map(\.height).max() ?? 0) + spacing
-        }
-        return result
+        rows[rows.count - 1].append(size)
     }
+    var result: [CGRect] = []
+    var y: CGFloat = 0
+    for row in rows where !row.isEmpty {
+        var x = width.isFinite ? max(0, (width - row.reduce(0, { $0 + $1.width }) - spacing * CGFloat(row.count - 1)) / 2) : 0
+        for size in row {
+            result.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+        }
+        y += (row.map(\.height).max() ?? 0) + spacing
+    }
+    return result
 }
 
 #Preview {

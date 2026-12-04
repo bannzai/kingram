@@ -59,6 +59,7 @@ struct HealthEffectScreen: View {
                     Text("菌の一般的な働きの紹介です\n匹は記録から決めた数で 腸の中の実際の数ではありません")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.sub)
+                        // 4: 一覧のカードの角丸 14 の内側から文字が始まって見えるよう、カードの左端から少しだけ下げた
                         .padding(.horizontal, 4)
                 }
                 .padding(.horizontal, 16)

@@ -23,3 +23,10 @@ func reachableConnectionNodeIDs(foodID: Food.ID, master: Master) -> Set<String> 
     }
     return reached
 }
+
+/// つながりの画面に描く線を `connectionLines(master:)` の順で返す。食材の段から出る線は、選んでいる食材 `shownFoodID` から出るものだけにし、
+/// 食材でない段 (栄養素・腸内細菌・代謝物) から出る線は全て返す。`shownFoodID` が nil の時は食材の段から出る線を返さない。
+/// 食材の段の線を絞るのは、41 品目の線が食材の段の上に重なって道筋が読めなくなるため (`documents/DIRECTION.md` の「決めたこと」)。
+func drawnConnectionLines(master: Master, shownFoodID: Food.ID?) -> [(from: String, to: String)] {
+    connectionLines(master: master).filter { line in line.from == shownFoodID || !master.foods.contains { $0.id == line.from } }
+}

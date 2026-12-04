@@ -87,4 +87,20 @@ struct ConnectionTests {
         #expect(!lit.contains("nutrient:kingram:live-lactic-acid-bacteria"))
         #expect(!lit.contains(where: { $0.hasPrefix("food:") && $0 != "food:mext-8-2023:06084" }))
     }
+
+    /// 描く線は、選んでいる食材 1 から出る線と、食材でない段から出る線の全て。選んでいない食材 2・3 から出る線は描かない。
+    @Test func drawnLinesKeepOnlyShownFoodAmongFoods() {
+        #expect(drawnConnectionLines(master: master, shownFoodID: "f1").map { "\($0.from)>\($0.to)" } == [
+            "f1>n1", "f1>n2",
+            "n1>b1", "n2>b2", "n3>b3", "n3>b1",
+            "b1>m1", "b3>m2", "b4>m3",
+            "m1>e1", "m2>e2", "m3>e3",
+        ])
+    }
+
+    /// 選んでいる食材が無い時は、食材の段から出る線を 1 本も描かない。
+    @Test func drawnLinesWithoutShownFoodHaveNoFoodLines() {
+        #expect(!drawnConnectionLines(master: master, shownFoodID: nil).contains { $0.from.hasPrefix("f") })
+        #expect(drawnConnectionLines(master: master, shownFoodID: nil).count == 10)
+    }
 }
