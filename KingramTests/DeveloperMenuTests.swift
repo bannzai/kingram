@@ -143,6 +143,20 @@ struct DeveloperMenuTests {
         #expect(feelings.count == 7)
     }
 
+    /// 見本を入れる前に利用者が今日 (2027-01-15) の実感を見本と同じ値 (2・3・3) で付けると、その記録は見本の ID でないため、
+    /// 見本を 2 回入れても同じ ID のまま 1 件で残り、その日には見本の実感を入れない (値だけでは見本とみなさない)。
+    @Test func userFeelingWithSampleValuesButOwnIDSurvivesReinsert() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        let today = calendar.startOfDay(for: now)
+        try saveFeeling(feltDate: today, bellyLightness: 2, skinCondition: 3, mood: 3, context: container.mainContext)
+        let userFeelingID = try #require(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>()).first?.id)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
+        #expect(feelings.filter { $0.feltDate == today }.map(\.id) == [userFeelingID])
+        #expect(feelings.count == 7)
+    }
+
     /// 見本の実感の値は日だけで決まる: 2027-01-15 は 2・3・3、その翌日は 3・3・4 (いつ見本を入れても同じ)。
     @Test func sampleFeelingValuesDependOnlyOnDay() throws {
         let day = try #require(ISO8601DateFormatter().date(from: "2027-01-15T00:00:00Z"))
