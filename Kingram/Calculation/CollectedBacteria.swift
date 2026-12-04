@@ -46,25 +46,25 @@ func reachableBacteriumIDs(food: Food, master: Master) -> [Bacterium.ID] {
 /// 同じ時刻の食べたものとお通じは、食べたものを先に数える。
 func collectedBacteria(meals: [MealRecord], stools: [StoolRecord], interval: DateInterval, master: Master, tuning: Tuning) -> [Bacterium.ID: Double] {
     /// `date` が期間 (`interval.start` 以上 `interval.end` 未満) に入るかを返す。
-    func isInInterval(_ date: Date) -> Bool {
+    func isInInterval(date: Date) -> Bool {
         interval.start <= date && date < interval.end
     }
-    let mealsInInterval = meals.filter { isInInterval($0.eatenDateTime) }.sorted { $0.eatenDateTime < $1.eatenDateTime }
+    let mealsInInterval = meals.filter { isInInterval(date: $0.eatenDateTime) }.sorted { $0.eatenDateTime < $1.eatenDateTime }
 
     var counts: [Bacterium.ID: Double] = [:]
     var mealIndex = 0
-    /// まだ数えていない期間の食べたもののうち、`date` 以前のものを `counts` に足し、`mealIndex` を進める。
-    func addMeals(through date: Date) {
-        while mealIndex < mealsInInterval.count, mealsInInterval[mealIndex].eatenDateTime <= date {
+    /// まだ数えていない期間の食べたもののうち、`lastEatenDateTime` 以前に食べたものを `counts` に足し、`mealIndex` を進める。
+    func addMeals(lastEatenDateTime: Date) {
+        while mealIndex < mealsInInterval.count, mealsInInterval[mealIndex].eatenDateTime <= lastEatenDateTime {
             counts.merge(collectedBacteria(meal: mealsInInterval[mealIndex], master: master, tuning: tuning), uniquingKeysWith: +)
             mealIndex += 1
         }
     }
     for stoolTime in stools.map(\.passedDateTime).filter(isInInterval).sorted() {
-        addMeals(through: stoolTime)
+        addMeals(lastEatenDateTime: stoolTime)
         counts = counts.mapValues { $0 * (1 - tuning.stoolDepartureRatio) }
     }
-    addMeals(through: .distantFuture)
+    addMeals(lastEatenDateTime: .distantFuture)
     return counts
 }
 
