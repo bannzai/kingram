@@ -2,17 +2,15 @@ import SwiftUI
 
 /// 中身ができるまでの仮の画面。生成りの背景に画面の名前だけを出す。
 struct PlaceholderScreen: View {
-    /// 画面の名前
-    let title: String
-    /// UI テストから画面を見分けるための名前。`screen_title_<identifier>` を文字に付ける
-    let identifier: String
+    /// どのタブの画面か
+    let tab: AppTab
 
     /// 画面の名前を真ん中に置いた画面
     var body: some View {
-        Text(title)
+        Text(tab.title)
             .font(.title2.bold())
             .foregroundStyle(Palette.ink)
-            .accessibilityIdentifier("screen_title_\(identifier)")
+            .accessibilityIdentifier("screen_title_\(tab.id)")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.background)
     }

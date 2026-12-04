@@ -4,7 +4,7 @@ import SwiftUI
 struct RecordScreen: View {
     /// 仮の画面
     var body: some View {
-        PlaceholderScreen(title: "記録", identifier: "record")
+        PlaceholderScreen(tab: .record)
     }
 }
 

@@ -4,7 +4,7 @@ import SwiftUI
 struct ReviewScreen: View {
     /// 仮の画面
     var body: some View {
-        PlaceholderScreen(title: "ふりかえり", identifier: "review")
+        PlaceholderScreen(tab: .review)
     }
 }
 

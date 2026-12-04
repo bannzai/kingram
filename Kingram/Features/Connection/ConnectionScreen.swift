@@ -4,7 +4,7 @@ import SwiftUI
 struct ConnectionScreen: View {
     /// 仮の画面
     var body: some View {
-        PlaceholderScreen(title: "つながり", identifier: "connection")
+        PlaceholderScreen(tab: .connection)
     }
 }
 

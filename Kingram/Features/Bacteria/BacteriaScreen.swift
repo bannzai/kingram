@@ -4,7 +4,7 @@ import SwiftUI
 struct BacteriaScreen: View {
     /// 仮の画面
     var body: some View {
-        PlaceholderScreen(title: "菌", identifier: "bacteria")
+        PlaceholderScreen(tab: .bacteria)
     }
 }
 

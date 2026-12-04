@@ -4,7 +4,7 @@ import SwiftUI
 struct HealthEffectScreen: View {
     /// 仮の画面
     var body: some View {
-        PlaceholderScreen(title: "健康への作用", identifier: "health_effect")
+        PlaceholderScreen(tab: .healthEffect)
     }
 }
 

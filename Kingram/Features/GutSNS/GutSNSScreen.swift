@@ -4,7 +4,7 @@ import SwiftUI
 struct GutSNSScreen: View {
     /// 仮の画面
     var body: some View {
-        PlaceholderScreen(title: "腸内SNS", identifier: "gut_sns")
+        PlaceholderScreen(tab: .gutSNS)
     }
 }
 
