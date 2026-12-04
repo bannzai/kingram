@@ -1,0 +1,35 @@
+import Observation
+
+/// 腸内SNS の画面のタイムラインの読み込みの状態。画面を開くたびと、引っ張って更新するたびに `load(source:)` で投稿を受け取り直す。
+@Observable final class GutSNSTimeline {
+    /// 読み込みの段階
+    enum Phase {
+        /// 画面を開いて最初の投稿を待っている
+        case loading
+        /// 受け取った投稿。受け取った順のまま並べる
+        case loaded([GutPost])
+        /// 投稿を受け取れなかった
+        case failed
+    }
+
+    /// 今の段階
+    private(set) var phase: Phase = .loading
+    /// 最後に始めた `load(source:)` の番号。後から始めた受け取りの結果を、先に始めた受け取りの結果で上書きしないために使う
+    private var latestLoadNumber = 0
+
+    /// `source` から投稿を受け取り直し、受け取った投稿か失敗に置き換える。
+    /// 投稿を出している間の受け取り直しでは `loading` に戻さない (引っ張って更新する時は、iOS の更新の印が読み込み中を表すため)。
+    /// 受け取りの途中で次の `load(source:)` が始まった時は、この呼び出しの結果を捨てる (画面を開いた時の受け取りと引っ張って更新が重なった時に、古い結果を出さないため)。
+    /// `source` が nil (アプリの入口で渡していない) の時は失敗にする。
+    func load(source: (any GutPostSource)?) async {
+        latestLoadNumber += 1
+        let loadNumber = latestLoadNumber
+        guard let source else {
+            phase = .failed
+            return
+        }
+        let receivedPosts = try? await source.posts()
+        guard loadNumber == latestLoadNumber else { return }
+        phase = receivedPosts.map(Phase.loaded) ?? .failed
+    }
+}
