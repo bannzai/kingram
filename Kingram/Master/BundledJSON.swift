@@ -2,6 +2,7 @@ import Foundation
 
 /// アプリに同梱した JSON ファイルを読めなかった理由。
 enum BundledJSONError: Error {
+    /// バンドルに `<resource>.json` が無い
     case notFound(resource: String)
 }
 
