@@ -81,7 +81,7 @@ struct BacteriaScreen: View {
                 } else {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 4) {
                         ForEach(rows, id: \.bacterium.id) { row in
-                            HStack(spacing: 6) {
+                            HStack(spacing: 8) {
                                 Circle()
                                     .fill(bacteriumColor(colorHex: row.bacterium.colorHex))
                                     .frame(width: 8, height: 8)
