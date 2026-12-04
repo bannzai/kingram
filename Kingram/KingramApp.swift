@@ -14,6 +14,14 @@ struct KingramApp: App {
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
             tuningStore = try TuningStore()
+            #if DEBUG
+                // UI テストが起動引数 `-sampleRecords` を渡した時だけ、見本の記録を入れる。
+                // 見本の記録を入れる開発者メニュー (https://github.com/bannzai/kingram/issues/8) がまだ無く、記録の画面も仮の画面のため、
+                // UI テストが記録を入れる経路がほかに無い。開発者メニューができたら、UI テストはそちらから入れる形に替えられる
+                if ProcessInfo.processInfo.arguments.contains("-sampleRecords") {
+                    try insertSampleRecords(context: modelContainer.mainContext, now: .now, calendar: .current)
+                }
+            #endif
         } catch {
             // 保存データの入れ物と同梱の調整値は、アプリの作りが正しければ必ず用意できる。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")
