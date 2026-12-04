@@ -35,7 +35,7 @@ struct ReviewScreen: View {
 /// ふりかえりの画面が読む同梱のデータ。最初に使う時に 1 回だけ読む。
 private let reviewMaster: Master = {
     do {
-        return try loadBundledJSON(Master.self, resource: "Master")
+        return try loadBundledJSON(type: Master.self, resource: "Master")
     } catch {
         // 同梱の Master.json はアプリの作りが正しければ必ず読める (単体テスト MasterTests が確かめている)。読めない時は作りの誤りなので止める
         fatalError("同梱のデータを読めない: \(error)")

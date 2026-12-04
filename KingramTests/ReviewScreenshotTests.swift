@@ -43,7 +43,7 @@ nonisolated final class ReviewScreenshotTests: XCTestCase {
                 feelings: [(3, 3, 3), (2, 3, 2), (3, 3, 4), (4, 3, 4), (2, 2, 3), (4, 4, 4), (5, 4, 5)].enumerated().map { dayIndex, values in
                     FeelingRecord(feltDate: dateTime(dayIndex: dayIndex, hour: 0), bellyLightness: values.0, skinCondition: values.1, mood: values.2)
                 },
-                master: try loadBundledJSON(Master.self, resource: "Master"),
+                master: try loadBundledJSON(type: Master.self, resource: "Master"),
                 tuning: try loadTuning(defaults: UserDefaults(suiteName: "ReviewScreenshotTests")!),
                 today: dateTime(dayIndex: 6, hour: 21),
                 calendar: calendar
