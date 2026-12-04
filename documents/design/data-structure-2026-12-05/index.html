@@ -33,7 +33,7 @@
 <pre style="margin:4px 0 0;white-space:pre-wrap">cd /Users/bannzai/ghq/github.com/bannzai/kingram
 claude --resume 3b71656d-fd1a-49e3-b528-aa8a8cd54e1c</pre>
 </aside>
-  <p class="sub">2026-12-05 に作る中身の確認で owner に見せ、owner の返答を反映したページ。型は Swift。保存するのは利用者が入れた記録だけで、集めた菌の数と腸内SNS の投稿は保存せず、記録・同梱のデータ・調整値から読むたびに求める。</p>
+  <p class="sub">2026-12-05 に作る中身の確認で owner に見せ、owner の返答を反映したページ。型は Swift。保存するのは利用者が入れた記録だけで、集めた菌の数は保存せず、記録・同梱のデータ・調整値から読むたびに求める。腸内SNS の投稿も保存しない。返答の後に agent が足した部分 (ID の作り方・2-2 の型) には、その場所に印を書いた。</p>
 
   <h2>1. 端末に保存する型 (SwiftData)</h2>
   <p>利用者が入れた事実だけを持つ。食物繊維の量・集めた菌のように他の値から求められるものは持たない。どの型も <code>id: ID</code> (<code>typealias ID = UUID</code>) を持つ。日時のプロパティは <code>〜DateTime</code>、日だけを指すプロパティは <code>〜Date</code> と名付ける。2026-12-05 の owner の返答 ( https://github.com/bannzai/kingram/issues/1#issuecomment-7417231339 ) を反映した形。</p>
@@ -86,7 +86,7 @@ enum StoolForm: String, Codable {
 
   <h2>2. アプリに同梱するデータ (JSON を読む struct)</h2>
   <p>食材・菌・つながりの線はコードに直接書かず、同梱の <code>Master.json</code> から読む。<code>@Model</code> にせず、読むだけの struct にする。記録からは ID で参照する。その時点の値を残したくなった時は、記録の側に Optional のプロパティで写しを持つ (今は持たない)。</p>
-  <p><b>ID の作り方 (後から変えられない)</b>: どの struct の ID も <code>&lt;種類&gt;:&lt;番号や名前の体系&gt;:&lt;体系の中の番号や名前&gt;</code> の 3 つを <code>:</code> でつないだ文字列にする。3 つとも英小文字・数字・ハイフンだけ。表示名 (日本語) や並び順から作らないので、名前を直しても ID は変わらない。同梱をやめてサーバーから配る形に変えても、同じ ID を使える。</p>
+  <p><b>ID の作り方 (後から変えられない)</b>: owner の決定は「合成した ID にする」までで、下の作り方は返答の後に agent が決めた。どの struct の ID も <code>&lt;種類&gt;:&lt;番号や名前の体系&gt;:&lt;体系の中の番号や名前&gt;</code> の 3 つを <code>:</code> でつないだ文字列にする。3 つとも英小文字・数字・ハイフンだけ。表示名 (日本語) や並び順から作らないので、名前を直しても ID は変わらない。同梱をやめてサーバーから配る形に変えても、同じ ID を使える。</p>
   <div class="scroll"><table>
     <tr><th>struct</th><th>ID の例</th><th>体系の中の番号や名前に使うもの</th></tr>
     <tr><td>Food (食材)</td><td><code>food:mext-8-2023:06084</code></td><td>日本食品標準成分表 (八訂) 増補 2023 年の食品番号 (ごぼう 根 生)</td></tr>
@@ -142,7 +142,7 @@ struct Effect: Codable, Identifiable {
 }</pre>
 
   <h2>2-2. 腸内SNS の投稿</h2>
-  <p>投稿は、サーバーで AI に作らせる (owner の決定。2ch っぽい菌・X にいそうな菌など立場の違う菌がいて、開くたびに変わる)。API キーが入るまでの最初の版は、アプリに同梱した見本の投稿を返す。アプリは「投稿を返すもの」を 1 つの型で受け取り、見本を返す実装とサーバーに頼む実装を差し替える。投稿は端末に保存しない。</p>
+  <p>投稿は、サーバーで AI に作らせる (owner の決定。2ch っぽい菌・X にいそうな菌など立場の違う菌がいて、開くたびに変わる)。API キーが入るまでの最初の版は、アプリに同梱した見本の投稿を返す。アプリは「投稿を返すもの」を 1 つの型で受け取り、見本を返す実装とサーバーに頼む実装を差し替える。投稿は端末に保存しない。下の型と「保存しない」は、返答の後に agent が足した案で、owner の返答の前には見せていない。</p>
 <pre>/// 腸内SNS の投稿 1 件。
 struct GutPost: Codable, Identifiable {
   typealias ID = UUID
