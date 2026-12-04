@@ -49,7 +49,7 @@ struct TuningTests {
 
     /// 同梱に無い JSON ファイルを読もうとすると、ファイルが無いことを投げる。
     @Test func missingBundledJSONThrowsNotFound() {
-        #expect(throws: BundledJSONError.self) { try loadBundledJSON(Master.self, resource: "NoSuchResource") }
+        #expect(throws: BundledJSONError.self) { try loadBundledJSON(type: Master.self, resource: "NoSuchResource") }
     }
 
     /// 上書きを書いた後に読み直すと、アプリ全体が見る 1 つの値が変わる。

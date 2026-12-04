@@ -127,7 +127,7 @@ struct CollectedBacteriaTests {
         expectClose(
             collectedBacteria(
                 meal: MealRecord(eatenDateTime: start, foodID: "food:mext-8-2023:06084", grams: 100),
-                master: try loadBundledJSON(Master.self, resource: "Master"),
+                master: try loadBundledJSON(type: Master.self, resource: "Master"),
                 tuning: makeTuning()
             ),
             [
@@ -172,6 +172,21 @@ struct CollectedBacteriaTests {
                 stools: [StoolRecord(passedDateTime: at(minutes: 20), form: .banana)],
                 interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 0.5)
             ), ["b1": 10, "b2": 10])
+    }
+
+    /// 同じ菌に届く食べたものが、お通じの前後に 1 件ずつあると、前の分だけ旅立ち、後の分はそのまま足される。
+    /// 前の育菌 20・20 → お通じで 30% 旅立ち 14・14 → 後の育菌 (2 本の線) 20・20 を足して 34・34。
+    @Test func mealsForSameBacteriumAreSummedAroundStool() {
+        expectClose(
+            collectedBacteria(
+                meals: [
+                    MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: 200),
+                    MealRecord(eatenDateTime: at(minutes: 30), foodID: "food:test:two-paths", grams: 100),
+                ],
+                stools: [StoolRecord(passedDateTime: at(minutes: 20), form: .banana)],
+                interval: day, master: master, tuning: makeTuning()
+            ),
+            ["b1": 34, "b2": 34])
     }
 
     /// 旅立ちの割合が 0 ならお通じで減らず、1 ならその時点の菌が全部旅立ち、その後の食べたものだけが残る。
