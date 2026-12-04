@@ -24,6 +24,6 @@ struct ModelContainerTests {
 
     /// 入れ物の型の一覧は、`Kingram/Models/` の 4 つの記録の型ちょうど。
     @Test func recordModelTypesAreTheFourRecords() {
-        #expect(Set(recordModelTypes.map { ObjectIdentifier($0) }) == Set([MealRecord.self, WalkRecord.self, StoolRecord.self, FeelingRecord.self].map { ObjectIdentifier($0 as any PersistentModel.Type) }))
+        #expect(Set(recordModelTypes.map { String(describing: $0) }) == ["MealRecord", "WalkRecord", "StoolRecord", "FeelingRecord"])
     }
 }
