@@ -49,7 +49,7 @@ struct GutPostAvatar: View {
     var body: some View {
         ZStack {
             Circle().fill(color.opacity(0.18))
-            switch bacterium?.shape ?? .coccus {
+            switch gutPostAvatarShape(bacterium: bacterium) {
             case .coccus:
                 Circle().fill(color).frame(width: 12, height: 12)
             case .rod:
@@ -69,11 +69,30 @@ struct GutPostAvatar: View {
         .accessibilityHidden(true)
     }
 
-    /// 菌の色。菌の色の "#RRGGBB" を読めない時と菌が無い時は、見本の「腸内ニュース速報」の色 (#5B6B8C)
+    /// 描く色
     private var color: Color {
-        guard let bacterium, let hex = UInt32(bacterium.colorHex.dropFirst(), radix: 16) else {
-            return Color(hex: 0x5B6B8C)
-        }
-        return Color(hex: hex)
+        Color(hex: gutPostAvatarColorHex(bacterium: bacterium))
     }
+}
+
+/// 投稿者のアイコンに描く菌の形。菌が無い時は、見本の「腸内ニュース速報」と同じ球。
+func gutPostAvatarShape(bacterium: Bacterium?) -> BacteriumShape {
+    bacterium?.shape ?? .coccus
+}
+
+/// 投稿者のアイコンの色 (0xRRGGBB)。菌の色が "#RRGGBB" の形で読める時はその色、菌が無い時と読めない時は、
+/// 見本の「腸内ニュース速報」の色 (#5B6B8C。`documents/design/mock-2026-12-04/index.html` の腸内ニュース速報の投稿)。
+func gutPostAvatarColorHex(bacterium: Bacterium?) -> UInt32 {
+    guard let colorHex = bacterium?.colorHex, colorHex.count == 7, colorHex.first == "#",
+        colorHex.dropFirst().allSatisfy(\.isHexDigit), let hex = UInt32(colorHex.dropFirst(), radix: 16)
+    else {
+        return 0x5B6B8C
+    }
+    return hex
+}
+
+/// 投稿者の菌を同梱のデータから引く。菌ではないアカウント (bacteriumID が nil)・同梱のデータに無い ID・
+/// 同梱のデータを渡していない時は nil。
+func gutPostAuthorBacterium(author: GutPostAuthor, master: Master?) -> Bacterium? {
+    author.bacteriumID.flatMap { bacteriumID in master?.bacteria.first { $0.id == bacteriumID } }
 }

@@ -56,9 +56,7 @@ struct GutSNSScreen: View {
                     }
                     GutPostRow(
                         post: post,
-                        bacterium: post.author.bacteriumID.flatMap { bacteriumID in
-                            master?.bacteria.first { $0.id == bacteriumID }
-                        },
+                        bacterium: gutPostAuthorBacterium(author: post.author, master: master),
                         now: now
                     )
                 }
