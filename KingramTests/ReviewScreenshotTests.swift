@@ -3,10 +3,11 @@ import XCTest
 
 @testable import Kingram
 
+// テストのターゲットは既定で MainActor に隔離されるが、XCTestCase の init は隔離されていないため、型を nonisolated にしてテストの関数だけを MainActor にする
 /// 7 日分の記録がある状態のふりかえりの画面を描き、画像をテスト結果に添付するテスト。
 /// UI テストからはアプリの保存データに記録を入れられない (記録の画面と開発者メニューは別の issue で作る) ため、
 /// 画面の中身 `ReviewWeekView` にテストが作った記録を渡して描く。CI が画像を artifact `screenshots` に取り出す。
-final class ReviewScreenshotTests: XCTestCase {
+nonisolated final class ReviewScreenshotTests: XCTestCase {
     /// 見本 (`documents/design/mock-2026-12-04/index.html`) と同じく、金曜から木曜の 7 日に、毎日の食べたものと、
     /// 4 日の歩いた記録・5 日のお通じ (最後の日は 2 回)・毎日の実感を入れて描き、7 つの日の列とお通じの日ごとのまとめが出ることを確かめる。
     @MainActor
