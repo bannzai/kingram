@@ -39,7 +39,12 @@ final class GutSNSTests: XCTestCase {
         // 5 秒: 画面を開いた時の受け取りが終わり、投稿が並ぶまでの余裕
         XCTAssertTrue(
             postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: 5), "画面を開いた時の 1 回目の投稿が並ばない")
-        app.scrollViews.firstMatch.swipeDown(velocity: .slow)
+        // swipeDown(velocity: .slow) では CI で引っ張って更新が始まらなかった (2 回目に入れ替わらなかった) ため、
+        // 画面の上の 2 割から下の 9 割まで押したまま引き、端で止めてから離す
+        let scrollView = app.scrollViews.firstMatch
+        scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
+            forDuration: 0.1, thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
+            withVelocity: .slow, thenHoldForDuration: 1)
         // 5 秒: 引っ張った後の受け取り直しが終わり、投稿が入れ替わるまでの余裕
         XCTAssertTrue(
             postElement(app: app, text: "受け取り 2 回目").waitForExistence(timeout: 5), "引っ張った後に 2 回目の投稿に入れ替わらない")
