@@ -15,16 +15,16 @@ struct KingramApp: App {
     /// UI テストが起動引数 `-uiTestGutPostSource` で頼んだ時だけ使う、何回目の受け取りかを返す `GutPostSource`。頼んでいない時は nil
     private let uiTestGutPostSource: (any GutPostSource)?
 
-    /// 保存データの入れ物と調整値を用意する。用意できない時はアプリを止める
+    /// 保存データの入れ物・調整値・同梱のデータ・腸内SNS の見本の投稿を用意する。用意できない時はアプリを止める
     init() {
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
-            tuningStore = try TuningStore()
+            tuningStore = try makeTuningStoreAtLaunch()
             master = try loadBundledJSON(type: Master.self, resource: "Master")
             sampleGutPosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
             uiTestGutPostSource = makeUITestGutPostSourceIfRequested()
         } catch {
-            // 保存データの入れ物と同梱の調整値・データ・見本の投稿は、アプリの作りが正しければ必ず用意できる。用意できない時は作りの誤りなので止める
+            // 保存データの入れ物と同梱の調整値・データ・見本の投稿は、アプリの作りが正しければ必ず用意できる (壊れた上書きは makeTuningStoreAtLaunch が消して読み直す)。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")
         }
     }
