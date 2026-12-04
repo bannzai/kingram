@@ -1,0 +1,26 @@
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# 一時ファイル
+tmp/
+
+# macOS
+.DS_Store
+
+# マシン固有の環境変数
+.envrc
+
+# Firebase のクライアント設定ファイル (API キーを含む)。Firebase は使っていないが、後から繋いだ時に生成物をコミットしないために入れておく
+lib/firebase_options.dart
+**/GoogleService-Info.plist
+**/google-services.json
+
+# fastlane
+fastlane/report.xml
+fastlane/README.md
+fastlane/metadata/review_information/
+
+# コード網羅率の生データ (LLVM のツールが実行時に書き出す)
+*.profraw

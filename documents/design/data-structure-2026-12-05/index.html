@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>きんぐらむ データの形</title>
+<style>
+  :root { --bg: #f3f1ea; --ink: #23291f; --sub: #6d7466; --line: #dedbd0; --card: #ffffff; --code: #f7f6f1; --accent: #3f7d4e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171a15; --ink: #e9ece4; --sub: #a2a99a; --line: #343a30; --card: #20241d; --code: #191c17; --accent: #8fc79b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 40px 0 8px; color: var(--accent); }
+  p { margin: 0 0 12px; }
+  .sub { color: var(--sub); font-size: 14px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--code); white-space: nowrap; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>きんぐらむ データの形</h1>
+<aside class="session-origin" style="font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid #d0d7de;border-radius:6px;padding:8px 12px;margin:0 0 16px">
+<div>tmux window: 2.1.336 (kingram:0)</div>
+<div>セッション再開:</div>
+<pre style="margin:4px 0 0;white-space:pre-wrap">cd /Users/bannzai/ghq/github.com/bannzai/kingram
+claude --resume 3b71656d-fd1a-49e3-b528-aa8a8cd54e1c</pre>
+</aside>
+  <p class="sub">2026-12-05 に作る中身の確認で owner に見せ、owner の返答を反映したページ。型は Swift。保存するのは利用者が入れた記録だけで、集めた菌の数は保存せず、記録・同梱のデータ・調整値から読むたびに求める。腸内SNS の投稿も保存しない。返答の後に agent が足した部分 (ID の作り方・2-2 の型) には、その場所に印を書いた。</p>
+
+  <h2>1. 端末に保存する型 (SwiftData)</h2>
+  <p>利用者が入れた事実だけを持つ。食物繊維の量・集めた菌のように他の値から求められるものは持たない。どの型も <code>id: ID</code> (<code>typealias ID = UUID</code>) を持つ。日時のプロパティは <code>〜DateTime</code>、日だけを指すプロパティは <code>〜Date</code> と名付ける。2026-12-05 の owner の返答 ( https://github.com/bannzai/kingram/issues/1#issuecomment-7417231339 ) を反映した形。</p>
+<pre>/// 食べたもの 1 件。食材 1 つと量。
+@Model final class MealRecord {
+  typealias ID = UUID
+  var id: ID
+  var eatenDateTime: Date
+  /// 同梱の Food.id。食物繊維の量などの値は写さず、読む時に Food から引く
+  /// (成分表の値を直した時に、過去の記録にも直した値が出るようにするため)
+  var foodID: Food.ID
+  var grams: Double
+}
+
+/// 歩いた記録 1 件。活動は種類ごとに型を分ける (走った・筋トレ等を足す時は、その種類の型を新しく作る)。
+@Model final class WalkRecord {
+  typealias ID = UUID
+  var id: ID
+  var walkedDateTime: Date
+  var minutes: Int
+}
+
+/// お通じ 1 回。
+@Model final class StoolRecord {
+  typealias ID = UUID
+  var id: ID
+  var passedDateTime: Date
+  var form: StoolForm
+}
+
+/// お通じの形。記録の画面の 5 つの選択肢。
+enum StoolForm: String, Codable {
+  case pellets   // コロコロ
+  case hard      // かたい
+  case banana    // バナナ
+  case soft      // やわらか
+  case watery    // 水っぽい
+}
+
+/// 実感 1 件。同じ日に付け直すと、その日の 1 件を書き換える。値はどれも 1〜5。
+@Model final class FeelingRecord {
+  typealias ID = UUID
+  var id: ID
+  /// どの日の実感か (その日の 0 時)
+  var feltDate: Date
+  var bellyLightness: Int
+  var skinCondition: Int
+  var mood: Int
+}</pre>
+
+  <h2>2. アプリに同梱するデータ (JSON を読む struct)</h2>
+  <p>食材・菌・つながりの線はコードに直接書かず、同梱の <code>Master.json</code> から読む。<code>@Model</code> にせず、読むだけの struct にする。記録からは ID で参照する。その時点の値を残したくなった時は、記録の側に Optional のプロパティで写しを持つ (今は持たない)。</p>
+  <p><b>ID の作り方 (後から変えられない)</b>: owner の決定は「合成した ID にする」までで、下の作り方は返答の後に agent が決めた。どの struct の ID も <code>&lt;種類&gt;:&lt;番号や名前の体系&gt;:&lt;体系の中の番号や名前&gt;</code> の 3 つを <code>:</code> でつないだ文字列にする。3 つとも英小文字・数字・ハイフンだけ。表示名 (日本語) や並び順から作らないので、名前を直しても ID は変わらない。同梱をやめてサーバーから配る形に変えても、同じ ID を使える。</p>
+  <div class="scroll"><table>
+    <tr><th>struct</th><th>ID の例</th><th>体系の中の番号や名前に使うもの</th></tr>
+    <tr><td>Food (食材)</td><td><code>food:mext-8-2023:06084</code></td><td>日本食品標準成分表 (八訂) 増補 2023 年の食品番号 (ごぼう 根 生)</td></tr>
+    <tr><td>Nutrient (栄養素)</td><td><code>nutrient:kingram:inulin</code></td><td>英語の一般名</td></tr>
+    <tr><td>Bacterium (腸内細菌)</td><td><code>bacterium:genus:bifidobacterium</code></td><td>学名の属名。体系は分類の階級 (属なら <code>genus</code>、種まで分ける時は <code>species</code> で <code>bifidobacterium-longum</code>)</td></tr>
+    <tr><td>Metabolite (代謝物)</td><td><code>metabolite:kingram:butyrate</code></td><td>英語の一般名</td></tr>
+    <tr><td>Effect (健康への作用)</td><td><code>effect:kingram:bowel-movement</code></td><td>英語の名前</td></tr>
+  </table></div>
+<pre>/// 同梱のデータの全体。
+struct Master: Codable {
+  var foods: [Food]
+  var nutrients: [Nutrient]
+  var bacteria: [Bacterium]
+  var metabolites: [Metabolite]
+  var effects: [Effect]
+}
+
+/// 食材。つながりの 1 段目。
+struct Food: Codable, Identifiable {
+  typealias ID = String          // "food:mext-8-2023:06084"
+  var id: ID
+  var name: String
+  var fiberGramsPer100g: Double  // 成分表の食物繊維総量
+  var role: FoodRole?            // 印の無い食材 (肉など) は nil
+  var nutrientIDs: [Nutrient.ID] // 2 段目への線
+}
+enum FoodRole: String, Codable { case grow /* 育菌 */, add /* 補菌 */ }
+
+/// 栄養素。2 段目。
+struct Nutrient: Codable, Identifiable { typealias ID = String; var id: ID; var name: String; var bacteriumIDs: [Bacterium.ID] }
+
+/// 腸内細菌。3 段目で、菌の画面にも出る。
+struct Bacterium: Codable, Identifiable {
+  typealias ID = String
+  var id: ID
+  var name: String
+  var colorHex: String
+  var shape: BacteriumShape
+  var metaboliteIDs: [Metabolite.ID]  // 4 段目への線
+}
+enum BacteriumShape: String, Codable { case branched /* Y 字 */, rod /* 棒 */, coccus /* 球 */ }
+
+/// 代謝物。4 段目。
+struct Metabolite: Codable, Identifiable { typealias ID = String; var id: ID; var name: String; var effectIDs: [Effect.ID] }
+
+/// 健康への作用。5 段目で、健康への作用の画面の 1 行。
+struct Effect: Codable, Identifiable {
+  typealias ID = String
+  var id: ID
+  var name: String
+  var summary: String            // 菌の一般的な働きの紹介
+  var isUnderStudy: Bool         // 「研究中」の印だけを出す領域
+}</pre>
+
+  <h2>2-2. 腸内SNS の投稿</h2>
+  <p>投稿は、サーバーで AI に作らせる (owner の決定。2ch っぽい菌・X にいそうな菌など立場の違う菌がいて、開くたびに変わる)。API キーが入るまでの最初の版は、アプリに同梱した見本の投稿を返す。アプリは「投稿を返すもの」を 1 つの型で受け取り、見本を返す実装とサーバーに頼む実装を差し替える。投稿は端末に保存しない。下の型と「保存しない」は、返答の後に agent が足した案で、owner の返答の前には見せていない。</p>
+<pre>/// 腸内SNS の投稿 1 件。
+struct GutPost: Codable, Identifiable {
+  typealias ID = UUID
+  var id: ID
+  var author: GutPostAuthor
+  var text: String
+  var postedDateTime: Date
+  var likes: Int
+}
+
+/// 投稿者 (菌のアカウント)。
+struct GutPostAuthor: Codable {
+  var name: String               // 例: ビフィズス菌@宿主の大腸在住
+  var handle: String             // @ の後ろ
+  var bacteriumID: Bacterium.ID? // 菌ではないアカウント (腸内ニュース速報など) は nil
+}
+
+/// 腸内SNS の投稿を返すもの。見本を返す実装と、サーバーに頼む実装がある。
+protocol GutPostSource {
+  func posts() async throws -> [GutPost]
+}</pre>
+  <p><b>まだ決めていないこと</b>: サーバーに頼む時に、利用者の記録のうち何を送るか (起票元の issue の「記録が端末の外に送られない」と両立させる範囲)。API キーを入れる時に owner と決める。</p>
+
+  <h2>3. 調整値</h2>
+  <p>作りながら見た目と手触りで決める数。既定値は同梱の <code>Tuning.json</code> に置き、計算と描画の関数に引数で渡す。DEBUG ビルドの開発者メニューで上書きでき、上書きした値は端末の設定 (UserDefaults) に置く。</p>
+<pre>struct Tuning: Codable {
+  var bacteriaPerFiberGram: Double          // 食物繊維 1 g あたりに集まる菌の数
+  var bacteriaPerTenGramsOfAddFood: Double  // 補菌の食材 10 g あたりに集まる菌の数
+  var stoolDepartureRatio: Double           // お通じ 1 回で旅立つ菌の割合
+  var lookbackDaysBeforeStool: Int          // ふりかえりで、お通じの日からさかのぼる日数
+  var drawnBacteriaLimit: Int               // 腸の中に描く菌の数の上限
+  var bacteriumScale: Double                // 菌の大きさの倍率
+  var wiggleSecondsLowerBound: Double       // 菌が 1 往復する秒数の下限
+  var wiggleSecondsUpperBound: Double       // 菌が 1 往復する秒数の上限
+}</pre>
+
+  <h2>4. 利用者の操作と、読み書きするデータ</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>利用者の操作</th><th>書くデータ</th><th>読むデータ</th></tr>
+    <tr><td>記録の画面で「食べたもの ＋」を押し、食材を選び、量 (g) を入れて保存する</td><td><code>MealRecord</code> を 1 件足す</td><td><code>Master.foods</code> (食材の一覧)</td></tr>
+    <tr><td>保存した食べたものの行を見る (食物繊維 y g と増える菌が出る)</td><td>なし</td><td><code>MealRecord</code>、<code>Food.fiberGramsPer100g</code>、食材 → 栄養素 → 菌 の線</td></tr>
+    <tr><td>「歩いた ＋」を押し、分数を入れて保存する</td><td><code>WalkRecord</code> を 1 件足す</td><td>なし</td></tr>
+    <tr><td>お通じの形を 5 つから選ぶ (時刻は今。後から直せる)</td><td><code>StoolRecord</code> を 1 件足す</td><td>なし</td></tr>
+    <tr><td>実感の 3 項目を 5 段階で付ける</td><td>その日の <code>FeelingRecord</code> を作るか書き換える</td><td>その日の <code>FeelingRecord</code></td></tr>
+    <tr><td>つながりの画面で食材を選ぶ (道筋が光る)</td><td>なし</td><td><code>Master</code> の 5 段と線</td></tr>
+    <tr><td>健康への作用の画面を開く</td><td>なし</td><td>今週の <code>MealRecord</code>・<code>StoolRecord</code>、<code>Master</code>、<code>Tuning</code></td></tr>
+    <tr><td>菌の画面を開き、今日と 1 週間を切り替える</td><td>なし</td><td>期間内の <code>MealRecord</code>・<code>StoolRecord</code>、<code>Master.bacteria</code>、<code>Tuning</code></td></tr>
+    <tr><td>ふりかえりの画面を開く</td><td>なし</td><td>直近 7 日の 4 種類の記録、<code>Master</code>、<code>Tuning</code></td></tr>
+    <tr><td>腸内SNS の画面を開く (眺めるだけ)</td><td>なし (投稿は保存しない)</td><td><code>GutPostSource</code> が返す投稿 (最初の版は同梱の見本)</td></tr>
+    <tr><td>開発者メニューで調整値を変える (DEBUG ビルドだけ)</td><td>端末の設定に <code>Tuning</code> の上書きを置く</td><td>同梱の <code>Tuning.json</code> と上書き</td></tr>
+  </table>
+  </div>
+
+  <h2>5. この形で決まること</h2>
+  <p>集めた菌の数を保存しないため、調整値や同梱のデータを変えると、過去の日の数も変わる。作りながら値を変えて全体の見え方を確かめられ、成分表の値を直した時に過去の記録にも反映される。その時点の値を残したくなった時は、記録の側に Optional の写しを足す。</p>
+  <p>腸内SNS の投稿は保存しないため、開くたびに変わる。</p>
+</main>
+</body>
+</html>
