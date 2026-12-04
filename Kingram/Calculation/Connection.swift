@@ -9,8 +9,8 @@ func connectionLines(master: Master) -> [(from: String, to: String)] {
         master.bacteria.map { (from: $0.id, toIDs: $0.metaboliteIDs) },
         master.metabolites.map { (from: $0.id, toIDs: $0.effectIDs) },
     ] as [[(from: String, toIDs: [String])]])
-        .joined()
-        .flatMap { link in link.toIDs.map { (from: link.from, to: $0) } }
+    .joined()
+    .flatMap { link in link.toIDs.map { (from: link.from, to: $0) } }
 }
 
 /// 食材 `foodID` から `connectionLines(master:)` の線を下の段へたどって届く ID を、食材自身を含めて返す。

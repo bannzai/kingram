@@ -39,12 +39,13 @@ struct ConnectionTests {
 
     /// 線は 食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の段の順に、段の中はデータの並びの順で、全て返る。
     @Test func linesAreListedTierByTierInDataOrder() {
-        #expect(connectionLines(master: master).map { "\($0.from)>\($0.to)" } == [
-            "f1>n1", "f1>n2", "f2>n3", "f3>n-removed",
-            "n1>b1", "n2>b2", "n3>b3", "n3>b1",
-            "b1>m1", "b3>m2", "b4>m3",
-            "m1>e1", "m2>e2", "m3>e3",
-        ])
+        #expect(
+            connectionLines(master: master).map { "\($0.from)>\($0.to)" } == [
+                "f1>n1", "f1>n2", "f2>n3", "f3>n-removed",
+                "n1>b1", "n2>b2", "n3>b3", "n3>b1",
+                "b1>m1", "b3>m2", "b4>m3",
+                "m1>e1", "m2>e2", "m3>e3",
+            ])
     }
 
     /// 食材 1 を選ぶと、食材 1 から線をたどって届く要素だけが光り、ほかの食材とどこからも届かない要素は光らない。
@@ -72,7 +73,8 @@ struct ConnectionTests {
             let bacteriumIDs = Set(master.nutrients.filter { nutrientIDs.contains($0.id) }.flatMap(\.bacteriumIDs))
             let metaboliteIDs = Set(master.bacteria.filter { bacteriumIDs.contains($0.id) }.flatMap(\.metaboliteIDs))
             #expect(
-                reachableConnectionNodeIDs(foodID: food.id, master: master) == Set([food.id]).union(nutrientIDs).union(bacteriumIDs).union(metaboliteIDs)
+                reachableConnectionNodeIDs(foodID: food.id, master: master)
+                    == Set([food.id]).union(nutrientIDs).union(bacteriumIDs).union(metaboliteIDs)
                     .union(master.metabolites.filter { metaboliteIDs.contains($0.id) }.flatMap(\.effectIDs)),
                 "\(food.name) の光る道筋が線をたどった結果と違う"
             )
@@ -90,12 +92,13 @@ struct ConnectionTests {
 
     /// 描く線は、選んでいる食材 1 から出る線と、食材でない段から出る線の全て。選んでいない食材 2・3 から出る線は描かない。
     @Test func drawnLinesKeepOnlyShownFoodAmongFoods() {
-        #expect(drawnConnectionLines(master: master, shownFoodID: "f1").map { "\($0.from)>\($0.to)" } == [
-            "f1>n1", "f1>n2",
-            "n1>b1", "n2>b2", "n3>b3", "n3>b1",
-            "b1>m1", "b3>m2", "b4>m3",
-            "m1>e1", "m2>e2", "m3>e3",
-        ])
+        #expect(
+            drawnConnectionLines(master: master, shownFoodID: "f1").map { "\($0.from)>\($0.to)" } == [
+                "f1>n1", "f1>n2",
+                "n1>b1", "n2>b2", "n3>b3", "n3>b1",
+                "b1>m1", "b3>m2", "b4>m3",
+                "m1>e1", "m2>e2", "m3>e3",
+            ])
     }
 
     /// 選んでいる食材が無い時は、食材の段から出る線を 1 本も描かない。
