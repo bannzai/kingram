@@ -97,14 +97,6 @@ func saveFeeling(selectedDay: Date, bellyLightness: Int, skinCondition: Int, moo
     try context.save()
 }
 
-/// 実感の保存のボタンを押せるかを返す。3 つとも選んでいて、保存済みの実感 (無ければ nil) と 1 つでも違う時だけ押せる。
-func canSaveFeeling(savedFeeling: FeelingRecord?, bellyLightness: Int?, skinCondition: Int?, mood: Int?) -> Bool {
-    guard let bellyLightness, let skinCondition, let mood else {
-        return false
-    }
-    return savedFeeling?.bellyLightness != bellyLightness || savedFeeling?.skinCondition != skinCondition || savedFeeling?.mood != mood
-}
-
 /// 日付が変わった時に、記録の画面で選ぶ日を返す。変わる前の今日 `previousToday` を選んでいた時は新しい今日 `today`、ほかの日を選んでいた時はその日のまま。
 func selectedDayAfterDateChange(selectedDay: Date, previousToday: Date, today: Date) -> Date {
     selectedDay == previousToday ? today : selectedDay

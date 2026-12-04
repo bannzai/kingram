@@ -78,15 +78,12 @@ final class RecordScreenTests: XCTestCase {
         element(app, identifier: "record_walk_save").tap()
     }
 
-    /// 実感の 3 つの段階を選んで保存する
+    /// 実感の 3 つの段階を選ぶ (3 つとも選んだ時点で保存される)
     @MainActor
-    private func saveFeeling(_ app: XCUIApplication, bellyLightness: Int, skinCondition: Int, mood: Int) {
-        element(app, identifier: "record_feeling_belly_lightness_\(bellyLightness)").tap()
-        element(app, identifier: "record_feeling_skin_condition_\(skinCondition)").tap()
-        element(app, identifier: "record_feeling_mood_\(mood)").tap()
-        let saveButton = element(app, identifier: "record_feeling_save")
-        XCTAssertTrue(saveButton.isEnabled, "保存済みと違う値を選んだのに実感の保存のボタンが押せない")
-        saveButton.tap()
+    private func chooseFeeling(_ app: XCUIApplication, levels: [(identifier: String, level: Int)]) {
+        for (identifier, level) in levels {
+            element(app, identifier: "record_feeling_\(identifier)_\(level)").tap()
+        }
     }
 
     /// 実感の各段階の行で、`levels` の段階が選ばれていて、その 1 つ上の段階は選ばれていないことを確かめる
@@ -126,11 +123,11 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertTrue(element(app, identifier: "record_stool_row").waitForExistence(timeout: timeout), "お通じの行が出ない")
         XCTAssertEqual(element(app, identifier: "record_stool_form").label, "バナナ")
 
-        // 前の実行が同じ値を残していても、この実行で保存したことを確かめるため、別の値で保存してから目的の値で保存し直す
-        saveFeeling(app, bellyLightness: 1, skinCondition: 1, mood: 1)
-        saveFeeling(app, bellyLightness: 5, skinCondition: 3, mood: 4)
-        XCTAssertFalse(element(app, identifier: "record_feeling_save").isEnabled, "保存した後も実感の保存のボタンが押せる")
-        let feelingLevels = [("belly_lightness", 5), ("skin_condition", 3), ("mood", 4)]
+        // 前の実行が残した実感と違う値を選ぶ (起動し直した後に、この実行で保存した値だと見分けるため)
+        let feelingLevels: [(identifier: String, level: Int)] =
+            element(app, identifier: "record_feeling_belly_lightness_5").isSelected
+            ? [("belly_lightness", 4), ("skin_condition", 2), ("mood", 3)] : [("belly_lightness", 5), ("skin_condition", 3), ("mood", 4)]
+        chooseFeeling(app, levels: feelingLevels)
         assertFeeling(app, levels: feelingLevels)
 
         let attachment = XCTAttachment(screenshot: app.screenshot())

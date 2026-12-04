@@ -7,7 +7,9 @@ struct FlowLayout: Layout {
 
     /// 提案された幅で折り返した時の大きさを返す
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // 幅の提案が無い時は折り返さず 1 行に並べた大きさを返すため、無限の幅とみなす
         let frames = childFrames(maxWidth: proposal.width ?? .infinity, subviews: subviews)
+        // 0: 子が無い時は何も描かないため、大きさを持たない
         return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
     }
 

@@ -194,25 +194,6 @@ struct RecordCalculationTests {
         #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 5), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 5)) == date(year: 2026, month: 12, day: 5))
     }
 
-    // MARK: - 実感の保存のボタン
-
-    /// 3 つのどれかを選んでいない時は押せない。
-    @Test func feelingCannotBeSavedUntilAllThreeChosen() {
-        #expect(!canSaveFeeling(savedFeeling: nil, bellyLightness: nil, skinCondition: 3, mood: 4))
-        #expect(!canSaveFeeling(savedFeeling: nil, bellyLightness: 5, skinCondition: nil, mood: 4))
-        #expect(!canSaveFeeling(savedFeeling: nil, bellyLightness: 5, skinCondition: 3, mood: nil))
-        #expect(canSaveFeeling(savedFeeling: nil, bellyLightness: 5, skinCondition: 3, mood: 4))
-    }
-
-    /// 保存済みと全部同じなら押せず、1 つだけ違う時はどれが違っても押せる。
-    @Test func feelingCanBeSavedWhenAnyOneDiffers() {
-        let saved = FeelingRecord(feltDate: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 4)
-        #expect(!canSaveFeeling(savedFeeling: saved, bellyLightness: 5, skinCondition: 3, mood: 4))
-        #expect(canSaveFeeling(savedFeeling: saved, bellyLightness: 4, skinCondition: 3, mood: 4))
-        #expect(canSaveFeeling(savedFeeling: saved, bellyLightness: 5, skinCondition: 2, mood: 4))
-        #expect(canSaveFeeling(savedFeeling: saved, bellyLightness: 5, skinCondition: 3, mood: 5))
-    }
-
     // MARK: - 実感の保存
 
     /// 同じ日に 2 回保存すると、その日の 1 件を書き換える。別の日は別の 1 件になる。日の中の時刻はその日の 0 時に寄せる。

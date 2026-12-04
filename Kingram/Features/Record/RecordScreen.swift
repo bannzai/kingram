@@ -33,6 +33,7 @@ struct RecordScreen: View {
                     moveSelectedDay(days: -1)
                 } label: {
                     Image(systemName: "chevron.left")
+                        // 32pt: 実感の丸 (FeelingForm) と同じく、指で押し分けられる大きさにするため
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
                 }
@@ -47,6 +48,7 @@ struct RecordScreen: View {
                     moveSelectedDay(days: 1)
                 } label: {
                     Image(systemName: "chevron.right")
+                        // 32pt: 前の日のボタンと同じ大きさ
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
                 }
