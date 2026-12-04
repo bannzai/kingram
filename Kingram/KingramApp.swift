@@ -12,7 +12,7 @@ struct KingramApp: App {
     private let master: Master
     /// 腸内SNS の同梱の見本の投稿の全部 (SampleGutPosts.json)。サーバーで AI に投稿を作らせるまで使う
     private let sampleGutPosts: [GutPost]
-    /// UI テストが起動引数 `-uiTestGutPostSource` で頼んだ時だけ使う、何回目の受け取りかを返す `GutPostSource`。頼んでいない時は nil
+    /// UI テストが起動引数で頼んだ時だけ使う、画面の段階ごとの表示を確かめるための `GutPostSource`。頼んでいない時は nil
     private let uiTestGutPostSource: (any GutPostSource)?
 
     /// 保存データの入れ物・調整値・同梱のデータ・腸内SNS の見本の投稿を用意する。用意できない時はアプリを止める
@@ -67,12 +67,18 @@ private func isStoredInMemoryOnlyRequested() -> Bool {
     #endif
 }
 
-/// UI テストが起動引数 `-uiTestGutPostSource` を渡した時だけ、何回目の受け取りかを返す `GutPostSource` を作る。
-/// 腸内SNS の画面が最初に開かれる前に投稿を受け取るものを決める必要があり、開発者メニューで差し替えると
-/// 画面を開いた時の 1 回目の受け取りを数えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
+/// UI テストが起動引数で頼んだ時だけ、画面の段階ごとの表示を確かめるための `GutPostSource` を作る。頼んでいない時は nil。
+/// `-uiTestGutPostSource` は何回目の受け取りかを返し、`-uiTestGutPostSourceFailing` は失敗し、`-uiTestGutPostSourceEmpty` は 0 件を返し、
+/// `-uiTestGutPostSourceNeverReturning` は返さない。腸内SNS の画面が最初に開かれる前に投稿を受け取るものを決める必要があり、
+/// 開発者メニューで差し替えると画面を開いた時の 1 回目の受け取りを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
 private func makeUITestGutPostSourceIfRequested() -> (any GutPostSource)? {
     #if DEBUG
-        return ProcessInfo.processInfo.arguments.contains("-uiTestGutPostSource") ? UITestGutPostSource() : nil
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-uiTestGutPostSource") { return UITestGutPostSource() }
+        if arguments.contains("-uiTestGutPostSourceFailing") { return UITestFailingGutPostSource() }
+        if arguments.contains("-uiTestGutPostSourceEmpty") { return UITestEmptyGutPostSource() }
+        if arguments.contains("-uiTestGutPostSourceNeverReturning") { return UITestNeverReturningGutPostSource() }
+        return nil
     #else
         return nil
     #endif

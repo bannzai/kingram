@@ -58,4 +58,42 @@ final class GutSNSTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "gut_post", text))
             .firstMatch
     }
+
+    /// `launchArgument` の `GutPostSource` で腸内SNS のタブを開き、`identifier` の表示が出て、投稿の行が無いことを確かめる。
+    /// 段階ごとの表示を取り違えていないことを、ほかの段階の表示が出ていないことでも確かめる
+    @MainActor
+    private func assertOnlyPhaseShown(launchArgument: String, identifier: String) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", launchArgument]
+        app.launch()
+        let tab = app.buttons["tab_gut_sns"]
+        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
+        XCTAssertTrue(tab.waitForExistence(timeout: 5), "腸内SNS のタブが無い")
+        tab.tap()
+        // 5 秒: 画面を開いた時の受け取りが終わり、段階の表示が出るまでの余裕
+        XCTAssertTrue(
+            app.descendants(matching: .any)[identifier].waitForExistence(timeout: 5), "\(identifier) の表示が出ない")
+        for otherIdentifier in ["gut_sns_loading", "gut_sns_failed", "gut_sns_empty"] where otherIdentifier != identifier {
+            XCTAssertFalse(app.descendants(matching: .any)[otherIdentifier].exists, "\(otherIdentifier) の表示が出ている")
+        }
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 0)
+    }
+
+    /// 投稿を受け取れない時は、失敗の表示 (読み込めなかったことと、引っ張ると読み込み直す案内) が出る。
+    @MainActor
+    func testFailureShowsFailureMessage() {
+        assertOnlyPhaseShown(launchArgument: "-uiTestGutPostSourceFailing", identifier: "gut_sns_failed")
+    }
+
+    /// 0 件の投稿を受け取った時は、失敗ではなく投稿が無いことの表示が出る。
+    @MainActor
+    func testEmptyShowsEmptyMessage() {
+        assertOnlyPhaseShown(launchArgument: "-uiTestGutPostSourceEmpty", identifier: "gut_sns_empty")
+    }
+
+    /// 最初の受け取りを待っている間は、読み込み中の表示が出る。
+    @MainActor
+    func testLoadingShowsProgress() {
+        assertOnlyPhaseShown(launchArgument: "-uiTestGutPostSourceNeverReturning", identifier: "gut_sns_loading")
+    }
 }

@@ -219,4 +219,20 @@ struct GutSNSTimelineTests {
         await secondLoad.value
         #expect(loadedPostIDs(phase: timeline.phase) == second.map(\.id))
     }
+
+    /// 投稿を出している間に受け取り直しを始めても、受け取りが終わるまでは前の投稿のまま (読み込み中に戻さない)。
+    @Test func reloadKeepsPostsWhileWaiting() async {
+        let source = GatedGutPostSource()
+        let timeline = GutSNSTimeline()
+        let first = [makePost(handle: "first", minutesAgo: 1)]
+        let firstLoad = Task { await timeline.load(source: source) }
+        await source.waitUntilWaiting(count: 1)
+        source.finish(callIndex: 0, result: .success(first))
+        await firstLoad.value
+        let secondLoad = Task { await timeline.load(source: source) }
+        await source.waitUntilWaiting(count: 2)
+        #expect(loadedPostIDs(phase: timeline.phase) == first.map(\.id))
+        source.finish(callIndex: 1, result: .success([]))
+        await secondLoad.value
+    }
 }
