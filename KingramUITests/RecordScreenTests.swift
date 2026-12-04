@@ -2,8 +2,8 @@ import XCTest
 
 /// 記録の画面の UI テスト。4 種類の記録を入れて一覧に出ることと、アプリを起動し直しても残ること、行を消せること、日付を切り替えられることを確かめる。
 final class RecordScreenTests: XCTestCase {
-    /// 記録の画面の要素を待つ秒数。5 秒: CI の runner の Simulator で、起動や画面の切り替えが画面に出るまでの余裕 (LaunchTests と同じ)
-    private let timeout: TimeInterval = 5
+    /// 記録の画面の要素を待つ秒数。15 秒: CI の runner の Simulator では、画面の要素を探すだけで 9 秒かかった回があった (run 47396152972 の食材の絞り込み) ため、その倍に近い余裕を取る
+    private let timeout: TimeInterval = 15
 
     override func setUp() {
         continueAfterFailure = false
@@ -167,9 +167,10 @@ final class RecordScreenTests: XCTestCase {
 
         let searchField = app.searchFields.firstMatch
         searchField.tap()
-        searchField.typeText("なっとう")
-        XCTAssertTrue(element(app, identifier: "record_food_food:mext-8-2023:04046").waitForExistence(timeout: timeout), "「なっとう」で納豆が残らない")
-        XCTAssertFalse(element(app, identifier: "record_food_food:mext-8-2023:06084").exists, "「なっとう」でごぼうが残っている")
+        // ひらがなで入れてカタカナの名前に当たることを確かめる。一覧の下の方 (絞り込む前は画面の外) の食材を選ぶ
+        searchField.typeText("よーぐると")
+        XCTAssertTrue(element(app, identifier: "record_food_food:mext-8-2023:13025").waitForExistence(timeout: timeout), "「よーぐると」でヨーグルトが出ない")
+        XCTAssertFalse(element(app, identifier: "record_food_food:mext-8-2023:06084").exists, "「よーぐると」でごぼうが残っている")
     }
 
     /// 今日より先には進めず、前の日に入れた記録は前の日にだけ出る。
