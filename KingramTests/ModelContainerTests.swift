@@ -15,7 +15,7 @@ struct ModelContainerTests {
         container.mainContext.insert(MealRecord(eatenDateTime: date, foodID: "food:mext-8-2023:06084", grams: 100))
         container.mainContext.insert(WalkRecord(walkedDateTime: date, minutes: 30))
         container.mainContext.insert(StoolRecord(passedDateTime: date, form: .banana))
-        container.mainContext.insert(FeelingRecord(feltDate: date, bellyLightness: 4, skinCondition: 3, mood: 5))
+        container.mainContext.insert(FeelingRecord(feltDate: feltDate(dateTime: date, timeZone: .gmt), bellyLightness: 4, skinCondition: 3, mood: 5))
         try container.mainContext.save()
         #expect(try container.mainContext.fetch(FetchDescriptor<MealRecord>()).map(\.foodID) == ["food:mext-8-2023:06084"])
         #expect(try container.mainContext.fetch(FetchDescriptor<WalkRecord>()).map(\.minutes) == [30])
