@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 
 @testable import Kingram
@@ -169,6 +170,41 @@ struct BacteriaScreenCountsTests {
         let stools = [StoolRecord(passedDateTime: today(hours: -16), form: .banana)]
         #expect(!hasStool(stools: stools, interval: BacteriaPeriod.today.interval(now: now, calendar: calendar)))
         #expect(hasStool(stools: stools, interval: BacteriaPeriod.week.interval(now: now, calendar: calendar)))
+    }
+
+    /// 1 週間の始まり (6 日前の 0 時ちょうど) のお通じは 1 週間に入り、その直前 (7 日前の 23:59 台) は入らない。
+    @Test func weekStartIsIncludedAndJustBeforeIsExcluded() {
+        let interval = BacteriaPeriod.week.interval(now: now, calendar: calendar)
+        let sixDaysAgoStart = startOfToday.addingTimeInterval(-6 * 24 * 60 * 60)
+        #expect(hasStool(stools: [StoolRecord(passedDateTime: sixDaysAgoStart, form: .banana)], interval: interval))
+        #expect(!hasStool(stools: [StoolRecord(passedDateTime: sixDaysAgoStart.addingTimeInterval(-60), form: .banana)], interval: interval))
+    }
+
+    /// 1 週間の始まりちょうどに食べたものは 1 週間の数に入り、その 1 分前に食べたものは入らない。
+    @Test func mealAtWeekStartCountsAndJustBeforeDoesNot() {
+        let interval = BacteriaPeriod.week.interval(now: now, calendar: calendar)
+        let sixDaysAgoStart = startOfToday.addingTimeInterval(-6 * 24 * 60 * 60)
+        /// `eatenDateTime` にごぼう 100 g を食べた時の、1 週間の一覧の合計を返す。
+        func weekTotal(eatenDateTime: Date) -> Int {
+            bacteriumCountRows(
+                collected: collectedBacteria(
+                    meals: [MealRecord(eatenDateTime: eatenDateTime, foodID: "food:mext-8-2023:06084", grams: 100)], stools: [], interval: interval,
+                    master: master, tuning: tuning),
+                master: master
+            ).map(\.count).reduce(0, +)
+        }
+        #expect(weekTotal(eatenDateTime: sixDaysAgoStart) == 24)
+        #expect(weekTotal(eatenDateTime: sixDaysAgoStart.addingTimeInterval(-60)) == 0)
+    }
+
+    // MARK: - 菌の色
+
+    /// "#RRGGBB" は 16 進の値の色になる。`#` が無い時と 16 進として読めない時は補足の文字の色になる。
+    @Test func bacteriumColorReadsHexAndFallsBack() {
+        #expect(bacteriumColor(colorHex: "#E7A99C") == Color(hex: 0xE7A99C))
+        #expect(bacteriumColor(colorHex: "E7A99C") == Palette.sub)
+        #expect(bacteriumColor(colorHex: "#ZZZZZZ") == Palette.sub)
+        #expect(bacteriumColor(colorHex: "") == Palette.sub)
     }
 
     // MARK: - 描く菌

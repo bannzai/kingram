@@ -187,7 +187,7 @@ private struct GutCanvas: View {
 }
 
 /// 同梱のデータの菌の色 ("#RRGGBB") を色にする。読めない時は補足の文字の色にする (同梱のデータのテストが形を確かめているため、出るのは作りの誤りの時だけ)。
-private func bacteriumColor(colorHex: String) -> Color {
+func bacteriumColor(colorHex: String) -> Color {
     guard colorHex.hasPrefix("#"), let value = UInt32(colorHex.dropFirst(), radix: 16) else {
         return Palette.sub
     }
