@@ -22,6 +22,14 @@ enum Palette {
     static let add = Color(hex: 0xC9577A)
     /// お通じ
     static let stool = Color(hex: 0x8A5A33)
+    /// 集めた菌の数の印
+    static let collectedBacteria = Color(hex: 0xE0913A)
+    /// 歩いた時間の印
+    static let walk = Color(hex: 0x2F97A8)
+    /// 記録の無い日の印
+    static let empty = Color(hex: 0xD5D1C4)
+    /// ふりかえりで、お通じの日までの期間の列の背景
+    static let lookback = Color(hex: 0xF1EDE1)
 }
 
 extension Color {
