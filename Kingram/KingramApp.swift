@@ -8,14 +8,20 @@ struct KingramApp: App {
     private let modelContainer: ModelContainer
     /// アプリ全体が見る調整値
     private let tuningStore: TuningStore
+    /// 同梱のデータ (Master.json)
+    private let master: Master
+    /// 腸内SNS の同梱の見本の投稿の全部 (SampleGutPosts.json)。サーバーで AI に投稿を作らせるまで使う
+    private let sampleGutPosts: [GutPost]
 
     /// 保存データの入れ物と調整値を用意する。用意できない時はアプリを止める
     init() {
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
             tuningStore = try TuningStore()
+            master = try loadBundledJSON(Master.self, resource: "Master")
+            sampleGutPosts = try loadBundledJSON([GutPost].self, resource: "SampleGutPosts")
         } catch {
-            // 保存データの入れ物と同梱の調整値は、アプリの作りが正しければ必ず用意できる。用意できない時は作りの誤りなので止める
+            // 保存データの入れ物と同梱の調整値・データ・見本の投稿は、アプリの作りが正しければ必ず用意できる。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")
         }
     }
@@ -25,6 +31,11 @@ struct KingramApp: App {
         WindowGroup {
             ContentView()
                 .environment(tuningStore)
+                .environment(\.master, master)
+                // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため
+                .environment(
+                    \.gutPostSource,
+                    SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen))
         }
         .modelContainer(modelContainer)
     }
