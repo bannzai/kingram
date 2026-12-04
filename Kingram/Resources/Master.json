@@ -1,0 +1,660 @@
+{
+  "foods": [
+    {
+      "id": "food:mext-8-2023:06084",
+      "name": "ごぼう",
+      "fiberGramsPer100g": 5.7,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:inulin",
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06153",
+      "name": "たまねぎ",
+      "fiberGramsPer100g": 1.5,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:inulin"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06223",
+      "name": "にんにく",
+      "fiberGramsPer100g": 6.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:inulin"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06007",
+      "name": "アスパラガス",
+      "fiberGramsPer100g": 1.8,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:inulin"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:07107",
+      "name": "バナナ",
+      "fiberGramsPer100g": 1.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:inulin",
+        "nutrient:kingram:resistant-starch"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:07148",
+      "name": "りんご",
+      "fiberGramsPer100g": 1.4,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:pectin",
+        "nutrient:kingram:polyphenol"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:07054",
+      "name": "キウイフルーツ",
+      "fiberGramsPer100g": 2.6,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:pectin"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:07124",
+      "name": "ブルーベリー",
+      "fiberGramsPer100g": 3.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:pectin",
+        "nutrient:kingram:polyphenol"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:07006",
+      "name": "アボカド",
+      "fiberGramsPer100g": 5.6,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01004",
+      "name": "オートミール",
+      "fiberGramsPer100g": 9.4,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:beta-glucan"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01006",
+      "name": "押麦",
+      "fiberGramsPer100g": 12.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:beta-glucan"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01170",
+      "name": "麦ごはん",
+      "fiberGramsPer100g": 4.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:beta-glucan",
+        "nutrient:kingram:resistant-starch"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01088",
+      "name": "ごはん",
+      "fiberGramsPer100g": 1.5,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:resistant-starch"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01085",
+      "name": "玄米ごはん",
+      "fiberGramsPer100g": 1.4,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01032",
+      "name": "ライ麦パン",
+      "fiberGramsPer100g": 5.6,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06263",
+      "name": "ブロッコリー",
+      "fiberGramsPer100g": 5.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06061",
+      "name": "キャベツ",
+      "fiberGramsPer100g": 1.8,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06214",
+      "name": "にんじん",
+      "fiberGramsPer100g": 2.8,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:pectin"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06267",
+      "name": "ほうれんそう",
+      "fiberGramsPer100g": 2.8,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06032",
+      "name": "オクラ",
+      "fiberGramsPer100g": 5.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:pectin"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06317",
+      "name": "れんこん",
+      "fiberGramsPer100g": 2.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06136",
+      "name": "切り干し大根",
+      "fiberGramsPer100g": 21.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:02007",
+      "name": "さつまいも",
+      "fiberGramsPer100g": 2.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:02003",
+      "name": "こんにゃく",
+      "fiberGramsPer100g": 2.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:glucomannan"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:04051",
+      "name": "おから",
+      "fiberGramsPer100g": 11.5,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:08039",
+      "name": "しいたけ",
+      "fiberGramsPer100g": 4.9,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:beta-glucan"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:08001",
+      "name": "えのきたけ",
+      "fiberGramsPer100g": 3.9,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:beta-glucan"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:08028",
+      "name": "まいたけ",
+      "fiberGramsPer100g": 3.5,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:beta-glucan"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:09041",
+      "name": "わかめ",
+      "fiberGramsPer100g": 4.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:alginate"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:09051",
+      "name": "ひじき",
+      "fiberGramsPer100g": 3.7,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:alginate"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:05001",
+      "name": "アーモンド",
+      "fiberGramsPer100g": 10.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:05018",
+      "name": "ごま",
+      "fiberGramsPer100g": 12.6,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:04046",
+      "name": "納豆",
+      "fiberGramsPer100g": 9.5,
+      "role": "add",
+      "nutrientIDs": [
+        "nutrient:kingram:live-natto-bacteria"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:13025",
+      "name": "ヨーグルト",
+      "fiberGramsPer100g": 0.0,
+      "role": "add",
+      "nutrientIDs": [
+        "nutrient:kingram:live-lactic-acid-bacteria"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:17045",
+      "name": "みそ",
+      "fiberGramsPer100g": 4.9,
+      "role": "add",
+      "nutrientIDs": [
+        "nutrient:kingram:live-lactic-acid-bacteria"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06236",
+      "name": "キムチ",
+      "fiberGramsPer100g": 2.2,
+      "role": "add",
+      "nutrientIDs": [
+        "nutrient:kingram:live-lactic-acid-bacteria"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06068",
+      "name": "きゅうりのぬか漬け",
+      "fiberGramsPer100g": 1.5,
+      "role": "add",
+      "nutrientIDs": [
+        "nutrient:kingram:live-lactic-acid-bacteria"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:04032",
+      "name": "木綿豆腐",
+      "fiberGramsPer100g": 1.1,
+      "nutrientIDs": []
+    },
+    {
+      "id": "food:mext-8-2023:12004",
+      "name": "卵",
+      "fiberGramsPer100g": 0.0,
+      "nutrientIDs": []
+    },
+    {
+      "id": "food:mext-8-2023:11219",
+      "name": "鶏むね肉",
+      "fiberGramsPer100g": 0.0,
+      "nutrientIDs": []
+    },
+    {
+      "id": "food:mext-8-2023:10134",
+      "name": "鮭",
+      "fiberGramsPer100g": 0.0,
+      "nutrientIDs": []
+    }
+  ],
+  "nutrients": [
+    {
+      "id": "nutrient:kingram:inulin",
+      "name": "イヌリン",
+      "bacteriumIDs": [
+        "bacterium:genus:bifidobacterium",
+        "bacterium:genus:lactobacillus"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:resistant-starch",
+      "name": "難消化でんぷん",
+      "bacteriumIDs": [
+        "bacterium:genus:ruminococcus",
+        "bacterium:genus:eubacterium",
+        "bacterium:genus:bifidobacterium"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:beta-glucan",
+      "name": "βグルカン",
+      "bacteriumIDs": [
+        "bacterium:genus:bacteroides",
+        "bacterium:genus:blautia"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:pectin",
+      "name": "ペクチン",
+      "bacteriumIDs": [
+        "bacterium:genus:bacteroides",
+        "bacterium:genus:faecalibacterium",
+        "bacterium:genus:eubacterium"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:insoluble-fiber",
+      "name": "不溶性食物繊維",
+      "bacteriumIDs": [
+        "bacterium:genus:ruminococcus",
+        "bacterium:genus:blautia"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:alginate",
+      "name": "アルギン酸",
+      "bacteriumIDs": [
+        "bacterium:genus:bacteroides"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:glucomannan",
+      "name": "グルコマンナン",
+      "bacteriumIDs": [
+        "bacterium:genus:bifidobacterium",
+        "bacterium:genus:faecalibacterium"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:polyphenol",
+      "name": "ポリフェノール",
+      "bacteriumIDs": [
+        "bacterium:genus:akkermansia"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:live-lactic-acid-bacteria",
+      "name": "生きた乳酸菌",
+      "bacteriumIDs": [
+        "bacterium:genus:lactobacillus",
+        "bacterium:genus:bifidobacterium"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:live-natto-bacteria",
+      "name": "生きた納豆菌",
+      "bacteriumIDs": [
+        "bacterium:species:bacillus-subtilis"
+      ]
+    }
+  ],
+  "bacteria": [
+    {
+      "id": "bacterium:genus:bifidobacterium",
+      "name": "ビフィズス菌",
+      "colorHex": "#E0913A",
+      "shape": "branched",
+      "metaboliteIDs": [
+        "metabolite:kingram:acetate",
+        "metabolite:kingram:lactate",
+        "metabolite:kingram:vitamin-b"
+      ]
+    },
+    {
+      "id": "bacterium:genus:lactobacillus",
+      "name": "乳酸菌",
+      "colorHex": "#C9577A",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:lactate",
+        "metabolite:kingram:gaba"
+      ]
+    },
+    {
+      "id": "bacterium:genus:ruminococcus",
+      "name": "ルミノコッカス",
+      "colorHex": "#7A68C9",
+      "shape": "coccus",
+      "metaboliteIDs": [
+        "metabolite:kingram:acetate"
+      ]
+    },
+    {
+      "id": "bacterium:genus:eubacterium",
+      "name": "ユーバクテリウム",
+      "colorHex": "#2F97A8",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:butyrate"
+      ]
+    },
+    {
+      "id": "bacterium:genus:blautia",
+      "name": "ブラウティア",
+      "colorHex": "#6AA84F",
+      "shape": "coccus",
+      "metaboliteIDs": [
+        "metabolite:kingram:acetate"
+      ]
+    },
+    {
+      "id": "bacterium:species:bacillus-subtilis",
+      "name": "納豆菌",
+      "colorHex": "#B08A4A",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:vitamin-k"
+      ]
+    },
+    {
+      "id": "bacterium:genus:bacteroides",
+      "name": "バクテロイデス",
+      "colorHex": "#4F7FBF",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:propionate",
+        "metabolite:kingram:acetate"
+      ]
+    },
+    {
+      "id": "bacterium:genus:faecalibacterium",
+      "name": "フィーカリバクテリウム",
+      "colorHex": "#D4A017",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:butyrate"
+      ]
+    },
+    {
+      "id": "bacterium:genus:akkermansia",
+      "name": "アッカーマンシア",
+      "colorHex": "#9B5FA8",
+      "shape": "coccus",
+      "metaboliteIDs": [
+        "metabolite:kingram:propionate",
+        "metabolite:kingram:acetate"
+      ]
+    }
+  ],
+  "metabolites": [
+    {
+      "id": "metabolite:kingram:acetate",
+      "name": "酢酸",
+      "effectIDs": [
+        "effect:kingram:digestion",
+        "effect:kingram:bowel-movement",
+        "effect:kingram:immunity",
+        "effect:kingram:obesity"
+      ]
+    },
+    {
+      "id": "metabolite:kingram:lactate",
+      "name": "乳酸",
+      "effectIDs": [
+        "effect:kingram:digestion",
+        "effect:kingram:bowel-movement"
+      ]
+    },
+    {
+      "id": "metabolite:kingram:butyrate",
+      "name": "酪酸",
+      "effectIDs": [
+        "effect:kingram:gut-barrier",
+        "effect:kingram:inflammation",
+        "effect:kingram:immunity",
+        "effect:kingram:blood-glucose",
+        "effect:kingram:mind-and-brain"
+      ]
+    },
+    {
+      "id": "metabolite:kingram:propionate",
+      "name": "プロピオン酸",
+      "effectIDs": [
+        "effect:kingram:blood-glucose",
+        "effect:kingram:cholesterol",
+        "effect:kingram:obesity"
+      ]
+    },
+    {
+      "id": "metabolite:kingram:vitamin-k",
+      "name": "ビタミンK",
+      "effectIDs": [
+        "effect:kingram:vitamins"
+      ]
+    },
+    {
+      "id": "metabolite:kingram:vitamin-b",
+      "name": "ビタミンB群",
+      "effectIDs": [
+        "effect:kingram:vitamins"
+      ]
+    },
+    {
+      "id": "metabolite:kingram:gaba",
+      "name": "GABA",
+      "effectIDs": [
+        "effect:kingram:mind-and-brain"
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "id": "effect:kingram:digestion",
+      "name": "消化・吸収",
+      "summary": "菌が食物繊維を分解して 体が使える形にする",
+      "isUnderStudy": false
+    },
+    {
+      "id": "effect:kingram:bowel-movement",
+      "name": "排便",
+      "summary": "菌がつくる酸が 腸の動きや便のかたさに関わる",
+      "isUnderStudy": false
+    },
+    {
+      "id": "effect:kingram:immunity",
+      "name": "免疫",
+      "summary": "菌と免疫の細胞がやりとりしている",
+      "isUnderStudy": false
+    },
+    {
+      "id": "effect:kingram:inflammation",
+      "name": "炎症",
+      "summary": "菌がつくる酪酸と 炎症の仕組みとの関わり",
+      "isUnderStudy": false
+    },
+    {
+      "id": "effect:kingram:gut-barrier",
+      "name": "腸壁",
+      "summary": "酪酸は 腸の壁の細胞のエネルギー源になる",
+      "isUnderStudy": false
+    },
+    {
+      "id": "effect:kingram:vitamins",
+      "name": "ビタミン",
+      "summary": "菌はビタミンK や 一部のビタミンB群をつくる",
+      "isUnderStudy": false
+    },
+    {
+      "id": "effect:kingram:blood-glucose",
+      "name": "血糖値",
+      "summary": "糖の代謝との関わりが調べられている",
+      "isUnderStudy": true
+    },
+    {
+      "id": "effect:kingram:cholesterol",
+      "name": "コレステロール",
+      "summary": "脂質の代謝との関わりが調べられている",
+      "isUnderStudy": true
+    },
+    {
+      "id": "effect:kingram:obesity",
+      "name": "肥満",
+      "summary": "エネルギーの代謝との関わりが調べられている",
+      "isUnderStudy": true
+    },
+    {
+      "id": "effect:kingram:mind-and-brain",
+      "name": "精神・脳",
+      "summary": "腸と脳のやりとりが調べられている",
+      "isUnderStudy": true
+    }
+  ]
+}
