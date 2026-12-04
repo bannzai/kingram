@@ -187,6 +187,16 @@ struct BacteriaScreenCountsTests {
         #expect(!hasStool(stools: [], interval: interval))
     }
 
+    /// 記録を促す 1 行を出すかは、期間の中の食べたものの有無で決め、始まりを含み終わりを含まない。印の無い食材 (菌が 0 匹) でも記録があれば促さない。
+    @Test func hasMealIncludesStartAndExcludesEnd() {
+        let interval = BacteriaPeriod.today.interval(now: now, calendar: calendar)
+        #expect(hasMeal(meals: [MealRecord(eatenDateTime: startOfToday, foodID: "food:mext-8-2023:06084", grams: 100)], interval: interval))
+        #expect(!hasMeal(meals: [MealRecord(eatenDateTime: today(hours: 24), foodID: "food:mext-8-2023:06084", grams: 100)], interval: interval))
+        #expect(!hasMeal(meals: [MealRecord(eatenDateTime: today(hours: -0.01), foodID: "food:mext-8-2023:06084", grams: 100)], interval: interval))
+        #expect(!hasMeal(meals: [], interval: interval))
+        #expect(hasMeal(meals: [MealRecord(eatenDateTime: today(hours: 9), foodID: "food:test:not-in-master", grams: 100)], interval: interval))
+    }
+
     /// 昨日だけお通じがある時は、今日には無く、1 週間にはある。
     @Test func stoolOnlyYesterdayCountsForWeekNotToday() {
         let stools = [StoolRecord(passedDateTime: today(hours: -16), form: .banana)]
@@ -328,6 +338,21 @@ struct BacteriaScreenCountsTests {
         try insertSampleRecords(context: container.mainContext, now: now, calendar: calendar)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<MealRecord>()) == 9)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<StoolRecord>()) == 2)
+    }
+
+    /// 前の日に入れた見本の記録は、次の日に入れ直すと 1 組のまま次の日を最後の日とする 7 日に置き直され、次の日の今日に入る。
+    @MainActor
+    @Test func sampleRecordsMoveToTheNewDayWhenInsertedAgain() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try insertSampleRecords(context: container.mainContext, now: now, calendar: calendar)
+        let nextDay = now.addingTimeInterval(24 * 60 * 60)
+        try insertSampleRecords(context: container.mainContext, now: nextDay, calendar: calendar)
+        let meals = try container.mainContext.fetch(FetchDescriptor<MealRecord>())
+        let stools = try container.mainContext.fetch(FetchDescriptor<StoolRecord>())
+        #expect(meals.count == 9 && stools.count == 2)
+        let nextDayInterval = BacteriaPeriod.today.interval(now: nextDay, calendar: calendar)
+        #expect(hasMeal(meals: meals, interval: nextDayInterval))
+        #expect(hasStool(stools: stools, interval: nextDayInterval))
     }
 
     /// 見本の記録の今日の分では、お通じで菌が旅立ち、1 週間の合計は今日より多い (菌の画面の切り替えと「旅立った」の行が見える形)。

@@ -76,13 +76,19 @@ struct BacteriaScreen: View {
 
             // 余白と角丸は見本の `.card` (角丸 14px・内側 上下 10px 左右 14px・下 9px) を 4 の刻みに寄せた
             VStack(spacing: 8) {
-                if rows.isEmpty {
+                if !hasMeal(meals: meals, interval: interval) {
                     Text("食べたものを記録すると\nここに菌が集まります")
                         .font(.footnote)
                         .foregroundStyle(Palette.sub)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("bacteria_empty_message")
+                } else if rows.isEmpty {
+                    Text("この期間に集まった菌はまだいません")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.sub)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("bacteria_no_bacteria_message")
                 } else {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 4) {
                         ForEach(rows, id: \.bacterium.id) { row in
@@ -165,7 +171,7 @@ private struct GutCanvas: View {
                 context.stroke(gutPath(), with: .color(Color(hex: 0xE7A99C)), style: StrokeStyle(lineWidth: gutOuterWidth, lineCap: .round, lineJoin: .round))
                 context.stroke(gutPath(), with: .color(Color(hex: 0xFBE1DA)), style: StrokeStyle(lineWidth: gutInnerWidth, lineCap: .round, lineJoin: .round))
                 for (index, bacterium) in bacteria.enumerated() {
-                    // 2654435761: 黄金比から作る乗数で、隣り合う番号の種を散らす (Knuth の乗法ハッシュ)。番号ごとに種を変え、数が増えても前からいる菌の位置を変えないため
+                    // 2654435761: 黄金比から作る乗数で、隣り合う番号の種を散らす (Knuth の乗法ハッシュ)。番号ごとに種を変え、描き直しても同じ番号の位置を変えないため (どの菌がその番号に来るかは数で変わる)
                     var random = GutRandom(state: UInt32(truncatingIfNeeded: index &+ 1) &* 2_654_435_761)
                     let point = gutPoint(fraction: random.next())
                     var bacteriumContext = context

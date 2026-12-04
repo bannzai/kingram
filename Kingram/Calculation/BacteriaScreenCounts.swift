@@ -38,6 +38,11 @@ enum BacteriaPeriod: String, CaseIterable, Identifiable {
     }
 }
 
+/// `interval` の中 (始まりを含み、終わりを含まない) に食べたものの記録が 1 件でもあるかを返す。菌の画面で記録を促す 1 行を出すかを決める。
+func hasMeal(meals: [MealRecord], interval: DateInterval) -> Bool {
+    meals.contains { interval.start <= $0.eatenDateTime && $0.eatenDateTime < interval.end }
+}
+
 /// `interval` の中 (始まりを含み、終わりを含まない) にお通じの記録が 1 件でもあるかを返す。菌の画面の「旅立った」の行を出すかを決める。
 func hasStool(stools: [StoolRecord], interval: DateInterval) -> Bool {
     stools.contains { interval.start <= $0.passedDateTime && $0.passedDateTime < interval.end }
