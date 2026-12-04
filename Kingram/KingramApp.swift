@@ -13,9 +13,9 @@ struct KingramApp: App {
     init() {
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
-            tuningStore = try TuningStore()
+            tuningStore = try makeTuningStoreAtLaunch()
         } catch {
-            // 保存データの入れ物と同梱の調整値は、アプリの作りが正しければ必ず用意できる。用意できない時は作りの誤りなので止める
+            // 保存データの入れ物と同梱の調整値は、アプリの作りが正しければ必ず用意できる (壊れた上書きは makeTuningStoreAtLaunch が消して読み直す)。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")
         }
     }

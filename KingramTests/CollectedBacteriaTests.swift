@@ -64,7 +64,7 @@ struct CollectedBacteriaTests {
     func at(minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
 
     /// Double の掛け算・割り算の丸めの誤差を吸収して比べる。0.000001: 画面に出す「匹」(整数) より十分小さい幅
-    func expectClose(_ actual: [Bacterium.ID: Double], _ expected: [Bacterium.ID: Double], sourceLocation: SourceLocation = #_sourceLocation) {
+    func expectClose(actual: [Bacterium.ID: Double], expected: [Bacterium.ID: Double], sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(Set(actual.keys) == Set(expected.keys), sourceLocation: sourceLocation)
         for (id, value) in expected {
             #expect(abs((actual[id] ?? .nan) - value) < 0.000001, "\(id): \(actual[id] ?? .nan) != \(value)", sourceLocation: sourceLocation)
@@ -76,12 +76,12 @@ struct CollectedBacteriaTests {
     /// 育菌の食材は、食物繊維の量 × 食物繊維 1 g あたりの数を、たどれる菌に等分する。
     /// 100 g あたり 5 g の食材を 200 g → 食物繊維 10 g → 40 匹 → b1・b2 に 20 匹ずつ。
     @Test func growFoodSplitsFiberBasedCountAcrossReachableBacteria() {
-        expectClose(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 200), master: master, tuning: makeTuning()), ["b1": 20, "b2": 20])
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 200), master: master, tuning: makeTuning()), expected: ["b1": 20, "b2": 20])
     }
 
     /// 補菌の食材は、食物繊維ではなく食べた量で決まる。45 g → 4.5 × 0.7 = 3.15 匹。
     @Test func addFoodCountsByEatenGrams() {
-        expectClose(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:add", grams: 45), master: master, tuning: makeTuning()), ["b3": 3.15])
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:add", grams: 45), master: master, tuning: makeTuning()), expected: ["b3": 3.15])
     }
 
     /// 印の無い食材では、線が菌に届いていても集まらない。
@@ -96,12 +96,12 @@ struct CollectedBacteriaTests {
 
     /// 0 g の記録では 0 匹になる。
     @Test func zeroGramsCollectsZero() {
-        expectClose(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 0), master: master, tuning: makeTuning()), ["b1": 0, "b2": 0])
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 0), master: master, tuning: makeTuning()), expected: ["b1": 0, "b2": 0])
     }
 
     /// 2 本の線で同じ菌に届いても、菌の数で等分する (二重に数えない)。食物繊維 10 g → 40 匹 → b1・b2 に 20 匹ずつ。
     @Test func bacteriumReachedByTwoPathsIsCountedOnce() {
-        expectClose(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:two-paths", grams: 100), master: master, tuning: makeTuning()), ["b1": 20, "b2": 20])
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:two-paths", grams: 100), master: master, tuning: makeTuning()), expected: ["b1": 20, "b2": 20])
     }
 
     /// 印があっても、菌までたどれる線が無い食材では集まらない。
@@ -112,25 +112,25 @@ struct CollectedBacteriaTests {
     /// 同梱のデータに無い栄養素を指す線は飛ばし、残りの線でたどれる菌に分ける。45 g → 3.15 匹 → b3 だけ。
     @Test func linkToMissingNutrientIsSkipped() {
         expectClose(
-            collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:missing-nutrient", grams: 45), master: master, tuning: makeTuning()),
-            ["b3": 3.15])
+            actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:missing-nutrient", grams: 45), master: master, tuning: makeTuning()),
+            expected: ["b3": 3.15])
     }
 
     /// 調整値を変えると、集まる数が変わる。
     @Test func changingTuningChangesMealResult() {
-        expectClose(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 200), master: master, tuning: makeTuning(bacteriaPerFiberGram: 8)), ["b1": 40, "b2": 40])
-        expectClose(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:add", grams: 45), master: master, tuning: makeTuning(bacteriaPerTenGramsOfAddFood: 2)), ["b3": 9])
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 200), master: master, tuning: makeTuning(bacteriaPerFiberGram: 8)), expected: ["b1": 40, "b2": 40])
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:add", grams: 45), master: master, tuning: makeTuning(bacteriaPerTenGramsOfAddFood: 2)), expected: ["b3": 9])
     }
 
     /// 同梱のデータで、見本のごぼう 100 g は 食物繊維 5.7 g × 4 = 22.8 匹 を、イヌリンと不溶性食物繊維からたどれる 4 つの菌に 5.7 匹ずつ分ける。
     @Test func burdockWithBundledMaster() throws {
         expectClose(
-            collectedBacteria(
+            actual: collectedBacteria(
                 meal: MealRecord(eatenDateTime: start, foodID: "food:mext-8-2023:06084", grams: 100),
                 master: try loadBundledJSON(type: Master.self, resource: "Master"),
                 tuning: makeTuning()
             ),
-            [
+            expected: [
                 "bacterium:genus:bifidobacterium": 5.7,
                 "bacterium:genus:lactobacillus": 5.7,
                 "bacterium:genus:ruminococcus": 5.7,
@@ -144,41 +144,41 @@ struct CollectedBacteriaTests {
     /// 20・20 → お通じで 30% 旅立ち 14・14 → 補菌 3.15 を足す。
     @Test func stoolDepartsRatioOfCountsAtThatTime() {
         expectClose(
-            collectedBacteria(
+            actual: collectedBacteria(
                 meals: [
                     MealRecord(eatenDateTime: at(minutes: 60), foodID: "food:test:grow", grams: 200),
                     MealRecord(eatenDateTime: at(minutes: 180), foodID: "food:test:add", grams: 45),
                 ],
                 stools: [StoolRecord(passedDateTime: at(minutes: 120), form: .banana)],
                 interval: day, master: master, tuning: makeTuning()
-            ), ["b1": 14, "b2": 14, "b3": 3.15])
+            ), expected: ["b1": 14, "b2": 14, "b3": 3.15])
     }
 
     /// お通じが 2 回なら 2 回旅立つ。20 → 14 → 9.8。
     @Test func eachStoolDepartsAgain() {
         expectClose(
-            collectedBacteria(
+            actual: collectedBacteria(
                 meals: [MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: 200)],
                 stools: [StoolRecord(passedDateTime: at(minutes: 30), form: .soft), StoolRecord(passedDateTime: at(minutes: 20), form: .hard)],
                 interval: day, master: master, tuning: makeTuning()
-            ), ["b1": 9.8, "b2": 9.8])
+            ), expected: ["b1": 9.8, "b2": 9.8])
     }
 
     /// 旅立ちの割合を変えると結果が変わる。20 → 50% 旅立ち 10。
     @Test func changingDepartureRatioChangesResult() {
         expectClose(
-            collectedBacteria(
+            actual: collectedBacteria(
                 meals: [MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: 200)],
                 stools: [StoolRecord(passedDateTime: at(minutes: 20), form: .banana)],
                 interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 0.5)
-            ), ["b1": 10, "b2": 10])
+            ), expected: ["b1": 10, "b2": 10])
     }
 
     /// 同じ菌に届く食べたものが、お通じの前後に 1 件ずつあると、前の分だけ旅立ち、後の分はそのまま足される。
     /// 前の育菌 20・20 → お通じで 30% 旅立ち 14・14 → 後の育菌 (2 本の線) 20・20 を足して 34・34。
     @Test func mealsForSameBacteriumAreSummedAroundStool() {
         expectClose(
-            collectedBacteria(
+            actual: collectedBacteria(
                 meals: [
                     MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: 200),
                     MealRecord(eatenDateTime: at(minutes: 30), foodID: "food:test:two-paths", grams: 100),
@@ -186,7 +186,7 @@ struct CollectedBacteriaTests {
                 stools: [StoolRecord(passedDateTime: at(minutes: 20), form: .banana)],
                 interval: day, master: master, tuning: makeTuning()
             ),
-            ["b1": 34, "b2": 34])
+            expected: ["b1": 34, "b2": 34])
     }
 
     /// 旅立ちの割合が 0 ならお通じで減らず、1 ならその時点の菌が全部旅立ち、その後の食べたものだけが残る。
@@ -197,37 +197,37 @@ struct CollectedBacteriaTests {
         ]
         let stools = [StoolRecord(passedDateTime: at(minutes: 20), form: .banana)]
         expectClose(
-            collectedBacteria(meals: meals, stools: stools, interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 0)),
-            ["b1": 20, "b2": 20, "b3": 3.15])
+            actual: collectedBacteria(meals: meals, stools: stools, interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 0)),
+            expected: ["b1": 20, "b2": 20, "b3": 3.15])
         expectClose(
-            collectedBacteria(meals: meals, stools: stools, interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 1)),
-            ["b1": 0, "b2": 0, "b3": 3.15])
+            actual: collectedBacteria(meals: meals, stools: stools, interval: day, master: master, tuning: makeTuning(stoolDepartureRatio: 1)),
+            expected: ["b1": 0, "b2": 0, "b3": 3.15])
     }
 
     /// 食べたものより前のお通じは、後から集めた菌を減らさない。
     @Test func stoolBeforeMealsDepartsNothing() {
         expectClose(
-            collectedBacteria(
+            actual: collectedBacteria(
                 meals: [MealRecord(eatenDateTime: at(minutes: 60), foodID: "food:test:grow", grams: 200)],
                 stools: [StoolRecord(passedDateTime: at(minutes: 30), form: .banana)],
                 interval: day, master: master, tuning: makeTuning()
-            ), ["b1": 20, "b2": 20])
+            ), expected: ["b1": 20, "b2": 20])
     }
 
     /// 同じ時刻の食べたものとお通じは、食べたものを先に数える。20 → 14。
     @Test func mealAtSameTimeAsStoolIsCountedFirst() {
         expectClose(
-            collectedBacteria(
+            actual: collectedBacteria(
                 meals: [MealRecord(eatenDateTime: at(minutes: 60), foodID: "food:test:grow", grams: 200)],
                 stools: [StoolRecord(passedDateTime: at(minutes: 60), form: .banana)],
                 interval: day, master: master, tuning: makeTuning()
-            ), ["b1": 14, "b2": 14])
+            ), expected: ["b1": 14, "b2": 14])
     }
 
     /// 期間は起点を含み終点を含まない。期間の外の食べたものとお通じは数えない。
     @Test func recordsOutsideIntervalAreIgnored() {
         expectClose(
-            collectedBacteria(
+            actual: collectedBacteria(
                 meals: [
                     MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 200),
                     MealRecord(eatenDateTime: start.addingTimeInterval(-1), foodID: "food:test:add", grams: 100),
@@ -235,7 +235,7 @@ struct CollectedBacteriaTests {
                 ],
                 stools: [StoolRecord(passedDateTime: day.end, form: .banana), StoolRecord(passedDateTime: start.addingTimeInterval(-60), form: .banana)],
                 interval: day, master: master, tuning: makeTuning()
-            ), ["b1": 20, "b2": 20])
+            ), expected: ["b1": 20, "b2": 20])
     }
 
     /// 記録が無い期間は空。
