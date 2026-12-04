@@ -1,0 +1,49 @@
+import Foundation
+import Testing
+
+@testable import Kingram
+
+/// 調整値の読み込みのテスト。
+struct TuningTests {
+    /// テストごとに空の端末の設定を作る (アプリの端末の設定に触れないため)。
+    private func makeEmptyDefaults() throws -> UserDefaults {
+        let suiteName = "TuningTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        return defaults
+    }
+
+    /// 上書きが無い時は、同梱の Tuning.json の既定値 (`documents/DIRECTION.md` の「調整値」の表の値) を返す。
+    @Test func returnsBundledDefaultsWithoutOverrides() throws {
+        let tuning = try loadTuning(defaults: makeEmptyDefaults())
+        #expect(tuning.bacteriaPerFiberGram == 4)
+        #expect(tuning.bacteriaPerTenGramsOfAddFood == 0.7)
+        #expect(tuning.stoolDepartureRatio == 0.3)
+        #expect(tuning.lookbackDaysBeforeStool == 3)
+        #expect(tuning.drawnBacteriaLimit == 200)
+        #expect(tuning.bacteriumScale == 1.0)
+        #expect(tuning.wiggleSecondsLowerBound == 2.5)
+        #expect(tuning.wiggleSecondsUpperBound == 6.5)
+        #expect(tuning.gutPostsPerOpen == 12)
+    }
+
+    /// 端末の設定に置いた上書きは、上書きしたプロパティだけを既定値に重ねる (テストは DEBUG ビルドで動く)。
+    @Test func overridesReplaceOnlyTheGivenValues() throws {
+        let defaults = try makeEmptyDefaults()
+        defaults.set(["bacteriaPerFiberGram": 10.0, "drawnBacteriaLimit": 50], forKey: tuningOverridesDefaultsKey)
+        let tuning = try loadTuning(defaults: defaults)
+        #expect(tuning.bacteriaPerFiberGram == 10)
+        #expect(tuning.drawnBacteriaLimit == 50)
+        #expect(tuning.stoolDepartureRatio == 0.3)
+    }
+
+    /// 上書きを書いた後に読み直すと、アプリ全体が見る 1 つの値が変わる。
+    @Test func storeReflectsOverridesAfterReload() throws {
+        let defaults = try makeEmptyDefaults()
+        let store = try TuningStore(defaults: defaults)
+        #expect(store.tuning.stoolDepartureRatio == 0.3)
+        defaults.set(["stoolDepartureRatio": 0.5], forKey: tuningOverridesDefaultsKey)
+        try store.reload()
+        #expect(store.tuning.stoolDepartureRatio == 0.5)
+    }
+}
