@@ -25,7 +25,7 @@ struct ReviewWeekView: View {
     /// 画面の見出し、7 日の表、お通じまでの N 日間のまとめ
     var body: some View {
         let days = consecutiveDays(lastDay: today, count: reviewDayCount, calendar: calendar)
-        let stoolDays = days.filter { !stoolsInInterval(stools: stools, interval: dayInterval(day: $0, calendar: calendar)).isEmpty }
+        let stoolDays = stoolDaysNewestFirst(days: days, stools: stools, calendar: calendar)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(AppTab.review.title)
@@ -39,7 +39,7 @@ struct ReviewWeekView: View {
             }
             .padding(.horizontal, 4)
             .padding(.top, 16)
-            weekTable(days: days, highlightedDays: stoolDays.last.map { consecutiveDays(lastDay: $0, count: tuning.lookbackDaysBeforeStool, calendar: calendar) } ?? [])
+            weekTable(days: days, highlightedDays: stoolDays.first.map { consecutiveDays(lastDay: $0, count: tuning.lookbackDaysBeforeStool, calendar: calendar) } ?? [])
             if stoolDays.isEmpty {
                 Text("お通じを記録した日には\nその日までの \(tuning.lookbackDaysBeforeStool) 日間のまとめが出ます")
                     .font(.system(size: 12))
@@ -48,7 +48,7 @@ struct ReviewWeekView: View {
                     .padding(.vertical, 8)
                     .accessibilityIdentifier("review_lookback_empty")
             }
-            ForEach(stoolDays.reversed(), id: \.self) { stoolDay in
+            ForEach(stoolDays, id: \.self) { stoolDay in
                 lookbackCard(stoolDay: stoolDay, dayIndex: days.firstIndex(of: stoolDay) ?? 0)
             }
         }
@@ -63,14 +63,14 @@ struct ReviewWeekView: View {
         let stoolRowHeight = CGFloat(max(1, days.map { stoolsInInterval(stools: stools, interval: dayInterval(day: $0, calendar: calendar)).count }.max() ?? 0)) * ReviewRowHeight.stoolMark
         return HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                rowLabel("", height: ReviewRowHeight.header)
-                rowLabel("食物繊維 g", height: ReviewRowHeight.fiber)
-                rowLabel("集めた菌 匹", height: ReviewRowHeight.bacteria)
-                rowLabel("歩いた 分", height: ReviewRowHeight.walk)
-                rowLabel("お通じ", height: stoolRowHeight)
-                rowLabel("おなかの軽さ", height: ReviewRowHeight.feeling)
-                rowLabel("肌の調子", height: ReviewRowHeight.feeling)
-                rowLabel("気分", height: ReviewRowHeight.feeling)
+                rowLabel(title: "", height: ReviewRowHeight.header)
+                rowLabel(title: "食物繊維 g", height: ReviewRowHeight.fiber)
+                rowLabel(title: "集めた菌 匹", height: ReviewRowHeight.bacteria)
+                rowLabel(title: "歩いた 分", height: ReviewRowHeight.walk)
+                rowLabel(title: "お通じ", height: stoolRowHeight)
+                rowLabel(title: "おなかの軽さ", height: ReviewRowHeight.feeling)
+                rowLabel(title: "肌の調子", height: ReviewRowHeight.feeling)
+                rowLabel(title: "気分", height: ReviewRowHeight.feeling)
             }
             .frame(width: 64, alignment: .leading)
             ForEach(Array(days.enumerated()), id: \.element) { index, day in
@@ -92,7 +92,7 @@ struct ReviewWeekView: View {
     }
 
     /// 行の名前。
-    private func rowLabel(_ title: String, height: CGFloat) -> some View {
+    private func rowLabel(title: String, height: CGFloat) -> some View {
         Text(title)
             .font(.system(size: 10))
             .foregroundStyle(Palette.sub)

@@ -68,3 +68,8 @@ func lookbackCollectedBacteriaTotal(meals: [MealRecord], stools: [StoolRecord], 
         $0 + collectedBacteriaTotal(meals: meals, stools: stools, interval: dayInterval(day: $1, calendar: calendar), master: master, tuning: tuning)
     }
 }
+
+/// `days` のうちお通じのあった日を、新しい順に返す。まとめはこの順に並べ、背景は先頭の日 (最後のお通じの日) の N 日に敷く。
+func stoolDaysNewestFirst(days: [Date], stools: [StoolRecord], calendar: Calendar) -> [Date] {
+    days.filter { !stoolsInInterval(stools: stools, interval: dayInterval(day: $0, calendar: calendar)).isEmpty }.sorted(by: >)
+}
