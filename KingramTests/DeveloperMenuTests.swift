@@ -92,6 +92,20 @@ struct DeveloperMenuTests {
         #expect(Set(feelings.map(\.id)).count == 7)
     }
 
+    /// 利用者が見本と同じ値 (今日の見本は 4・3・4) で今日の実感を付け直し、翌日に見本を入れ直しても、今日の実感は 4・3・4 のまま残る。
+    /// 翌日の分だけ見本の実感が増え、ID はぶつからない。
+    @Test func userFeelingWithSampleValuesSurvivesNextDayReinsert() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        let today = calendar.startOfDay(for: now)
+        try saveFeeling(feltDate: today, bellyLightness: 4, skinCondition: 3, mood: 4, context: container.mainContext)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now.addingTimeInterval(86_400), calendar: calendar)
+        let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
+        #expect(feelings.filter { $0.feltDate == today }.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[4, 3, 4]])
+        #expect(feelings.count == 8)
+        #expect(Set(feelings.map(\.id)).count == 8)
+    }
+
     /// 開発者メニューの操作が成功すると表示する失敗の理由は無く、投げると「失敗: 」で始まる理由を返す。
     @Test func developerMenuErrorMessageReportsFailure() {
         /// テストで投げる失敗
@@ -197,6 +211,15 @@ struct DeveloperMenuTests {
         try store.reload()
         #expect(store.tuning.bacteriaPerFiberGram == tuning.bacteriaPerFiberGram)
         #expect(total() > before)
+    }
+
+    /// 見本の実感の ID は日ごとに違い、同じ日なら同じで、ほかの見本の記録の ID とぶつからない。
+    @Test func sampleFeelingIDsAreStablePerDayAndDistinctFromOtherSamples() throws {
+        let day = try #require(ISO8601DateFormatter().date(from: "2027-01-15T00:00:00Z"))
+        let nextDay = day.addingTimeInterval(86_400)
+        #expect(sampleFeelingID(feltDate: day) == sampleFeelingID(feltDate: day))
+        #expect(sampleFeelingID(feltDate: day) != sampleFeelingID(feltDate: nextDay))
+        #expect(!Set((0..<400).map { sampleRecordID(sampleIndex: $0) }).contains(sampleFeelingID(feltDate: day)))
     }
 
     /// 見本の記録の ID は番号ごとに違い、同じ番号なら同じ。
