@@ -19,6 +19,7 @@ struct HealthEffectScreen: View {
 
     /// 画面のタイトル、領域の一覧、数の見方の注記
     var body: some View {
+        // 1 度しか書いていないが、ForEach の各行の中に畳むと 10 行ぶん同じ集計をやり直すため、行を作る前に 1 回だけ求めて持つ
         let countsByEffect = bacteriaCountsByEffect(
             collected: collectedBacteria(
                 meals: meals,
@@ -76,9 +77,7 @@ struct HealthEffectScreen: View {
             now = .now
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                now = .now
-            }
+            now = weekReferenceDateAfterScenePhaseChange(current: now, scenePhase: phase, now: .now)
         }
     }
 

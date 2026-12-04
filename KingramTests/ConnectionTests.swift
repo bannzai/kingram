@@ -106,4 +106,24 @@ struct ConnectionTests {
         #expect(!drawnConnectionLines(master: master, shownFoodID: nil).contains { $0.from.hasPrefix("f") })
         #expect(drawnConnectionLines(master: master, shownFoodID: nil).count == 10)
     }
+
+    /// 描く順は、光らない線を先に、光る線を後に並べ、それぞれの中は描く線の順のまま。光るのは光る要素 (食材 1 から届く要素) から出る線だけ。
+    @Test func drawingOrderPutsLitLinesLastKeepingOrder() {
+        #expect(
+            connectionLinesInDrawingOrder(
+                master: master,
+                shownFoodID: "f1",
+                litNodeIDs: reachableConnectionNodeIDs(foodID: "f1", master: master)
+            ).map { "\($0.from)>\($0.to):\($0.isLit)" } == [
+                "n3>b3:false", "n3>b1:false", "b3>m2:false", "b4>m3:false", "m2>e2:false", "m3>e3:false",
+                "f1>n1:true", "f1>n2:true", "n1>b1:true", "n2>b2:true", "b1>m1:true", "m1>e1:true",
+            ])
+    }
+
+    /// 光る要素が無い時は、全ての線が光らない線として描く線の順に並ぶ。
+    @Test func drawingOrderWithNothingLitKeepsAllLinesDimmed() {
+        let order = connectionLinesInDrawingOrder(master: master, shownFoodID: nil, litNodeIDs: [])
+        #expect(order.allSatisfy { !$0.isLit })
+        #expect(order.map { "\($0.from)>\($0.to)" } == drawnConnectionLines(master: master, shownFoodID: nil).map { "\($0.from)>\($0.to)" })
+    }
 }

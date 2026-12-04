@@ -76,24 +76,20 @@ struct ConnectionScreen: View {
         .backgroundPreferenceValue(ConnectionNodeBoundsKey.self) { anchors in
             GeometryReader { proxy in
                 let frames = anchors.mapValues { proxy[$0] }
-                let lines = drawnConnectionLines(master: master, shownFoodID: shownFoodID)
                 Canvas { context, _ in
-                    // 光らない線を先に描き、光る線を上に重ねる
-                    for isLit in [false, true] {
-                        for line in lines where litNodeIDs.contains(line.from) == isLit {
-                            guard let from = frames[line.from], let to = frames[line.to] else {
-                                continue
-                            }
-                            var path = Path()
-                            path.move(to: CGPoint(x: from.midX, y: from.maxY))
-                            path.addCurve(
-                                to: CGPoint(x: to.midX, y: to.minY),
-                                control1: CGPoint(x: from.midX, y: (from.maxY + to.minY) / 2),
-                                control2: CGPoint(x: to.midX, y: (from.maxY + to.minY) / 2)
-                            )
-                            // 線の太さと色は見本の `renderChain` (光る線 2.2px の緑・光らない線 1px の薄い灰) に合わせた
-                            context.stroke(path, with: .color(isLit ? Palette.green : Palette.connectionDimmed), lineWidth: isLit ? 2.2 : 1)
+                    for line in connectionLinesInDrawingOrder(master: master, shownFoodID: shownFoodID, litNodeIDs: litNodeIDs) {
+                        guard let from = frames[line.from], let to = frames[line.to] else {
+                            continue
                         }
+                        var path = Path()
+                        path.move(to: CGPoint(x: from.midX, y: from.maxY))
+                        path.addCurve(
+                            to: CGPoint(x: to.midX, y: to.minY),
+                            control1: CGPoint(x: from.midX, y: (from.maxY + to.minY) / 2),
+                            control2: CGPoint(x: to.midX, y: (from.maxY + to.minY) / 2)
+                        )
+                        // 線の太さと色は見本の `renderChain` (光る線 2.2px の緑・光らない線 1px の薄い灰) に合わせた
+                        context.stroke(path, with: .color(line.isLit ? Palette.green : Palette.connectionDimmed), lineWidth: line.isLit ? 2.2 : 1)
                     }
                 }
             }

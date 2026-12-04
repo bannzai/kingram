@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import Kingram
@@ -75,5 +76,22 @@ struct HealthEffectCountTests {
                 == ["血糖値", "コレステロール", "肥満", "精神・脳"]
         )
         #expect(master.effects.compactMap { displayedBacteriaCount(effect: $0, bacteriaCountsByEffect: counts) } == Array(repeating: 10, count: 6))
+    }
+
+    /// アプリが前に戻った時は、今週の末尾の日を決める時刻を今の時刻に更新する (後ろにいた間に日をまたいでも今日の週になる)。
+    @Test func weekReferenceDateMovesToNowWhenAppBecomesActive() {
+        let now = makeDate(calendar: tokyoCalendar, year: 2026, month: 12, day: 4, hour: 8)
+        #expect(
+            weekReferenceDateAfterScenePhaseChange(
+                current: makeDate(calendar: tokyoCalendar, year: 2026, month: 12, day: 3, hour: 23), scenePhase: .active, now: now
+            ) == now)
+    }
+
+    /// アプリが前から外れる時 (`.inactive`・`.background`) は、時刻を変えない。
+    @Test func weekReferenceDateStaysWhenAppLeavesForeground() {
+        let current = makeDate(calendar: tokyoCalendar, year: 2026, month: 12, day: 3, hour: 23)
+        let now = makeDate(calendar: tokyoCalendar, year: 2026, month: 12, day: 4, hour: 8)
+        #expect(weekReferenceDateAfterScenePhaseChange(current: current, scenePhase: .inactive, now: now) == current)
+        #expect(weekReferenceDateAfterScenePhaseChange(current: current, scenePhase: .background, now: now) == current)
     }
 }

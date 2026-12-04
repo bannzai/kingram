@@ -30,3 +30,14 @@ func reachableConnectionNodeIDs(foodID: Food.ID, master: Master) -> Set<String> 
 func drawnConnectionLines(master: Master, shownFoodID: Food.ID?) -> [(from: String, to: String)] {
     connectionLines(master: master).filter { line in line.from == shownFoodID || !master.foods.contains { $0.id == line.from } }
 }
+
+/// つながりの画面で線を描く順に、描く線 (`drawnConnectionLines(master:shownFoodID:)`) と光るかを返す。
+/// 線は `from` が `litNodeIDs` に入る時に光る。光らない線を先に、光る線を後に並べ、それぞれの中は `drawnConnectionLines` の順にする (光る線を光らない線の上に重ねて描くため)。
+func connectionLinesInDrawingOrder(master: Master, shownFoodID: Food.ID?, litNodeIDs: Set<String>) -> [(from: String, to: String, isLit: Bool)] {
+    // sorted は同じ順位の要素の順を保たないため、光らない線と光る線を別々に取り出してつなぐ
+    [false, true].flatMap { isLit in
+        drawnConnectionLines(master: master, shownFoodID: shownFoodID)
+            .filter { litNodeIDs.contains($0.from) == isLit }
+            .map { (from: $0.from, to: $0.to, isLit: isLit) }
+    }
+}
