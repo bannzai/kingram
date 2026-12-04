@@ -12,6 +12,10 @@ struct HealthEffectScreen: View {
     @Query private var meals: [MealRecord]
     /// 端末に保存したお通じ
     @Query private var stools: [StoolRecord]
+    /// 「今週」の末尾の日を決める時刻。画面を開いたまま日をまたいだ時と、アプリが前に戻った時に今の時刻へ更新し、記録が変わらなくても今週の期間を今日に合わせる
+    @State private var now: Date = .now
+    /// アプリが前にあるか。前に戻った時に `now` を更新するために見る
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 画面のタイトル、領域の一覧、数の見方の注記
     var body: some View {
@@ -19,7 +23,7 @@ struct HealthEffectScreen: View {
             collected: collectedBacteria(
                 meals: meals,
                 stools: stools,
-                interval: oneWeekInterval(now: .now, calendar: .current),
+                interval: oneWeekInterval(now: now, calendar: .current),
                 master: master,
                 tuning: tuningStore.tuning
             ),
@@ -67,6 +71,15 @@ struct HealthEffectScreen: View {
             }
         }
         .background(Palette.background)
+        // 日付が変わった時 (0 時を過ぎた時・時計やタイムゾーンを変えた時) に iOS が送る通知
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = .now
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                now = .now
+            }
+        }
     }
 
     /// 領域 1 行。領域の名前、菌の一般的な働きの紹介、右端に `count` 匹。`count` が nil の時 (研究中の領域) は数の代わりに「研究中」の印を出す。
