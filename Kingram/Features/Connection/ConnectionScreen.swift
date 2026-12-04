@@ -31,7 +31,7 @@ struct ConnectionScreen: View {
             .padding(.bottom, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    chain(litNodeIDs: litNodeIDs, selectedFoodID: selectedFood?.id)
+                    chain(litNodeIDs: litNodeIDs, shownFoodID: selectedFood?.id)
                     if let selectedFood {
                         fiberCard(food: selectedFood)
                     }
@@ -44,19 +44,19 @@ struct ConnectionScreen: View {
     }
 
     /// 5 段の要素と段の間の線。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせる。
-    /// 食材の段は、選んだ食材 `selectedFoodID` から出る線だけを描く (41 品目の線がほかの食材の上に重なって道筋が読めなくなるため)。
-    private func chain(litNodeIDs: Set<String>, selectedFoodID: Food.ID?) -> some View {
+    /// 食材の段は、選んでいる食材 `shownFoodID` (まだ選んでいない時は先頭の食材) から出る線だけを描く (41 品目の線がほかの食材の上に重なって道筋が読めなくなるため)。
+    private func chain(litNodeIDs: Set<String>, shownFoodID: Food.ID?) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             tier(label: "食材", color: Palette.green) {
                 ForEach(master.foods) { food in
                     Button {
-                        selectedFoodID = food.id
+                        self.selectedFoodID = food.id
                     } label: {
                         node(id: food.id, name: food.name, color: Palette.green, isLit: litNodeIDs.contains(food.id))
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("connection_food_\(food.id)")
-                    .accessibilityAddTraits(food.id == selectedFoodID ? .isSelected : [])
+                    .accessibilityAddTraits(food.id == shownFoodID ? .isSelected : [])
                 }
             }
             tier(label: "栄養素", color: Palette.connectionNutrient) {
@@ -76,7 +76,7 @@ struct ConnectionScreen: View {
         .backgroundPreferenceValue(ConnectionNodeBoundsKey.self) { anchors in
             GeometryReader { proxy in
                 let frames = anchors.mapValues { proxy[$0] }
-                let lines = connectionLines(master: master).filter { line in line.from == selectedFoodID || !master.foods.contains { $0.id == line.from } }
+                let lines = connectionLines(master: master).filter { line in line.from == shownFoodID || !master.foods.contains { $0.id == line.from } }
                 Canvas { context, _ in
                     // 光らない線を先に描き、光る線を上に重ねる
                     for isLit in [false, true] {
