@@ -77,12 +77,13 @@ enum StoolForm: String, Codable {
 @Model final class FeelingRecord {
   typealias ID = UUID
   var id: ID
-  /// どの日の実感か (その日の 0 時)
+  /// どの日の実感か。記録した時の端末のタイムゾーンでのグレゴリオ暦の年月日を、その年月日の UTC の 0 時で持つ
   var feltDate: Date
   var bellyLightness: Int
   var skinCondition: Int
   var mood: Int
 }</pre>
+  <p><b>実感の日の持ち方</b> (返答の後に agent が決めた。 https://github.com/bannzai/kingram/issues/3#issuecomment-7418634232 ): 「その日の 0 時」を端末のタイムゾーンの時刻で持つと、タイムゾーンが変わった時に同じ日が別の値になる。そのため、記録した時の端末のタイムゾーンでグレゴリオ暦の年月日を取り、その年月日の UTC の 0 時を <code>feltDate</code> に入れる (関数 <code>feltDate(dateTime:timeZone:)</code>)。東京で 12 月 5 日に付けても、ロサンゼルスへ移って 12 月 5 日に付け直しても同じ値になる。実感を書く側も、ほかの記録と日で突き合わせる側も、日はこの関数で求める。1 日 1 件にするのは、同じ <code>feltDate</code> の記録を探し、あれば 3 つの値を書き換え (ID は変えない)、無ければ足す保存の関数 (<code>saveFeeling</code>) で行う。プロパティ名と型 (<code>feltDate: Date</code>) は変えない。</p>
 
   <h2>2. アプリに同梱するデータ (JSON を読む struct)</h2>
   <p>食材・菌・つながりの線はコードに直接書かず、同梱の <code>Master.json</code> から読む。<code>@Model</code> にせず、読むだけの struct にする。記録からは ID で参照する。その時点の値を残したくなった時は、記録の側に Optional のプロパティで写しを持つ (今は持たない)。</p>
