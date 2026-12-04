@@ -7,6 +7,8 @@ struct WalkInputSheet: View {
 
     /// 入れている分数の文字
     @State private var minutesInput = ""
+    /// 保存を押したか。画面が閉じる動きの間にもう一度押して、同じ記録を 2 件入れないために持つ
+    @State private var isSaved = false
     /// 分数の入力欄に文字を入れられる状態か
     @FocusState private var isMinutesFocused: Bool
     /// 足さずに閉じる時に、この画面を閉じる
@@ -33,11 +35,12 @@ struct WalkInputSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
-                        if let minutes = parseMinutes(text: minutesInput) {
+                        if !isSaved, let minutes = parseMinutes(text: minutesInput) {
+                            isSaved = true
                             onSave(minutes)
                         }
                     }
-                    .disabled(parseMinutes(text: minutesInput) == nil)
+                    .disabled(isSaved || parseMinutes(text: minutesInput) == nil)
                     .accessibilityIdentifier("record_walk_save")
                 }
             }

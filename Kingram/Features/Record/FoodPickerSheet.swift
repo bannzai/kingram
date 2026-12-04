@@ -55,6 +55,8 @@ struct MealAmountForm: View {
 
     /// 入れている量の文字
     @State private var gramsInput = ""
+    /// 保存を押したか。画面が閉じる動きの間にもう一度押して、同じ記録を 2 件入れないために持つ
+    @State private var isSaved = false
     /// 量の入力欄に文字を入れられる状態か
     @FocusState private var isGramsFocused: Bool
 
@@ -89,11 +91,12 @@ struct MealAmountForm: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("保存") {
-                    if let grams = parseGrams(text: gramsInput) {
+                    if !isSaved, let grams = parseGrams(text: gramsInput) {
+                        isSaved = true
                         onSave(food, grams)
                     }
                 }
-                .disabled(parseGrams(text: gramsInput) == nil)
+                .disabled(isSaved || parseGrams(text: gramsInput) == nil)
                 .accessibilityIdentifier("record_meal_save")
             }
         }

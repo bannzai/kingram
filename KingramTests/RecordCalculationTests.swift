@@ -132,6 +132,8 @@ struct RecordCalculationTests {
     @Test func parseGramsAcceptsOnlyPositiveFiniteNumbers() {
         #expect(parseGrams(text: "100") == 100)
         #expect(parseGrams(text: "0.5") == 0.5)
+        #expect(parseGrams(text: "12,5") == 12.5)
+        #expect(parseGrams(text: "1,2,3") == nil)
         #expect(parseGrams(text: "10000") == 10000)
         #expect(parseGrams(text: "10000.1") == nil)
         #expect(parseGrams(text: "1000000000000000000000") == nil)

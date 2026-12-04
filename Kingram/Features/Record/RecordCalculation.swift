@@ -41,9 +41,9 @@ func matchingFoods(query: String, foods: [Food]) -> [Food] {
 /// 食べた量の上限 (g)。1 回の食事で 1 つの食材を 10 kg より多く食べることは無く、菌の数を整数にする時に Int の範囲を超えない大きさに抑えるため
 private let mealGramsUpperBound = 10_000.0
 
-/// 食べた量の入力を g の数にする。0 以下・上限 (10000 g) より大きい・数でない・無限は nil。
+/// 食べた量の入力を g の数にする。小数点は「.」と「,」のどちらも読む (小数をカンマで書く地域では、数字のキーボードが「,」を出すため)。0 以下・上限 (10000 g) より大きい・数でない・無限は nil。
 func parseGrams(text: String) -> Double? {
-    guard let grams = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)), grams.isFinite, grams > 0, grams <= mealGramsUpperBound else {
+    guard let grams = Double(text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")), grams.isFinite, grams > 0, grams <= mealGramsUpperBound else {
         return nil
     }
     return grams
