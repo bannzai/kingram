@@ -22,7 +22,7 @@ struct BacteriaScreen: View {
     /// 同梱のデータ。画面を出すたびに読み直さないよう、最初に使う時に 1 回だけ読む
     private static let master: Master = {
         do {
-            return try loadBundledJSON(Master.self, resource: "Master")
+            return try loadBundledJSON(type: Master.self, resource: "Master")
         } catch {
             // 同梱の Master.json は、アプリの作りが正しければ必ず読める。読めない時は作りの誤りなので止める
             fatalError("同梱のデータを読めない: \(error)")

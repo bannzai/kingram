@@ -33,7 +33,7 @@ struct BacteriaScreenCountsTests {
 
     /// 同梱のデータを読む
     init() throws {
-        master = try loadBundledJSON(Master.self, resource: "Master")
+        master = try loadBundledJSON(type: Master.self, resource: "Master")
     }
 
     /// 今日の 0 時から `hours` 時間後の時刻を返す。
