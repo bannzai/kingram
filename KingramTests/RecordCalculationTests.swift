@@ -3,7 +3,7 @@ import Testing
 
 @testable import Kingram
 
-/// 記録の画面に出す値と、入力の読み取り・実感の保存のテスト。
+/// 記録の画面に出す値と、入力の読み取り・記録の日時・日付が変わった時の選び直しのテスト。実感の保存は FeelingDayTests が確かめる。
 @MainActor
 struct RecordCalculationTests {
     /// 同梱のデータ。期待値は Master.json の値 (日本食品標準成分表の食物繊維総量) から手で計算した

@@ -12,6 +12,8 @@ struct RecordDayList: View {
     let selectedDay: Date
     /// 食材の名前・食物繊維の量・菌を引く同梱のデータ
     let master: Master
+    /// 並べる日の実感の日 (`feltDate(dateTime:timeZone:)` で求めた値)。読む条件と保存する日を同じ値にするため、作った時に 1 回だけ求める
+    private let selectedFeltDate: Date
 
     /// その日の食べたもの (食べた日時の順)
     @Query private var meals: [MealRecord]
@@ -42,8 +44,9 @@ struct RecordDayList: View {
         _meals = Query(filter: #Predicate<MealRecord> { $0.eatenDateTime >= start && $0.eatenDateTime < end }, sort: \.eatenDateTime)
         _walks = Query(filter: #Predicate<WalkRecord> { $0.walkedDateTime >= start && $0.walkedDateTime < end }, sort: \.walkedDateTime)
         _stools = Query(filter: #Predicate<StoolRecord> { $0.passedDateTime >= start && $0.passedDateTime < end }, sort: \.passedDateTime)
-        // #Predicate の中では関数を呼べないため、その日の実感の日を先に求める
         let selectedFeltDate = feltDate(dateTime: selectedDay, timeZone: .current)
+        self.selectedFeltDate = selectedFeltDate
+        // #Predicate の中ではプロパティ (self) を参照できないため、ローカルの値で条件を作る
         _feelings = Query(filter: #Predicate<FeelingRecord> { $0.feltDate == selectedFeltDate })
     }
 
@@ -103,7 +106,7 @@ struct RecordDayList: View {
             Section {
                 FeelingForm(savedFeeling: feelings.first) { bellyLightness, skinCondition, mood in
                     do {
-                        try saveFeeling(feltDate: feltDate(dateTime: selectedDay, timeZone: .current), bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood, context: modelContext)
+                        try saveFeeling(feltDate: selectedFeltDate, bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood, context: modelContext)
                     } catch {
                         recordLogger.error("実感を保存できない: \(error)")
                     }

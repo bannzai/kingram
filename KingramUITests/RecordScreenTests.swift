@@ -133,7 +133,9 @@ final class RecordScreenTests: XCTestCase {
         let feelingLevels: [(identifier: String, level: Int)] =
             element(app, identifier: "record_feeling_belly_lightness_5").isSelected
             ? [("belly_lightness", 4), ("skin_condition", 2), ("mood", 3)] : [("belly_lightness", 5), ("skin_condition", 3), ("mood", 4)]
-        chooseFeeling(app, levels: feelingLevels)
+        // 3 つを選ぶ時は気分を 1 にして 1 回目の保存をし、その後に気分を押し直して同じ日の 1 件を書き換える (2 回目の保存を画面から通すため)
+        chooseFeeling(app, levels: [feelingLevels[0], feelingLevels[1], ("mood", 1)])
+        chooseFeeling(app, levels: [feelingLevels[2]])
         assertFeeling(app, levels: feelingLevels)
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
