@@ -50,6 +50,48 @@ private final class CountingKingramServer: KingramServer {
     func deleteMyData() async throws { throw Failure() }
 }
 
+/// フォロー中の受け取りを呼ばれた順に止め、テストが `finish(callIndex:result:)` で結果を渡すまで返さない `KingramServer`。受け取りの完了の順を始めた順と逆にするために使う。
+private final class GatedFollowingFeedServer: KingramServer {
+    /// 呼ばれた順の、止まっている受け取り
+    private(set) var waitingCalls: [CheckedContinuation<FollowingFeed, any Error>] = []
+
+    /// 通信の失敗
+    struct Failure: Error {}
+
+    /// 止まって、テストが渡す結果を返すか投げる
+    func fetchFollowingFeed() async throws -> FollowingFeed {
+        try await withCheckedThrowingContinuation { continuation in waitingCalls.append(continuation) }
+    }
+
+    /// `callIndex` 番目 (0 始まり) に呼ばれた受け取りに `result` を渡して再開させる
+    func finish(callIndex: Int, result: Result<FollowingFeed, Failure>) {
+        waitingCalls[callIndex].resume(with: result.mapError { $0 as any Error })
+    }
+
+    /// 使わない
+    func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer { throw Failure() }
+    /// 使わない
+    func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer { throw Failure() }
+    /// 使わない
+    func fetchMyPublicGut() async throws -> MyPublicGut { throw Failure() }
+    /// 使わない
+    func publishGut() async throws -> MyPublicGut { throw Failure() }
+    /// 使わない
+    func unpublishGut() async throws { throw Failure() }
+    /// 使わない
+    func noticeStool(departedCount: Int) async throws { throw Failure() }
+    /// 使わない
+    func followGut(followCode: String) async throws { throw Failure() }
+    /// 使わない
+    func unfollowGut(followCode: String) async throws { throw Failure() }
+    /// 使わない
+    func blockGut(followCode: String) async throws { throw Failure() }
+    /// 使わない
+    func reportGut(followCode: String, postID: String) async throws { throw Failure() }
+    /// 使わない
+    func deleteMyData() async throws { throw Failure() }
+}
+
 /// サーバーを使う機能 (AI の投稿・写真・招待のリンク・メンテナンス中・お通じの知らせ) の、端末の側の計算のテスト。
 @MainActor
 struct ServerFeatureTests {
@@ -262,5 +304,137 @@ struct ServerFeatureTests {
         let relaunched = StoolNoticeCenter(userDefaults: userDefaults)
         relaunched.present(notices: [notice])
         #expect(relaunched.presentedNotice == nil)
+    }
+
+    // MARK: - フォロー中の読み込み
+
+    /// 本文が `text` の投稿 1 件と知らせ `noticeIDs` のフォロー中
+    func feed(text: String, noticeIDs: [String] = []) -> FollowingFeed {
+        FollowingFeed(
+            followCodes: ["FRND2345"],
+            posts: [FollowingFeed.Post(id: UUID().uuidString, followCode: "FRND2345", authorName: "乳酸菌", authorBacteriumID: "b", text: text, postedDateTime: startOfToday)],
+            stoolNotices: noticeIDs.map { FollowingFeed.StoolNotice(id: $0, departedCount: 1, noticedDateTime: startOfToday) })
+    }
+
+    /// `server` の `callIndex` 番目の受け取りが止まるまで待つ (Task の中の load が呼ぶまで)
+    func waitUntilCalled(server: GatedFollowingFeedServer, callCount: Int) async {
+        while server.waitingCalls.count < callCount { await Task.yield() }
+    }
+
+    /// 後から始めた受け取り (ブロックの後の読み直し) が先に返った時、先に始めた受け取りの結果で上書きしない。
+    @Test func followingTimelineKeepsLatestLoadWhenEarlierLoadReturnsLater() async {
+        let server = GatedFollowingFeedServer()
+        let timeline = FollowingTimeline()
+        let center = StoolNoticeCenter(userDefaults: nil)
+        let earlierLoad = Task { await timeline.load(server: server, noticeCenter: center) }
+        await waitUntilCalled(server: server, callCount: 1)
+        let laterLoad = Task { await timeline.load(server: server, noticeCenter: center) }
+        await waitUntilCalled(server: server, callCount: 2)
+        server.finish(callIndex: 1, result: .success(feed(text: "ブロックの後")))
+        await laterLoad.value
+        server.finish(callIndex: 0, result: .success(feed(text: "ブロックの前", noticeIDs: ["old"])))
+        await earlierLoad.value
+        guard case .loaded(let shown) = timeline.phase else {
+            Issue.record("受け取った後の段階になっていない: \(timeline.phase)")
+            return
+        }
+        #expect(shown.posts.map(\.text) == ["ブロックの後"])
+        #expect(center.presentedNotice == nil)
+    }
+
+    /// 受け取りに失敗した時、最初の受け取りなら失敗の表示にし、前に受け取ったものがあればそれを出したままにする。受け取った知らせはまだ出していなければ出す。
+    @Test func followingTimelineFailureKeepsLoadedFeed() async {
+        let server = GatedFollowingFeedServer()
+        let timeline = FollowingTimeline()
+        let center = StoolNoticeCenter(userDefaults: nil)
+        let firstLoad = Task { await timeline.load(server: server, noticeCenter: center) }
+        await waitUntilCalled(server: server, callCount: 1)
+        server.finish(callIndex: 0, result: .failure(GatedFollowingFeedServer.Failure()))
+        await firstLoad.value
+        #expect(timeline.phase == .failed)
+
+        let secondLoad = Task { await timeline.load(server: server, noticeCenter: center) }
+        await waitUntilCalled(server: server, callCount: 2)
+        let loadedFeed = feed(text: "受け取った", noticeIDs: ["n1"])
+        server.finish(callIndex: 1, result: .success(loadedFeed))
+        await secondLoad.value
+        #expect(timeline.phase == .loaded(loadedFeed))
+        #expect(center.presentedNotice?.id == "n1")
+
+        let thirdLoad = Task { await timeline.load(server: server, noticeCenter: center) }
+        await waitUntilCalled(server: server, callCount: 3)
+        server.finish(callIndex: 2, result: .failure(GatedFollowingFeedServer.Failure()))
+        await thirdLoad.value
+        #expect(timeline.phase == .loaded(loadedFeed))
+    }
+
+    // MARK: - Functions の答えの日時
+
+    /// Functions が返す ISO 8601 (ミリ秒つき) の日時を読み、読めない文字列は失敗にする。
+    @Test func serverDecoderReadsISO8601WithMilliseconds() throws {
+        // 0.0005 秒: 小数の秒を Double で表した時の誤差より大きく、ミリ秒の違い (0.001 秒) より小さい幅
+        #expect(
+            abs(
+                try #require(
+                    try kingramServerDataDecoder().decode(
+                        FollowingFeed.self,
+                        from: [
+                            "followCodes": ["FRND2345"],
+                            "posts": [] as [Any],
+                            "stoolNotices": [["id": "n1", "departedCount": 3, "noticedDateTime": "2026-12-05T00:00:00.123Z"]],
+                        ] as [String: Any]
+                    ).stoolNotices.first
+                ).noticedDateTime.timeIntervalSince1970 - 1_796_428_800.123) < 0.0005)
+        #expect(throws: DecodingError.self) {
+            try kingramServerDataDecoder().decode(
+                FollowingFeed.self,
+                from: [
+                    "followCodes": [] as [Any], "posts": [] as [Any],
+                    "stoolNotices": [["id": "n1", "departedCount": 3, "noticedDateTime": "12月5日"]],
+                ] as [String: Any])
+        }
+    }
+
+    // MARK: - 覚える知らせの ID の数
+
+    /// 覚える知らせの ID は新しい方から上限の数だけで、上限ちょうどまでは古いものを捨てず、上限を超えた時に一番古いものを捨てる。
+    @Test func rememberedStoolNoticeIDsKeepNewestUpToLimit() {
+        let almostFull = (0..<(shownStoolNoticeIDsLimit - 1)).map { "n\($0)" }
+        #expect(rememberedStoolNoticeIDs(shownNoticeIDs: almostFull, newNoticeID: "new") == almostFull + ["new"])
+        let full = (0..<shownStoolNoticeIDsLimit).map { "n\($0)" }
+        #expect(rememberedStoolNoticeIDs(shownNoticeIDs: full, newNoticeID: "new") == Array(full.dropFirst()) + ["new"])
+    }
+
+    // MARK: - お通じの知らせを送る日
+
+    /// 今日のお通じは旅立った菌の数を返し、足したばかりで @Query の並びにまだ無いお通じも数える。前の日に足したお通じは知らせない (nil)。
+    @Test func stoolNoticeIsSentOnlyForToday() throws {
+        let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
+        let meals = [MealRecord(eatenDateTime: startOfToday.addingTimeInterval(3_600), foodID: try #require(master.foods.first { $0.name == "ごぼう" }).id, grams: 100)]
+        let newStool = StoolRecord(passedDateTime: startOfToday.addingTimeInterval(10 * 3_600), form: .banana)
+        let now = startOfToday.addingTimeInterval(11 * 3_600)
+        let todayCount = try #require(
+            stoolNoticeDepartedCount(
+                selectedDay: startOfToday, now: now, calendar: calendar, meals: meals, stools: [], newStool: newStool, master: master, tuning: tuning))
+        #expect(todayCount > 0)
+        #expect(
+            todayCount
+                == departedBacteriaCount(meals: meals, stools: [newStool], interval: todayInterval, master: master, tuning: tuning))
+        #expect(
+            stoolNoticeDepartedCount(
+                selectedDay: startOfToday.addingTimeInterval(-24 * 60 * 60), now: now, calendar: calendar, meals: meals, stools: [], newStool: newStool,
+                master: master, tuning: tuning) == nil)
+    }
+
+    // MARK: - 写真の候補の記録のボタン
+
+    /// 残した候補が 1 つ以上あり、どの量も空か読める数の時だけ記録できる。読めない量・範囲の外の量が 1 つでもあれば記録できない。
+    @Test func mealPhotoCandidatesRecordableOnlyWithValidGrams() throws {
+        let foods = Array(master.foods.prefix(2))
+        #expect(isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [:]))
+        #expect(isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [foods[0].id: "50", foods[1].id: " "]))
+        #expect(!isMealPhotoCandidatesRecordable(keptFoods: [], gramsInputs: [:]))
+        #expect(!isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [foods[1].id: "たくさん"]))
+        #expect(!isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [foods[0].id: "0"]))
     }
 }

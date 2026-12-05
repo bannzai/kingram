@@ -196,9 +196,11 @@ struct RecordDayList: View {
     /// 前の日に足したお通じは知らせない (今のお通じではないため)。失敗しても記録には関わらないため何もしない
     /// `newStool` は足したばかりのお通じ (@Query の並びにまだ入っていないことがあるため渡す)
     private func noticeStoolIfToday(newStool: StoolRecord) {
-        guard let server, Calendar.current.isDateInToday(selectedDay) else { return }
-        let departedCount = departedBacteriaCount(
-            meals: meals, stools: stools.contains { $0.id == newStool.id } ? stools : stools + [newStool], interval: dayInterval(date: selectedDay, calendar: .current), master: master, tuning: tuningStore.tuning)
+        guard let server,
+            let departedCount = stoolNoticeDepartedCount(
+                selectedDay: selectedDay, now: .now, calendar: .current, meals: meals, stools: stools, newStool: newStool, master: master,
+                tuning: tuningStore.tuning)
+        else { return }
         Task {
             try? await server.noticeStool(departedCount: departedCount)
         }

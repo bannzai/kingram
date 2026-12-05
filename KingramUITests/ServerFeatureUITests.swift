@@ -191,12 +191,17 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertFalse(friendPost.exists, "ブロックした人の投稿が出ている")
     }
 
-    /// 招待のリンクを開くと、腸内SNS のフォロー中に移り、その人の投稿が出る。
+    /// 招待のリンクを開くと、腸内SNS に移ってフォローしてよいかを聞き、確かめてフォローすると、フォロー中にその人の投稿が出る。
+    /// 確かめる前はフォローしない (リンクは誰でも作れるため)
     @MainActor
-    func testInvitationLinkFollows() {
+    func testInvitationLinkFollowsAfterConfirmation() {
         let app = launch(launchArgument: "-uiTestServer")
         XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
         app.open(URL(string: "kingram://follow?code=FRND2345")!)
+        let followButton = app.buttons.matching(identifier: "gut_sns_invitation_follow").firstMatch
+        XCTAssertTrue(followButton.waitForExistence(timeout: timeout), "フォローしてよいかの確かめが出ない")
+        XCTAssertFalse(postElement(app: app, text: "フォロー先の菌の 投稿").exists, "確かめる前にフォローしている")
+        followButton.tap()
         XCTAssertTrue(
             postElement(app: app, text: "フォロー先の菌の 投稿").waitForExistence(timeout: timeout), "招待のリンクを開いてもフォロー中に投稿が出ない")
         XCTAssertTrue(app.staticTexts["招待のリンクの腸をフォローしました"].exists, "フォローした案内が出ない")

@@ -54,6 +54,8 @@ struct GutSNSScreen: View {
     @State private var isSharingSheetPresented = false
     /// 通報・ブロックを選んでいる投稿
     @State private var actionTargetPost: FollowingFeed.Post?
+    /// 開かれた招待のリンクのフォローの ID。利用者がフォローすると決めるまで持つ (リンクは誰でも作れるため、確かめずにフォローしない)
+    @State private var pendingInvitationFollowCode: String?
     /// 画面の下に出す、通報・ブロック・招待の結果の 1 行
     @State private var actionResultMessage: String?
 
@@ -108,7 +110,20 @@ struct GutSNSScreen: View {
             await load()
         }
         .task(id: invitationInbox.followCode) {
-            await followInvitedGut()
+            guard let followCode = invitationInbox.followCode else { return }
+            pendingInvitationFollowCode = followCode
+            invitationInbox.followCode = nil
+        }
+        .confirmationDialog(
+            "招待のリンクの腸をフォローしますか", isPresented: invitationBinding, titleVisibility: .visible, presenting: pendingInvitationFollowCode
+        ) { followCode in
+            Button("フォローする") {
+                Task { await followInvitedGut(followCode: followCode) }
+            }
+            .accessibilityIdentifier("gut_sns_invitation_follow")
+            Button("やめる", role: .cancel) {}
+        } message: { _ in
+            Text("フォローすると その腸の菌の投稿とお通じの知らせが フォロー中に出ます")
         }
         // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す
         .sheet(isPresented: $isSharingSheetPresented, onDismiss: { Task { await reloadFollowing() } }) {
@@ -157,9 +172,9 @@ struct GutSNSScreen: View {
         }
     }
 
-    /// 開かれた招待のリンクの人をフォローし、フォロー中を出す。届いていなければ何もしない
-    private func followInvitedGut() async {
-        guard let followCode = invitationInbox.followCode, let server else { return }
+    /// 利用者がフォローすると決めた、招待のリンクの人をフォローし、フォロー中を出す
+    private func followInvitedGut(followCode: String) async {
+        guard let server else { return }
         do {
             try await server.followGut(followCode: followCode)
             actionResultMessage = "招待のリンクの腸をフォローしました"
@@ -168,8 +183,6 @@ struct GutSNSScreen: View {
         }
         selectedFeed = .following
         await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
-        // この task の id の値のため、フォローと読み直しを終えてから受け口を空にする (先に空にすると、この task が取り消されて通信が途中で止まる)
-        invitationInbox.followCode = nil
     }
 
     /// 通報・ブロックの操作を実行し、結果の 1 行を出してフォロー中を読み直す
@@ -180,6 +193,11 @@ struct GutSNSScreen: View {
             actionResultMessage = (try? await operation(server)) ?? "通信できませんでした もう一度お試しください"
             await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
         }
+    }
+
+    /// 招待のリンクのフォローの確かめを出しているか。閉じたら持っていた ID を捨てる
+    private var invitationBinding: Binding<Bool> {
+        Binding(get: { pendingInvitationFollowCode != nil }, set: { isPresented in if !isPresented { pendingInvitationFollowCode = nil } })
     }
 
     /// 通報・ブロックの選択を出しているか

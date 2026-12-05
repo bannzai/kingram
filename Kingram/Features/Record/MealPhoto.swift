@@ -19,6 +19,12 @@ func mealPhotoJPEGData(image: UIImage) -> Data? {
         .jpegData(compressionQuality: mealPhotoJPEGQuality)
 }
 
+/// 写真の候補の画面で「記録する」を押せるかを返す。残した候補が 1 つ以上あり、どの量の入力も空か読める数の時だけ押せる。
+/// 量を入れていない候補 (`gramsInputs` に無い) は空の入力 ("") と同じく、量の無い記録として保存できる
+func isMealPhotoCandidatesRecordable(keptFoods: [Food], gramsInputs: [Food.ID: String]) -> Bool {
+    !keptFoods.isEmpty && keptFoods.allSatisfy { isMealGramsInputSavable(text: gramsInputs[$0.id] ?? "") }
+}
+
 /// 写真の解析の途中と結果。
 enum MealPhotoAnalysis: Equatable {
     /// 送って答えを待っている
@@ -225,8 +231,7 @@ struct MealPhotoCandidatesSheet: View {
                         // 入れていない量は空の入力 ("") と同じく、量の無い記録にする
                         onRecord(keptFoods.map { food in (food, parseGrams(text: gramsInputs[food.id] ?? "")) })
                     }
-                    // 入れていない量は空の入力 ("") と同じく、保存できる量として数える
-                    .disabled(isRecorded || keptFoods.isEmpty || !keptFoods.allSatisfy { isMealGramsInputSavable(text: gramsInputs[$0.id] ?? "") })
+                    .disabled(isRecorded || !isMealPhotoCandidatesRecordable(keptFoods: keptFoods, gramsInputs: gramsInputs))
                     .accessibilityIdentifier("meal_photo_record")
                 }
             }

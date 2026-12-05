@@ -6,7 +6,12 @@ import SwiftUI
 private let shownStoolNoticeIDsKey = "shownStoolNoticeIDs"
 
 /// 覚えておく出した知らせの ID の数の上限。200: 知らせの寿命 (24 時間) の間にフォロー先から届く数より十分多く、UserDefaults に置いても小さい数
-private let shownStoolNoticeIDsLimit = 200
+let shownStoolNoticeIDsLimit = 200
+
+/// 出した知らせの ID の並び (古い順) に `newNoticeID` を足し、新しい方から `shownStoolNoticeIDsLimit` 件だけを残して返す
+func rememberedStoolNoticeIDs(shownNoticeIDs: [String], newNoticeID: String) -> [String] {
+    Array((shownNoticeIDs + [newNoticeID]).suffix(shownStoolNoticeIDsLimit))
+}
 
 /// フォローしている人のお通じの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID を覚える。
 @Observable final class StoolNoticeCenter {
@@ -27,7 +32,7 @@ private let shownStoolNoticeIDsLimit = 200
     /// 出していない知らせが無ければ何もしない
     func present(notices: [FollowingFeed.StoolNotice]) {
         guard presentedNotice == nil, let notice = notices.first(where: { !shownNoticeIDs.contains($0.id) }) else { return }
-        shownNoticeIDs = Array((shownNoticeIDs + [notice.id]).suffix(shownStoolNoticeIDsLimit))
+        shownNoticeIDs = rememberedStoolNoticeIDs(shownNoticeIDs: shownNoticeIDs, newNoticeID: notice.id)
         userDefaults?.set(shownNoticeIDs, forKey: shownStoolNoticeIDsKey)
         presentedNotice = notice
     }
@@ -71,6 +76,7 @@ struct StoolNoticeOverlay: View {
         // 背景の上に重ねて出すため、ほかの画面の枠と同じ面の色と細い線で区切る (半透明のガラス風にしない)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(.separator), lineWidth: 1))
+        // 96pt: 画面の下のタブバー (約 50pt) と、その上の一覧の最後の行に重ならない高さ
         .padding(.bottom, 96)
         .frame(maxHeight: .infinity, alignment: .bottom)
         .transition(.move(edge: .bottom).combined(with: .opacity))
