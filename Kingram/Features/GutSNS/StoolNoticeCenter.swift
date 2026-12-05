@@ -57,6 +57,7 @@ struct StoolNoticeOverlay: View {
 
     /// 下から出る札
     var body: some View {
+        // 8pt: 菌の印どうしと、印と文の間を、同じまとまりに見せる最小の間隔
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 ForEach(0..<3, id: \.self) { index in
@@ -78,6 +79,7 @@ struct StoolNoticeOverlay: View {
         .padding(.vertical, 16)
         .padding(.horizontal, 24)
         // 背景の上に重ねて出すため、ほかの画面の枠と同じ面の色と細い線で区切る (半透明のガラス風にしない)
+        // 角丸 14pt と 1pt の線: 腸内SNS のタイムラインの枠 (GutSNSScreen の postList の角丸 14pt と区切り線 1pt) とそろえる
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(.separator), lineWidth: 1))
         // 96pt: 画面の下のタブバー (約 50pt) と、その上の一覧の最後の行に重ならない高さ

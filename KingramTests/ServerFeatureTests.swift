@@ -311,6 +311,17 @@ struct ServerFeatureTests {
                 == MaintenanceState(maintenance: true, message: nil, button: nil))
     }
 
+    /// button は label が空でなく url が http か https の時だけ読む。label だけが空の時も捨てる。
+    @Test func maintenanceButtonNeedsLabelAndWebURL() throws {
+        #expect(parseMaintenanceButton(object: ["label": "", "url": "https://example.com"]) == nil)
+        #expect(parseMaintenanceButton(object: ["label": "詳しく", "url": "ftp://example.com"]) == nil)
+        #expect(parseMaintenanceButton(object: ["label": "詳しく"]) == nil)
+        #expect(parseMaintenanceButton(object: nil) == nil)
+        #expect(
+            parseMaintenanceButton(object: ["label": "詳しく", "url": "http://example.com"])
+                == MaintenanceState.Button(label: "詳しく", url: try #require(URL(string: "http://example.com"))))
+    }
+
     /// maintenance・source・changedAt の形が違う状態は読まない (メンテナンス中でないとして扱う)。
     @Test func rejectsMalformedMaintenanceState() {
         for json in [
@@ -411,6 +422,45 @@ struct ServerFeatureTests {
         server.finish(callIndex: 2, result: .failure(GatedFollowingFeedServer.Failure()))
         await thirdLoad.value
         #expect(timeline.phase == .loaded(loadedFeed))
+    }
+
+    // MARK: - 腸の公開とフォローの画面のフォローの一覧
+
+    /// 読み直しが重なり、後から始めた読み直しが先に返った時、先に始めた読み直しの答えで上書きしない。
+    @Test func followCodesListKeepsLatestReload() async {
+        let server = GatedFollowingFeedServer()
+        let list = FollowCodesList()
+        let earlier = Task { await list.reload(server: server) }
+        await waitUntilCalled(server: server, callCount: 1)
+        let later = Task { await list.reload(server: server) }
+        await waitUntilCalled(server: server, callCount: 2)
+        server.finish(callIndex: 1, result: .success(FollowingFeed(followCodes: ["NEWCODE2"], posts: [], stoolNotices: [])))
+        await later.value
+        server.finish(callIndex: 0, result: .success(FollowingFeed(followCodes: ["OLDCODE2"], posts: [], stoolNotices: [])))
+        await earlier.value
+        #expect(list.followCodes == ["NEWCODE2"])
+    }
+
+    /// 空にした後に、空にする前に始めた読み直しの答えが返っても、空のままにする。読めなかった時は前の一覧のままにする。
+    @Test func followCodesListClearDiscardsInFlightReload() async {
+        let server = GatedFollowingFeedServer()
+        let list = FollowCodesList()
+        let first = Task { await list.reload(server: server) }
+        await waitUntilCalled(server: server, callCount: 1)
+        server.finish(callIndex: 0, result: .success(FollowingFeed(followCodes: ["FRND2345"], posts: [], stoolNotices: [])))
+        await first.value
+        #expect(list.followCodes == ["FRND2345"])
+        let failing = Task { await list.reload(server: server) }
+        await waitUntilCalled(server: server, callCount: 2)
+        server.finish(callIndex: 1, result: .failure(GatedFollowingFeedServer.Failure()))
+        await failing.value
+        #expect(list.followCodes == ["FRND2345"])
+        let inFlight = Task { await list.reload(server: server) }
+        await waitUntilCalled(server: server, callCount: 3)
+        list.clear()
+        server.finish(callIndex: 2, result: .success(FollowingFeed(followCodes: ["FRND2345"], posts: [], stoolNotices: [])))
+        await inFlight.value
+        #expect(list.followCodes.isEmpty)
     }
 
     // MARK: - Functions の答えの日時

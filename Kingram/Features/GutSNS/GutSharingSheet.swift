@@ -9,7 +9,7 @@ struct GutSharingSheet: View {
     /// 自分の腸の公開の状態。読み終わるまでは nil
     @State private var myPublicGut: MyPublicGut?
     /// フォローしている人のフォローの ID
-    @State private var followCodes: [String] = []
+    @State private var followCodes = FollowCodesList()
     /// 入れているフォローの ID
     @State private var followCodeInput = ""
     /// サーバーを呼んでいる途中か
@@ -87,9 +87,9 @@ struct GutSharingSheet: View {
                     .accessibilityIdentifier("gut_sharing_follow")
                 }
 
-                if !followCodes.isEmpty {
+                if !followCodes.followCodes.isEmpty {
                     Section("フォロー中") {
-                        ForEach(followCodes, id: \.self) { followCode in
+                        ForEach(followCodes.followCodes, id: \.self) { followCode in
                             HStack {
                                 Text(followCode)
                                     .monospaced()
@@ -137,7 +137,7 @@ struct GutSharingSheet: View {
                         try await server.deleteMyData()
                         gutPostCache?.clear()
                         myPublicGut = MyPublicGut(followCode: nil)
-                        followCodes = []
+                        followCodes.clear()
                         return "サーバーのデータを全部消しました"
                     }
                 }
@@ -152,9 +152,7 @@ struct GutSharingSheet: View {
 
     /// フォローしている人のフォローの ID を読み直す
     private func reloadFollowing() async {
-        if let feed = try? await server.fetchFollowingFeed() {
-            followCodes = feed.followCodes
-        }
+        await followCodes.reload(server: server)
     }
 
     /// `operation` を実行し、返した文か失敗の文を結果の 1 行に出す。実行の途中は画面を押せなくする
