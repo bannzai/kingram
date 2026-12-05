@@ -52,9 +52,10 @@ func stoolsInInterval(stools: [StoolRecord], interval: DateInterval) -> [StoolRe
     stools.filter { isInDayInterval(date: $0.passedDateTime, interval: interval) }.sorted { $0.passedDateTime < $1.passedDateTime }
 }
 
-/// `day` の日の実感を返す。無い時は nil。同じ日に複数ある時 (記録の画面が 1 日 1 件にするため、通常は起きない) は、並びの最後のものを返す。
+/// `day` の日 (`calendar` のタイムゾーンでの年月日) の実感を返す。無い時は nil。同じ日に複数ある時 (記録の画面が 1 日 1 件にするため、通常は起きない) は、並びの最後のものを返す。
+/// 実感の日は `feltDate(dateTime:timeZone:)` で求めた値と比べる (`feltDate` は年月日の UTC の 0 時で、端末の暦の「同じ日か」で比べると UTC より西の地域で前の日にずれるため)。
 func feelingOfDay(feelings: [FeelingRecord], day: Date, calendar: Calendar) -> FeelingRecord? {
-    feelings.last { calendar.isDate($0.feltDate, inSameDayAs: day) }
+    feelings.last { $0.feltDate == feltDate(dateTime: day, timeZone: calendar.timeZone) }
 }
 
 /// お通じのあった日 `stoolDay` までの `lookbackDays` 日間 (お通じの日を含む) の、食物繊維の量 (g) の 1 日あたりの平均を返す。`lookbackDays` が 0 以下の時は 0。

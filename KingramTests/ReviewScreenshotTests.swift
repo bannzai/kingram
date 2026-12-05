@@ -41,7 +41,7 @@ nonisolated final class ReviewScreenshotTests: XCTestCase {
                     StoolRecord(passedDateTime: dateTime(dayIndex: stool.0, hour: 7 + index % 2 * 14), form: stool.1)
                 },
                 feelings: [(3, 3, 3), (2, 3, 2), (3, 3, 4), (4, 3, 4), (2, 2, 3), (4, 4, 4), (5, 4, 5)].enumerated().map { dayIndex, values in
-                    FeelingRecord(feltDate: dateTime(dayIndex: dayIndex, hour: 0), bellyLightness: values.0, skinCondition: values.1, mood: values.2)
+                    FeelingRecord(feltDate: feltDate(dateTime: dateTime(dayIndex: dayIndex, hour: 12), timeZone: calendar.timeZone), bellyLightness: values.0, skinCondition: values.1, mood: values.2)
                 },
                 master: try loadBundledJSON(type: Master.self, resource: "Master"),
                 tuning: try loadTuning(defaults: UserDefaults(suiteName: "ReviewScreenshotTests")!),

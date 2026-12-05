@@ -152,15 +152,25 @@ struct ReviewCalculationTests {
             ).map(\.form) == [.hard, .banana])
     }
 
-    /// 実感は、`feltDate` (その日の 0 時) が同じ日のものを返す。その日の別の時刻から引いても同じ。
+    /// 実感は、`feltDate` (記録した日の年月日の UTC の 0 時) がその日のものを返す。その日の別の時刻から引いても同じ。
     @Test func feelingMatchesByFeltDate() {
         let feelings = [
-            FeelingRecord(feltDate: december(day: 4), bellyLightness: 2, skinCondition: 2, mood: 2),
-            FeelingRecord(feltDate: december(day: 5), bellyLightness: 4, skinCondition: 3, mood: 5),
+            FeelingRecord(feltDate: feltDate(dateTime: december(day: 4), timeZone: calendar.timeZone), bellyLightness: 2, skinCondition: 2, mood: 2),
+            FeelingRecord(feltDate: feltDate(dateTime: december(day: 5), timeZone: calendar.timeZone), bellyLightness: 4, skinCondition: 3, mood: 5),
         ]
         #expect(feelingOfDay(feelings: feelings, day: december(day: 5, hour: 15), calendar: calendar)?.mood == 5)
         #expect(feelingOfDay(feelings: feelings, day: december(day: 4, hour: 23), calendar: calendar)?.mood == 2)
         #expect(feelingOfDay(feelings: feelings, day: december(day: 3), calendar: calendar) == nil)
+    }
+
+    /// UTC より西の地域 (ニューヨーク) でも、実感は記録した日に出る。`feltDate` の UTC の 0 時は、その地域の時刻では前の日の夜に当たるため、暦の「同じ日か」で比べると前の日にずれる。
+    @Test func feelingMatchesTheRecordedDayWestOfUTC() {
+        var newYorkCalendar = Calendar(identifier: .gregorian)
+        newYorkCalendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let december5Noon = newYorkCalendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 12))!
+        let feelings = [FeelingRecord(feltDate: feltDate(dateTime: december5Noon, timeZone: newYorkCalendar.timeZone), bellyLightness: 4, skinCondition: 4, mood: 4)]
+        #expect(feelingOfDay(feelings: feelings, day: december5Noon, calendar: newYorkCalendar)?.mood == 4)
+        #expect(feelingOfDay(feelings: feelings, day: newYorkCalendar.date(byAdding: .day, value: -1, to: december5Noon)!, calendar: newYorkCalendar) == nil)
     }
 
     // MARK: - お通じまでの N 日間
@@ -210,8 +220,8 @@ struct ReviewCalculationTests {
         #expect(
             feelingOfDay(
                 feelings: [
-                    FeelingRecord(feltDate: december(day: 5), bellyLightness: 1, skinCondition: 1, mood: 1),
-                    FeelingRecord(feltDate: december(day: 5), bellyLightness: 4, skinCondition: 4, mood: 4),
+                    FeelingRecord(feltDate: feltDate(dateTime: december(day: 5), timeZone: calendar.timeZone), bellyLightness: 1, skinCondition: 1, mood: 1),
+                    FeelingRecord(feltDate: feltDate(dateTime: december(day: 5), timeZone: calendar.timeZone), bellyLightness: 4, skinCondition: 4, mood: 4),
                 ],
                 day: december(day: 5),
                 calendar: calendar
