@@ -179,6 +179,9 @@ final class RecordScreenTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
         XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        // 下で菌の札が既定の調整値の 1 匹であることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
+        resetTuning(app: app)
+        app.buttons["developer_menu_close"].tap()
 
         // 量が空なら保存でき、範囲の外の数 (0) では保存できない (保存できる境界の両側)
         element(app, identifier: "record_add_meal").tap()
