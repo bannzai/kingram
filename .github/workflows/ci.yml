@@ -35,6 +35,35 @@ jobs:
           persist-credentials: false
       - run: bash scripts/test/test-select-physical-device.sh
 
+  # Firebase Functions (functions/) のビルド・単体テストと、Emulator でのセキュリティルール・callable のテスト。
+  # Xcode が要らず数分で終わるため、Linux で PR の push でも動かす。作りは bannzai/snapmon の .github/workflows/firebase-ci.yml と同じ。
+  functions:
+    runs-on: ubuntu-latest
+    # 15 分: npm ci (2〜3 分) と Emulator の起動とテスト (数分) に余裕を持たせた仮の値。実測が出たら直す
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # functions/package.json の engines.node に合わせる
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      # Firestore の Emulator は Java 21 以上を要求する (firebase-tools の要件)
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:emulator
+
   # public リポジトリのため macOS runner は無料。
   # macOS の runner を 5 分以上使うため、PR の push では動かさず、マージの前に workflow_dispatch で PR の head に対して流す。
   build-and-test:

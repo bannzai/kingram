@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// 読み書きの範囲は、owner が承認した型 (issue #28・#30 の本文の型のコメント) のとおり。
+// アプリは Firestore を直接読み書きせず Functions (Admin SDK はこのルールを通らない) を呼ぶが、
+// 直接の読み書きにも型のコメントの範囲を守らせる。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // User: 本人だけが読める。書くのは Functions だけ (AI の呼び出しの回数を利用者に書き換えさせない)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+
+      // Following: 本人だけが読み書きできる
+      match /following/{followedUID} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['id', 'followedDateTime'])
+          && request.resource.data.id == followedUID
+          && request.resource.data.followedDateTime is timestamp;
+      }
+
+      // Block: 本人だけが読み書きできる
+      match /blocks/{blockedUID} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['id', 'blockedDateTime'])
+          && request.resource.data.id == blockedUID
+          && request.resource.data.blockedDateTime is timestamp;
+      }
+    }
+
+    // PublicGut: ログインしていれば読める。書くのは Functions だけ
+    match /publicGuts/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false;
+
+      // PublicGutPost: ログインしていれば読める。書くのは Functions だけ
+      match /posts/{postID} {
+        allow read: if isSignedIn();
+        allow write: if false;
+      }
+
+      // StoolNotice: ログインしていれば読める。書くのは Functions だけ
+      match /stoolNotices/{noticeID} {
+        allow read: if isSignedIn();
+        allow write: if false;
+      }
+    }
+
+    // Report: 利用者は自分の通報を作るだけで、読めない
+    match /reports/{reportID} {
+      allow read, update, delete: if false;
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['id', 'reporterUID', 'reportedUID', 'reportedPostID', 'reportedDateTime'])
+        && request.resource.data.id == reportID
+        && request.resource.data.reporterUID == request.auth.uid
+        && request.resource.data.reportedUID is string
+        && (request.resource.data.reportedPostID == null || request.resource.data.reportedPostID is string)
+        && request.resource.data.reportedDateTime is timestamp;
+    }
+
+    // AIDailyCount: Functions だけが読み書きする
+    match /aiDailyCounts/{date} {
+      allow read, write: if false;
+    }
+  }
+}

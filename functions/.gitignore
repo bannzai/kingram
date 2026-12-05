@@ -1,0 +1,5 @@
+node_modules/
+lib/
+*.log
+# scripts/copy-master.mjs がアプリの同梱のデータ (Kingram/Resources/) から写す。正はアプリ側の 1 か所
+master/
