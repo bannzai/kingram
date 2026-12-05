@@ -5,7 +5,7 @@ import UIKit
 @testable import Kingram
 
 /// 投稿の生成の答えを決めておき、呼ばれた回数と依頼を数える `KingramServer`。投稿の生成と知らせ以外の操作は使わない。
-private final class CountingKingramServer: KingramServer {
+final class CountingKingramServer: KingramServer {
     /// 投稿の生成の答え。nil の時は通信に失敗する
     var gutPostAnswer: GutPostAnswer?
     /// 投稿の生成が呼ばれた時の依頼 (呼ばれた順)
@@ -51,7 +51,7 @@ private final class CountingKingramServer: KingramServer {
 }
 
 /// フォロー中の受け取りを呼ばれた順に止め、テストが `finish(callIndex:result:)` で結果を渡すまで返さない `KingramServer`。受け取りの完了の順を始めた順と逆にするために使う。
-private final class GatedFollowingFeedServer: KingramServer {
+final class GatedFollowingFeedServer: KingramServer {
     /// 呼ばれた順の、止まっている受け取り
     private(set) var waitingCalls: [CheckedContinuation<FollowingFeed, any Error>] = []
 
