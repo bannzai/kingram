@@ -9,10 +9,7 @@ final class GutSNSTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        let tab = app.buttons["tab_gut_sns"]
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
-        XCTAssertTrue(tab.waitForExistence(timeout: 5), "腸内SNS のタブが無い")
-        tab.tap()
+        openTab(app: app, title: "腸内SNS")
         let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
         // 5 秒: 見本の投稿は端末の中で作るため、画面が出てから並ぶまでの余裕
         XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: 5), "投稿が並ばない")
@@ -32,10 +29,7 @@ final class GutSNSTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
         app.launch()
-        let tab = app.buttons["tab_gut_sns"]
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
-        XCTAssertTrue(tab.waitForExistence(timeout: 5), "腸内SNS のタブが無い")
-        tab.tap()
+        openTab(app: app, title: "腸内SNS")
         // 5 秒: 画面を開いた時の受け取りが終わり、投稿が並ぶまでの余裕
         XCTAssertTrue(
             postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: 5), "画面を開いた時の 1 回目の投稿が並ばない")
@@ -77,10 +71,7 @@ final class GutSNSTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore", launchArgument]
         app.launch()
-        let tab = app.buttons["tab_gut_sns"]
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
-        XCTAssertTrue(tab.waitForExistence(timeout: 5), "腸内SNS のタブが無い")
-        tab.tap()
+        openTab(app: app, title: "腸内SNS")
         // 5 秒: 画面を開いた時の受け取りが終わり、段階の表示が出るまでの余裕
         XCTAssertTrue(
             app.descendants(matching: .any)[identifier].waitForExistence(timeout: 5), "\(identifier) の表示が出ない")

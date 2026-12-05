@@ -1,17 +1,8 @@
 import SwiftUI
 
-/// 全画面で共通に使う色。承認済みの見本 (`documents/design/mock-2026-12-04/index.html`) の色で、生成りの背景に緑を基調にする。
+/// 画面の中身を表す色。値は承認済みの見本 (`documents/design/mock-2026-12-04/index.html`) の色で、緑を基調にする。
+/// 文字・背景・区切りの線は iOS の標準の色 (`Color.primary`・`Color(.systemGroupedBackground)` 等) を使い、ここには置かない (ダークモードで標準のナビゲーションバー・タブバーと色をそろえるため)。
 enum Palette {
-    /// 画面の背景 (生成り)
-    static let background = Color(hex: 0xF3F1EA)
-    /// 本文の文字
-    static let ink = Color(hex: 0x23291F)
-    /// 補足の文字
-    static let sub = Color(hex: 0x6D7466)
-    /// 区切りの線
-    static let line = Color(hex: 0xE3E0D6)
-    /// カードの背景
-    static let card = Color.white
     /// 基調の緑。選んでいるタブにも使う
     static let green = Color(hex: 0x3F7D4E)
     /// 薄い緑
@@ -26,10 +17,10 @@ enum Palette {
     static let collectedBacteria = Color(hex: 0xE0913A)
     /// 歩いた時間の印
     static let walk = Color(hex: 0x2F97A8)
-    /// 記録の無い日の印
-    static let empty = Color(hex: 0xD5D1C4)
-    /// ふりかえりで、お通じの日までの期間の列の背景
-    static let lookback = Color(hex: 0xF1EDE1)
+    /// 記録の無い日の印。ダークモードでも背景から見分けられるよう、標準の灰色にする
+    static let empty = Color(.systemGray4)
+    /// ふりかえりで、お通じの日までの期間の列の背景。上に標準の色の文字を載せるため、ダークモードで暗くなる標準の塗りにする
+    static let lookback = Color(.tertiarySystemFill)
 }
 
 extension Color {

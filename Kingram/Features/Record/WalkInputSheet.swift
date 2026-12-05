@@ -24,7 +24,7 @@ struct WalkInputSheet: View {
                         .focused($isMinutesFocused)
                         .accessibilityIdentifier("record_walk_minutes_input")
                     Text("分")
-                        .foregroundStyle(Palette.sub)
+                        .foregroundStyle(Color.secondary)
                 }
             }
             .navigationTitle("歩いた時間")

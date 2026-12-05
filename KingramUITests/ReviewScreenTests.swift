@@ -9,11 +9,7 @@ final class ReviewScreenTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        let reviewTab = app.buttons["tab_review"]
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
-        XCTAssertTrue(reviewTab.waitForExistence(timeout: 5))
-        reviewTab.tap()
-        XCTAssertTrue(app.staticTexts["screen_title_review"].waitForExistence(timeout: 5), "ふりかえりの画面が出ない")
+        openTab(app: app, title: "ふりかえり")
 
         var previousMinX = -CGFloat.infinity
         for index in 0..<7 {
@@ -51,8 +47,7 @@ final class ReviewScreenTests: XCTestCase {
         app.buttons["developer_menu_insert_sample_records"].tap()
         app.buttons["developer_menu_close"].tap()
 
-        app.buttons["tab_review"].tap()
-        XCTAssertTrue(app.staticTexts["screen_title_review"].waitForExistence(timeout: 5), "ふりかえりの画面が出ない")
+        openTab(app: app, title: "ふりかえり")
         for index in 0..<7 {
             let fiber = app.staticTexts["review_fiber_\(index)"]
             XCTAssertTrue(fiber.exists, "\(index) 番目の日の食物繊維の量が無い")

@@ -37,6 +37,7 @@ struct ReviewCalculationTests {
         Tuning(
             bacteriaPerFiberGram: 4,
             bacteriaPerTenGramsOfAddFood: 0.7,
+            bacteriaPerBacteriumOfMealWithoutGrams: 1,
             stoolDepartureRatio: 0.3,
             lookbackDaysBeforeStool: lookbackDaysBeforeStool,
             drawnBacteriaLimit: 200,
@@ -116,6 +117,19 @@ struct ReviewCalculationTests {
         ]
         expectClose(actual: fiberGrams(meals: meals, interval: december5, master: master), expected: 11)
         expectClose(actual: fiberGrams(meals: meals, interval: dayInterval(date: december(day: 4), calendar: calendar), master: master), expected: 5)
+    }
+
+    /// 量を入れずに記録した食べたものは、食物繊維の合計に数えない。集めた菌の数には、たどれる菌ごとに調整値の 1 匹を足す。
+    /// 12/5: 育菌の食材 200 g (10 g・40 匹) + 量の無い育菌の食材 (0 g・b1・b2 に 1 匹ずつ) = 10 g・42 匹。
+    @Test func mealWithoutGramsIsNotCountedInFiberButCollectsBacteria() {
+        let meals = [
+            MealRecord(eatenDateTime: december(day: 5, hour: 8), foodID: "food:test:grow", grams: 200),
+            MealRecord(eatenDateTime: december(day: 5, hour: 12), foodID: "food:test:grow", grams: nil),
+        ]
+        expectClose(actual: fiberGrams(meals: meals, interval: december5, master: master), expected: 10)
+        expectClose(actual: collectedBacteriaTotal(meals: meals, stools: [], interval: december5, master: master, tuning: makeTuning()), expected: 42)
+        expectClose(
+            actual: lookbackAverageFiberGrams(meals: meals, stoolDay: december(day: 5), lookbackDays: 1, master: master, calendar: calendar), expected: 10)
     }
 
     /// 記録の無い日は、どの数も 0 で、お通じと実感は無い。

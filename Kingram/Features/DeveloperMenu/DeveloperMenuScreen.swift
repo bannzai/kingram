@@ -127,7 +127,7 @@
                     }
                 }
                 .scrollContentBackground(.hidden)
-                .background(Palette.background)
+                .background(Color(.systemGroupedBackground))
                 .tint(Palette.green)
                 .navigationTitle("開発者メニュー")
                 .navigationBarTitleDisplayMode(.inline)
@@ -148,7 +148,7 @@
                 Text(title)
                 Spacer()
                 Text("\(count) 件")
-                    .foregroundStyle(Palette.sub)
+                    .foregroundStyle(Color.secondary)
                     .accessibilityIdentifier(identifier)
             }
         }
@@ -176,7 +176,7 @@
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.subheadline)
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                 Text(value)
                     .font(.headline)
                     .foregroundStyle(Palette.green)

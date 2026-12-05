@@ -18,6 +18,7 @@ struct TuningTests {
         let tuning = try loadTuning(defaults: makeEmptyDefaults())
         #expect(tuning.bacteriaPerFiberGram == 4)
         #expect(tuning.bacteriaPerTenGramsOfAddFood == 0.7)
+        #expect(tuning.bacteriaPerBacteriumOfMealWithoutGrams == 1)
         #expect(tuning.stoolDepartureRatio == 0.3)
         #expect(tuning.lookbackDaysBeforeStool == 3)
         #expect(tuning.drawnBacteriaLimit == 200)

@@ -7,24 +7,20 @@ struct GutSNSScreen: View {
     @Environment(\.gutPostSource) private var gutPostSource
     /// 投稿者の菌の色と形を引く、同梱のデータ
     @Environment(\.master) private var master
-    /// タイムラインの読み込みの状態。ほかのタブへ移ると画面ごと捨てられ、タブを開くたびに作り直して受け取り、引っ張るたびに受け取り直す
+    /// タイムラインの読み込みの状態。ほかのタブへ移っても残り、タブを開くたびと引っ張るたびに受け取り直す (受け取り直す間は前に受け取った投稿を出したままにする)
     @State private var timeline = GutSNSTimeline()
 
-    /// 見出しと、読み込みの段階に応じた中身。どの段階でも引っ張って更新できるよう、全体を 1 つのスクロールに置く
+    /// 読み込みの段階に応じた中身。どの段階でも引っ張って更新できるよう、全体を 1 つのスクロールに置く。画面の名前はナビゲーションバーに出す
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("腸内タイムライン")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .accessibilityIdentifier("screen_title_\(AppTab.gutSNS.id)")
-                    .padding(.top, 16)
-                content
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
+            content
+                // 8: ナビゲーションバーの下端から一覧の枠までを、ほかのタブの画面の中身の上の余白とそろえるため
+                .padding(.top, 8)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
         }
-        .background(Palette.background)
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(AppTab.gutSNS.title)
         .refreshable {
             await timeline.load(source: gutPostSource)
         }
@@ -52,7 +48,7 @@ struct GutSNSScreen: View {
             VStack(spacing: 0) {
                 ForEach(Array(posts.enumerated()), id: \.element.id) { index, post in
                     if index > 0 {
-                        Rectangle().fill(Palette.line).frame(height: 1)
+                        Rectangle().fill(Color(.separator)).frame(height: 1)
                     }
                     GutPostRow(
                         post: post,
@@ -62,8 +58,7 @@ struct GutSNSScreen: View {
                 }
             }
             .padding(.horizontal, 12)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line, lineWidth: 1))
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         }
     }
 
@@ -72,10 +67,10 @@ struct GutSNSScreen: View {
         VStack(spacing: 4) {
             Text(title)
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Color.primary)
             Text(detail)
                 .font(.system(size: 12))
-                .foregroundStyle(Palette.sub)
+                .foregroundStyle(Color.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 40)
@@ -84,5 +79,7 @@ struct GutSNSScreen: View {
 }
 
 #Preview {
-    GutSNSScreen()
+    NavigationStack {
+        GutSNSScreen()
+    }
 }

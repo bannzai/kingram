@@ -38,34 +38,24 @@ struct BacteriaScreen: View {
             master: Self.master
         )
         VStack(spacing: 0) {
-            // 余白と文字の大きさは見本の `.bar` (上 16px・左右 18px・下 10px、文字 17px の太字) を 4 の刻みに寄せた
-            HStack {
-                Text(AppTab.bacteria.title)
-                    .font(.headline)
-                    .foregroundStyle(Palette.ink)
-                    .accessibilityIdentifier("screen_title_\(AppTab.bacteria.id)")
-                Spacer()
-                Picker("期間", selection: $period) {
-                    ForEach(BacteriaPeriod.allCases) { period in
-                        Text(period.title).tag(period)
-                    }
+            Picker("期間", selection: $period) {
+                ForEach(BacteriaPeriod.allCases) { period in
+                    Text(period.title).tag(period)
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .accessibilityIdentifier("bacteria_period")
             }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("bacteria_period")
             .padding(.horizontal, 16)
-            .padding(.top, 16)
             .padding(.bottom, 8)
 
             // 文字の大きさは見本の `.total` (数 26px の太字・単位 12px)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(rows.map(\.count).reduce(0, +))")
                     .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                 Text("匹")
                     .font(.caption)
-                    .foregroundStyle(Palette.sub)
+                    .foregroundStyle(Color.secondary)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("bacteria_total")
@@ -79,14 +69,14 @@ struct BacteriaScreen: View {
                 if !hasMeal(meals: meals, interval: interval) {
                     Text("食べたものを記録すると\nここに菌が集まります")
                         .font(.footnote)
-                        .foregroundStyle(Palette.sub)
+                        .foregroundStyle(Color.secondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("bacteria_empty_message")
                 } else if rows.isEmpty {
                     Text("この期間に集まった菌はまだいません")
                         .font(.footnote)
-                        .foregroundStyle(Palette.sub)
+                        .foregroundStyle(Color.secondary)
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("bacteria_no_bacteria_message")
                 } else {
@@ -98,14 +88,14 @@ struct BacteriaScreen: View {
                                     .frame(width: 8, height: 8)
                                 Text(row.bacterium.name)
                                     .font(.caption)
-                                    .foregroundStyle(Palette.ink)
+                                    .foregroundStyle(Color.primary)
                                     .lineLimit(1)
                                     // 0.8: 幅の狭い iPhone (幅 375pt) で「フィーカリバクテリウム」(11 文字) を 2 列の 1 列に収めるため
                                     .minimumScaleFactor(0.8)
                                 Spacer(minLength: 4)
                                 Text("\(row.count)")
                                     .font(.caption.bold())
-                                    .foregroundStyle(Palette.ink)
+                                    .foregroundStyle(Color.primary)
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("bacteria_count_\(row.bacterium.id)")
@@ -124,12 +114,12 @@ struct BacteriaScreen: View {
             }
             .padding(.vertical, 12)
             .padding(.horizontal, 16)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line, lineWidth: 1))
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         }
-        .background(Palette.background)
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(AppTab.bacteria.title)
         .onAppear { now = .now }
         .onChange(of: scenePhase) { _, newScenePhase in
             now = weekReferenceDateAfterScenePhaseChange(current: now, scenePhase: newScenePhase, now: .now)
@@ -202,7 +192,7 @@ private struct GutCanvas: View {
 /// 同梱のデータの菌の色 ("#RRGGBB") を色にする。読めない時は補足の文字の色にする (同梱のデータのテストが形を確かめているため、出るのは作りの誤りの時だけ)。
 func bacteriumColor(colorHex: String) -> Color {
     guard colorHex.hasPrefix("#"), let value = UInt32(colorHex.dropFirst(), radix: 16) else {
-        return Palette.sub
+        return Color.secondary
     }
     return Color(hex: value)
 }

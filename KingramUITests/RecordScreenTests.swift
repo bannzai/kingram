@@ -55,9 +55,9 @@ final class RecordScreenTests: XCTestCase {
         }
     }
 
-    /// 食材を名前で絞り込んで選び、量を入れて保存する
+    /// 食材を名前で絞り込んで選び、量を入れて保存する。`grams` が nil の時は量を入れずに保存する
     @MainActor
-    private func addMeal(_ app: XCUIApplication, query: String, foodID: String, grams: String) {
+    private func addMeal(_ app: XCUIApplication, query: String, foodID: String, grams: String?) {
         element(app, identifier: "record_add_meal").tap()
         let searchField = app.searchFields.firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
@@ -68,9 +68,13 @@ final class RecordScreenTests: XCTestCase {
         food.tap()
         let gramsField = element(app, identifier: "record_meal_grams")
         XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
-        gramsField.tap()
-        gramsField.typeText(grams)
-        element(app, identifier: "record_meal_save").tap()
+        if let grams {
+            gramsField.tap()
+            gramsField.typeText(grams)
+        }
+        let saveButton = element(app, identifier: "record_meal_save")
+        XCTAssertTrue(saveButton.isEnabled, "量が \(grams ?? "空") のまま保存のボタンが押せない")
+        saveButton.tap()
     }
 
     /// 歩いた時間を入れて保存する
@@ -111,7 +115,7 @@ final class RecordScreenTests: XCTestCase {
     func testRecordsAppearAndSurviveRelaunch() {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.staticTexts["screen_title_record"].waitForExistence(timeout: timeout), "記録の画面が出ない")
+        XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "記録の画面が出ない")
         deleteAllRows(app)
 
         // ごぼう (100 g あたり食物繊維 5.7 g) を 100 g → 食物繊維 5.7 g
@@ -155,6 +159,47 @@ final class RecordScreenTests: XCTestCase {
         }
 
         deleteAllRows(app)
+    }
+
+    /// 食材を選んで量を空のまま保存すると、その日の一覧に食材の名前だけの行が出て、食物繊維の量は出ず、関わる菌の札は出る。
+    /// 数でない量を入れた時は保存のボタンが押せない。画面のスクリーンショットを添付する。
+    @MainActor
+    func testMealWithoutGramsCanBeSaved() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
+
+        // 数でない量では保存できない (空なら保存できることと、量の欄を確かめる境界の両側)
+        element(app, identifier: "record_add_meal").tap()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
+        searchField.tap()
+        searchField.typeText("ごぼう")
+        element(app, identifier: "record_food_food:mext-8-2023:06084").tap()
+        let gramsField = element(app, identifier: "record_meal_grams")
+        XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
+        XCTAssertTrue(element(app, identifier: "record_meal_save").isEnabled, "量が空のまま保存のボタンが押せない")
+        gramsField.tap()
+        gramsField.typeText("0")
+        XCTAssertFalse(element(app, identifier: "record_meal_save").isEnabled, "量が 0 なのに保存のボタンが押せる")
+        app.buttons["閉じる"].firstMatch.tap()
+
+        // ごぼうは 4 つの菌につながる (同梱のデータの線: イヌリン → 2 つ、不溶性食物繊維 → 2 つ)
+        addMeal(app, query: "ごぼう", foodID: "food:mext-8-2023:06084", grams: nil)
+        let row = element(app, identifier: "record_meal_row")
+        XCTAssertTrue(row.waitForExistence(timeout: timeout), "量の無い食べたものの行が出ない")
+        XCTAssertTrue(row.staticTexts["ごぼう"].exists, "行に食材の名前だけの文字が無い")
+        XCTAssertFalse(element(app, identifier: "record_meal_fiber").exists, "量の無い食べたものに食物繊維の量が出ている")
+        XCTAssertEqual(count(app, identifier: "record_meal_bacterium"), 4)
+        // 既定の調整値では関わる菌 1 種類ごとに 1 匹
+        XCTAssertTrue(
+            element(app, identifier: "record_meal_bacterium").label.hasSuffix(" 1 匹"), "量の無い食べたものの菌の札が 1 匹でない: \(element(app, identifier: "record_meal_bacterium").label)")
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "record-meal-without-grams"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// 食材を選ぶ画面で、名前で絞り込むと当たる食材だけが残る。画面のスクリーンショットを添付する。

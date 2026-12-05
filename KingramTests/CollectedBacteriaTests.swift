@@ -40,11 +40,14 @@ struct CollectedBacteriaTests {
         ]
     )
 
-    /// 計算に効く 3 つの調整値だけを、手で数えやすい値にした調整値。
-    func makeTuning(bacteriaPerFiberGram: Double = 4, bacteriaPerTenGramsOfAddFood: Double = 0.7, stoolDepartureRatio: Double = 0.3) -> Tuning {
+    /// 計算に効く 4 つの調整値だけを、手で数えやすい値にした調整値。
+    func makeTuning(
+        bacteriaPerFiberGram: Double = 4, bacteriaPerTenGramsOfAddFood: Double = 0.7, bacteriaPerBacteriumOfMealWithoutGrams: Double = 1, stoolDepartureRatio: Double = 0.3
+    ) -> Tuning {
         Tuning(
             bacteriaPerFiberGram: bacteriaPerFiberGram,
             bacteriaPerTenGramsOfAddFood: bacteriaPerTenGramsOfAddFood,
+            bacteriaPerBacteriumOfMealWithoutGrams: bacteriaPerBacteriumOfMealWithoutGrams,
             stoolDepartureRatio: stoolDepartureRatio,
             lookbackDaysBeforeStool: 3,
             drawnBacteriaLimit: 200,
@@ -122,6 +125,59 @@ struct CollectedBacteriaTests {
         expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:add", grams: 45), master: master, tuning: makeTuning(bacteriaPerTenGramsOfAddFood: 2)), expected: ["b3": 9])
     }
 
+    // MARK: - 量を入れずに記録した食べたもの 1 件
+
+    /// 量の無い育菌の食材は、たどれる菌のそれぞれに調整値の数 (既定 1 匹) が集まる。b1・b2 の 2 種類 → 1 匹ずつ。
+    @Test func growFoodWithoutGramsCollectsTuningCountPerReachableBacterium() {
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: nil), master: master, tuning: makeTuning()), expected: ["b1": 1, "b2": 1])
+    }
+
+    /// 量の無い補菌の食材も、食べた量ではなく、たどれる菌のそれぞれに調整値の数が集まる。b3 の 1 種類 → 1 匹。
+    @Test func addFoodWithoutGramsCollectsTuningCountPerReachableBacterium() {
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:add", grams: nil), master: master, tuning: makeTuning()), expected: ["b3": 1])
+    }
+
+    /// 量の無い食べたものでも、2 本の線で届く菌は 1 種類として 1 回だけ数える。b1・b2 → 1 匹ずつ。
+    @Test func bacteriumReachedByTwoPathsIsCountedOnceWithoutGrams() {
+        expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:two-paths", grams: nil), master: master, tuning: makeTuning()), expected: ["b1": 1, "b2": 1])
+    }
+
+    /// 量の無い食べたものでも、印の無い食材・線の無い食材・同梱のデータに無い食材では集まらない。
+    @Test func foodsThatCollectNothingStillCollectNothingWithoutGrams() {
+        for foodID in ["food:test:none", "food:test:no-links", "food:test:removed"] {
+            #expect(collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: foodID, grams: nil), master: master, tuning: makeTuning()).isEmpty, "\(foodID) で集まった")
+        }
+    }
+
+    /// 量の無い食べたものの数は、量の調整値ではなく、量の無い時の調整値だけで変わる。
+    @Test func changingTuningForMealWithoutGramsChangesOnlyItsResult() {
+        expectClose(
+            actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: nil), master: master, tuning: makeTuning(bacteriaPerBacteriumOfMealWithoutGrams: 2.5)),
+            expected: ["b1": 2.5, "b2": 2.5])
+        expectClose(
+            actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: nil), master: master, tuning: makeTuning(bacteriaPerFiberGram: 8, bacteriaPerTenGramsOfAddFood: 2)),
+            expected: ["b1": 1, "b2": 1])
+        expectClose(
+            actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow", grams: 200), master: master, tuning: makeTuning(bacteriaPerBacteriumOfMealWithoutGrams: 2.5)),
+            expected: ["b1": 20, "b2": 20])
+    }
+
+    /// 同梱のデータで、量の無いごぼうはイヌリンと不溶性食物繊維からたどれる 4 つの菌に 1 匹ずつ集まる (量を入れた 100 g の 5.7 匹ずつより少ない)。
+    @Test func burdockWithoutGramsWithBundledMaster() throws {
+        expectClose(
+            actual: collectedBacteria(
+                meal: MealRecord(eatenDateTime: start, foodID: "food:mext-8-2023:06084", grams: nil),
+                master: try loadBundledJSON(type: Master.self, resource: "Master"),
+                tuning: makeTuning()
+            ),
+            expected: [
+                "bacterium:genus:bifidobacterium": 1,
+                "bacterium:genus:lactobacillus": 1,
+                "bacterium:genus:ruminococcus": 1,
+                "bacterium:genus:blautia": 1,
+            ])
+    }
+
     /// 同梱のデータで、見本のごぼう 100 g は 食物繊維 5.7 g × 4 = 22.8 匹 を、イヌリンと不溶性食物繊維からたどれる 4 つの菌に 5.7 匹ずつ分ける。
     @Test func burdockWithBundledMaster() throws {
         expectClose(
@@ -139,6 +195,23 @@ struct CollectedBacteriaTests {
     }
 
     // MARK: - 期間
+
+    /// 量の無い食べたものも期間の数に足し、お通じの旅立ちを引く。
+    /// 量の無い育菌の食材で b1・b2 に 1 匹ずつ、お通じで 3 割が旅立って 0.7 匹ずつ、その後の育菌の食材 200 g で 20 匹ずつ足して 20.7 匹ずつ。
+    @Test func mealWithoutGramsIsCountedInIntervalAndDeparts() {
+        expectClose(
+            actual: collectedBacteria(
+                meals: [
+                    MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: nil),
+                    MealRecord(eatenDateTime: at(minutes: 30), foodID: "food:test:grow", grams: 200),
+                ],
+                stools: [StoolRecord(passedDateTime: at(minutes: 20), form: .banana)],
+                interval: day,
+                master: master,
+                tuning: makeTuning()
+            ),
+            expected: ["b1": 20.7, "b2": 20.7])
+    }
 
     /// お通じでは、その時点で集めた数のうち旅立ちの割合が出ていき、その後の食べたものはそのまま足される。
     /// 20・20 → お通じで 30% 旅立ち 14・14 → 補菌 3.15 を足す。

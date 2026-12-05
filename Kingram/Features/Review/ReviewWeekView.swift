@@ -23,28 +23,16 @@ struct ReviewWeekView: View {
     /// 日の境目と曜日を決める calendar
     let calendar: Calendar
 
-    /// 画面の見出し、7 日の表、お通じまでの N 日間のまとめ
+    /// 7 日の表と、お通じまでの N 日間のまとめ。画面の名前はふりかえりの画面 (`ReviewScreen`) がナビゲーションバーに出す
     var body: some View {
         let days = daysInInterval(interval: oneWeekInterval(now: today, calendar: calendar), calendar: calendar)
         let stoolDayIndices = stoolDayIndicesNewestFirst(days: days, stools: stools, calendar: calendar)
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(AppTab.review.title)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .accessibilityIdentifier("screen_title_\(AppTab.review.id)")
-                Spacer()
-                Text("1 週間")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Palette.sub)
-            }
-            .padding(.horizontal, 4)
-            .padding(.top, 16)
             weekTable(days: days, highlightedDays: lookbackHighlightedDays(days: days, stools: stools, lookbackDays: tuning.lookbackDaysBeforeStool, calendar: calendar))
             if stoolDayIndices.isEmpty {
                 Text("お通じを記録した日には\nその日までの \(tuning.lookbackDaysBeforeStool) 日間のまとめが出ます")
                     .font(.system(size: 12))
-                    .foregroundStyle(Palette.sub)
+                    .foregroundStyle(Color.secondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .accessibilityIdentifier("review_lookback_empty")
@@ -54,6 +42,8 @@ struct ReviewWeekView: View {
             }
         }
         .padding(.horizontal, 14)
+        // 8: ナビゲーションバーの下端から表の枠までを、表の中の行の余白 (上下 8) と同じだけ空けるため
+        .padding(.top, 8)
         .padding(.bottom, 16)
     }
 
@@ -91,15 +81,14 @@ struct ReviewWeekView: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 12)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line, lineWidth: 1))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
     }
 
     /// 行の名前。
     private func rowLabel(title: String, height: CGFloat) -> some View {
         Text(title)
             .font(.system(size: 10))
-            .foregroundStyle(Palette.sub)
+            .foregroundStyle(Color.secondary)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .frame(height: height, alignment: .center)
@@ -117,10 +106,10 @@ struct ReviewWeekView: View {
             VStack(spacing: 0) {
                 Text(weekdaySymbol(day: day))
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                 Text("\(calendar.component(.month, from: day))/\(calendar.component(.day, from: day))")
                     .font(.system(size: 9))
-                    .foregroundStyle(Palette.sub)
+                    .foregroundStyle(Color.secondary)
             }
             .frame(height: ReviewRowHeight.header)
 
@@ -128,7 +117,7 @@ struct ReviewWeekView: View {
                 Spacer(minLength: 0)
                 Text("\(Int(dayFiberGrams.rounded()))")
                     .font(.system(size: 9))
-                    .foregroundStyle(Palette.sub)
+                    .foregroundStyle(Color.secondary)
                     .accessibilityIdentifier("review_fiber_\(index)")
                 // 棒の高さは、その週の最大の日を行の高さから文字の分を引いた高さにそろえる。記録の無い日も 2pt の線を出し、日の列があることを見せる
                 // 幅 16pt は見本の棒の幅。18pt は棒の上の数の文字 (9pt) と間の余白の分
@@ -237,7 +226,7 @@ struct ReviewWeekView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("\(calendar.component(.month, from: stoolDay))/\(calendar.component(.day, from: stoolDay)) (\(weekdaySymbol(day: stoolDay))) のお通じまでの \(tuning.lookbackDaysBeforeStool) 日間")
                 .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(Palette.sub)
+                .foregroundStyle(Color.secondary)
             HStack(spacing: 6) {
                 lookbackValue(
                     value: String(format: "%.1f g", lookbackAverageFiberGrams(meals: meals, stoolDay: stoolDay, lookbackDays: tuning.lookbackDaysBeforeStool, master: master, calendar: calendar)),
@@ -254,8 +243,7 @@ struct ReviewWeekView: View {
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line, lineWidth: 1))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("review_lookback_\(dayIndex)")
     }
@@ -265,11 +253,11 @@ struct ReviewWeekView: View {
         VStack(spacing: 0) {
             Text(value)
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Color.primary)
                 .accessibilityIdentifier(identifier)
             Text(caption)
                 .font(.system(size: 10.5))
-                .foregroundStyle(Palette.sub)
+                .foregroundStyle(Color.secondary)
         }
         .frame(maxWidth: .infinity)
     }

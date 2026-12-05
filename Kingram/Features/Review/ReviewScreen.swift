@@ -32,7 +32,8 @@ struct ReviewScreen: View {
                 calendar: .current
             )
         }
-        .background(Palette.background)
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(AppTab.review.title)
         // 日付が変わった時 (0 時を過ぎた時・時計やタイムゾーンを変えた時) に iOS が送る通知
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             now = .now

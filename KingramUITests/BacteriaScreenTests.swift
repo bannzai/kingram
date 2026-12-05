@@ -5,11 +5,7 @@ final class BacteriaScreenTests: XCTestCase {
     /// 菌のタブを押して菌の画面を出す。
     @MainActor
     private func openBacteriaScreen(app: XCUIApplication) {
-        let tab = app.buttons["tab_bacteria"]
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
-        XCTAssertTrue(tab.waitForExistence(timeout: 5), "菌のタブが無い")
-        tab.tap()
-        XCTAssertTrue(app.staticTexts["screen_title_bacteria"].waitForExistence(timeout: 5), "菌の画面が出ない")
+        openTab(app: app, title: "菌")
     }
 
     /// 記録の画面のナビゲーションバーから開発者メニューを開いて見本の記録を入れ、閉じて記録の画面に戻る。

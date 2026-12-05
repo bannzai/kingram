@@ -1,43 +1,57 @@
 import XCTest
 
-/// 起動すると画面の下に 6 つのタブが並び、各タブでその画面が出ることの UI テスト。
+/// 起動すると画面の下の標準のタブバーに 5 つのタブが並び、各タブでその画面がナビゲーションバーのタイトル付きで出ることの UI テスト。
 final class LaunchTests: XCTestCase {
-    /// 左から順のタブの文字と、タブと画面に付けた identifier の名前 (`tab_<名前>`・`screen_title_<名前>`)。
-    private let tabs: [(label: String, identifier: String)] = [
+    /// 左から順のタブの名前 (各タブの画面のナビゲーションバーのタイトルも同じ名前) と、スクリーンショットの名前に使う英字の名前
+    private let tabs: [(title: String, slug: String)] = [
         ("記録", "record"),
         ("つながり", "connection"),
-        ("健康への作用", "health_effect"),
         ("菌", "bacteria"),
         ("ふりかえり", "review"),
         ("腸内SNS", "gut_sns"),
     ]
 
-    /// 起動直後に 6 つのタブが画面の下半分に左から順に並んで押せることを確かめ、
-    /// 各タブを押してその画面が出ることと、画面ごとのスクリーンショットをテスト結果に添付する。
+    /// 起動直後にタブバーが画面の下半分にあり、5 つのタブだけが左から順に並ぶ (「その他」にまとまらない) ことを確かめ、
+    /// 各タブを押してその画面のナビゲーションバーにタイトルと開発者メニューを開くボタンが出ることと、画面ごとのスクリーンショットをテスト結果に添付する。
     @MainActor
     func testEachTabShowsItsScreen() {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        let screenHeight = app.windows.firstMatch.frame.height
-        var previousMinX = -CGFloat.infinity
-        for tab in tabs {
-            let button = app.buttons["tab_\(tab.identifier)"]
-            // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
-            XCTAssertTrue(button.waitForExistence(timeout: 5), "タブ「\(tab.label)」が無い")
-            XCTAssertTrue(button.isHittable, "タブ「\(tab.label)」が画面に出ていない")
-            XCTAssertEqual(button.label, tab.label)
-            XCTAssertGreaterThan(button.frame.minY, screenHeight / 2, "タブ「\(tab.label)」が画面の下に無い")
-            XCTAssertGreaterThan(button.frame.minX, previousMinX, "タブ「\(tab.label)」が左から順に並んでいない")
-            previousMinX = button.frame.minX
+        let tabBar = app.tabBars.firstMatch
+        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 5), "標準のタブバーが無い")
+        XCTAssertGreaterThan(tabBar.frame.minY, app.windows.firstMatch.frame.height / 2, "タブバーが画面の下に無い")
+        // タブの数と並びで確かめる (「その他」の文字は端末の言語で変わるため、文字では探さない)
+        let buttons = tabBar.buttons.allElementsBoundByIndex.sorted { $0.frame.minX < $1.frame.minX }
+        XCTAssertEqual(buttons.map(\.label), tabs.map(\.title), "タブバーのタブが 5 つの順に並んでいない")
+        for button in buttons {
+            XCTAssertTrue(button.isHittable, "タブ「\(button.label)」が画面に出ていない")
         }
         for (index, tab) in tabs.enumerated() {
-            app.buttons["tab_\(tab.identifier)"].tap()
-            XCTAssertTrue(app.staticTexts["screen_title_\(tab.identifier)"].waitForExistence(timeout: 5), "タブ「\(tab.label)」の画面が出ない")
+            openTab(app: app, title: tab.title)
+            XCTAssertTrue(
+                navigationBar(app: app, title: tab.title).buttons["developer_menu_open"].exists, "タブ「\(tab.title)」のナビゲーションバーに開発者メニューを開くボタンが無い")
             let attachment = XCTAttachment(screenshot: app.screenshot())
-            attachment.name = "tab-\(index + 1)-\(tab.identifier)"
+            attachment.name = "tab-\(index + 1)-\(tab.slug)"
             attachment.lifetime = .keepAlways
             add(attachment)
+        }
+    }
+
+    /// どのタブの画面からも、ナビゲーションバーの右のボタンで開発者メニューを開いて閉じられる。
+    @MainActor
+    func testDeveloperMenuOpensFromEveryTab() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        for title in tabs.map(\.title) {
+            openTab(app: app, title: title)
+            navigationBar(app: app, title: title).buttons["developer_menu_open"].tap()
+            let closeButton = app.buttons["developer_menu_close"]
+            XCTAssertTrue(closeButton.waitForExistence(timeout: 5), "タブ「\(title)」から開発者メニューが開かない")
+            closeButton.tap()
+            XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "タブ「\(title)」で開発者メニューが閉じない")
         }
     }
 }

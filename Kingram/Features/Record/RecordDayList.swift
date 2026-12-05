@@ -69,10 +69,10 @@ struct RecordDayList: View {
                         Spacer()
                         Text("\(walk.minutes) 分")
                             .font(.system(size: 13))
-                            .foregroundStyle(Palette.sub)
+                            .foregroundStyle(Color.secondary)
                             .accessibilityIdentifier("record_walk_minutes")
                     }
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("record_walk_row")
                     .swipeActions { deleteButton(record: walk) }
@@ -95,7 +95,7 @@ struct RecordDayList: View {
                             .foregroundStyle(Palette.stool)
                             .accessibilityIdentifier("record_stool_form")
                     }
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("record_stool_row")
                     .swipeActions { deleteButton(record: stool) }
@@ -138,7 +138,7 @@ struct RecordDayList: View {
     private func sectionHeader(title: String) -> some View {
         Text(title)
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Palette.sub)
+            .foregroundStyle(Color.secondary)
             .textCase(nil)
     }
 
@@ -200,16 +200,16 @@ struct MealRow: View {
         let bacteria = displayedCollectedBacteria(meal: meal, master: master, tuning: tuning)
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                // 同梱のデータから外した食材の記録は、名前を引けないため ID を出す
-                Text("\(food?.name ?? meal.foodID) \(gramsText(grams: meal.grams)) g")
+                // 同梱のデータから外した食材の記録は、名前を引けないため ID を出す。量を入れずに記録した食べたものは量を出さない
+                Text("\(food?.name ?? meal.foodID)\(meal.grams.map { " \(gramsText(grams: $0)) g" } ?? "")")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                 Spacer()
                 if let fiberText = fiberGramsText(meal: meal, master: master) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text("食物繊維")
                             .font(.system(size: 12))
-                            .foregroundStyle(Palette.sub)
+                            .foregroundStyle(Color.secondary)
                         Text("\(fiberText) g")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(Palette.green)
@@ -229,12 +229,12 @@ struct MealRow: View {
                                 .frame(width: 8, height: 8)
                             Text("\(item.bacterium.name) \(item.count) 匹")
                                 .font(.system(size: 11))
-                                .foregroundStyle(Palette.ink)
+                                .foregroundStyle(Color.primary)
                         }
                         .padding(.leading, 6)
                         .padding(.trailing, 8)
                         .padding(.vertical, 2)
-                        .background(Palette.background, in: Capsule())
+                        .background(Color(.systemGroupedBackground), in: Capsule())
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("record_meal_bacterium")
                     }
@@ -282,11 +282,11 @@ struct StoolFormPicker: View {
                             .lineLimit(1)
                             // 0.8: 幅 375pt の iPhone で 5 等分した幅に「水っぽい」(4 文字) が 10pt で収まらない時に 8pt まで縮めるため
                             .minimumScaleFactor(0.8)
-                            .foregroundStyle(Palette.sub)
+                            .foregroundStyle(Color.secondary)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
-                    .background(Palette.background, in: RoundedRectangle(cornerRadius: 8))
+                    .background(Color(.systemGroupedBackground), in: RoundedRectangle(cornerRadius: 8))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -301,7 +301,7 @@ extension Color {
     /// 同梱のデータの "#RRGGBB" の文字から色を作る。読めない文字は補足の文字の色にする (同梱のデータは MasterTests で形を確かめているため、作りの誤りの時だけ通る)
     init(hexString: String) {
         guard let value = UInt32(hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) else {
-            self = Palette.sub
+            self = Color.secondary
             return
         }
         self.init(hex: value)
