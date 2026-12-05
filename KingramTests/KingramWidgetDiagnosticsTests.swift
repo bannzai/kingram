@@ -17,7 +17,7 @@ struct KingramWidgetDiagnosticsTests {
         #expect(kingramWidgetDiagnostics(defaults: defaults).isEmpty)
         recordKingramWidgetDiagnostic(step: "記録を読み始めた", now: Date(timeIntervalSince1970: 0), defaults: defaults)
         recordKingramWidgetDiagnostic(step: "描く", now: Date(timeIntervalSince1970: 61), defaults: defaults)
-        #expect(kingramWidgetDiagnostics(defaults: defaults) == ["00:00:00Z 記録を読み始めた", "00:01:01Z 描く"])
+        #expect(kingramWidgetDiagnostics(defaults: defaults) == ["00:00:00 記録を読み始めた", "00:01:01 描く"])
     }
 
     /// 上限を超えたら古いものから消し、上限の件数だけ残す。
@@ -27,7 +27,7 @@ struct KingramWidgetDiagnosticsTests {
         }
         let diagnostics = kingramWidgetDiagnostics(defaults: defaults)
         #expect(diagnostics.count == kingramWidgetDiagnosticsLimit)
-        #expect(diagnostics.first == "00:00:00Z 1")
-        #expect(diagnostics.last == "00:00:00Z \(kingramWidgetDiagnosticsLimit)")
+        #expect(diagnostics.first == "00:00:00 1")
+        #expect(diagnostics.last == "00:00:00 \(kingramWidgetDiagnosticsLimit)")
     }
 }
