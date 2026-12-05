@@ -12,6 +12,19 @@ nonisolated final class ReviewScreenshotTests: XCTestCase {
     /// 4 日の歩いた記録・5 日のお通じ (最後の日は 2 回)・毎日の実感を入れて描いた画像を添付する。テストが確かめるのは描けたこと (画像の高さ) だけで、出す数と並びは ReviewCalculationTests が値で確かめ、見た目は添付した画像を目で見る。
     @MainActor
     func testRendersWeekWithRecords() throws {
+        try renderAndAttachWeek(colorScheme: .light, attachmentName: "review-week-with-records")
+    }
+
+    /// 同じ 7 日の記録を、ダークモードの色で描いた画像を添付する。文字・背景を標準の色にし、お通じの日までの期間の列の塗りを標準の塗りにしたことを、
+    /// ダークモードの画像で目で見て確かめるため (CI の UI テストの Simulator は `XCUIDevice.shared.appearance` を変えてもライトのまま撮れたため、画面の中身をここで描く)。
+    @MainActor
+    func testRendersWeekWithRecordsInDarkMode() throws {
+        try renderAndAttachWeek(colorScheme: .dark, attachmentName: "review-week-with-records-dark")
+    }
+
+    /// 7 日の記録を `colorScheme` の色で描き、`attachmentName` の名前で画像をテスト結果に添付する。描けなかった時と画像が低すぎる時は失敗する
+    @MainActor
+    private func renderAndAttachWeek(colorScheme: ColorScheme, attachmentName: String) throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         /// 日本時間の 2026 年 11 月 28 日 (土) から `dayIndex` 日後の `hour` 時。
@@ -51,6 +64,7 @@ nonisolated final class ReviewScreenshotTests: XCTestCase {
             // 402pt: CI の UI テストが使う iPhone 17 の画面の幅
             .frame(width: 402)
             .background(Color(.systemGroupedBackground))
+            .environment(\.colorScheme, colorScheme)
         )
         // 3: iPhone 17 の画面の倍率
         renderer.scale = 3
@@ -58,7 +72,7 @@ nonisolated final class ReviewScreenshotTests: XCTestCase {
         XCTAssertGreaterThan(image.size.height, 400, "7 日の表とまとめが描かれていない")
 
         let attachment = XCTAttachment(image: image)
-        attachment.name = "review-week-with-records"
+        attachment.name = attachmentName
         attachment.lifetime = .keepAlways
         add(attachment)
     }
