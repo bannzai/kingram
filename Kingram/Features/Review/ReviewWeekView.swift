@@ -61,7 +61,7 @@ struct ReviewWeekView: View {
     private func weekTable(days: [Date], highlightedDays: [Date]) -> some View {
         // 棒の高さの基準 (その週の最大の日の量)。日の列ごとに求め直さないよう、表で 1 回だけ求める
         // 日が無い時は最大も無く、記録の無い週と同じ 0 g として扱う
-        let maxFiberGrams = days.map { fiberGrams(meals: meals, interval: dayInterval(day: $0, calendar: calendar), master: master) }.max() ?? 0
+        let maxFiberGrams = days.map { fiberGrams(meals: meals, interval: dayInterval(date: $0, calendar: calendar), master: master) }.max() ?? 0
         // お通じの行の高さは、1 日のお通じの回数の最大に合わせる (回数の多い日も列からはみ出さないように)。記録が無い週でも 1 回分の高さを取る
         let stoolRowHeight = CGFloat(max(1, maxStoolCountOfDay(days: days, stools: stools, calendar: calendar))) * ReviewRowHeight.stoolMark
         return HStack(alignment: .top, spacing: 0) {
@@ -107,7 +107,7 @@ struct ReviewWeekView: View {
 
     /// 1 日の列。上から曜日と日付・食物繊維の量・集めた菌・歩いた時間・お通じ・実感の 3 項目。
     private func dayColumn(day: Date, index: Int, maxFiberGrams: Double, stoolRowHeight: CGFloat) -> some View {
-        let interval = dayInterval(day: day, calendar: calendar)
+        let interval = dayInterval(date: day, calendar: calendar)
         let dayFiberGrams = fiberGrams(meals: meals, interval: interval, master: master)
         let dayCollectedBacteria = collectedBacteriaTotal(meals: meals, stools: stools, interval: interval, master: master, tuning: tuning)
         let dayWalkMinutes = walkMinutes(walks: walks, interval: interval)

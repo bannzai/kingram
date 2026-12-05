@@ -53,7 +53,7 @@ struct ReviewCalculationTests {
     }
 
     /// 2026/12/5 の 1 日。
-    var december5: DateInterval { dayInterval(day: december(day: 5, hour: 15), calendar: calendar) }
+    var december5: DateInterval { dayInterval(date: december(day: 5, hour: 15), calendar: calendar) }
 
     /// Double の丸めの誤差を吸収して比べる。0.000001: 画面に出す数 (g は小数 1 桁、匹は整数) より十分小さい幅
     func expectClose(actual: Double, expected: Double, sourceLocation: SourceLocation = #_sourceLocation) {
@@ -76,6 +76,8 @@ struct ReviewCalculationTests {
         #expect(days.count == 7)
         #expect(days == days.map { santiago.startOfDay(for: $0) })
         #expect(Array(days.suffix(3)) == consecutiveDays(lastDay: days[6], count: 3, calendar: santiago))
+        // 0 時が無い 9/6 を含む N 日も、背景を敷く日と表の日が一致する
+        #expect(Array(days[1...5]) == consecutiveDays(lastDay: days[5], count: 5, calendar: santiago))
     }
 
     /// 期間が空の時は日も無い。期間の途中から始まる時は、始まりの日の 0 時から数える。
@@ -113,7 +115,7 @@ struct ReviewCalculationTests {
             MealRecord(eatenDateTime: december(day: 6), foodID: "food:test:grow", grams: 100),
         ]
         expectClose(actual: fiberGrams(meals: meals, interval: december5, master: master), expected: 11)
-        expectClose(actual: fiberGrams(meals: meals, interval: dayInterval(day: december(day: 4), calendar: calendar), master: master), expected: 5)
+        expectClose(actual: fiberGrams(meals: meals, interval: dayInterval(date: december(day: 4), calendar: calendar), master: master), expected: 5)
     }
 
     /// 記録の無い日は、どの数も 0 で、お通じと実感は無い。
@@ -225,7 +227,7 @@ struct ReviewCalculationTests {
         let stools = [StoolRecord(passedDateTime: december(day: 5, hour: 21), form: .banana)]
         let total = lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: stools, stoolDay: december(day: 5), lookbackDays: 3, master: master, tuning: makeTuning(), calendar: calendar)
         #expect(total == 60)
-        #expect(total == (3...5).reduce(0) { $0 + Int(collectedBacteriaTotal(meals: lookbackMeals, stools: stools, interval: dayInterval(day: december(day: $1), calendar: calendar), master: master, tuning: makeTuning()).rounded()) })
+        #expect(total == (3...5).reduce(0) { $0 + Int(collectedBacteriaTotal(meals: lookbackMeals, stools: stools, interval: dayInterval(date: december(day: $1), calendar: calendar), master: master, tuning: makeTuning()).rounded()) })
     }
 
     /// 日ごとの数に端数がある時も、まとめは列に出す整数 (日ごとに四捨五入した数) の和にする。
