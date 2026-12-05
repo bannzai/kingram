@@ -4,7 +4,12 @@ import SwiftUI
 struct RecordScreen: View {
     /// 仮の画面
     var body: some View {
-        PlaceholderScreen(tab: .record)
+        NavigationStack {
+            PlaceholderScreen(tab: .record)
+                #if DEBUG
+                    .developerMenuToolbar()
+                #endif
+        }
     }
 }
 

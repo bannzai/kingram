@@ -67,7 +67,7 @@ struct BacteriaScreenCountsTests {
     @MainActor
     @Test func rowsMatchCollectedBacteriaForSampleRecords() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
-        try insertSampleRecords(context: container.mainContext, now: now, calendar: calendar)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
         let meals = try container.mainContext.fetch(FetchDescriptor<MealRecord>())
         let stools = try container.mainContext.fetch(FetchDescriptor<StoolRecord>())
         for period in BacteriaPeriod.allCases {
@@ -330,36 +330,11 @@ struct BacteriaScreenCountsTests {
 
     // MARK: - 見本の記録
 
-    /// 見本の記録は、2 回入れても 1 組 (食べたもの 9 件・お通じ 2 件) のまま。
-    @MainActor
-    @Test func sampleRecordsAreInsertedOnce() throws {
-        let container = try makeModelContainer(isStoredInMemoryOnly: true)
-        try insertSampleRecords(context: container.mainContext, now: now, calendar: calendar)
-        try insertSampleRecords(context: container.mainContext, now: now, calendar: calendar)
-        #expect(try container.mainContext.fetchCount(FetchDescriptor<MealRecord>()) == 9)
-        #expect(try container.mainContext.fetchCount(FetchDescriptor<StoolRecord>()) == 2)
-    }
-
-    /// 前の日に入れた見本の記録は、次の日に入れ直すと 1 組のまま次の日を最後の日とする 7 日に置き直され、次の日の今日に入る。
-    @MainActor
-    @Test func sampleRecordsMoveToTheNewDayWhenInsertedAgain() throws {
-        let container = try makeModelContainer(isStoredInMemoryOnly: true)
-        try insertSampleRecords(context: container.mainContext, now: now, calendar: calendar)
-        let nextDay = now.addingTimeInterval(24 * 60 * 60)
-        try insertSampleRecords(context: container.mainContext, now: nextDay, calendar: calendar)
-        let meals = try container.mainContext.fetch(FetchDescriptor<MealRecord>())
-        let stools = try container.mainContext.fetch(FetchDescriptor<StoolRecord>())
-        #expect(meals.count == 9 && stools.count == 2)
-        let nextDayInterval = BacteriaPeriod.today.interval(now: nextDay, calendar: calendar)
-        #expect(hasMeal(meals: meals, interval: nextDayInterval))
-        #expect(hasStool(stools: stools, interval: nextDayInterval))
-    }
-
-    /// 見本の記録の今日の分では、お通じで菌が旅立ち、1 週間の合計は今日より多い (菌の画面の切り替えと「旅立った」の行が見える形)。
+    /// 開発者メニューの見本の記録 (`replaceSampleRecords`) の今日の分では、朝のオートミールの後のお通じで菌が旅立ち、1 週間の合計は今日より多い (菌の画面の切り替えと「旅立った」の行が見える形)。
     @MainActor
     @Test func sampleRecordsShowDepartureTodayAndMoreInWeek() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
-        try insertSampleRecords(context: container.mainContext, now: now, calendar: calendar)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
         let meals = try container.mainContext.fetch(FetchDescriptor<MealRecord>())
         let stools = try container.mainContext.fetch(FetchDescriptor<StoolRecord>())
         /// 期間の一覧の合計 (匹) を返す。

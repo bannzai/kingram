@@ -12,6 +12,25 @@ final class BacteriaScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["screen_title_bacteria"].waitForExistence(timeout: 5), "菌の画面が出ない")
     }
 
+    /// 記録の画面のナビゲーションバーから開発者メニューを開いて見本の記録を入れ、閉じて記録の画面に戻る。
+    @MainActor
+    private func insertSampleRecordsFromDeveloperMenu(app: XCUIApplication) {
+        let openButton = app.buttons["developer_menu_open"]
+        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
+        XCTAssertTrue(openButton.waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        openButton.tap()
+        let insertButton = app.buttons["developer_menu_insert_sample_records"]
+        XCTAssertTrue(insertButton.waitForExistence(timeout: 5), "見本の記録を入れるボタンが無い")
+        insertButton.tap()
+        app.buttons["developer_menu_close"].tap()
+    }
+
+    /// 菌ごとの数の行 (識別子が `bacteria_count_` で始まる要素)。
+    @MainActor
+    private func bacteriumCountRows(app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "bacteria_count_"))
+    }
+
     /// 画面のスクリーンショットを `name` でテスト結果に添付する。
     @MainActor
     private func attachScreenshot(app: XCUIApplication, name: String) {
@@ -30,7 +49,7 @@ final class BacteriaScreenTests: XCTestCase {
         openBacteriaScreen(app: app)
         XCTAssertTrue(app.staticTexts["bacteria_empty_message"].waitForExistence(timeout: 5), "記録を促す 1 行が出ない")
         XCTAssertTrue(app.descendants(matching: .any)["bacteria_total"].label.hasPrefix("0"), "記録が無いのに合計が 0 匹でない")
-        XCTAssertFalse(app.descendants(matching: .any)["bacteria_count_bacterium:genus:bifidobacterium"].exists, "記録が無いのに菌の数の行が出た")
+        XCTAssertEqual(bacteriumCountRows(app: app).count, 0, "記録が無いのに菌の数の行が出た")
         XCTAssertFalse(app.staticTexts["bacteria_departed"].exists, "お通じが無いのに旅立った行が出た")
         attachScreenshot(app: app, name: "bacteria-1-empty")
     }
@@ -39,11 +58,11 @@ final class BacteriaScreenTests: XCTestCase {
     @MainActor
     func testRecordsShowCountsAndDepartureForTodayAndWeek() {
         let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore", "-sampleRecords"]
+        app.launchArguments = ["-inMemoryStore"]
         app.launch()
+        insertSampleRecordsFromDeveloperMenu(app: app)
         openBacteriaScreen(app: app)
-        // 見本の記録の今日の朝のごぼうは、イヌリンからビフィズス菌に届く
-        XCTAssertTrue(app.descendants(matching: .any)["bacteria_count_bacterium:genus:bifidobacterium"].waitForExistence(timeout: 5), "今日の菌の数の行が出ない")
+        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: 5), "今日の菌の数の行が出ない")
         XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "今日のお通じで旅立った行が出ない")
         XCTAssertFalse(app.staticTexts["bacteria_empty_message"].exists, "記録があるのに記録を促す 1 行が出た")
         let todayTotal = Int(app.descendants(matching: .any)["bacteria_total"].label.prefix { $0.isNumber }) ?? 0
@@ -68,10 +87,11 @@ final class BacteriaScreenTests: XCTestCase {
     @MainActor
     func testReturningToForegroundKeepsTodayCounts() {
         let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore", "-sampleRecords"]
+        app.launchArguments = ["-inMemoryStore"]
         app.launch()
+        insertSampleRecordsFromDeveloperMenu(app: app)
         openBacteriaScreen(app: app)
-        XCTAssertTrue(app.descendants(matching: .any)["bacteria_count_bacterium:genus:bifidobacterium"].waitForExistence(timeout: 5), "今日の菌の数の行が出ない")
+        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: 5), "今日の菌の数の行が出ない")
         let totalBefore = app.descendants(matching: .any)["bacteria_total"].label
         XCUIDevice.shared.press(.home)
         // 5 秒: CI の runner の Simulator でホーム画面に移るまでの余裕 (起動の待ちと同じ)
@@ -84,7 +104,7 @@ final class BacteriaScreenTests: XCTestCase {
                 ], timeout: 5), .completed, "アプリが後ろに回らない")
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "アプリが前に戻らない")
-        XCTAssertTrue(app.descendants(matching: .any)["bacteria_count_bacterium:genus:bifidobacterium"].waitForExistence(timeout: 5), "前に戻った後に今日の菌の数の行が出ない")
+        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: 5), "前に戻った後に今日の菌の数の行が出ない")
         XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "前に戻った後に旅立った行が出ない")
         XCTAssertEqual(app.descendants(matching: .any)["bacteria_total"].label, totalBefore, "同じ日のうちに前に戻ったのに合計が変わった")
     }
