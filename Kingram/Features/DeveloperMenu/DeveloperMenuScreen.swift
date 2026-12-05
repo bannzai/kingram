@@ -45,14 +45,18 @@
         }
     }
 
-    /// 直近 7 日 (`oneWeekInterval(now:calendar:)`。健康への作用の画面の「今週」と同じ期間) に集めた菌の数を、本番の画面と同じ計算の関数と `tuning` で求めた文字 (「105 匹」)。
+    /// 直近 7 日 (`now` の 6 日前の 0 時から翌日の 0 時まで) に集めた菌の数を、本番の画面と同じ計算の関数と `tuning` で求めた文字 (「105 匹」)。
     /// 同梱のデータを読めなかった時 (`master` が nil) は「同梱のデータを読めない」を返す。
     // calendar の既定値 .current: 端末の時間帯の日の区切りで記録する本番の画面と同じ日にするため (テストは UTC の暦を渡す)
     func developerMenuCollectedBacteriaText(meals: [MealRecord], stools: [StoolRecord], master: Master?, tuning: Tuning, now: Date, calendar: Calendar = .current) -> String {
-        guard let master else {
+        let today = calendar.startOfDay(for: now)
+        guard let master,
+            let start = calendar.date(byAdding: .day, value: -6, to: today),
+            let end = calendar.date(byAdding: .day, value: 1, to: today)
+        else {
             return "同梱のデータを読めない"
         }
-        return "\(Int(collectedBacteria(meals: meals, stools: stools, interval: oneWeekInterval(now: now, calendar: calendar), master: master, tuning: tuning).values.reduce(0, +).rounded())) 匹"
+        return "\(Int(collectedBacteria(meals: meals, stools: stools, interval: DateInterval(start: start, end: end), master: master, tuning: tuning).values.reduce(0, +).rounded())) 匹"
     }
 
     /// 開発者メニュー。調整値の変更と、見本の記録の出し入れをする (`documents/DIRECTION.md` の「開発者メニュー」)。
