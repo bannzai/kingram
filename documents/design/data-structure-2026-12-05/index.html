@@ -173,6 +173,7 @@ protocol GutPostSource {
 <pre>struct Tuning: Codable {
   var bacteriaPerFiberGram: Double          // 食物繊維 1 g あたりに集まる菌の数
   var bacteriaPerTenGramsOfAddFood: Double  // 補菌の食材 10 g あたりに集まる菌の数
+  var bacteriaPerBacteriumOfMealWithoutGrams: Double  // 量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数 (返答の後に #24 の要件で足した)
   var stoolDepartureRatio: Double           // お通じ 1 回で旅立つ菌の割合
   var lookbackDaysBeforeStool: Int          // ふりかえりで、お通じの日からさかのぼる日数
   var drawnBacteriaLimit: Int               // 腸の中に描く菌の数の上限
