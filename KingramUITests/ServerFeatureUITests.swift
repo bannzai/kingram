@@ -235,7 +235,8 @@ final class ServerFeatureUITests: XCTestCase {
         let app = launch(launchArgument: "-uiTestServer")
         XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
         app.open(URL(string: "kingram://follow?code=FRND2345")!)
-        let followButton = app.buttons.matching(identifier: "gut_sns_invitation_follow").firstMatch
+        // 確かめの選択肢には identifier が付かない (run 47543147128 の UI の階層) ため、確かめの中の名前で探す
+        let followButton = app.sheets.buttons["フォローする"].firstMatch
         XCTAssertTrue(followButton.waitForExistence(timeout: timeout), "フォローしてよいかの確かめが出ない")
         XCTAssertFalse(postElement(app: app, text: "フォロー先の菌の 投稿").exists, "確かめる前にフォローしている")
         followButton.tap()
