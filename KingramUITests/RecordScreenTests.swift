@@ -15,6 +15,19 @@ final class RecordScreenTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// 量を入れる画面のナビゲーションバーの保存のボタン。`.any` で探すと iOS 26 のツールバーが識別子を付けた部品を包む要素に当たり、押せるかが変わらないため、ボタンとして探す
+    @MainActor
+    private func mealSaveButton(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(identifier: "record_meal_save").firstMatch
+    }
+
+    /// `button` の押せるかが `isEnabled` になるまで待ち、なったかを返す。入力の直後は画面の更新が XCUITest の待ちより遅れることがあるため待つ
+    @MainActor
+    private func waitForEnabled(button: XCUIElement, isEnabled: Bool) -> Bool {
+        XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == %@", NSNumber(value: isEnabled)), object: button)], timeout: timeout) == .completed
+    }
+
     /// `identifier` を持つ要素の数を返す
     @MainActor
     private func count(_ app: XCUIApplication, identifier: String) -> Int {
@@ -55,9 +68,9 @@ final class RecordScreenTests: XCTestCase {
         }
     }
 
-    /// 食材を名前で絞り込んで選び、量を入れて保存する。`grams` が nil の時は量を入れずに保存する
+    /// 食材を名前で絞り込んで選び、量を入れて保存する
     @MainActor
-    private func addMeal(_ app: XCUIApplication, query: String, foodID: String, grams: String?) {
+    private func addMeal(_ app: XCUIApplication, query: String, foodID: String, grams: String) {
         element(app, identifier: "record_add_meal").tap()
         let searchField = app.searchFields.firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
@@ -68,13 +81,10 @@ final class RecordScreenTests: XCTestCase {
         food.tap()
         let gramsField = element(app, identifier: "record_meal_grams")
         XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
-        if let grams {
-            gramsField.tap()
-            gramsField.typeText(grams)
-        }
-        let saveButton = element(app, identifier: "record_meal_save")
-        XCTAssertTrue(saveButton.isEnabled, "量が \(grams ?? "空") のまま保存のボタンが押せない")
-        saveButton.tap()
+        gramsField.tap()
+        gramsField.typeText(grams)
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app), isEnabled: true), "量が \(grams) のまま保存のボタンが押せない")
+        mealSaveButton(app).tap()
     }
 
     /// 歩いた時間を入れて保存する
@@ -170,7 +180,7 @@ final class RecordScreenTests: XCTestCase {
         app.launch()
         XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
 
-        // 数でない量では保存できない (空なら保存できることと、量の欄を確かめる境界の両側)
+        // 量が空なら保存でき、範囲の外の数 (0) では保存できない (保存できる境界の両側)
         element(app, identifier: "record_add_meal").tap()
         let searchField = app.searchFields.firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
@@ -179,14 +189,16 @@ final class RecordScreenTests: XCTestCase {
         element(app, identifier: "record_food_food:mext-8-2023:06084").tap()
         let gramsField = element(app, identifier: "record_meal_grams")
         XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
-        XCTAssertTrue(element(app, identifier: "record_meal_save").isEnabled, "量が空のまま保存のボタンが押せない")
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app), isEnabled: true), "量が空のまま保存のボタンが押せない")
         gramsField.tap()
         gramsField.typeText("0")
-        XCTAssertFalse(element(app, identifier: "record_meal_save").isEnabled, "量が 0 なのに保存のボタンが押せる")
-        app.buttons["閉じる"].firstMatch.tap()
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app), isEnabled: false), "量が 0 なのに保存のボタンが押せる")
+        // 入れた 0 を消して空に戻すと、また保存できる
+        gramsField.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app), isEnabled: true), "量を空に戻しても保存のボタンが押せない")
+        mealSaveButton(app).tap()
 
         // ごぼうは 4 つの菌につながる (同梱のデータの線: イヌリン → 2 つ、不溶性食物繊維 → 2 つ)
-        addMeal(app, query: "ごぼう", foodID: "food:mext-8-2023:06084", grams: nil)
         let row = element(app, identifier: "record_meal_row")
         XCTAssertTrue(row.waitForExistence(timeout: timeout), "量の無い食べたものの行が出ない")
         XCTAssertTrue(row.staticTexts["ごぼう"].exists, "行に食材の名前だけの文字が無い")
