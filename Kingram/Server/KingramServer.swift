@@ -92,9 +92,9 @@ nonisolated struct MyPublicGut: Codable, Equatable, Sendable {
 }
 
 /// フォロー中の画面に出すもの (`functions/src/public_gut.ts` の FollowingFeed)。
-nonisolated struct FollowingFeed: Codable, Equatable, Sendable {
+nonisolated struct FollowingFeed: Decodable, Equatable, Sendable {
     /// フォロー中の投稿 1 件 (`functions/src/public_gut.ts` の FollowingGutPost)。誰の腸かの名前は持たない
-    nonisolated struct Post: Codable, Equatable, Identifiable, Sendable {
+    nonisolated struct Post: Decodable, Equatable, Identifiable, Sendable {
         /// 投稿の ID
         var id: String
         /// 投稿した人のフォローの ID。通報・ブロックに使い、画面には出さない
@@ -110,7 +110,7 @@ nonisolated struct FollowingFeed: Codable, Equatable, Sendable {
     }
 
     /// お通じの知らせ 1 件 (`functions/src/public_gut.ts` の FollowingStoolNotice)
-    nonisolated struct StoolNotice: Codable, Equatable, Identifiable, Sendable {
+    nonisolated struct StoolNotice: Decodable, Equatable, Identifiable, Sendable {
         /// 知らせの ID
         var id: String
         /// 旅立った菌の数
@@ -125,6 +125,46 @@ nonisolated struct FollowingFeed: Codable, Equatable, Sendable {
     var posts: [Post]
     /// 期限の内側のお通じの知らせ (新しい順)
     var stoolNotices: [StoolNotice]
+}
+
+/// Functions の答えの日時の文字列 (`Date.toISOString()` の ISO 8601。ミリ秒つき) を読む。読めない時は nil
+nonisolated func kingramServerDateTime(text: String) -> Date? {
+    try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+}
+
+/// `container` の `key` の日時の文字列を `kingramServerDateTime(text:)` で読む。読めない時は DecodingError を投げる。
+/// Firebase の callable の decoder (FirebaseDataDecoder) の日時の読み方に頼らず、Functions が返す文字列の形をここで決めるため
+nonisolated func decodeKingramServerDateTime<Key: CodingKey>(container: KeyedDecodingContainer<Key>, key: Key) throws -> Date {
+    let text = try container.decode(String.self, forKey: key)
+    guard let date = kingramServerDateTime(text: text) else {
+        throw DecodingError.dataCorruptedError(forKey: key, in: container, debugDescription: "ISO 8601 の日時ではない: \(text)")
+    }
+    return date
+}
+
+extension FollowingFeed.Post {
+    /// Functions の答えから読む。日時は ISO 8601 の文字列で読む。memberwise init を残すため extension に書く
+    nonisolated init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(String.self, forKey: .id),
+            followCode: try container.decode(String.self, forKey: .followCode),
+            authorName: try container.decode(String.self, forKey: .authorName),
+            authorBacteriumID: try container.decode(String.self, forKey: .authorBacteriumID),
+            text: try container.decode(String.self, forKey: .text),
+            postedDateTime: try decodeKingramServerDateTime(container: container, key: .postedDateTime))
+    }
+}
+
+extension FollowingFeed.StoolNotice {
+    /// Functions の答えから読む。日時は ISO 8601 の文字列で読む。memberwise init を残すため extension に書く
+    nonisolated init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(String.self, forKey: .id),
+            departedCount: try container.decode(Int.self, forKey: .departedCount),
+            noticedDateTime: try decodeKingramServerDateTime(container: container, key: .noticedDateTime))
+    }
 }
 
 /// サーバーが断った理由のうち、画面の出し分けに使うもの。

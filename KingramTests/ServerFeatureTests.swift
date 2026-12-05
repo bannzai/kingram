@@ -376,28 +376,21 @@ struct ServerFeatureTests {
 
     // MARK: - Functions の答えの日時
 
-    /// Functions が返す ISO 8601 (ミリ秒つき) の日時を読み、読めない文字列は失敗にする。
-    @Test func serverDecoderReadsISO8601WithMilliseconds() throws {
+    /// Functions が返す ISO 8601 (ミリ秒つき) の日時を読み、読めない文字列は失敗にする。投稿と知らせの両方で確かめる。
+    @Test func serverResponseReadsISO8601WithMilliseconds() throws {
+        let feed = try JSONDecoder().decode(
+            FollowingFeed.self,
+            from: Data(
+                #"{"followCodes":["FRND2345"],"posts":[{"id":"p1","followCode":"FRND2345","authorName":"乳酸菌","authorBacteriumID":"b","text":"やあ","postedDateTime":"2026-12-05T00:00:00.123Z"}],"stoolNotices":[{"id":"n1","departedCount":3,"noticedDateTime":"2026-12-05T00:00:00.000Z"}]}"#
+                    .utf8))
         // 0.0005 秒: 小数の秒を Double で表した時の誤差より大きく、ミリ秒の違い (0.001 秒) より小さい幅
-        #expect(
-            abs(
-                try #require(
-                    try kingramServerDataDecoder().decode(
-                        FollowingFeed.self,
-                        from: [
-                            "followCodes": ["FRND2345"],
-                            "posts": [] as [Any],
-                            "stoolNotices": [["id": "n1", "departedCount": 3, "noticedDateTime": "2026-12-05T00:00:00.123Z"]],
-                        ] as [String: Any]
-                    ).stoolNotices.first
-                ).noticedDateTime.timeIntervalSince1970 - 1_796_428_800.123) < 0.0005)
+        #expect(abs(try #require(feed.posts.first).postedDateTime.timeIntervalSince1970 - 1_796_428_800.123) < 0.0005)
+        #expect(feed.stoolNotices.first?.noticedDateTime == Date(timeIntervalSince1970: 1_796_428_800))
+        #expect(kingramServerDateTime(text: "12月5日") == nil)
         #expect(throws: DecodingError.self) {
-            try kingramServerDataDecoder().decode(
+            try JSONDecoder().decode(
                 FollowingFeed.self,
-                from: [
-                    "followCodes": [] as [Any], "posts": [] as [Any],
-                    "stoolNotices": [["id": "n1", "departedCount": 3, "noticedDateTime": "12月5日"]],
-                ] as [String: Any])
+                from: Data(#"{"followCodes":[],"posts":[],"stoolNotices":[{"id":"n1","departedCount":3,"noticedDateTime":"12月5日"}]}"#.utf8))
         }
     }
 

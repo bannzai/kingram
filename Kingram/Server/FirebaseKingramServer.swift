@@ -43,8 +43,8 @@ struct FirebaseKingramServer: KingramServer {
             var authorBacteriumID: String
             /// 本文
             var text: String
-            /// 投稿した日時
-            var postedDateTime: Date
+            /// 投稿した日時 (ISO 8601 の文字列。`kingramServerDateTime(text:)` で読む)
+            var postedDateTime: String
         }
 
         /// "ok" か "limitReached"
@@ -59,19 +59,18 @@ struct FirebaseKingramServer: KingramServer {
         return response.status == "limitReached" ? .limitReached : .foodIDs(response.foodIDs ?? [])
     }
 
-    /// `request` を送り、作られた投稿を受け取る。ID が UUID でない投稿は捨てる
+    /// `request` を送り、作られた投稿を受け取る。ID が UUID でない投稿と、日時を読めない投稿は捨てる
     func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer {
         let response: GutPostResponse = try await call(name: "generateGutPosts", request: request)
         guard response.status != "limitReached" else { return .limitReached }
         return .posts(
             (response.posts ?? []).compactMap { post in
-                UUID(uuidString: post.id).map { id in
-                    GutPost(
-                        id: id,
-                        author: GutPostAuthor(name: post.authorName, handle: post.authorHandle, bacteriumID: post.authorBacteriumID),
-                        text: post.text,
-                        postedDateTime: post.postedDateTime)
-                }
+                guard let id = UUID(uuidString: post.id), let postedDateTime = kingramServerDateTime(text: post.postedDateTime) else { return nil }
+                return GutPost(
+                    id: id,
+                    author: GutPostAuthor(name: post.authorName, handle: post.authorHandle, bacteriumID: post.authorBacteriumID),
+                    text: post.text,
+                    postedDateTime: postedDateTime)
             })
     }
 
@@ -132,7 +131,7 @@ struct FirebaseKingramServer: KingramServer {
             _ = try await Auth.auth().signInAnonymously()
         }
         do {
-            return try await functions.httpsCallable(name, requestAs: Request.self, responseAs: Response.self, decoder: kingramServerDataDecoder()).call(request)
+            return try await functions.httpsCallable(name, requestAs: Request.self, responseAs: Response.self).call(request)
         } catch let error as NSError where error.domain == FunctionsErrorDomain {
             switch FunctionsErrorCode(rawValue: error.code) {
             case .notFound: throw KingramServerError.notFound
@@ -155,17 +154,4 @@ nonisolated struct EmptyMessage: Codable, Sendable {}
 nonisolated struct FollowCodeRequest: Codable, Sendable {
     /// フォローの ID
     var followCode: String
-}
-
-/// Functions の答えを読む decoder を作る。日時は Functions が返す ISO 8601 (ミリ秒つき。`Date.toISOString()`) で読む
-nonisolated func kingramServerDataDecoder() -> FirebaseDataDecoder {
-    let decoder = FirebaseDataDecoder()
-    decoder.dateDecodingStrategy = .custom { decoder in
-        let text = try decoder.singleValueContainer().decode(String.self)
-        guard let date = try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) else {
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "ISO 8601 の日時ではない: \(text)"))
-        }
-        return date
-    }
-    return decoder
 }
