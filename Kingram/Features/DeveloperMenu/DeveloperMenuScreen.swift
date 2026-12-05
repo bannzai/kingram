@@ -116,11 +116,6 @@
                                 .accessibilityIdentifier("developer_menu_collected_bacteria")
                         }
                     }
-                    Section("Widget の経過") {
-                        Text(kingramWidgetDiagnostics().joined(separator: "\n"))
-                            .font(.caption.monospaced())
-                            .accessibilityIdentifier("developer_menu_widget_diagnostics")
-                    }
                     Section("調整値") {
                         Button("既定値に戻す") {
                             perform {
@@ -132,6 +127,12 @@
                         ForEach(tuningFields) { field in
                             tuningRow(field: field)
                         }
+                    }
+                    // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
+                    Section("Widget の経過") {
+                        Text(kingramWidgetDiagnostics().joined(separator: "\n"))
+                            .font(.caption.monospaced())
+                            .accessibilityIdentifier("developer_menu_widget_diagnostics")
                     }
                 }
                 .scrollContentBackground(.hidden)
