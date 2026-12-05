@@ -2,7 +2,8 @@ import Foundation
 
 /// その日の記録から、AI に投稿を作ってもらう依頼 (`GutPostRequest`) を作る。
 /// 送るのは、その日の食べたもの (食材の名前と量)・歩いた分数の合計・お通じがあった時の旅立った菌の数だけで、お通じの形と実感は入れない (owner の決定。issue #21)。
-/// `meals`・`stools` は菌の数を求めるため全部の日の記録を渡し、その日 (`interval`) の分だけを依頼に入れる。同梱のデータに無い食材の記録は入れない。
+/// 依頼に入れるのはその日 (`interval`) の記録だけで、それより前の記録を渡しても数は変わらない (旅立った菌の数は `collectedBacteria(meals:stools:interval:master:tuning:)` が期間の中の記録だけで求める)。
+/// 同梱のデータに無い食材の記録は入れない。
 func gutPostRequest(
     meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], interval: DateInterval, master: Master, tuning: Tuning
 ) -> GutPostRequest {

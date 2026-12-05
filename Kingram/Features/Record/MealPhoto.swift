@@ -55,6 +55,8 @@ struct MealPhotoButton: View {
     @State private var isCameraPresented = false
     /// 解析の途中と結果。nil の時は何もしていない
     @State private var analysis: MealPhotoAnalysis?
+    /// 最後に始めた解析の番号。先に始めた解析の答えが後から返っても、今の解析の結果を上書きしないために使う
+    @State private var latestAnalysisNumber = 0
 
     /// カメラの印のボタン。解析の途中は回る印に変える
     var body: some View {
@@ -84,6 +86,8 @@ struct MealPhotoButton: View {
         .onChange(of: pickedItem) { _, item in
             guard let item else { return }
             pickedItem = nil
+            // 写真を読み込む間も解析の途中として扱い、入口を押せなくする (読み込みの間に次の写真を選んで解析が 2 つ並ばないため)
+            analysis = .analyzing
             Task {
                 guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
                     analysis = .failed
@@ -139,7 +143,11 @@ struct MealPhotoButton: View {
             return
         }
         analysis = .analyzing
-        switch try? await server.analyzeMealPhoto(jpegData: jpegData) {
+        latestAnalysisNumber += 1
+        let analysisNumber = latestAnalysisNumber
+        let answer = try? await server.analyzeMealPhoto(jpegData: jpegData)
+        guard analysisNumber == latestAnalysisNumber, analysis == .analyzing else { return }
+        switch answer {
         case .foodIDs(let foodIDs): analysis = .candidates(foodIDs)
         case .limitReached: analysis = .limitReached
         case nil: analysis = .failed

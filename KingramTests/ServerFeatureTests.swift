@@ -235,6 +235,12 @@ struct ServerFeatureTests {
             UIImage(data: try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: 4000, height: 3000), format: format).image { _ in }))))
         #expect(shrunk.size.width * shrunk.scale == 1092)
         #expect(shrunk.size.height * shrunk.scale == 819)
+        let edge = try #require(
+            UIImage(data: try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: 1092, height: 500), format: format).image { _ in }))))
+        #expect(edge.size.width * edge.scale == 1092)
+        let overEdge = try #require(
+            UIImage(data: try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: 500, height: 1093), format: format).image { _ in }))))
+        #expect(overEdge.size.height * overEdge.scale == 1092)
         let kept = try #require(
             UIImage(data: try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: 600, height: 400), format: format).image { _ in }))))
         #expect(kept.size.width * kept.scale == 600)
@@ -286,7 +292,7 @@ struct ServerFeatureTests {
         let notice = FollowingFeed.StoolNotice(id: "n1", departedCount: 3, noticedDateTime: startOfToday)
         center.present(notices: [notice])
         #expect(center.presentedNotice == notice)
-        center.dismiss()
+        center.dismiss(noticeID: notice.id)
         center.present(notices: [notice])
         #expect(center.presentedNotice == nil)
         let newNotice = FollowingFeed.StoolNotice(id: "n2", departedCount: 1, noticedDateTime: startOfToday)
@@ -420,6 +426,11 @@ struct ServerFeatureTests {
         #expect(
             todayCount
                 == departedBacteriaCount(meals: meals, stools: [newStool], interval: todayInterval, master: master, tuning: tuning))
+        // 足したお通じが @Query の並びに既に入っていても、2 回数えない
+        #expect(
+            stoolNoticeDepartedCount(
+                selectedDay: startOfToday, now: now, calendar: calendar, meals: meals, stools: [newStool], newStool: newStool, master: master, tuning: tuning)
+                == todayCount)
         #expect(
             stoolNoticeDepartedCount(
                 selectedDay: startOfToday.addingTimeInterval(-24 * 60 * 60), now: now, calendar: calendar, meals: meals, stools: [], newStool: newStool,

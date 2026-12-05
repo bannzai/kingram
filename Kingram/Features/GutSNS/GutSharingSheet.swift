@@ -20,6 +20,8 @@ struct GutSharingSheet: View {
     @State private var isDeleteConfirmationPresented = false
     /// 閉じる
     @Environment(\.dismiss) private var dismiss
+    /// その日に受け取った自分の腸の投稿。公開の状態を変えたら捨て、次に腸内SNS を開いた時に投稿を作り直させる (作り直す時に公開の投稿にも保存されるため)
+    @Environment(\.gutPostCache) private var gutPostCache
 
     /// 公開・フォロー・データの削除の 3 つの区切り
     var body: some View {
@@ -42,6 +44,7 @@ struct GutSharingSheet: View {
                         Button("公開をやめる", role: .destructive) {
                             run {
                                 try await server.unpublishGut()
+                                gutPostCache?.clear()
                                 myPublicGut = MyPublicGut(followCode: nil)
                                 return "公開をやめました"
                             }
@@ -51,6 +54,7 @@ struct GutSharingSheet: View {
                         Button("腸を公開する") {
                             run {
                                 myPublicGut = try await server.publishGut()
+                                gutPostCache?.clear()
                                 return "公開しました"
                             }
                         }
@@ -131,6 +135,7 @@ struct GutSharingSheet: View {
                 Button("全部消す", role: .destructive) {
                     run {
                         try await server.deleteMyData()
+                        gutPostCache?.clear()
                         myPublicGut = MyPublicGut(followCode: nil)
                         followCodes = []
                         return "サーバーのデータを全部消しました"

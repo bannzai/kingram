@@ -22,6 +22,11 @@ struct GutPostCache {
         return try? JSONDecoder().decode(ReceivedGutPosts.self, from: data)
     }
 
+    /// 持っている投稿を捨てる。腸の公開の状態が変わった時に呼ぶ (公開した後の投稿をサーバーに作らせ、公開の投稿に保存させるため)。無い時は何もしない
+    func clear() {
+        try? FileManager.default.removeItem(at: fileURL)
+    }
+
     /// `received` で置き換える。書けない時は何もしない (次に開いた時にもう一度サーバーを呼ぶだけのため)
     func write(received: ReceivedGutPosts) {
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)

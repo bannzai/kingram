@@ -39,7 +39,7 @@ struct ContentView: View {
         .overlay {
             if let notice = stoolNoticeCenter.presentedNotice {
                 StoolNoticeOverlay(notice: notice) {
-                    withAnimation { stoolNoticeCenter.dismiss() }
+                    withAnimation { stoolNoticeCenter.dismiss(noticeID: notice.id) }
                 }
             }
         }

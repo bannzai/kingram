@@ -60,6 +60,7 @@ struct KingramApp: App {
                     .environment(tuningStore)
                     .environment(\.master, master)
                     .environment(\.kingramServer, server)
+                    .environment(\.gutPostCache, gutPostCache)
                     .environment(invitationInbox)
                     .environment(stoolNoticeCenter)
                     // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため

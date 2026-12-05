@@ -37,9 +37,11 @@ func rememberedStoolNoticeIDs(shownNoticeIDs: [String], newNoticeID: String) -> 
         presentedNotice = notice
     }
 
-    /// 出している知らせを閉じる
-    func dismiss() {
-        presentedNotice = nil
+    /// `noticeID` の知らせを出していれば閉じる。別の知らせを出している時は何もしない (前に閉じた知らせの時間切れで、次の知らせを閉じないため)
+    func dismiss(noticeID: FollowingFeed.StoolNotice.ID) {
+        if presentedNotice?.id == noticeID {
+            presentedNotice = nil
+        }
     }
 }
 
@@ -62,6 +64,7 @@ struct StoolNoticeOverlay: View {
                         .fill(Palette.stool)
                         // 14pt: 札の文字に並べて菌に見える大きさ
                         .frame(width: 14, height: 14)
+                        // 10pt 跳ねる・0.35 秒のばね・3 回・0.08 秒ずつずらす: 菌が順に弾んで見え、4 秒の表示の間に動きが終わる値
                         .offset(y: isBouncing ? -10 : 0)
                         .animation(.spring(response: 0.35, dampingFraction: 0.4).repeatCount(3).delay(Double(index) * 0.08), value: isBouncing)
                 }
@@ -71,6 +74,7 @@ struct StoolNoticeOverlay: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.primary)
         }
+        // 16・24pt: 腸内SNS の画面の外側の余白 (16pt) と、メンテナンス中の画面の余白 (24pt) にそろえた
         .padding(.vertical, 16)
         .padding(.horizontal, 24)
         // 背景の上に重ねて出すため、ほかの画面の枠と同じ面の色と細い線で区切る (半透明のガラス風にしない)
@@ -86,8 +90,8 @@ struct StoolNoticeOverlay: View {
         .accessibilityIdentifier("stool_notice")
         .task {
             isBouncing = true
-            // 4 秒: 2 行の文を読み終えられる長さ
-            try? await Task.sleep(for: .seconds(4))
+            // 4 秒: 2 行の文を読み終えられる長さ。押して消えた (task が取り消された) 時は閉じない
+            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
             onDismiss()
         }
     }

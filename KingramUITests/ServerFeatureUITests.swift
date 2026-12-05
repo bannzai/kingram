@@ -89,6 +89,15 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertTrue(element(app, identifier: "record_add_meal").isHittable, "食材の一覧から選ぶ入口が押せない")
     }
 
+    /// 写真の解析で通信に失敗すると、写真を読み取れなかったことが出る。
+    @MainActor
+    func testMealPhotoFailureShowsMessage() {
+        let app = launch(launchArgument: "-uiTestServerFailing")
+        choosePhoto(app: app)
+        XCTAssertTrue(app.alerts["写真を読み取れませんでした"].waitForExistence(timeout: timeout), "失敗の案内が出ない")
+        XCTAssertFalse(app.alerts["写真の解析は今日は使えません"].exists, "上限の案内が出ている")
+    }
+
     // MARK: - AI の投稿 (issue #29)
 
     /// サーバーの投稿を受け取ると、その投稿がタイムラインに並ぶ。画面を添付する。
@@ -169,6 +178,23 @@ final class ServerFeatureUITests: XCTestCase {
         openTab(app: app, title: "腸内SNS")
         XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "開き直した後にフォロー中の投稿が出ない")
         XCTAssertFalse(notice.waitForExistence(timeout: 5), "開き直した後に同じ知らせがもう一度出た")
+    }
+
+    /// 公開している腸に無い ID を入れると、見つからないことが出て、フォローしない。
+    @MainActor
+    func testFollowUnknownIDShowsNotFound() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let input = element(app, identifier: "gut_sharing_follow_code_input")
+        XCTAssertTrue(input.waitForExistence(timeout: timeout), "フォローの ID の入力欄が無い")
+        input.tap()
+        input.typeText("ZZZZ2345")
+        app.buttons.matching(identifier: "gut_sharing_follow").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["その ID の腸は見つかりませんでした"].waitForExistence(timeout: timeout), "見つからない案内が出ない")
+        XCTAssertFalse(app.staticTexts["フォローしました"].exists, "見つからない ID でフォローした")
     }
 
     /// フォロー中の投稿を長押ししてブロックすると、その人の投稿が出なくなる。

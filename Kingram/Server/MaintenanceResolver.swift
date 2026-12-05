@@ -98,6 +98,7 @@ private struct MaintenanceScreen: View {
 
     /// 真ん中に文とボタン
     var body: some View {
+        // 16pt: 文とボタンを 1 つのまとまりに見せる間隔。15pt: 記録の画面の行の文字 (15pt) と同じ大きさ
         VStack(spacing: 16) {
             Text(state.message ?? kingramMaintenanceDefaultMessage)
                 .font(.system(size: 15))
@@ -108,6 +109,7 @@ private struct MaintenanceScreen: View {
                     .tint(Palette.green)
             }
         }
+        // 24pt: 画面の端から文を離し、長い文でも端に付かない余白
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))

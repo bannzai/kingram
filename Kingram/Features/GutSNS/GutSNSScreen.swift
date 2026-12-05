@@ -62,6 +62,7 @@ struct GutSNSScreen: View {
     /// 切り替えと、段階に応じた中身。どの段階でも引っ張って更新できるよう、全体を 1 つのスクロールに置く。画面の名前はナビゲーションバーに出す
     var body: some View {
         ScrollView {
+            // 12pt: 切り替え・結果の 1 行・一覧の枠を、別のまとまりとして離す間隔
             VStack(spacing: 12) {
                 if server != nil {
                     Picker("表示する投稿", selection: $selectedFeed) {
