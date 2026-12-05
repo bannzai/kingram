@@ -2,19 +2,6 @@ import XCTest
 
 /// 記録の画面のナビゲーションバーから開発者メニューを開き、見本の記録の出し入れと調整値の変更をする UI テスト。
 final class DeveloperMenuUITests: XCTestCase {
-    /// 開発者メニューの調整値を既定値に戻し、開いていなければ開いてから戻す。
-    /// 調整値の上書きは端末の設定に残り、起動引数 `-inMemoryStore` では消えないため、ほかの UI テストに持ち越さないようにテストの初めと終わりで呼ぶ。
-    @MainActor
-    private func resetTuning(app: XCUIApplication) {
-        let resetButton = app.buttons["developer_menu_reset_tuning"]
-        if !resetButton.exists {
-            // 記録のタブのナビゲーションバーのボタン。ほかのタブを開いた後は、タブごとのナビゲーションバーに同じ識別子のボタンが並ぶため、タブで絞る
-            navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
-        }
-        // 5 秒: CI の runner の Simulator でシートが出きるまでの余裕
-        XCTAssertTrue(resetButton.waitForExistence(timeout: 5), "既定値に戻すボタンが無い")
-        resetButton.tap()
-    }
 
     /// ラベルの先頭の数 (「12 件」「340 匹」の 12・340)。
     private func leadingNumber(label: String) -> Int? {
