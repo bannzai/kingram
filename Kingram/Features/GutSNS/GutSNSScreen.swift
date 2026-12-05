@@ -215,7 +215,11 @@ struct GutSNSScreen: View {
             message(title: "まだ投稿がありません", detail: "下に引っ張ると読み込み直します")
                 .accessibilityIdentifier("gut_sns_empty")
         case .loaded(let posts):
-            postList(posts: posts)
+            postList(posts: posts) { post, now in
+                GutPostRow(
+                    authorName: post.author.name, authorHandle: post.author.handle, text: post.text, postedDateTime: post.postedDateTime,
+                    bacterium: gutPostAuthorBacterium(author: post.author, master: master), now: now)
+            }
         }
     }
 
@@ -232,18 +236,14 @@ struct GutSNSScreen: View {
                 .accessibilityIdentifier("gut_sns_following_empty")
         case .loaded(let feed):
             postList(
-                posts: feed.posts.compactMap { post in
-                    UUID(uuidString: post.id).map { id in
-                        GutPost(
-                            id: id,
-                            // @ の後ろは誰の腸かを表さないよう、菌の名前の頭の英字の代わりに固定の "follow" にする
-                            author: GutPostAuthor(name: post.authorName, handle: "follow", bacteriumID: post.authorBacteriumID),
-                            text: post.text, postedDateTime: post.postedDateTime)
-                    }
+                posts: feed.posts,
+                row: { post, now in
+                    // @ の後ろは出さない: 誰の腸かを表す値を画面に出さないため (owner の決定「誰の腸かの名前は出さない」)
+                    GutPostRow(
+                        authorName: post.authorName, authorHandle: nil, text: post.text, postedDateTime: post.postedDateTime,
+                        bacterium: master?.bacteria.first { $0.id == post.authorBacteriumID }, now: now)
                 },
-                onLongPress: { gutPost in
-                    actionTargetPost = feed.posts.first { $0.id == gutPost.id.uuidString.lowercased() || $0.id == gutPost.id.uuidString }
-                })
+                onLongPress: { post in actionTargetPost = post })
         }
     }
 
@@ -255,15 +255,17 @@ struct GutSNSScreen: View {
             .accessibilityIdentifier("gut_sns_loading")
     }
 
-    /// 投稿を区切り線で並べた一覧。`onLongPress` を渡すと、投稿を長押しした時に呼ぶ
-    private func postList(posts: [GutPost], onLongPress: ((GutPost) -> Void)? = nil) -> some View {
+    /// 投稿を区切り線で並べた一覧。`row` が投稿 1 件と今の時刻から行を作る。`onLongPress` を渡すと、投稿を長押しした時に呼ぶ
+    private func postList<Post: Identifiable>(
+        posts: [Post], row: @escaping (Post, Date) -> GutPostRow, onLongPress: ((Post) -> Void)? = nil
+    ) -> some View {
         let now = Date()
         return VStack(spacing: 0) {
             ForEach(Array(posts.enumerated()), id: \.element.id) { index, post in
                 if index > 0 {
                     Rectangle().fill(Color(.separator)).frame(height: 1)
                 }
-                GutPostRow(post: post, bacterium: gutPostAuthorBacterium(author: post.author, master: master), now: now)
+                row(post, now)
                     .contentShape(Rectangle())
                     .onLongPressGesture {
                         onLongPress?(post)

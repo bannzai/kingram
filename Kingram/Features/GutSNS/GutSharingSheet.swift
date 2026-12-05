@@ -112,6 +112,8 @@ struct GutSharingSheet: View {
                     Button("自分のデータを全部消す", role: .destructive) {
                         isDeleteConfirmationPresented = true
                     }
+                    // 公開の状態を読み終えるまで押せなくする (読み込みの途中に消すと、後から返った古い公開の状態で消した後の画面を上書きするため)
+                    .disabled(myPublicGut == nil)
                     .accessibilityIdentifier("gut_sharing_delete_my_data")
                 } footer: {
                     Text("サーバーにある 公開の投稿 お通じの知らせ フォロー ブロック を消します\n端末の記録は消えません")
