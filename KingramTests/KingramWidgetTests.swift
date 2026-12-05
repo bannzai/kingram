@@ -248,6 +248,22 @@ struct KingramWidgetTests {
         #expect(reloadCount == 0)
     }
 
+    /// 食べたものの保存に失敗して文脈に残った変更は、その後の実感の保存で一緒に書かれる。その時も描き直しを頼む。
+    @Test func feelingSaveAfterFailedMealSaveRequestsWidgetReload() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        var reloadCount = 0
+        #expect(throws: SaveFailure()) {
+            try insertRecord(
+                record: MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100), context: container.mainContext,
+                save: { _ in throw SaveFailure() }, reloadWidgets: { reloadCount += 1 })
+        }
+        #expect(reloadCount == 0)
+        try saveFeeling(feltDate: startOfToday, bellyLightness: 3, skinCondition: 3, mood: 3, context: container.mainContext, reloadWidgets: { reloadCount += 1 })
+        #expect(reloadCount == 1)
+        #expect(try container.mainContext.fetch(FetchDescriptor<MealRecord>()).count == 1)
+        #expect(!container.mainContext.hasChanges)
+    }
+
     // MARK: - Widget が記録を読む
 
     /// Widget は記録の入れ物から食べたものとお通じを読み、菌の画面の今日と同じ数で描く。
