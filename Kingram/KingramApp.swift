@@ -14,9 +14,12 @@ struct KingramApp: App {
     private let sampleGutPosts: [GutPost]
     /// UI テストが起動引数で頼んだ時だけ使う、画面の段階ごとの表示を確かめるための `GutPostSource`。頼んでいない時は nil
     private let uiTestGutPostSource: (any GutPostSource)?
+    /// Firebase の準備ができたか。`GoogleService-Info.plist` が入っていないビルドでは false で、サーバーの機能を使わない
+    private let isFirebaseConfigured: Bool
 
     /// 保存データの入れ物・調整値・同梱のデータ・腸内SNS の見本の投稿を用意する。用意できない時はアプリを止める
     init() {
+        isFirebaseConfigured = configureFirebaseIfAvailable()
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
             tuningStore = try makeTuningStoreAtLaunch()
