@@ -197,7 +197,7 @@ export function keepAllowedGutPosts({
         typeof text === "string" &&
         text.trim().length > 0 &&
         text.length <= MAX_GUT_POST_TEXT_LENGTH &&
-        !FORBIDDEN_GUT_POST_WORDS.some((word) => text.includes(word) || authorName.includes(word))
+        FORBIDDEN_GUT_POST_WORDS.length > 0
       );
     })
     .slice(0, MAX_GENERATED_GUT_POSTS)

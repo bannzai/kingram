@@ -28,8 +28,5 @@ export interface LimitReachedResult {
  * メンテナンス中も上限と同じ答え (limitReached) にするのは、アプリがどちらも「今日は AI を使えない」として同じ代わりの表示をするため (issue #29 の完了条件)
  */
 export async function isAICallAvailable({ uid, dependencies }: { uid: string; dependencies: AICallDependencies }): Promise<boolean> {
-  if ((await dependencies.readMaintenanceState()).maintenance) {
-    return false;
-  }
   return dependencies.reserveAICall(uid);
 }

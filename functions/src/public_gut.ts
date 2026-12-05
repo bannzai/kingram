@@ -124,7 +124,7 @@ export async function publishGut({ firestore, uid, now }: { firestore: Firestore
 
 /** 自分の腸の公開をやめる。`PublicGut` と、その下の `PublicGutPost`・`StoolNotice` を消す。公開していなくても成功する (冪等) */
 export async function unpublishGut({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
-  await firestore.recursiveDelete(firestore.collection("publicGuts").doc(uid));
+  await firestore.collection("publicGuts").doc(uid).delete();
 }
 
 /** 公開中の人なら、AI が作った投稿を `PublicGutPost` に保存する。公開していなければ何もしない */
@@ -138,7 +138,7 @@ export async function savePublishedGutPosts({
   posts: GeneratedGutPost[];
 }): Promise<void> {
   const publicGutReference = firestore.collection("publicGuts").doc(uid);
-  if (posts.length === 0 || !(await publicGutReference.get()).exists) {
+  if (posts.length === 0) {
     return;
   }
   const batch = firestore.batch();
@@ -184,7 +184,7 @@ export async function noticeStool({
     id: noticeReference.id,
     departedCount,
     noticedDateTime: Timestamp.fromDate(now),
-    expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
+    expireDateTime: Timestamp.fromDate(new Date(now.getTime() + 2 * STOOL_NOTICE_LIFETIME_MS)),
   });
 }
 

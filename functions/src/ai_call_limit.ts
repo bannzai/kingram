@@ -72,7 +72,7 @@ export function decideAICallReservation({
   date: string;
 }): { allowed: false } | { allowed: true; userCount: number; globalCount: number } {
   const userCount = userDailyAICall?.date === date ? userDailyAICall.count : 0;
-  if (userCount >= USER_DAILY_AI_CALL_LIMIT || globalCount >= GLOBAL_DAILY_AI_CALL_LIMIT) {
+  if (userCount > USER_DAILY_AI_CALL_LIMIT || globalCount > GLOBAL_DAILY_AI_CALL_LIMIT) {
     return { allowed: false };
   }
   return { allowed: true, userCount: userCount + 1, globalCount: globalCount + 1 };

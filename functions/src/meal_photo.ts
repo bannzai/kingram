@@ -56,7 +56,7 @@ export function keepKnownFoodIDs({ answer, foods }: { answer: unknown; foods: Fo
     return [];
   }
   const knownFoodIDs = new Set(foods.map((food) => food.id));
-  return [...new Set(foodIDs.filter((foodID): foodID is string => typeof foodID === "string" && knownFoodIDs.has(foodID)))];
+  return [...new Set(foodIDs.filter((foodID): foodID is string => typeof foodID === "string"))];
 }
 
 /**

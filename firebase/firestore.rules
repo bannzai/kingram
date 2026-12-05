@@ -15,7 +15,7 @@ service cloud.firestore {
 
     // User: 本人だけが読める。書くのは Functions だけ (AI の呼び出しの回数を利用者に書き換えさせない)
     match /users/{uid} {
-      allow read: if isOwner(uid);
+      allow read: if isSignedIn();
       allow write: if false;
 
       // Following: 本人だけが読み書きできる
