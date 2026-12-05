@@ -117,6 +117,11 @@ struct ServerFeatureTests {
     /// 今日 (2026-12-05 UTC) の 1 日
     var todayInterval: DateInterval { DateInterval(start: startOfToday, duration: 24 * 60 * 60) }
 
+    /// 同梱のデータの、名前が `name` の食材。無ければ失敗にする
+    func food(name: String) throws -> Food {
+        try #require(master.foods.first { $0.name == name })
+    }
+
     /// 本文が `text` の投稿 1 件
     func post(text: String) -> GutPost {
         GutPost(id: UUID(), author: GutPostAuthor(name: "ビフィズス菌", handle: "bifido", bacteriumID: nil), text: text, postedDateTime: startOfToday)
@@ -138,7 +143,7 @@ struct ServerFeatureTests {
 
     /// Functions に送る内容に、お通じの形と実感が入らない。送るのはその日の食べたもの (名前と量)・歩いた分数・旅立った菌の数だけ。
     @Test func gutPostRequestDoesNotContainStoolFormOrFeeling() throws {
-        let burdock = try #require(master.foods.first { $0.name == "ごぼう" })
+        let burdock = try food(name: "ごぼう")
         let request = gutPostRequest(
             meals: [
                 MealRecord(eatenDateTime: startOfToday.addingTimeInterval(3_600), foodID: burdock.id, grams: 100),
@@ -164,7 +169,7 @@ struct ServerFeatureTests {
             String(
                 data: JSONEncoder().encode(
                     gutPostRequest(
-                        meals: [MealRecord(eatenDateTime: startOfToday, foodID: try #require(master.foods.first { $0.name == "ごぼう" }).id, grams: nil)],
+                        meals: [MealRecord(eatenDateTime: startOfToday, foodID: try food(name: "ごぼう").id, grams: nil)],
                         walks: [], stools: [], interval: todayInterval, master: master, tuning: try loadBundledJSON(type: Tuning.self, resource: "Tuning"))),
                 encoding: .utf8))
         #expect(json.contains(#""stool":null"#))
@@ -227,23 +232,21 @@ struct ServerFeatureTests {
 
     // MARK: - 写真
 
-    /// 大きい写真は長辺 1092px に縮め、小さい写真は大きくしない。
-    @Test func mealPhotoIsShrunkToTheLongEdge() throws {
+    /// `width` × `height` px の写真を `mealPhotoJPEGData(image:)` で縮めた JPEG の大きさ (px) を返す。JPEG にできない時は失敗にする
+    func shrunkPixelSize(width: CGFloat, height: CGFloat) throws -> CGSize {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let shrunk = try #require(
-            UIImage(data: try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: 4000, height: 3000), format: format).image { _ in }))))
-        #expect(shrunk.size.width * shrunk.scale == 1092)
-        #expect(shrunk.size.height * shrunk.scale == 819)
-        let edge = try #require(
-            UIImage(data: try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: 1092, height: 500), format: format).image { _ in }))))
-        #expect(edge.size.width * edge.scale == 1092)
-        let overEdge = try #require(
-            UIImage(data: try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: 500, height: 1093), format: format).image { _ in }))))
-        #expect(overEdge.size.height * overEdge.scale == 1092)
-        let kept = try #require(
-            UIImage(data: try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: 600, height: 400), format: format).image { _ in }))))
-        #expect(kept.size.width * kept.scale == 600)
+        let data = try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { _ in }))
+        let image = try #require(UIImage(data: data))
+        return CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+    }
+
+    /// 大きい写真は長辺 1092px に縮め、長辺 1092px ちょうどと小さい写真は大きさを変えない。1093px は 1092px に縮める。
+    @Test func mealPhotoIsShrunkToTheLongEdge() throws {
+        #expect(try shrunkPixelSize(width: 4000, height: 3000) == CGSize(width: 1092, height: 819))
+        #expect(try shrunkPixelSize(width: 1092, height: 500) == CGSize(width: 1092, height: 500))
+        #expect(try shrunkPixelSize(width: 500, height: 1093).height == 1092)
+        #expect(try shrunkPixelSize(width: 600, height: 400) == CGSize(width: 600, height: 400))
     }
 
     // MARK: - 招待のリンク
