@@ -8,38 +8,32 @@ struct ConnectionScreen: View {
     /// 選んでいる食材。まだ選んでいない時は nil で、同梱のデータの先頭の食材を選んでいるものとして出す (見本が先頭のごぼうを選んだ状態のため)
     @State private var selectedFoodID: Food.ID?
 
-    /// 画面のタイトルと選んでいる食材の名前、5 段のつながり、選んでいる食材の食物繊維の量
+    /// 選んでいる食材の名前、5 段のつながり、選んでいる食材の食物繊維の量。画面の名前はつながりのタブのナビゲーションバー (`ConnectionTabScreen`) が出す
     var body: some View {
         let selectedFood = master.foods.first { $0.id == selectedFoodID } ?? master.foods.first
-        VStack(spacing: 0) {
-            // 文字の大きさ・余白は見本の `.bar` (タイトル 17px 太字・右の補足 12px、余白 上 16px・左右 18px・下 10px) に合わせ、余白は 4 の刻みに寄せた
-            HStack(alignment: .firstTextBaseline) {
-                Text(AppTab.connection.title)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .accessibilityIdentifier("screen_title_\(AppTab.connection.id)")
-                Spacer()
-                // 同梱のデータに食材が 1 つも無い時は、選んでいる食材が無いため名前を出さない
-                Text(selectedFood?.name ?? "")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Palette.sub)
-                    .accessibilityIdentifier("connection_selected_food_name")
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 8)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    chain(litNodeIDs: selectedFood.map { reachableConnectionNodeIDs(foodID: $0.id, master: master) } ?? [], shownFoodID: selectedFood?.id)
-                    if let selectedFood {
-                        fiberCard(food: selectedFood)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("選んでいる食材")
+                        .font(.footnote)
+                        .foregroundStyle(Color.secondary)
+                    Spacer()
+                    // 同梱のデータに食材が 1 つも無い時は、選んでいる食材が無いため名前を出さない
+                    Text(selectedFood?.name ?? "")
+                        .font(.footnote.bold())
+                        .foregroundStyle(Color.primary)
+                        .accessibilityIdentifier("connection_selected_food_name")
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+                .padding(.horizontal, 4)
+                chain(litNodeIDs: selectedFood.map { reachableConnectionNodeIDs(foodID: $0.id, master: master) } ?? [], shownFoodID: selectedFood?.id)
+                if let selectedFood {
+                    fiberCard(food: selectedFood)
+                }
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
         }
-        .background(Palette.background)
+        .background(Color(.systemGroupedBackground))
     }
 
     /// 5 段の要素と段の間の線。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせる。
@@ -115,11 +109,11 @@ struct ConnectionScreen: View {
         // 文字の大きさと要素の高さは見本の `renderChain` (文字 10.5px・高さ 22px の角丸) に合わせ、左右の余白は 4 の刻みに寄せた
         Text(name)
             .font(.system(size: 10.5, weight: isLit ? .bold : .regular))
-            .foregroundStyle(isLit ? Color.white : Palette.sub)
+            .foregroundStyle(isLit ? Color.white : Color.secondary)
             .lineLimit(1)
             .padding(.horizontal, 8)
             .frame(height: 22)
-            .background(Capsule().fill(isLit ? color : Palette.card))
+            .background(Capsule().fill(isLit ? color : Color(.secondarySystemGroupedBackground)))
             .overlay(Capsule().stroke(isLit ? color : Palette.connectionDimmed))
             .anchorPreference(key: ConnectionNodeBoundsKey.self, value: .bounds) { [id: $0] }
             .accessibilityIdentifier("connection_node_\(id)")
@@ -133,11 +127,11 @@ struct ConnectionScreen: View {
             // 100 g: 成分表の値 (`Food.fiberGramsPer100g`) が可食部 100 g あたりのため
             Text("\(food.name) 100 g あたり")
                 .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(Palette.sub)
+                .foregroundStyle(Color.secondary)
             HStack(alignment: .firstTextBaseline) {
                 Text("食物繊維")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                 Spacer()
                 Text("\(food.fiberGramsPer100g, format: .number.precision(.fractionLength(1))) g")
                     .font(.system(size: 14, weight: .bold))
@@ -146,8 +140,7 @@ struct ConnectionScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("connection_fiber_card")
     }

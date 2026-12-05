@@ -33,7 +33,7 @@ struct FeelingForm: View {
         HStack {
             Text(title)
                 .font(.system(size: 14))
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Color.primary)
             Spacer()
             HStack(spacing: 0) {
                 ForEach(1...5, id: \.self) { level in
@@ -45,7 +45,7 @@ struct FeelingForm: View {
                         }
                     } label: {
                         Circle()
-                            .fill(level <= (value.wrappedValue ?? 0) ? Palette.green : Palette.line)  // 0: 選んでいない行は、1 段階目より下として丸を全部灰色にするため
+                            .fill(level <= (value.wrappedValue ?? 0) ? Palette.green : Color(.separator))  // 0: 選んでいない行は、1 段階目より下として丸を全部灰色にするため
                             .frame(width: 16, height: 16)
                             // 32pt: 丸 5 つを並べた幅を行に収めつつ、指で押し分けられる大きさにするため
                             .frame(width: 32, height: 32)

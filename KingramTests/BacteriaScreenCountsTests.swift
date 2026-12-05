@@ -14,6 +14,7 @@ struct BacteriaScreenCountsTests {
     let tuning = Tuning(
         bacteriaPerFiberGram: 4,
         bacteriaPerTenGramsOfAddFood: 0.7,
+        bacteriaPerBacteriumOfMealWithoutGrams: 1,
         stoolDepartureRatio: 0.3,
         lookbackDaysBeforeStool: 3,
         drawnBacteriaLimit: 200,
@@ -98,6 +99,25 @@ struct BacteriaScreenCountsTests {
                 "bacterium:genus:lactobacillus=6",
                 "bacterium:genus:ruminococcus=6",
                 "bacterium:genus:blautia=6",
+            ])
+    }
+
+    /// 量を入れずに記録したごぼうがある今日は、ごぼう 100 g の 6 匹ずつに、量の無いごぼうの 1 匹ずつ (既定の調整値) を足して 7 匹ずつ並ぶ。
+    @Test func mealWithoutGramsAddsTuningCountToRows() {
+        #expect(
+            bacteriumCountRows(
+                collected: collectedBacteria(
+                    meals: [
+                        MealRecord(eatenDateTime: today(hours: 7), foodID: "food:mext-8-2023:06084", grams: 100),
+                        MealRecord(eatenDateTime: today(hours: 12), foodID: "food:mext-8-2023:06084", grams: nil),
+                    ],
+                    stools: [], interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning),
+                master: master
+            ).map { "\($0.bacterium.id)=\($0.count)" } == [
+                "bacterium:genus:bifidobacterium=7",
+                "bacterium:genus:lactobacillus=7",
+                "bacterium:genus:ruminococcus=7",
+                "bacterium:genus:blautia=7",
             ])
     }
 
@@ -235,9 +255,9 @@ struct BacteriaScreenCountsTests {
     /// "#RRGGBB" は 16 進の値の色になる。`#` が無い時と 16 進として読めない時は補足の文字の色になる。
     @Test func bacteriumColorReadsHexAndFallsBack() {
         #expect(bacteriumColor(colorHex: "#E7A99C") == Color(hex: 0xE7A99C))
-        #expect(bacteriumColor(colorHex: "E7A99C") == Palette.sub)
-        #expect(bacteriumColor(colorHex: "#ZZZZZZ") == Palette.sub)
-        #expect(bacteriumColor(colorHex: "") == Palette.sub)
+        #expect(bacteriumColor(colorHex: "E7A99C") == Color.secondary)
+        #expect(bacteriumColor(colorHex: "#ZZZZZZ") == Color.secondary)
+        #expect(bacteriumColor(colorHex: "") == Color.secondary)
     }
 
     // MARK: - 描く菌

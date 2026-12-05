@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// 食べたものを足す画面。食材を名前で絞り込んで選び、量 (g) を入れて保存する。
+/// 食べたものを足す画面。食材を名前で絞り込んで選び、量 (g) を入れるか空のまま保存する。
 struct FoodPickerSheet: View {
     /// 食材の一覧を引く同梱のデータ
     let master: Master
-    /// 保存を押した時に、選んだ食材と量 (g) を渡す
-    let onSave: (Food, Double) -> Void
+    /// 保存を押した時に、選んだ食材と量 (g) を渡す。量を入れずに保存した時の量は nil
+    let onSave: (Food, Double?) -> Void
 
     /// 食材の名前の絞り込みの文字
     @State private var query = ""
@@ -19,7 +19,7 @@ struct FoodPickerSheet: View {
                 NavigationLink(value: food.id) {
                     HStack {
                         Text(food.name)
-                            .foregroundStyle(Palette.ink)
+                            .foregroundStyle(Color.primary)
                         Spacer()
                         if let role = food.role {
                             FoodRoleTag(role: role)
@@ -46,12 +46,12 @@ struct FoodPickerSheet: View {
     }
 }
 
-/// 選んだ食材の量 (g) を入れる画面。0 より大きい数を入れると保存できる。
+/// 選んだ食材の量 (g) を入れる画面。空のままか、`parseGrams(text:)` が読める数を入れると保存できる。
 struct MealAmountForm: View {
     /// 選んだ食材
     let food: Food
-    /// 保存を押した時に、食材と量 (g) を渡す
-    let onSave: (Food, Double) -> Void
+    /// 保存を押した時に、食材と量 (g) を渡す。量を入れずに保存した時の量は nil
+    let onSave: (Food, Double?) -> Void
 
     /// 入れている量の文字
     @State private var gramsInput = ""
@@ -70,7 +70,7 @@ struct MealAmountForm: View {
                         .focused($isGramsFocused)
                         .accessibilityIdentifier("record_meal_grams")
                     Text("g")
-                        .foregroundStyle(Palette.sub)
+                        .foregroundStyle(Color.secondary)
                 }
             } header: {
                 HStack {
@@ -91,12 +91,12 @@ struct MealAmountForm: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("保存") {
-                    if !isSaved, let grams = parseGrams(text: gramsInput) {
+                    if !isSaved, isMealGramsInputSavable(text: gramsInput) {
                         isSaved = true
-                        onSave(food, grams)
+                        onSave(food, parseGrams(text: gramsInput))
                     }
                 }
-                .disabled(isSaved || parseGrams(text: gramsInput) == nil)
+                .disabled(isSaved || !isMealGramsInputSavable(text: gramsInput))
                 .accessibilityIdentifier("record_meal_save")
             }
         }

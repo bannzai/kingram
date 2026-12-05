@@ -12,6 +12,7 @@ struct RecordCalculationTests {
     let tuning = Tuning(
         bacteriaPerFiberGram: 4,
         bacteriaPerTenGramsOfAddFood: 0.7,
+        bacteriaPerBacteriumOfMealWithoutGrams: 1,
         stoolDepartureRatio: 0.3,
         lookbackDaysBeforeStool: 3,
         drawnBacteriaLimit: 200,
@@ -64,7 +65,19 @@ struct RecordCalculationTests {
         #expect(fiberGramsText(meal: MealRecord(eatenDateTime: .now, foodID: "food:test:removed", grams: 100), master: master) == nil)
     }
 
+    /// 量を入れずに記録した食べたものは、食物繊維の量を出さない (量が無いと求められないため)。
+    @Test func mealWithoutGramsShowsNoFiber() {
+        #expect(fiberGramsText(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: nil), master: master) == nil)
+    }
+
     // MARK: - 集まる菌と数
+
+    /// 量の無いごぼうは、たどれる 4 つの菌に調整値の 1 匹ずつを、線の順に出す。
+    @Test func burdockWithoutGramsShowsOneOfEachBacterium() {
+        #expect(
+            displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: nil), master: master, tuning: tuning).map { "\($0.bacterium.id) \($0.count)" }
+                == ["bacterium:genus:bifidobacterium 1", "bacterium:genus:lactobacillus 1", "bacterium:genus:ruminococcus 1", "bacterium:genus:blautia 1"])
+    }
 
     /// ごぼう 100 g → 食物繊維 5.7 g × 4 = 22.8 匹 → イヌリン (ビフィズス菌・乳酸菌) と不溶性食物繊維 (ルミノコッカス・ブラウティア) の 4 つに 5.7 匹ずつ → 四捨五入で 6 匹。線の順に並ぶ。
     @Test func burdockShowsFourBacteriaInLinkOrder() {
@@ -143,6 +156,20 @@ struct RecordCalculationTests {
         #expect(parseGrams(text: "abc") == nil)
         #expect(parseGrams(text: "inf") == nil)
         #expect(parseGrams(text: "nan") == nil)
+    }
+
+    /// 量の入力は、空 (空白だけを含む) なら量の無い記録として保存でき、それ以外は `parseGrams(text:)` が読める数の時だけ保存できる。
+    @Test func mealGramsInputIsSavableWhenBlankOrParsable() {
+        #expect(isMealGramsInputSavable(text: ""))
+        #expect(isMealGramsInputSavable(text: "   "))
+        #expect(isMealGramsInputSavable(text: "100"))
+        #expect(isMealGramsInputSavable(text: " 45 "))
+        #expect(isMealGramsInputSavable(text: "10000"))
+        #expect(!isMealGramsInputSavable(text: "10000.1"))
+        #expect(!isMealGramsInputSavable(text: "0"))
+        #expect(!isMealGramsInputSavable(text: "-1"))
+        #expect(!isMealGramsInputSavable(text: "abc"))
+        #expect(!isMealGramsInputSavable(text: " a "))
     }
 
     /// 歩いた時間は 1〜1440 の整数だけを受け付ける。

@@ -15,6 +15,19 @@ final class RecordScreenTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// 量を入れる画面のナビゲーションバーの保存のボタン。`.any` で探すと iOS 26 のツールバーが識別子を付けた部品を包む要素に当たり、押せるかが変わらないため、ボタンとして探す
+    @MainActor
+    private func mealSaveButton(app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(identifier: "record_meal_save").firstMatch
+    }
+
+    /// `button` の押せるかが `isEnabled` になるまで待ち、なったかを返す。入力の直後は画面の更新が XCUITest の待ちより遅れることがあるため待つ
+    @MainActor
+    private func waitForEnabled(button: XCUIElement, isEnabled: Bool) -> Bool {
+        XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == %@", NSNumber(value: isEnabled)), object: button)], timeout: timeout) == .completed
+    }
+
     /// `identifier` を持つ要素の数を返す
     @MainActor
     private func count(_ app: XCUIApplication, identifier: String) -> Int {
@@ -70,7 +83,8 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
         gramsField.tap()
         gramsField.typeText(grams)
-        element(app, identifier: "record_meal_save").tap()
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が \(grams) のまま保存のボタンが押せない")
+        mealSaveButton(app: app).tap()
     }
 
     /// 歩いた時間を入れて保存する
@@ -111,7 +125,7 @@ final class RecordScreenTests: XCTestCase {
     func testRecordsAppearAndSurviveRelaunch() {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.staticTexts["screen_title_record"].waitForExistence(timeout: timeout), "記録の画面が出ない")
+        XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "記録の画面が出ない")
         deleteAllRows(app)
 
         // ごぼう (100 g あたり食物繊維 5.7 g) を 100 g → 食物繊維 5.7 g
@@ -155,6 +169,52 @@ final class RecordScreenTests: XCTestCase {
         }
 
         deleteAllRows(app)
+    }
+
+    /// 食材を選んで量を空のまま保存すると、その日の一覧に食材の名前だけの行が出て、食物繊維の量は出ず、関わる菌の札は出る。
+    /// 数でない量を入れた時は保存のボタンが押せない。画面のスクリーンショットを添付する。
+    @MainActor
+    func testMealWithoutGramsCanBeSaved() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        // 下で菌の札が既定の調整値の 1 匹であることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
+        resetTuning(app: app)
+        app.buttons["developer_menu_close"].tap()
+
+        // 量が空なら保存でき、範囲の外の数 (0) では保存できない (保存できる境界の両側)
+        element(app, identifier: "record_add_meal").tap()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
+        searchField.tap()
+        searchField.typeText("ごぼう")
+        element(app, identifier: "record_food_food:mext-8-2023:06084").tap()
+        let gramsField = element(app, identifier: "record_meal_grams")
+        XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が空のまま保存のボタンが押せない")
+        gramsField.tap()
+        gramsField.typeText("0")
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: false), "量が 0 なのに保存のボタンが押せる")
+        // 入れた 0 を消して空に戻すと、また保存できる
+        gramsField.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量を空に戻しても保存のボタンが押せない")
+        mealSaveButton(app: app).tap()
+
+        // ごぼうは 4 つの菌につながる (同梱のデータの線: イヌリン → 2 つ、不溶性食物繊維 → 2 つ)
+        let row = element(app, identifier: "record_meal_row")
+        XCTAssertTrue(row.waitForExistence(timeout: timeout), "量の無い食べたものの行が出ない")
+        XCTAssertTrue(row.staticTexts["ごぼう"].exists, "行に食材の名前だけの文字が無い")
+        XCTAssertFalse(element(app, identifier: "record_meal_fiber").exists, "量の無い食べたものに食物繊維の量が出ている")
+        XCTAssertEqual(count(app, identifier: "record_meal_bacterium"), 4)
+        // 既定の調整値では関わる菌 1 種類ごとに 1 匹
+        XCTAssertTrue(
+            element(app, identifier: "record_meal_bacterium").label.hasSuffix(" 1 匹"), "量の無い食べたものの菌の札が 1 匹でない: \(element(app, identifier: "record_meal_bacterium").label)")
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "record-meal-without-grams"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// 食材を選ぶ画面で、名前で絞り込むと当たる食材だけが残る。画面のスクリーンショットを添付する。

@@ -26,6 +26,8 @@
         TuningField(id: "bacteriaPerFiberGram", title: "食物繊維 1 g あたりに集まる菌の数 (匹)", kind: .double(\.bacteriaPerFiberGram, step: 0.5, range: { _ in 0...20 })),
         // 0.1 刻み・0〜10: 既定値を小数第 1 位 (既定値の書き方の桁) で動かせ、上は食物繊維 1 g あたりと同じ桁 (補菌が育菌より多く集まる見え方) まで試せるように
         TuningField(id: "bacteriaPerTenGramsOfAddFood", title: "補菌の食材 10 g あたりに集まる菌の数 (匹)", kind: .double(\.bacteriaPerTenGramsOfAddFood, step: 0.1, range: { _ in 0...10 })),
+        // 0.5 刻み・0〜10: 既定値 (1 匹) を 0 (集まらない) から、量を入れた食べたもの 1 件で 1 つの菌に届く数 (ごぼう 100 g で約 5.7 匹) を超える 10 匹まで動かせるように
+        TuningField(id: "bacteriaPerBacteriumOfMealWithoutGrams", title: "量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数 (匹)", kind: .double(\.bacteriaPerBacteriumOfMealWithoutGrams, step: 0.5, range: { _ in 0...10 })),
         // 0.05 刻み・0〜1: 割合として取りうる値の全体。5% 刻みは旅立つ数の違いが画面で見分けられる最小の幅として選んだ
         TuningField(id: "stoolDepartureRatio", title: "お通じ 1 回で旅立つ菌の割合 (0〜1)", kind: .double(\.stoolDepartureRatio, step: 0.05, range: { _ in 0...1 })),
         // 1 日刻み・1〜7: 見本の記録とふりかえりが扱う期間が 1 週間のため

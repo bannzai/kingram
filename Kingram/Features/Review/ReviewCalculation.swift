@@ -25,15 +25,15 @@ func isInDayInterval(date: Date, interval: DateInterval) -> Bool {
     interval.start <= date && date < interval.end
 }
 
-/// 期間に食べたものの食物繊維の量 (g) の合計を返す。同梱のデータに無い食材の記録は 0 g として数える。
+/// 期間に食べたものの食物繊維の量 (g) の合計を返す。同梱のデータに無い食材の記録と、量を入れずに記録した食べたものは 0 g として数える。
 func fiberGrams(meals: [MealRecord], interval: DateInterval, master: Master) -> Double {
     meals
         .filter { isInDayInterval(date: $0.eatenDateTime, interval: interval) }
         .reduce(0) { total, meal in
-            guard let food = master.foods.first(where: { $0.id == meal.foodID }) else {
+            guard let food = master.foods.first(where: { $0.id == meal.foodID }), let grams = meal.grams else {
                 return total
             }
-            return total + fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: meal.grams)
+            return total + fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: grams)
         }
 }
 

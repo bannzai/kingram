@@ -17,7 +17,7 @@ struct HealthEffectScreen: View {
     /// アプリが前にあるか。前に戻った時に `now` を更新するために見る
     @Environment(\.scenePhase) private var scenePhase
 
-    /// 画面のタイトル、領域の一覧、数の見方の注記
+    /// 領域の一覧と、数の見方の注記。画面の名前はつながりのタブのナビゲーションバー (`ConnectionTabScreen`) が出す
     var body: some View {
         // 1 度しか書いていないが、ForEach の各行の中に畳むと 10 行ぶん同じ集計をやり直すため、行を作る前に 1 回だけ求めて持つ
         let countsByEffect = bacteriaCountsByEffect(
@@ -30,48 +30,36 @@ struct HealthEffectScreen: View {
             ),
             master: master
         )
-        VStack(spacing: 0) {
-            // 文字の大きさ・余白は見本の `.bar` (タイトル 17px 太字・右の補足 12px、余白 上 16px・左右 18px・下 10px) に合わせ、余白は 4 の刻みに寄せた
-            HStack(alignment: .firstTextBaseline) {
-                Text(AppTab.healthEffect.title)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .accessibilityIdentifier("screen_title_\(AppTab.healthEffect.id)")
-                Spacer()
-                Text("今週")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Palette.sub)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 8)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    // 余白・角丸は見本の `.card` (余白 上下 10px・左右 14px、角丸 14px) に合わせ、余白は 4 の刻みに寄せた
-                    VStack(spacing: 0) {
-                        ForEach(Array(master.effects.enumerated()), id: \.element.id) { index, effect in
-                            if index > 0 {
-                                Rectangle().fill(Palette.line).frame(height: 1)
-                            }
-                            row(effect: effect, count: displayedBacteriaCount(effect: effect, bacteriaCountsByEffect: countsByEffect))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                // 数がどの期間のものかを、一覧の上に出す
+                Text("今週集めた菌の数")
+                    .font(.footnote)
+                    .foregroundStyle(Color.secondary)
+                    .padding(.horizontal, 4)
+                // 余白・角丸は見本の `.card` (余白 上下 10px・左右 14px、角丸 14px) に合わせ、余白は 4 の刻みに寄せた
+                VStack(spacing: 0) {
+                    ForEach(Array(master.effects.enumerated()), id: \.element.id) { index, effect in
+                        if index > 0 {
+                            Rectangle().fill(Color(.separator)).frame(height: 1)
                         }
+                        row(effect: effect, count: displayedBacteriaCount(effect: effect, bacteriaCountsByEffect: countsByEffect))
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 4)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
-                    // 見本の欄外の注記 (健康への作用は一般的な働きの紹介・匹は見せ方上の数) を、画面の文言の制約 (`documents/PROJECT.md` の「表現の制約」) のために画面にも置く
-                    Text("菌の一般的な働きの紹介です\n匹は記録から決めた数で 腸の中の実際の数ではありません")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Palette.sub)
-                        // 4: 一覧のカードの角丸 14 の内側から文字が始まって見えるよう、カードの左端から少しだけ下げた
-                        .padding(.horizontal, 4)
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+                .padding(.vertical, 4)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                // 見本の欄外の注記 (健康への作用は一般的な働きの紹介・匹は見せ方上の数) を、画面の文言の制約 (`documents/PROJECT.md` の「表現の制約」) のために画面にも置く
+                Text("菌の一般的な働きの紹介です\n匹は記録から決めた数で 腸の中の実際の数ではありません")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                    // 4: 一覧のカードの角丸 14 の内側から文字が始まって見えるよう、カードの左端から少しだけ下げた
+                    .padding(.horizontal, 4)
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
         }
-        .background(Palette.background)
+        .background(Color(.systemGroupedBackground))
         // 日付が変わった時 (0 時を過ぎた時・時計やタイムゾーンを変えた時) に iOS が送る通知
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             now = .now
@@ -87,23 +75,23 @@ struct HealthEffectScreen: View {
         HStack(alignment: .center, spacing: 8) {
             Text(effect.name)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Color.primary)
                 .lineLimit(1)
                 .frame(width: 90, alignment: .leading)
             Text(effect.summary)
                 .font(.system(size: 11))
-                .foregroundStyle(Palette.sub)
+                .foregroundStyle(Color.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let count {
                 Text("\(count) 匹")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                     .accessibilityIdentifier("health_effect_count_\(effect.id)")
             } else {
                 // 印の文字・余白・色は見本の `.tag.study` (10px 太字、余白 上下 1px・左右 7px) に合わせた
                 Text("研究中")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(Palette.sub)
+                    .foregroundStyle(Color.secondary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
                     .background(Palette.underStudyTag, in: Capsule())
@@ -115,8 +103,8 @@ struct HealthEffectScreen: View {
 }
 
 extension Palette {
-    /// 健康への作用の「研究中」の印の地の色。見本の `.tag.study` の値
-    static let underStudyTag = Color(hex: 0xEBE8DE)
+    /// 健康への作用の「研究中」の印の地の色。上に標準の補足の文字の色を載せるため、ダークモードで暗くなる標準の塗りにする
+    static let underStudyTag = Color(.tertiarySystemFill)
 }
 
 #Preview {

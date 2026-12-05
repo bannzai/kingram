@@ -24,9 +24,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
     @MainActor
     func testConnectionHighlightsPathOfSelectedFood() {
         let app = launchApp()
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
-        XCTAssertTrue(app.buttons["tab_connection"].waitForExistence(timeout: 5))
-        app.buttons["tab_connection"].tap()
+        openTab(app: app, title: "つながり")
         let selectedFoodName = app.staticTexts["connection_selected_food_name"]
         XCTAssertTrue(selectedFoodName.waitForExistence(timeout: 5))
         XCTAssertEqual(selectedFoodName.label, "ごぼう")
@@ -44,13 +42,18 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         attachScreenshot(app: app, name: "connection-3-natto-scrolled")
     }
 
-    /// 健康への作用の画面は、研究中の領域に「研究中」の印だけを出して数を出さず、研究中でない領域に数を出す。
+    /// 健康への作用の画面は、つながりのタブの上の切り替えで開き、タイトルが「健康への作用」に変わる。
+    /// 研究中の領域に「研究中」の印だけを出して数を出さず、研究中でない領域に数を出す。切り替えを戻すとつながりの画面に戻る。
     @MainActor
     func testHealthEffectShowsUnderStudyTagInsteadOfCount() {
         let app = launchApp()
-        XCTAssertTrue(app.buttons["tab_health_effect"].waitForExistence(timeout: 5))
-        app.buttons["tab_health_effect"].tap()
-        XCTAssertTrue(app.staticTexts["screen_title_health_effect"].waitForExistence(timeout: 5))
+        openTab(app: app, title: "つながり")
+        let picker = app.segmentedControls["connection_page_picker"]
+        // 5 秒: CI の runner の Simulator で画面が出るまでの余裕 (各 UI テストと同じ)
+        XCTAssertTrue(picker.waitForExistence(timeout: 5), "つながりのタブに画面の切り替えが無い")
+        picker.buttons["健康への作用"].tap()
+        XCTAssertTrue(navigationBar(app: app, title: "健康への作用").waitForExistence(timeout: 5), "切り替えでタイトルが健康への作用に変わらない")
+        XCTAssertFalse(app.staticTexts["connection_selected_food_name"].exists, "健康への作用に切り替えたのにつながりの画面が残っている")
         for underStudyEffectID in ["blood-glucose", "cholesterol", "obesity", "mind-and-brain"] {
             XCTAssertTrue(app.staticTexts["health_effect_under_study_effect:kingram:\(underStudyEffectID)"].exists, "\(underStudyEffectID) に研究中の印が無い")
             XCTAssertFalse(app.staticTexts["health_effect_count_effect:kingram:\(underStudyEffectID)"].exists, "\(underStudyEffectID) に数が出ている")
@@ -60,5 +63,9 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertEqual(bowelMovementCount.label, "0 匹")
         XCTAssertFalse(app.staticTexts["health_effect_under_study_effect:kingram:bowel-movement"].exists)
         attachScreenshot(app: app, name: "health-effect-1")
+
+        picker.buttons["つながり"].tap()
+        XCTAssertTrue(navigationBar(app: app, title: "つながり").waitForExistence(timeout: 5), "切り替えを戻してもタイトルがつながりに戻らない")
+        XCTAssertTrue(app.staticTexts["connection_selected_food_name"].waitForExistence(timeout: 5), "切り替えを戻してもつながりの画面が出ない")
     }
 }

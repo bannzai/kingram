@@ -1,11 +1,11 @@
 import Foundation
 
-/// 食べたもの 1 件に含まれる食物繊維の量 (g) を、画面に出す小数 1 桁の文字で返す。同梱のデータに無い食材の記録は nil。
+/// 食べたもの 1 件に含まれる食物繊維の量 (g) を、画面に出す小数 1 桁の文字で返す。同梱のデータに無い食材の記録と、量を入れずに記録した食べたものは nil。
 func fiberGramsText(meal: MealRecord, master: Master) -> String? {
-    guard let food = master.foods.first(where: { $0.id == meal.foodID }) else {
+    guard let food = master.foods.first(where: { $0.id == meal.foodID }), let grams = meal.grams else {
         return nil
     }
-    return String(format: "%.1f", fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: meal.grams))
+    return String(format: "%.1f", fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: grams))
 }
 
 /// 食べたもの 1 件で集まる菌と、画面に出す数 (匹) を、食材 → 栄養素 → 腸内細菌 の線の順に返す。
@@ -46,6 +46,11 @@ func parseGrams(text: String) -> Double? {
         return nil
     }
     return grams
+}
+
+/// 食べた量の入力のまま保存できるかを返す。空白だけの入力は量を入れていない記録として保存できる。それ以外は `parseGrams(text:)` が g の数にできる時だけ保存できる。
+func isMealGramsInputSavable(text: String) -> Bool {
+    text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parseGrams(text: text) != nil
 }
 
 /// 歩いた時間の上限 (分)。1 日に歩ける時間は 1 日の長さを超えないため

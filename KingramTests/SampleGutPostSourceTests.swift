@@ -71,7 +71,7 @@ struct SampleGutPostSourceTests {
                 samplePosts: [0.0, 60, 300].map { secondsAgo in
                     GutPost(
                         id: UUID(), author: GutPostAuthor(name: "菌", handle: "kin", bacteriumID: nil), text: "",
-                        postedDateTime: sampleNewest.addingTimeInterval(-secondsAgo), likes: 0)
+                        postedDateTime: sampleNewest.addingTimeInterval(-secondsAgo))
                 },
                 postsPerOpen: 3,
                 now: { now }

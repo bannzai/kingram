@@ -37,7 +37,7 @@ claude --resume 3b71656d-fd1a-49e3-b528-aa8a8cd54e1c</pre>
 
   <h2>1. 端末に保存する型 (SwiftData)</h2>
   <p>利用者が入れた事実だけを持つ。食物繊維の量・集めた菌のように他の値から求められるものは持たない。どの型も <code>id: ID</code> (<code>typealias ID = UUID</code>) を持つ。日時のプロパティは <code>〜DateTime</code>、日だけを指すプロパティは <code>〜Date</code> と名付ける。2026-12-05 の owner の返答 ( https://github.com/bannzai/kingram/issues/1#issuecomment-7417231339 ) を反映した形。</p>
-<pre>/// 食べたもの 1 件。食材 1 つと量。
+<pre>/// 食べたもの 1 件。食材 1 つと、任意の量。
 @Model final class MealRecord {
   typealias ID = UUID
   var id: ID
@@ -45,7 +45,9 @@ claude --resume 3b71656d-fd1a-49e3-b528-aa8a8cd54e1c</pre>
   /// 同梱の Food.id。食物繊維の量などの値は写さず、読む時に Food から引く
   /// (成分表の値を直した時に、過去の記録にも直した値が出るようにするため)
   var foodID: Food.ID
-  var grams: Double
+  /// 食べた量 (g)。量を入れずに記録した時は nil (owner の決定 2026-12-05。
+  /// https://github.com/bannzai/kingram/issues/24 )
+  var grams: Double?
 }
 
 /// 歩いた記録 1 件。活動は種類ごとに型を分ける (走った・筋トレ等を足す時は、その種類の型を新しく作る)。
@@ -151,7 +153,6 @@ struct GutPost: Codable, Identifiable {
   var author: GutPostAuthor
   var text: String
   var postedDateTime: Date
-  var likes: Int
 }
 
 /// 投稿者 (菌のアカウント)。
@@ -172,6 +173,7 @@ protocol GutPostSource {
 <pre>struct Tuning: Codable {
   var bacteriaPerFiberGram: Double          // 食物繊維 1 g あたりに集まる菌の数
   var bacteriaPerTenGramsOfAddFood: Double  // 補菌の食材 10 g あたりに集まる菌の数
+  var bacteriaPerBacteriumOfMealWithoutGrams: Double  // 量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数 (返答の後に #24 の要件で足した)
   var stoolDepartureRatio: Double           // お通じ 1 回で旅立つ菌の割合
   var lookbackDaysBeforeStool: Int          // ふりかえりで、お通じの日からさかのぼる日数
   var drawnBacteriaLimit: Int               // 腸の中に描く菌の数の上限
@@ -185,8 +187,8 @@ protocol GutPostSource {
   <div class="scroll">
   <table>
     <tr><th>利用者の操作</th><th>書くデータ</th><th>読むデータ</th></tr>
-    <tr><td>記録の画面で「食べたもの ＋」を押し、食材を選び、量 (g) を入れて保存する</td><td><code>MealRecord</code> を 1 件足す</td><td><code>Master.foods</code> (食材の一覧)</td></tr>
-    <tr><td>保存した食べたものの行を見る (食物繊維 y g と増える菌が出る)</td><td>なし</td><td><code>MealRecord</code>、<code>Food.fiberGramsPer100g</code>、食材 → 栄養素 → 菌 の線</td></tr>
+    <tr><td>記録の画面で「食べたもの ＋」を押し、食材を選び、量 (g) を入れるか空のまま保存する</td><td><code>MealRecord</code> を 1 件足す</td><td><code>Master.foods</code> (食材の一覧)</td></tr>
+    <tr><td>保存した食べたものの行を見る (食物繊維 y g と増える菌が出る。量の無い食べたものは食物繊維を出さず、関わる菌ごとに調整値の数の菌が出る)</td><td>なし</td><td><code>MealRecord</code>、<code>Food.fiberGramsPer100g</code>、食材 → 栄養素 → 菌 の線</td></tr>
     <tr><td>「歩いた ＋」を押し、分数を入れて保存する</td><td><code>WalkRecord</code> を 1 件足す</td><td>なし</td></tr>
     <tr><td>お通じの形を 5 つから選ぶ (時刻は今。後から直せる)</td><td><code>StoolRecord</code> を 1 件足す</td><td>なし</td></tr>
     <tr><td>実感の 3 項目を 5 段階で付ける</td><td>その日の <code>FeelingRecord</code> を作るか書き換える</td><td>その日の <code>FeelingRecord</code></td></tr>

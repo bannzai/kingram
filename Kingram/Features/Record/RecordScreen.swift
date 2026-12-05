@@ -20,27 +20,10 @@ struct RecordScreen: View {
     /// アプリが前に出ているか。前に戻った時に日付が変わったかを確かめる
     @Environment(\.scenePhase) private var scenePhase
 
-    /// 上に画面の名前と日付の切り替え、その下にその日の記録。DEBUG ビルドではナビゲーションバーの右に開発者メニューを開くボタンを足す
+    /// 上に日付の切り替え、その下にその日の記録。画面の名前はナビゲーションバーに出す
     var body: some View {
-        NavigationStack {
-            recordContent
-                #if DEBUG
-                    .developerMenuToolbar()
-                #else
-                    // 配布のビルドではバーに出すものが無いため、空のバーで画面の名前の行が下がらないように隠す
-                    .toolbar(.hidden, for: .navigationBar)
-                #endif
-        }
-    }
-
-    /// 画面の名前と日付の切り替え、その日の記録
-    private var recordContent: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                Text(AppTab.record.title)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .accessibilityIdentifier("screen_title_\(AppTab.record.id)")
                 Spacer()
                 Button {
                     moveSelectedDay(days: -1)
@@ -54,7 +37,7 @@ struct RecordScreen: View {
                 .accessibilityIdentifier("record_previous_day")
                 Text(recordDateText(date: selectedDay))
                     .font(.system(size: 13))
-                    .foregroundStyle(Palette.sub)
+                    .foregroundStyle(Color.secondary)
                     .monospacedDigit()
                     .accessibilityIdentifier("record_date")
                 Button {
@@ -68,16 +51,16 @@ struct RecordScreen: View {
                 .disabled(Calendar.current.isDateInToday(selectedDay))
                 .accessibilityLabel("次の日")
                 .accessibilityIdentifier("record_next_day")
+                Spacer()
             }
             .tint(Palette.green)
-            .padding(.leading, 20)
-            .padding(.trailing, 12)
-            .padding(.top, 8)
+            .padding(.horizontal, 12)
             RecordDayList(selectedDay: selectedDay, master: recordScreenMaster)
                 // 日を変えた時に、実感の入力中の値を、その日の保存済みの値で作り直すため
                 .id(selectedDay)
         }
-        .background(Palette.background)
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(AppTab.record.title)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 followDateChange()
@@ -118,7 +101,9 @@ func recordDateText(date: Date) -> String {
 }
 
 #Preview {
-    RecordScreen()
-        .environment(try! TuningStore())
-        .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
+    NavigationStack {
+        RecordScreen()
+            .environment(try! TuningStore())
+            .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
+    }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 腸内SNS のタイムラインの投稿 1 件。菌のアイコン・投稿者の名前・@ の名前・時刻・本文・いいねの数を出す。
+/// 腸内SNS のタイムラインの投稿 1 件。菌のアイコン・投稿者の名前・@ の名前・時刻・本文を出す。
 /// 利用者は眺めるだけのため、押せるものを置かない。
 struct GutPostRow: View {
     /// 出す投稿
@@ -10,27 +10,23 @@ struct GutPostRow: View {
     /// 時刻を「N 分前」にする時の今の時刻
     let now: Date
 
-    /// アイコンの右に、名前の行・本文・いいねの数を縦に並べた行
+    /// アイコンの右に、名前の行・本文を縦に並べた行
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             GutPostAvatar(bacterium: bacterium)
             VStack(alignment: .leading, spacing: 4) {
                 Text(
-                    "\(Text(post.author.name).font(.system(size: 12.5, weight: .bold)).foregroundStyle(Palette.ink)) @\(post.author.handle) · \(relativePostTime(postedDateTime: post.postedDateTime, now: now))"
+                    "\(Text(post.author.name).font(.system(size: 12.5, weight: .bold)).foregroundStyle(Color.primary)) @\(post.author.handle) · \(relativePostTime(postedDateTime: post.postedDateTime, now: now))"
                 )
                 .font(.system(size: 10.5))
-                .foregroundStyle(Palette.sub)
+                .foregroundStyle(Color.secondary)
                 .lineLimit(1)
                 Text(post.text)
                     .font(.system(size: 12.5))
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Color.primary)
                     // 4: 見本の本文の行の高さ (12.5px の 1.5 倍) に近づけるため
                     .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
-                // 見本の「♥」の文字を、iOS の記号 (SF Symbols) の塗ったハートに読み替えた
-                Text("\(Image(systemName: "heart.fill")) \(formattedLikes(likes: post.likes))")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Palette.sub)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

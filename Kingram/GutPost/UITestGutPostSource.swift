@@ -16,8 +16,7 @@
                     id: UUID(),
                     author: GutPostAuthor(name: "腸内ニュース速報", handle: "gut_news", bacteriumID: nil),
                     text: "受け取り \(returnedCount) 回目",
-                    postedDateTime: Date(),
-                    likes: returnedCount)
+                    postedDateTime: Date())
             ]
         }
     }

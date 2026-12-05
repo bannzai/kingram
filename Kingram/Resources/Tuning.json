@@ -1,6 +1,7 @@
 {
   "bacteriaPerFiberGram": 4,
   "bacteriaPerTenGramsOfAddFood": 0.7,
+  "bacteriaPerBacteriumOfMealWithoutGrams": 1,
   "stoolDepartureRatio": 0.3,
   "lookbackDaysBeforeStool": 3,
   "drawnBacteriaLimit": 200,

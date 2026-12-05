@@ -12,6 +12,4 @@ struct GutPost: Codable, Identifiable {
     var text: String
     /// 投稿した日時
     var postedDateTime: Date
-    /// いいねの数
-    var likes: Int
 }

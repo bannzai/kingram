@@ -296,6 +296,29 @@ struct DeveloperMenuTests {
         #expect(total() > before)
     }
 
+    /// 開発者メニューで「量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数」を上書きして読み直すと、量の無い食べたものの菌の数が変わり、
+    /// 既定値に戻す操作 (上書きを消して読み直す) で元の数に戻る。
+    @Test func overridingTuningForMealWithoutGramsChangesItsBacteriaAndResetRestores() throws {
+        let defaults = try makeEmptyDefaults()
+        let store = try TuningStore(defaults: defaults)
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
+        let meal = MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: nil)
+        /// 今の調整値で求めた、量の無いごぼうで集まる菌の数の合計
+        func total() -> Double {
+            collectedBacteria(meal: meal, master: master, tuning: store.tuning).values.reduce(0, +)
+        }
+        // 4: 同梱のデータでごぼうからたどれる菌の種類の数 × 既定値の 1 匹
+        #expect(total() == 4)
+        var tuning = store.tuning
+        tuning.bacteriaPerBacteriumOfMealWithoutGrams = 3
+        try writeTuningOverrides(tuning: tuning, defaults: defaults)
+        try store.reload()
+        #expect(total() == 12)
+        removeTuningOverrides(defaults: defaults)
+        try store.reload()
+        #expect(total() == 4)
+    }
+
     /// 見本の実感の ID は日ごとに違い、同じ日なら同じで、ほかの見本の記録の ID とぶつからない。
     @Test func sampleFeelingIDsAreStablePerDayAndDistinctFromOtherSamples() throws {
         let day = try #require(ISO8601DateFormatter().date(from: "2027-01-15T00:00:00Z"))

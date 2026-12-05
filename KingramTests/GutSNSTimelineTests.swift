@@ -74,7 +74,7 @@ struct GutSNSTimelineTests {
     private func makePost(handle: String, minutesAgo: Double) -> GutPost {
         GutPost(
             id: UUID(), author: GutPostAuthor(name: "菌 \(handle)", handle: handle, bacteriumID: nil), text: "\(handle) の投稿",
-            postedDateTime: Date(timeIntervalSince1970: 1_800_000_000 - minutesAgo * 60), likes: 1)
+            postedDateTime: Date(timeIntervalSince1970: 1_800_000_000 - minutesAgo * 60))
     }
 
     /// 段階が受け取った投稿なら、その投稿の ID を並びのまま返す。それ以外の段階は nil
