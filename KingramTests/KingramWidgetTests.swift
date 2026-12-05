@@ -190,30 +190,30 @@ struct KingramWidgetTests {
         #expect(!container.mainContext.hasChanges)
     }
 
-    /// 保存に失敗した時 (保存を許さない入れ物) は投げ、描き直しを頼まない (記録を足した時)。
+    /// 保存で投げる失敗
+    struct SaveFailure: Error, Equatable {}
+
+    /// 保存に失敗した時は投げ、描き直しを頼まない (記録を足した時)。
     @Test func failedInsertDoesNotRequestWidgetReload() throws {
-        let context = try ModelContainer(
-            for: Schema(recordModelTypes), configurations: ModelConfiguration(isStoredInMemoryOnly: true, allowsSave: false)
-        ).mainContext
+        let context = try makeModelContainer(isStoredInMemoryOnly: true).mainContext
         var reloadCount = 0
-        #expect(throws: (any Error).self) {
+        #expect(throws: SaveFailure()) {
             try insertRecord(
                 record: MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100), context: context,
-                reloadWidgets: { reloadCount += 1 })
+                save: { _ in throw SaveFailure() }, reloadWidgets: { reloadCount += 1 })
         }
         #expect(reloadCount == 0)
     }
 
-    /// 保存に失敗した時 (保存を許さない入れ物) は投げ、描き直しを頼まない (記録を消した時)。
+    /// 保存に失敗した時は投げ、描き直しを頼まない (記録を消した時)。
     @Test func failedDeleteDoesNotRequestWidgetReload() throws {
-        let context = try ModelContainer(
-            for: Schema(recordModelTypes), configurations: ModelConfiguration(isStoredInMemoryOnly: true, allowsSave: false)
-        ).mainContext
+        let context = try makeModelContainer(isStoredInMemoryOnly: true).mainContext
         let meal = MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100)
         context.insert(meal)
+        try context.save()
         var reloadCount = 0
-        #expect(throws: (any Error).self) {
-            try deleteRecord(record: meal, context: context, reloadWidgets: { reloadCount += 1 })
+        #expect(throws: SaveFailure()) {
+            try deleteRecord(record: meal, context: context, save: { _ in throw SaveFailure() }, reloadWidgets: { reloadCount += 1 })
         }
         #expect(reloadCount == 0)
     }
