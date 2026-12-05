@@ -12,7 +12,11 @@ fail=0
 # devicectl の JSON (第 3 引数) にフィルターを当てた出力が、期待 (第 2 引数) と一致することを確かめる。
 assert_selected() {
   local description="$1" expected="$2" devices_json="$3" actual
-  actual="$(printf '%s' "$devices_json" | jq -r -f "$filter")"
+  if ! actual="$(printf '%s' "$devices_json" | jq -r -f "$filter")"; then
+    echo "FAIL: $description (jq が失敗した)"
+    fail=$((fail + 1))
+    return
+  fi
   if [ "$actual" = "$expected" ]; then
     echo "PASS: $description"
     pass=$((pass + 1))
