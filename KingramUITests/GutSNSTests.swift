@@ -24,7 +24,7 @@ final class GutSNSTests: XCTestCase {
         add(attachment)
     }
 
-    /// 腸内SNS のタブで下に引っ張ると、投稿を受け取り直して 2 回目の投稿に入れ替わることを確かめる。
+    /// 腸内SNS のタブで下に引っ張ると、投稿を受け取り直して 2 回目以降の投稿に入れ替わることを確かめる。
     /// 見本の投稿は受け取るたびに選び直して入れ替わったかを決まった形で比べられないため、何回目の受け取りかを本文に書く
     /// `GutPostSource` を起動引数 `-uiTestGutPostSource` で使う。
     @MainActor
@@ -40,15 +40,26 @@ final class GutSNSTests: XCTestCase {
         XCTAssertTrue(
             postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: 5), "画面を開いた時の 1 回目の投稿が並ばない")
         // swipeDown(velocity: .slow) では CI で引っ張って更新が始まらなかった (2 回目に入れ替わらなかった) ため、
-        // 画面の上の 2 割から下の 9 割まで押したまま引き、端で止めてから離す
+        // 画面の上の 2 割から下の 9 割まで押したまま引き、端で止めてから離す。
+        // CI の runner が遅い時に、この操作でも更新が始まらない回があった (head 6b0f5c0 の run 47472447562 で落ち、
+        // 同じ head の再実行で通った。操作の合成に 11 秒かかっていた) ため、1 回目の投稿が消えるまで最大 3 回引く。
+        // 引っ張って更新が呼ばれない実装では何回引いても 1 回目のままで、このテストは落ちる
         let scrollView = app.scrollViews.firstMatch
-        scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
-            forDuration: 0.1, thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
-            withVelocity: .slow, thenHoldForDuration: 1)
-        // 5 秒: 引っ張った後の受け取り直しが終わり、投稿が入れ替わるまでの余裕
+        let firstPost = postElement(app: app, text: "受け取り 1 回目")
+        // 3 回: 遅い runner で 1 回目の操作が更新を始めなかった時のやり直しの上限
+        for _ in 0..<3 where firstPost.exists {
+            scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
+                forDuration: 0.1, thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
+                withVelocity: .slow, thenHoldForDuration: 1)
+            // 5 秒: 引っ張った後の受け取り直しが終わり、1 回目の投稿が消えるまでの余裕
+            _ = firstPost.waitForNonExistence(timeout: 5)
+        }
+        XCTAssertFalse(firstPost.exists, "引っ張った後も 1 回目の投稿が残っている")
+        // 2 回目以降の受け取りの投稿 (遅い runner で引き直した時は 3 回目・4 回目) に入れ替わっている
         XCTAssertTrue(
-            postElement(app: app, text: "受け取り 2 回目").waitForExistence(timeout: 5), "引っ張った後に 2 回目の投稿に入れ替わらない")
-        XCTAssertFalse(postElement(app: app, text: "受け取り 1 回目").exists, "引っ張った後も 1 回目の投稿が残っている")
+            app.descendants(matching: .any).matching(
+                NSPredicate(format: "identifier == %@ AND label MATCHES %@", "gut_post", "(?s).*受け取り [2-4] 回目.*")
+            ).firstMatch.waitForExistence(timeout: 5), "引っ張った後に 2 回目以降の投稿に入れ替わらない")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 1)
     }
 
