@@ -1,0 +1,66 @@
+import Foundation
+
+/// その日に最後にサーバーから受け取った自分の腸の投稿 (`GutPostCache` が端末のファイルに書く 1 件)。
+/// SwiftData に保存しない (`.claude/rules/swiftdata.md`: 記録から求められるものと腸内SNS の投稿は保存データにしない)。
+struct ReceivedGutPosts: Codable {
+    /// 受け取った日 (`feltDate(dateTime:timeZone:)` と同じ、その年月日の UTC の 0 時)
+    var receivedDate: Date
+    /// 受け取った時に送った依頼。同じ日に同じ依頼なら、サーバーを呼ばずにこの投稿を出す
+    var request: GutPostRequest
+    /// 受け取った投稿
+    var posts: [GutPost]
+}
+
+/// その日に最後に受け取った投稿を、端末のファイル 1 つに置くもの。書けない・読めない時は持っていないものとして扱う。
+struct GutPostCache {
+    /// 置き場所のファイル
+    var fileURL: URL
+
+    /// 持っている投稿を返す。無い時と読めない時は nil
+    func read() -> ReceivedGutPosts? {
+        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+        return try? JSONDecoder().decode(ReceivedGutPosts.self, from: data)
+    }
+
+    /// `received` で置き換える。書けない時は何もしない (次に開いた時にもう一度サーバーを呼ぶだけのため)
+    func write(received: ReceivedGutPosts) {
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(received).write(to: fileURL, options: .atomic)
+    }
+}
+
+/// アプリの caches の中の、その日に受け取った投稿の置き場所。端末の空きが少ない時に iOS が消してよいもの (消えたらサーバーを呼び直すだけ) のため caches に置く
+func defaultGutPostCacheURL() -> URL {
+    URL.cachesDirectory.appending(path: "ReceivedGutPosts.json")
+}
+
+/// サーバーの AI に自分の腸の投稿を作ってもらう `GutPostSource` (issue #29)。
+/// - その日に同じ依頼 (記録が変わっていない) で受け取った投稿があれば、サーバーを呼ばずにそれを返す
+/// - 上限に達した答え・通信の失敗・サーバーが無い (Firebase の設定の無いビルド) 時は、その日に最後に受け取った投稿を、無ければ同梱の見本を返す
+struct ServerGutPostSource: GutPostSource {
+    /// 投稿を作ってもらうサーバー。nil の時はいつも代わりの投稿を返す
+    var server: (any KingramServer)?
+    /// 代わりに出す同梱の見本
+    var sampleSource: SampleGutPostSource
+    /// その日に受け取った投稿の置き場所
+    var cache: GutPostCache
+    /// 今の時刻
+    var now: () -> Date = { Date() }
+
+    /// `request` の日の投稿を返す。投げるのは見本の読み出しが失敗した時だけ
+    func posts(request: GutPostRequest) async throws -> [GutPost] {
+        let today = feltDate(dateTime: now(), timeZone: .current)
+        let todayReceived = cache.read().flatMap { $0.receivedDate == today ? $0 : nil }
+        if let todayReceived, todayReceived.request == request {
+            return todayReceived.posts
+        }
+        if let server, case .posts(let posts)? = try? await server.generateGutPosts(request: request) {
+            cache.write(received: ReceivedGutPosts(receivedDate: today, request: request, posts: posts))
+            return posts
+        }
+        if let todayReceived {
+            return todayReceived.posts
+        }
+        return try await sampleSource.posts()
+    }
+}

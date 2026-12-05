@@ -1,42 +1,196 @@
+import SwiftData
 import SwiftUI
 
-/// 腸内SNSの画面。腸内細菌たちの投稿をタイムラインに並べ、引っ張って更新すると投稿を受け取り直す。
-/// 投稿はアプリの入口が environment で渡す `GutPostSource` からだけ受け取る。
+/// 腸内SNS の画面の上の切り替え。
+enum GutSNSFeed: String, CaseIterable, Identifiable {
+    /// 自分の腸の菌の投稿
+    case mine
+    /// フォローしている人の腸の菌の投稿
+    case following
+
+    /// 切り替えの ID
+    var id: Self { self }
+
+    /// 切り替えの文字
+    var title: String {
+        switch self {
+        case .mine: "自分の腸"
+        case .following: "フォロー中"
+        }
+    }
+}
+
+/// 腸内SNSの画面。上の切り替えで「自分の腸」と「フォロー中」の投稿をタイムラインに並べ、引っ張って更新すると受け取り直す。
+/// 自分の腸の投稿は、その日の記録をもとにアプリの入口が environment で渡す `GutPostSource` から受け取る (issue #29)。
+/// フォロー中はサーバーから受け取り、誰の腸かの名前は出さない (issue #30)。サーバーが無いビルドでは切り替えを出さない。
 struct GutSNSScreen: View {
-    /// 投稿を受け取るもの
+    /// 自分の腸の投稿を受け取るもの
     @Environment(\.gutPostSource) private var gutPostSource
+    /// フォロー中を受け取るサーバー。Firebase の設定の無いビルドでは nil
+    @Environment(\.kingramServer) private var server
     /// 投稿者の菌の色と形を引く、同梱のデータ
     @Environment(\.master) private var master
-    /// タイムラインの読み込みの状態。ほかのタブへ移っても残り、タブを開くたびと引っ張るたびに受け取り直す (受け取り直す間は前に受け取った投稿を出したままにする)
-    @State private var timeline = GutSNSTimeline()
+    /// 旅立った菌の数の計算に使う調整値
+    @Environment(TuningStore.self) private var tuningStore
+    /// 開かれた招待のリンク
+    @Environment(InvitationInbox.self) private var invitationInbox
+    /// お通じの知らせを出すもの
+    @Environment(StoolNoticeCenter.self) private var stoolNoticeCenter
 
-    /// 読み込みの段階に応じた中身。どの段階でも引っ張って更新できるよう、全体を 1 つのスクロールに置く。画面の名前はナビゲーションバーに出す
+    /// 全部の食べたもの (旅立った菌の数を求めるため全部の日を読む)
+    @Query private var meals: [MealRecord]
+    /// 全部の歩いた記録
+    @Query private var walks: [WalkRecord]
+    /// 全部のお通じ
+    @Query private var stools: [StoolRecord]
+
+    /// 選んでいる切り替え
+    @State private var selectedFeed: GutSNSFeed = .mine
+    /// 自分の腸のタイムラインの読み込みの状態。ほかのタブへ移っても残り、タブを開くたびと引っ張るたびに受け取り直す (受け取り直す間は前に受け取った投稿を出したままにする)
+    @State private var timeline = GutSNSTimeline()
+    /// フォロー中のタイムラインの読み込みの状態
+    @State private var followingTimeline = FollowingTimeline()
+    /// 腸の公開とフォローの画面を出しているか
+    @State private var isSharingSheetPresented = false
+    /// 通報・ブロックを選んでいる投稿
+    @State private var actionTargetPost: FollowingFeed.Post?
+    /// 画面の下に出す、通報・ブロック・招待の結果の 1 行
+    @State private var actionResultMessage: String?
+
+    /// 切り替えと、段階に応じた中身。どの段階でも引っ張って更新できるよう、全体を 1 つのスクロールに置く。画面の名前はナビゲーションバーに出す
     var body: some View {
         ScrollView {
-            content
-                // 8: ナビゲーションバーの下端から一覧の枠までを、ほかのタブの画面の中身の上の余白とそろえるため
-                .padding(.top, 8)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+            VStack(spacing: 12) {
+                if server != nil {
+                    Picker("表示する投稿", selection: $selectedFeed) {
+                        ForEach(GutSNSFeed.allCases) { feed in
+                            Text(feed.title).tag(feed)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("gut_sns_feed_picker")
+                }
+                if let actionResultMessage {
+                    Text(actionResultMessage)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.secondary)
+                        .accessibilityIdentifier("gut_sns_action_result")
+                }
+                switch selectedFeed {
+                case .mine: mineContent
+                case .following: followingContent
+                }
+            }
+            // 8: ナビゲーションバーの下端から一覧の枠までを、ほかのタブの画面の中身の上の余白とそろえるため
+            .padding(.top, 8)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(AppTab.gutSNS.title)
-        .refreshable {
-            await timeline.load(source: gutPostSource)
+        .toolbar {
+            if server != nil {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        isSharingSheetPresented = true
+                    } label: {
+                        Image(systemName: "person.2")
+                    }
+                    .accessibilityLabel("腸の公開とフォロー")
+                    .accessibilityIdentifier("gut_sns_sharing")
+                }
+            }
         }
-        .task {
-            await timeline.load(source: gutPostSource)
+        .refreshable {
+            await load()
+        }
+        .task(id: selectedFeed) {
+            await load()
+        }
+        .task(id: invitationInbox.followCode) {
+            await followInvitedGut()
+        }
+        // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す
+        .sheet(isPresented: $isSharingSheetPresented, onDismiss: { Task { await reloadFollowing() } }) {
+            if let server {
+                GutSharingSheet(server: server)
+            }
+        }
+        .confirmationDialog("この投稿", isPresented: actionTargetBinding, titleVisibility: .visible, presenting: actionTargetPost) { post in
+            Button("通報する", role: .destructive) {
+                runAction { server in
+                    try await server.reportGut(followCode: post.followCode, postID: post.id)
+                    return "通報しました"
+                }
+            }
+            .accessibilityIdentifier("gut_sns_report")
+            Button("この腸をブロックする", role: .destructive) {
+                runAction { server in
+                    try await server.blockGut(followCode: post.followCode)
+                    return "ブロックしました"
+                }
+            }
+            .accessibilityIdentifier("gut_sns_block")
         }
     }
 
-    /// 段階ごとの中身。投稿は受け取った順のまま、並べ替えも間引きもせずに並べる
-    @ViewBuilder private var content: some View {
+    /// 選んでいる切り替えの投稿を受け取り直す
+    private func load() async {
+        switch selectedFeed {
+        case .mine:
+            await timeline.load(
+                source: gutPostSource,
+                request: gutPostRequest(
+                    meals: meals, walks: walks, stools: stools, interval: dayInterval(date: .now, calendar: .current), master: master ?? recordScreenMaster,
+                    tuning: tuningStore.tuning))
+        case .following:
+            if let server {
+                await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
+            }
+        }
+    }
+
+    /// フォロー中を読み直す。サーバーが無ければ何もしない
+    private func reloadFollowing() async {
+        if let server {
+            await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
+        }
+    }
+
+    /// 開かれた招待のリンクの人をフォローし、フォロー中を出す。届いていなければ何もしない
+    private func followInvitedGut() async {
+        guard let followCode = invitationInbox.followCode, let server else { return }
+        invitationInbox.followCode = nil
+        do {
+            try await server.followGut(followCode: followCode)
+            actionResultMessage = "招待のリンクの腸をフォローしました"
+        } catch {
+            actionResultMessage = "招待のリンクの腸をフォローできませんでした"
+        }
+        selectedFeed = .following
+        await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
+    }
+
+    /// 通報・ブロックの操作を実行し、結果の 1 行を出してフォロー中を読み直す
+    private func runAction(operation: @escaping (any KingramServer) async throws -> String) {
+        guard let server else { return }
+        Task {
+            // 失敗の理由 (通信・サーバーの断り) を利用者が直せないため、どの失敗も同じ 1 行にする
+            actionResultMessage = (try? await operation(server)) ?? "通信できませんでした もう一度お試しください"
+            await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
+        }
+    }
+
+    /// 通報・ブロックの選択を出しているか
+    private var actionTargetBinding: Binding<Bool> {
+        Binding(get: { actionTargetPost != nil }, set: { isPresented in if !isPresented { actionTargetPost = nil } })
+    }
+
+    /// 自分の腸の段階ごとの中身。投稿は受け取った順のまま、並べ替えも間引きもせずに並べる
+    @ViewBuilder private var mineContent: some View {
         switch timeline.phase {
         case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity)
-                .padding(.top, 40)
-                .accessibilityIdentifier("gut_sns_loading")
+            loadingView
         case .failed:
             message(title: "投稿を読み込めませんでした", detail: "下に引っ張ると読み込み直します")
                 .accessibilityIdentifier("gut_sns_failed")
@@ -44,22 +198,63 @@ struct GutSNSScreen: View {
             message(title: "まだ投稿がありません", detail: "下に引っ張ると読み込み直します")
                 .accessibilityIdentifier("gut_sns_empty")
         case .loaded(let posts):
-            let now = Date()
-            VStack(spacing: 0) {
-                ForEach(Array(posts.enumerated()), id: \.element.id) { index, post in
-                    if index > 0 {
-                        Rectangle().fill(Color(.separator)).frame(height: 1)
-                    }
-                    GutPostRow(
-                        post: post,
-                        bacterium: gutPostAuthorBacterium(author: post.author, master: master),
-                        now: now
-                    )
-                }
-            }
-            .padding(.horizontal, 12)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+            postList(posts: posts)
         }
+    }
+
+    /// フォロー中の段階ごとの中身。誰の腸かの名前は出さず、投稿を長押しすると通報・ブロックを選べる
+    @ViewBuilder private var followingContent: some View {
+        switch followingTimeline.phase {
+        case .loading:
+            loadingView
+        case .failed:
+            message(title: "フォロー中の投稿を読み込めませんでした", detail: "下に引っ張ると読み込み直します")
+                .accessibilityIdentifier("gut_sns_following_failed")
+        case .loaded(let feed) where feed.posts.isEmpty:
+            message(title: "フォロー中の投稿はまだありません", detail: "左上のボタンから ID を入れてフォローできます")
+                .accessibilityIdentifier("gut_sns_following_empty")
+        case .loaded(let feed):
+            postList(
+                posts: feed.posts.compactMap { post in
+                    UUID(uuidString: post.id).map { id in
+                        GutPost(
+                            id: id,
+                            // @ の後ろは誰の腸かを表さないよう、菌の名前の頭の英字の代わりに固定の "follow" にする
+                            author: GutPostAuthor(name: post.authorName, handle: "follow", bacteriumID: post.authorBacteriumID),
+                            text: post.text, postedDateTime: post.postedDateTime)
+                    }
+                },
+                onLongPress: { gutPost in
+                    actionTargetPost = feed.posts.first { $0.id == gutPost.id.uuidString.lowercased() || $0.id == gutPost.id.uuidString }
+                })
+        }
+    }
+
+    /// 最初の答えを待っている間の印
+    private var loadingView: some View {
+        ProgressView()
+            .frame(maxWidth: .infinity)
+            .padding(.top, 40)
+            .accessibilityIdentifier("gut_sns_loading")
+    }
+
+    /// 投稿を区切り線で並べた一覧。`onLongPress` を渡すと、投稿を長押しした時に呼ぶ
+    private func postList(posts: [GutPost], onLongPress: ((GutPost) -> Void)? = nil) -> some View {
+        let now = Date()
+        return VStack(spacing: 0) {
+            ForEach(Array(posts.enumerated()), id: \.element.id) { index, post in
+                if index > 0 {
+                    Rectangle().fill(Color(.separator)).frame(height: 1)
+                }
+                GutPostRow(post: post, bacterium: gutPostAuthorBacterium(author: post.author, master: master), now: now)
+                    .contentShape(Rectangle())
+                    .onLongPressGesture {
+                        onLongPress?(post)
+                    }
+            }
+        }
+        .padding(.horizontal, 12)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
     }
 
     /// 投稿が無い時の、真ん中に置く 2 行の案内
@@ -81,5 +276,9 @@ struct GutSNSScreen: View {
 #Preview {
     NavigationStack {
         GutSNSScreen()
+            .environment(try! TuningStore())
+            .environment(InvitationInbox())
+            .environment(StoolNoticeCenter(userDefaults: nil))
+            .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
     }
 }

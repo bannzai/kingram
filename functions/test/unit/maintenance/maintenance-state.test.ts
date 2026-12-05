@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { createMaintenanceReader, fetchMaintenanceState, parseMaintenanceState } from "../../../src/maintenance/maintenance-state";
 import {
@@ -94,7 +94,7 @@ test("fetchMaintenanceState: stateURL を読み、応答の状態を返す", asy
       return new Response(JSON.stringify(IN_MAINTENANCE_WITH_BUTTON_JSON));
     },
   });
-  assert.deepEqual(requestedURLs, ["https://service-maintenance.example.workers.dev/snapmon"]);
+  assert.deepEqual(requestedURLs, ["https://service-maintenance.example.workers.dev/kingram"]);
   assert.equal(state.maintenance, true);
   assert.equal(state.message, "復旧までお待ちください");
 });
@@ -204,24 +204,30 @@ test("fetchMaintenanceState: ヘッダーが返った後に本文が届かなけ
   assert.equal(aborted, true);
 });
 
-test("fetchMaintenanceState: 応答を読み終えた後に timeoutMs が過ぎても、渡した signal を abort しない (待つ上限のタイマーを残さない)", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const signals: AbortSignal[] = [];
-  assert.equal(
-    (
-      await fetchMaintenanceState(STATE_URL, {
-        timeoutMs: 1_000,
-        fetchImpl: async (_url, init) => {
-          signals.push(init.signal);
-          return new Response(JSON.stringify(IN_MAINTENANCE_WITH_BUTTON_JSON));
-        },
-      })
-    ).maintenance,
-    true,
-  );
-  t.mock.timers.tick(1_000);
-  assert.equal(signals.length, 1);
-  assert.equal(signals[0].aborted, false);
+test("fetchMaintenanceState: 応答を読み終えた後に timeoutMs が過ぎても、渡した signal を abort しない (待つ上限のタイマーを残さない)", async () => {
+  // 雛形は node:test の t.mock.timers を使うが、このプロジェクトのテストは vitest で動くため vitest の偽のタイマーに読み替えた
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const signals: AbortSignal[] = [];
+    assert.equal(
+      (
+        await fetchMaintenanceState(STATE_URL, {
+          timeoutMs: 1_000,
+          fetchImpl: async (_url, init) => {
+            signals.push(init.signal);
+            return new Response(JSON.stringify(IN_MAINTENANCE_WITH_BUTTON_JSON));
+          },
+        })
+      ).maintenance,
+      true,
+    );
+    vi.advanceTimersByTime(1_000);
+    assert.equal(signals.length, 1);
+    assert.equal(signals[0].aborted, false);
+  } finally {
+    // 後のテストに偽のタイマーを残さない
+    vi.useRealTimers();
+  }
 });
 
 test("createMaintenanceReader: cacheMs を渡さない時は 60 秒覚え、60 秒ちょうどで読み直す (SKILL.md「読む間隔と待つ上限」)", async () => {

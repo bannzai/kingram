@@ -1,0 +1,151 @@
+import Foundation
+
+/// きんぐらむのサーバー (Firebase Functions の callable。`functions/src/index.ts`)。アプリは Firestore を直接読み書きせず、これだけを呼ぶ。
+/// 本番は `FirebaseKingramServer`、UI テストは `UITestKingramServer` (DEBUG ビルドだけ) を使う。
+protocol KingramServer {
+    /// 写真 (JPEG) に写っている食材の候補を返す (`analyzeMealPhoto`)
+    func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer
+    /// その日の記録の一部から、菌たちの投稿を作ってもらう (`generateGutPosts`)
+    func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer
+    /// 自分の腸の公開の状態を返す (`fetchMyPublicGut`)
+    func fetchMyPublicGut() async throws -> MyPublicGut
+    /// 自分の腸を公開し、フォローの ID を返す (`publishGut`)
+    func publishGut() async throws -> MyPublicGut
+    /// 自分の腸の公開をやめる (`unpublishGut`)
+    func unpublishGut() async throws
+    /// 公開中なら、お通じの知らせを足す (`noticeStool`)。送るのは旅立った菌の数だけ
+    func noticeStool(departedCount: Int) async throws
+    /// フォローの ID の人をフォローする (`followGut`)
+    func followGut(followCode: String) async throws
+    /// フォローの ID の人のフォローをやめる (`unfollowGut`)
+    func unfollowGut(followCode: String) async throws
+    /// フォローの ID の人をブロックする (`blockGut`)
+    func blockGut(followCode: String) async throws
+    /// フォローの ID の人の投稿を通報する (`reportGut`)
+    func reportGut(followCode: String, postID: String) async throws
+    /// フォロー中の投稿と、期限の内側のお通じの知らせを返す (`fetchFollowingFeed`)
+    func fetchFollowingFeed() async throws -> FollowingFeed
+    /// 自分のデータを全部消す (`deleteMyData`)
+    func deleteMyData() async throws
+}
+
+/// `analyzeMealPhoto` の答え (`functions/src/meal_photo.ts` の MealPhotoResult)。
+enum MealPhotoAnswer: Equatable {
+    /// 写っている食材の ID。同梱の食材の一覧にあるものだけ
+    case foodIDs([Food.ID])
+    /// 今日は AI の呼び出しの上限に達したか、止める切り替えが入っている
+    case limitReached
+}
+
+/// `generateGutPosts` の答え (`functions/src/gut_posts.ts` の GutPostResult)。
+enum GutPostAnswer {
+    /// AI が作った投稿 (新しい順)
+    case posts([GutPost])
+    /// 今日は AI の呼び出しの上限に達したか、止める切り替えが入っている
+    case limitReached
+}
+
+/// `generateGutPosts` に送る、その日の記録の一部 (`functions/src/gut_posts.ts` の GutPostRequest)。
+/// 送る情報は owner の決定 (issue #21) のとおりで、お通じの形と実感はこの型に置き場が無く送らない。
+nonisolated struct GutPostRequest: Codable, Equatable, Sendable {
+    /// 食べたもの 1 件
+    nonisolated struct Meal: Codable, Equatable, Sendable {
+        /// 食材の名前
+        var foodName: String
+        /// 量 (g)。入れていない時は nil (JSON では null)
+        var grams: Double?
+
+        /// grams が nil の時も `"grams": null` を書く (Functions が項目の有無ではなく null で量が無いことを読むため)
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(foodName, forKey: .foodName)
+            try container.encode(grams, forKey: .grams)
+        }
+    }
+
+    /// お通じがあった日の、旅立った菌の数
+    nonisolated struct Stool: Codable, Equatable, Sendable {
+        /// 旅立った菌の数
+        var departedCount: Int
+    }
+
+    /// 食べたもの
+    var meals: [Meal]
+    /// 歩いた分数の合計
+    var walkMinutes: Int
+    /// お通じがあった時だけ。無い日は nil (JSON では null)
+    var stool: Stool?
+
+    /// stool が nil の時も `"stool": null` を書く (Functions が null でお通じの無い日を読むため)
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(meals, forKey: .meals)
+        try container.encode(walkMinutes, forKey: .walkMinutes)
+        try container.encode(stool, forKey: .stool)
+    }
+}
+
+/// 自分の腸の公開の状態 (`functions/src/public_gut.ts` の MyPublicGut)。
+nonisolated struct MyPublicGut: Codable, Equatable, Sendable {
+    /// 公開していればフォローの ID、していなければ nil
+    var followCode: String?
+}
+
+/// フォロー中の画面に出すもの (`functions/src/public_gut.ts` の FollowingFeed)。
+nonisolated struct FollowingFeed: Codable, Equatable, Sendable {
+    /// フォロー中の投稿 1 件 (`functions/src/public_gut.ts` の FollowingGutPost)。誰の腸かの名前は持たない
+    nonisolated struct Post: Codable, Equatable, Identifiable, Sendable {
+        /// 投稿の ID
+        var id: String
+        /// 投稿した人のフォローの ID。通報・ブロックに使い、画面には出さない
+        var followCode: String
+        /// 投稿した菌の名前
+        var authorName: String
+        /// 同梱の菌の ID
+        var authorBacteriumID: String
+        /// 本文
+        var text: String
+        /// 投稿した日時
+        var postedDateTime: Date
+    }
+
+    /// お通じの知らせ 1 件 (`functions/src/public_gut.ts` の FollowingStoolNotice)
+    nonisolated struct StoolNotice: Codable, Equatable, Identifiable, Sendable {
+        /// 知らせの ID
+        var id: String
+        /// 旅立った菌の数
+        var departedCount: Int
+        /// 知らせた日時
+        var noticedDateTime: Date
+    }
+
+    /// フォローしている人のフォローの ID
+    var followCodes: [String]
+    /// フォローしている人の投稿 (新しい順)
+    var posts: [Post]
+    /// 期限の内側のお通じの知らせ (新しい順)
+    var stoolNotices: [StoolNotice]
+}
+
+/// サーバーが断った理由のうち、画面の出し分けに使うもの。
+enum KingramServerError: Error, Equatable {
+    /// フォローの ID の人が見つからない (`not-found`)
+    case notFound
+    /// 入れた値が正しくない (`invalid-argument`。自分の ID・形の違う ID)
+    case invalidArgument
+}
+
+/// 招待のリンクの URL を作る (`kingram://follow?code=<フォローの ID>`)。URL スキームは Kingram-Info.plist に登録する
+func followInvitationURL(followCode: String) -> URL? {
+    var components = URLComponents()
+    components.scheme = "kingram"
+    components.host = "follow"
+    components.queryItems = [URLQueryItem(name: "code", value: followCode)]
+    return components.url
+}
+
+/// 招待のリンクの URL からフォローの ID を取り出す。招待のリンクでない URL は nil
+func followCode(invitationURL: URL) -> String? {
+    guard invitationURL.scheme == "kingram", invitationURL.host() == "follow" else { return nil }
+    return URLComponents(url: invitationURL, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "code" }?.value
+}

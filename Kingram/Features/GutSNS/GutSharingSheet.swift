@@ -1,0 +1,164 @@
+import SwiftUI
+
+/// 腸の公開とフォローの画面。名前を入れずに自分の腸を公開・公開をやめる、フォローの ID か招待のリンクを人に渡す、
+/// ID を入れてフォローする、フォローをやめる、自分のデータを全部消す (issue #30)。
+struct GutSharingSheet: View {
+    /// 呼ぶサーバー
+    let server: any KingramServer
+
+    /// 自分の腸の公開の状態。読み終わるまでは nil
+    @State private var myPublicGut: MyPublicGut?
+    /// フォローしている人のフォローの ID
+    @State private var followCodes: [String] = []
+    /// 入れているフォローの ID
+    @State private var followCodeInput = ""
+    /// サーバーを呼んでいる途中か
+    @State private var isWorking = false
+    /// 画面の下に出す、操作の結果の 1 行
+    @State private var resultMessage: String?
+    /// 自分のデータを全部消すかの確かめを出しているか
+    @State private var isDeleteConfirmationPresented = false
+    /// 閉じる
+    @Environment(\.dismiss) private var dismiss
+
+    /// 公開・フォロー・データの削除の 3 つの区切り
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    if let followCode = myPublicGut?.followCode {
+                        LabeledContent("フォローの ID") {
+                            Text(followCode)
+                                .monospaced()
+                                .textSelection(.enabled)
+                                .accessibilityIdentifier("gut_sharing_my_follow_code")
+                        }
+                        if let invitationURL = followInvitationURL(followCode: followCode) {
+                            ShareLink(item: invitationURL, message: Text("きんぐらむで私の腸をフォローしてね\nID: \(followCode)")) {
+                                Label("招待のリンクを送る", systemImage: "square.and.arrow.up")
+                            }
+                            .accessibilityIdentifier("gut_sharing_share_link")
+                        }
+                        Button("公開をやめる", role: .destructive) {
+                            run { try await server.unpublishGut(); myPublicGut = MyPublicGut(followCode: nil); return "公開をやめました" }
+                        }
+                        .accessibilityIdentifier("gut_sharing_unpublish")
+                    } else {
+                        Button("腸を公開する") {
+                            run { myPublicGut = try await server.publishGut(); return "公開しました" }
+                        }
+                        .disabled(myPublicGut == nil)
+                        .accessibilityIdentifier("gut_sharing_publish")
+                    }
+                } header: {
+                    Text("自分の腸を公開する")
+                } footer: {
+                    Text("名前は出しません\nほかの人に見えるのは 菌の投稿 と お通じがあったこと と 旅立った菌の数 だけです\n食べたものの一覧 お通じの形 実感 は見えません")
+                        .accessibilityIdentifier("gut_sharing_visibility")
+                }
+
+                Section("ID を入れてフォローする") {
+                    TextField("フォローの ID (8 文字)", text: $followCodeInput)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .monospaced()
+                        .accessibilityIdentifier("gut_sharing_follow_code_input")
+                    Button("フォローする") {
+                        let followCode = followCodeInput.uppercased().filter { !$0.isWhitespace }
+                        run {
+                            try await server.followGut(followCode: followCode)
+                            followCodeInput = ""
+                            await reloadFollowing()
+                            return "フォローしました"
+                        }
+                    }
+                    .disabled(followCodeInput.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityIdentifier("gut_sharing_follow")
+                }
+
+                if !followCodes.isEmpty {
+                    Section("フォロー中") {
+                        ForEach(followCodes, id: \.self) { followCode in
+                            HStack {
+                                Text(followCode)
+                                    .monospaced()
+                                Spacer()
+                                Button("フォローをやめる") {
+                                    run {
+                                        try await server.unfollowGut(followCode: followCode)
+                                        await reloadFollowing()
+                                                    return "フォローをやめました"
+                                    }
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityIdentifier("gut_sharing_unfollow_\(followCode)")
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    Button("自分のデータを全部消す", role: .destructive) {
+                        isDeleteConfirmationPresented = true
+                    }
+                    .accessibilityIdentifier("gut_sharing_delete_my_data")
+                } footer: {
+                    Text("サーバーにある 公開の投稿 お通じの知らせ フォロー ブロック を消します\n端末の記録は消えません")
+                }
+
+                if let resultMessage {
+                    Text(resultMessage)
+                        .foregroundStyle(Color.secondary)
+                        .accessibilityIdentifier("gut_sharing_result")
+                }
+            }
+            .disabled(isWorking)
+            .navigationTitle("腸の公開とフォロー")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+            }
+            .confirmationDialog("自分のデータを全部消しますか", isPresented: $isDeleteConfirmationPresented, titleVisibility: .visible) {
+                Button("全部消す", role: .destructive) {
+                    run {
+                        try await server.deleteMyData()
+                        myPublicGut = MyPublicGut(followCode: nil)
+                        followCodes = []
+                        return "サーバーのデータを全部消しました"
+                    }
+                }
+            }
+            .task {
+                myPublicGut = try? await server.fetchMyPublicGut()
+                await reloadFollowing()
+            }
+        }
+        .tint(Palette.green)
+    }
+
+    /// フォローしている人のフォローの ID を読み直す
+    private func reloadFollowing() async {
+        if let feed = try? await server.fetchFollowingFeed() {
+            followCodes = feed.followCodes
+        }
+    }
+
+    /// `operation` を実行し、返した文か失敗の文を結果の 1 行に出す。実行の途中は画面を押せなくする
+    private func run(operation: @escaping () async throws -> String) {
+        isWorking = true
+        Task {
+            do {
+                resultMessage = try await operation()
+            } catch KingramServerError.notFound {
+                resultMessage = "その ID の腸は見つかりませんでした"
+            } catch KingramServerError.invalidArgument {
+                resultMessage = "ID を確かめてください (自分の ID はフォローできません)"
+            } catch {
+                resultMessage = "通信できませんでした もう一度お試しください"
+            }
+            isWorking = false
+        }
+    }
+}

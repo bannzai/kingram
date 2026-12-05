@@ -1,4 +1,5 @@
 import FirebaseAppCheck
+import FirebaseAuth
 import FirebaseCore
 import Foundation
 
@@ -25,5 +26,14 @@ private final class AppAttestProviderFactory: NSObject, AppCheckProviderFactory 
     /// App Attest に対応しない端末では nil を返し、App Check の token を付けずに呼ぶ (Functions が断る)
     func createProvider(with app: FirebaseApp) -> (any AppCheckProvider)? {
         AppAttestProvider(app: app)
+    }
+}
+
+/// 匿名ログインしていなければ、匿名ログインを始める (owner の決定「匿名ログインで始め」。issue #21)。
+/// 失敗しても何もしない (サーバーを呼ぶ時に `FirebaseKingramServer` がもう一度ログインする)
+func signInAnonymouslyIfNeeded() {
+    guard Auth.auth().currentUser == nil else { return }
+    Task {
+        _ = try? await Auth.auth().signInAnonymously()
     }
 }

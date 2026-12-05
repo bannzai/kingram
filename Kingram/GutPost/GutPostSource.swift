@@ -1,5 +1,5 @@
-/// 腸内SNS の投稿を返すもの。同梱の見本を返す実装 (`SampleGutPostSource`) と、後で足すサーバーに頼む実装がある。
+/// 腸内SNS の自分の腸の投稿を返すもの。サーバーの AI に頼む実装 (`ServerGutPostSource`) と、UI テストの差し替えがある。
 protocol GutPostSource {
-    /// タイムラインに並べる投稿を、新しい順に返す。
-    func posts() async throws -> [GutPost]
+    /// その日の記録 (`request`) をもとに、タイムラインに並べる投稿を新しい順に返す。
+    func posts(request: GutPostRequest) async throws -> [GutPost]
 }
