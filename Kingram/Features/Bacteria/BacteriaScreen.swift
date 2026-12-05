@@ -132,9 +132,7 @@ struct BacteriaScreen: View {
         .background(Palette.background)
         .onAppear { now = .now }
         .onChange(of: scenePhase) { _, newScenePhase in
-            if newScenePhase == .active {
-                now = .now
-            }
+            now = weekReferenceDateAfterScenePhaseChange(current: now, scenePhase: newScenePhase, now: .now)
         }
         .onReceive(bacteriaDayChangedPublisher(notificationCenter: .default, currentDate: { .now })) { date in
             now = date

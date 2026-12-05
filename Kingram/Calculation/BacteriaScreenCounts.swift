@@ -4,7 +4,7 @@ import Foundation
 enum BacteriaPeriod: String, CaseIterable, Identifiable {
     /// 今日 (今日の 0 時から明日の 0 時まで)
     case today
-    /// 1 週間 (6 日前の 0 時から明日の 0 時まで。今日を含む直近 7 日)
+    /// 1 週間 (`oneWeekInterval(now:calendar:)` の期間。今日を含む直近 7 日)
     case week
 
     /// 期間の切り替えの選択肢を並べる時に、期間ごとに見分けるための値
@@ -20,20 +20,17 @@ enum BacteriaPeriod: String, CaseIterable, Identifiable {
 
     /// `now` の日を最後の日とする期間を返す。日の区切りは `calendar` で決める。
     func interval(now: Date, calendar: Calendar) -> DateInterval {
-        let startOfToday = calendar.startOfDay(for: now)
-        // 1: 期間の終わりを今日の終わり (明日の 0 時) にする
-        guard let end = calendar.date(byAdding: .day, value: 1, to: startOfToday) else {
-            preconditionFailure("暦の上で今日の翌日を求められない: \(now)")
-        }
         switch self {
         case .today:
+            let startOfToday = calendar.startOfDay(for: now)
+            // 1: 期間の終わりを今日の終わり (明日の 0 時) にする
+            guard let end = calendar.date(byAdding: .day, value: 1, to: startOfToday) else {
+                preconditionFailure("暦の上で今日の翌日を求められない: \(now)")
+            }
             return DateInterval(start: startOfToday, end: end)
         case .week:
-            // -6: 今日を含めて 7 日にする
-            guard let start = calendar.date(byAdding: .day, value: -6, to: startOfToday) else {
-                preconditionFailure("暦の上で 6 日前を求められない: \(now)")
-            }
-            return DateInterval(start: start, end: end)
+            // ふりかえり・健康への作用の画面と同じ「1 週間」にするため、同じ期間の関数を使う (DIRECTION.md の決めたこと)
+            return oneWeekInterval(now: now, calendar: calendar)
         }
     }
 }
