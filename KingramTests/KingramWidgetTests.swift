@@ -190,7 +190,95 @@ struct KingramWidgetTests {
         #expect(!container.mainContext.hasChanges)
     }
 
+    /// 保存に失敗した時 (保存を許さない入れ物) は投げ、描き直しを頼まない (記録を足した時)。
+    @Test func failedInsertDoesNotRequestWidgetReload() throws {
+        let context = try ModelContainer(
+            for: Schema(recordModelTypes), configurations: ModelConfiguration(isStoredInMemoryOnly: true, allowsSave: false)
+        ).mainContext
+        var reloadCount = 0
+        #expect(throws: (any Error).self) {
+            try insertRecord(
+                record: MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100), context: context,
+                reloadWidgets: { reloadCount += 1 })
+        }
+        #expect(reloadCount == 0)
+    }
+
+    /// 保存に失敗した時 (保存を許さない入れ物) は投げ、描き直しを頼まない (記録を消した時)。
+    @Test func failedDeleteDoesNotRequestWidgetReload() throws {
+        let context = try ModelContainer(
+            for: Schema(recordModelTypes), configurations: ModelConfiguration(isStoredInMemoryOnly: true, allowsSave: false)
+        ).mainContext
+        let meal = MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100)
+        context.insert(meal)
+        var reloadCount = 0
+        #expect(throws: (any Error).self) {
+            try deleteRecord(record: meal, context: context, reloadWidgets: { reloadCount += 1 })
+        }
+        #expect(reloadCount == 0)
+    }
+
+    // MARK: - Widget が記録を読む
+
+    /// Widget は記録の入れ物から食べたものとお通じを読み、菌の画面の今日と同じ数で描く。
+    @Test func loadTimelineReadsRecordsFromContainer() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        for meal in mealsOfYesterdayAndToday {
+            container.mainContext.insert(meal)
+        }
+        try container.mainContext.save()
+        let timeline = loadKingramWidgetTimeline(
+            now: now, makeContainer: { container }, loadTuningValue: { tuning }, calendar: calendar, master: master)
+        #expect(timeline.entries.map(\.date) == [now, today(hours: 24)])
+        #expect(timeline.entries[0].drawnBacteria.count == 24)
+        #expect(timeline.policy == .after(today(hours: 24)))
+    }
+
+    /// 記録の入れ物を開けない時は、空の腸と記録をうながす文を出し、30 分後に読み直してもらう。
+    @Test func loadTimelineFallsBackWhenContainerFails() {
+        /// テストで投げる失敗
+        struct ExpectedFailure: Error {}
+        let timeline = loadKingramWidgetTimeline(
+            now: now, makeContainer: { throw ExpectedFailure() }, loadTuningValue: { tuning }, calendar: calendar, master: master)
+        #expect(timeline.entries.map(\.date) == [now])
+        #expect(timeline.entries[0].drawnBacteria.isEmpty)
+        #expect(kingramWidgetMessage(entry: timeline.entries[0]) == noMealMessage)
+        #expect(timeline.policy == .after(now.addingTimeInterval(30 * 60)))
+    }
+
+    /// 調整値を読めない時も、空の腸を出して 30 分後に読み直してもらう。
+    @Test func loadTimelineFallsBackWhenTuningFails() throws {
+        /// テストで投げる失敗
+        struct ExpectedFailure: Error {}
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        let timeline = loadKingramWidgetTimeline(
+            now: now, makeContainer: { container }, loadTuningValue: { throw ExpectedFailure() }, calendar: calendar, master: master)
+        #expect(timeline.entries.map(\.date) == [now])
+        #expect(timeline.policy == .after(now.addingTimeInterval(30 * 60)))
+    }
+
     // MARK: - 共有の保存の場所
+
+    /// App Group の場所がある時は、記録をその場所のファイルに置く。
+    @Test func recordStoreUsesSharedURLWhenAvailable() {
+        let url = URL(filePath: "/tmp/KingramWidgetTests/Kingram.store")
+        #expect(recordStoreConfiguration(schema: Schema(recordModelTypes), isStoredInMemoryOnly: false, sharedStoreURL: url).url == url)
+    }
+
+    /// App Group の場所が取れない時は、App Group の外のアプリだけの既定の場所に置く。メモリの中だけの時は場所を使わない。
+    @Test func recordStoreFallsBackWhenSharedURLIsMissing() {
+        let fallback = recordStoreConfiguration(schema: Schema(recordModelTypes), isStoredInMemoryOnly: false, sharedStoreURL: nil)
+        #expect(!fallback.isStoredInMemoryOnly)
+        #expect(fallback.url.lastPathComponent == "default.store")
+        #expect(fallback.url != sharedRecordStoreURL())
+        #expect(recordStoreConfiguration(schema: Schema(recordModelTypes), isStoredInMemoryOnly: true, sharedStoreURL: URL(filePath: "/tmp/x.store")).isStoredInMemoryOnly)
+    }
+
+    /// 共有の設定は App Group の名前で開く。開けない名前 (アプリの bundle ID) の時はアプリだけの端末の設定に戻す。
+    @Test func sharedUserDefaultsFallsBackToStandard() throws {
+        #expect(sharedUserDefaults() !== UserDefaults.standard)
+        #expect(sharedUserDefaults(suiteName: try #require(Bundle.main.bundleIdentifier)) === UserDefaults.standard)
+    }
 
     /// テストを動かすアプリ (CI は署名せずに作る) で、アプリと Widget が共有する保存の場所 (App Group) が取れる。
     /// 取れない時は、アプリは記録をアプリだけの場所に置き、Widget は記録を読めない (`makeModelContainer`)。

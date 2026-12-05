@@ -10,23 +10,31 @@ let recordModelTypes: [any PersistentModel.Type] = [MealRecord.self, WalkRecord.
 
 /// 記録の保存データのファイルを、アプリと Widget が共有する保存の場所 (App Group) の中に置く時の場所を返す。
 /// App Group の場所が取れない時 (App Group の権限を持たずに作ったビルド) は nil。
+// fileManager の既定値 .default: App Group の場所はプロセスに 1 つで、FileManager の作り分けで変わらないため (引数は呼び出し側で差し替えられるように置いた)
 func sharedRecordStoreURL(fileManager: FileManager = .default) -> URL? {
     fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)?.appending(path: "Kingram.store")
 }
 
 /// 記録を保存する入れ物を作る。テストと Preview は `isStoredInMemoryOnly: true` で作り、端末の保存データに触れない。
-/// 端末に保存する時は、Widget からも読めるように App Group の場所 (`sharedRecordStoreURL()`) に置く。
-/// App Group の場所が取れない時は、アプリだけの既定の場所に置き、ログに残す (アプリは動き、Widget だけが記録を読めない)。
+/// 保存の場所は `recordStoreConfiguration` が決める。
 func makeModelContainer(isStoredInMemoryOnly: Bool) throws -> ModelContainer {
     let schema = Schema(recordModelTypes)
-    let configuration: ModelConfiguration
+    return try ModelContainer(
+        for: schema,
+        configurations: recordStoreConfiguration(schema: schema, isStoredInMemoryOnly: isStoredInMemoryOnly, sharedStoreURL: sharedRecordStoreURL())
+    )
+}
+
+/// 記録の保存の設定を返す。`isStoredInMemoryOnly` が真ならメモリの中だけに置く。
+/// 端末に保存する時は、Widget からも読めるように App Group の場所 `sharedStoreURL` に置く。
+/// `sharedStoreURL` が nil (App Group の場所が取れない) の時は、アプリだけの既定の場所に置き、ログに残す (アプリは動き、Widget だけが記録を読めない)。
+func recordStoreConfiguration(schema: Schema, isStoredInMemoryOnly: Bool, sharedStoreURL: URL?) -> ModelConfiguration {
     if isStoredInMemoryOnly {
-        configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-    } else if let url = sharedRecordStoreURL() {
-        configuration = ModelConfiguration(schema: schema, url: url)
-    } else {
-        recordStoreLogger.error("App Group の場所が取れないため、記録をアプリだけの場所に保存する (Widget は記録を読めない)")
-        configuration = ModelConfiguration(schema: schema, groupContainer: .none)
+        return ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
     }
-    return try ModelContainer(for: schema, configurations: configuration)
+    if let sharedStoreURL {
+        return ModelConfiguration(schema: schema, url: sharedStoreURL)
+    }
+    recordStoreLogger.error("App Group の場所が取れないため、記録をアプリだけの場所に保存する (Widget は記録を読めない)")
+    return ModelConfiguration(schema: schema, groupContainer: .none)
 }
