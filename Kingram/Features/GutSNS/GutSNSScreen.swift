@@ -88,6 +88,18 @@ struct GutSNSScreen: View {
             .padding(.top, 8)
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
+            // 中身の側に付ける: 通報・ブロックの確かめと同じ View に付けた時は、招待のリンクを開いても出なかった (run 47539265558 の UI テスト)
+            .confirmationDialog(
+                "招待のリンクの腸をフォローしますか", isPresented: invitationBinding, titleVisibility: .visible, presenting: pendingInvitationFollowCode
+            ) { followCode in
+                Button("フォローする") {
+                    Task { await followInvitedGut(followCode: followCode) }
+                }
+                .accessibilityIdentifier("gut_sns_invitation_follow")
+                Button("やめる", role: .cancel) {}
+            } message: { _ in
+                Text("フォローすると その腸の菌の投稿とお通じの知らせが フォロー中に出ます")
+            }
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(AppTab.gutSNS.title)
@@ -114,17 +126,6 @@ struct GutSNSScreen: View {
             guard let followCode = invitationInbox.followCode else { return }
             pendingInvitationFollowCode = followCode
             invitationInbox.followCode = nil
-        }
-        .confirmationDialog(
-            "招待のリンクの腸をフォローしますか", isPresented: invitationBinding, titleVisibility: .visible, presenting: pendingInvitationFollowCode
-        ) { followCode in
-            Button("フォローする") {
-                Task { await followInvitedGut(followCode: followCode) }
-            }
-            .accessibilityIdentifier("gut_sns_invitation_follow")
-            Button("やめる", role: .cancel) {}
-        } message: { _ in
-            Text("フォローすると その腸の菌の投稿とお通じの知らせが フォロー中に出ます")
         }
         // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す
         .sheet(isPresented: $isSharingSheetPresented, onDismiss: { Task { await reloadFollowing() } }) {

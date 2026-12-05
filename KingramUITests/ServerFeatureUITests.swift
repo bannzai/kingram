@@ -110,19 +110,29 @@ final class ServerFeatureUITests: XCTestCase {
         attachScreenshot(app: app, name: "gut-sns-ai-posts")
     }
 
-    /// 上限に達した答えの時と通信に失敗した時は、その日に受け取った投稿が無いため、同梱の見本の投稿 (既定の 12 件) が並ぶ。
+    /// `launchArgument` のサーバーで腸内SNS を開き、その日に受け取った投稿が無いため、同梱の見本の投稿 (既定の 12 件) が並ぶことを確かめる
     @MainActor
-    func testGutSNSFallsBackToSamplePosts() {
-        for launchArgument in ["-uiTestServerLimitReached", "-uiTestServerFailing"] {
-            let app = launch(launchArgument: launchArgument)
-            openTab(app: app, title: "腸内SNS")
-            let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
-            XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: timeout), "\(launchArgument): 見本の投稿が並ばない")
-            XCTAssertEqual(posts.count, 12, launchArgument)
-            XCTAssertFalse(postElement(app: app, text: "AI が作った").exists, "\(launchArgument): AI の投稿が出ている")
-            XCTAssertFalse(element(app, identifier: "gut_sns_failed").exists, "\(launchArgument): 失敗の表示が出ている")
-            app.terminate()
-        }
+    private func assertSamplePostsShown(launchArgument: String) {
+        let app = launch(launchArgument: launchArgument)
+        XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        openTab(app: app, title: "腸内SNS")
+        let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
+        XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: timeout), "見本の投稿が並ばない")
+        XCTAssertEqual(posts.count, 12)
+        XCTAssertFalse(postElement(app: app, text: "AI が作った").exists, "AI の投稿が出ている")
+        XCTAssertFalse(element(app, identifier: "gut_sns_failed").exists, "失敗の表示が出ている")
+    }
+
+    /// 上限に達した答えの時は、同梱の見本の投稿が並ぶ。
+    @MainActor
+    func testGutSNSFallsBackToSamplePostsWhenLimitReached() {
+        assertSamplePostsShown(launchArgument: "-uiTestServerLimitReached")
+    }
+
+    /// 通信に失敗した時は、同梱の見本の投稿が並ぶ。
+    @MainActor
+    func testGutSNSFallsBackToSamplePostsWhenFailing() {
+        assertSamplePostsShown(launchArgument: "-uiTestServerFailing")
     }
 
     // MARK: - 公開とフォロー (issue #30)
