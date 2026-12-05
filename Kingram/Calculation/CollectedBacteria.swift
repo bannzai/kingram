@@ -5,8 +5,7 @@ import Foundation
 /// 集まる数の合計は、育菌の食材なら食物繊維の量 × 調整値の「食物繊維 1 g あたりに集まる菌の数」、
 /// 補菌の食材なら食べた量 (10 g 単位) × 調整値の「補菌の食材 10 g あたりに集まる菌の数」。印の無い食材では集まらない。
 /// 合計を、食材 → 栄養素 → 腸内細菌 の線でたどれる菌に等分する。
-/// 量を入れずに記録した食べたもの (`meal.grams` が nil) は、食材の印によらず、たどれる菌のそれぞれに
-/// 調整値の「量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数」を足す。
+/// 量を入れずに記録した食べたもの (`meal.grams` が nil) は、食材の印によらず、たどれる菌のそれぞれに `tuning.bacteriaPerBacteriumOfMealWithoutGrams` 匹を足す。
 /// 「匹」は記録から決める見せ方上の数で、端数を持つ。整数にするのは画面に出す時。
 func collectedBacteria(meal: MealRecord, master: Master, tuning: Tuning) -> [Bacterium.ID: Double] {
     guard let food = master.foods.first(where: { $0.id == meal.foodID }), let role = food.role else {
