@@ -117,16 +117,17 @@ struct BacteriaScreenCountsTests {
 
     // MARK: - 旅立った数
 
-    /// ごぼう 100 g (22.8 匹) の後のお通じで、30% の 6.84 匹 → 7 匹が旅立つ。
+    /// ごぼう 100 g の後のお通じで、4 つの菌が 5.7 匹 (一覧は 6 匹) から 3.99 匹 (一覧は 4 匹) になり、一覧の和の差の 24 − 16 = 8 匹が旅立つ
+    /// (四捨五入する前の差 6.84 を丸めた 7 ではなく、画面の合計の差と一致する 8)。
     @Test func stoolAfterMealDepartsRatio() {
         #expect(
             departedBacteriaCount(
                 meals: [MealRecord(eatenDateTime: today(hours: 7), foodID: "food:mext-8-2023:06084", grams: 100)],
                 stools: [StoolRecord(passedDateTime: today(hours: 8), form: .banana)],
-                interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning) == 7)
+                interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning) == 8)
     }
 
-    /// 2 回のお通じは、1 回目の残り (15.96 匹) からまた 30% が旅立ち、合計 6.84 + 4.788 = 11.628 → 12 匹。
+    /// 2 回のお通じは、1 回目の残り (菌ごとに 3.99 匹) からまた 30% が旅立ち、菌ごとに 2.793 匹 (一覧は 3 匹) になる。一覧の和の差の 24 − 12 = 12 匹。
     @Test func twoStoolsDepartFromWhatRemains() {
         #expect(
             departedBacteriaCount(

@@ -58,14 +58,13 @@ func bacteriumCountRows(collected: [Bacterium.ID: Double], master: Master) -> [(
     }
 }
 
-/// 期間のお通じで旅立った菌の数 (匹) を、四捨五入した整数で返す。
+/// 期間のお通じで旅立った菌の数 (匹) を返す。
 ///
-/// お通じが無いとした時の集めた数の合計から、お通じを数えた時の合計を引いた差が、旅立った数になる。
+/// お通じが無いとした時の一覧の数の和 (`bacteriumCountRows` の菌ごとに四捨五入した数の和) から、お通じを数えた時の一覧の数の和を引いた差。
+/// 菌の画面の上の合計も一覧の数の和のため、お通じの前後の合計の差と旅立った数が一致する。
 func departedBacteriaCount(meals: [MealRecord], stools: [StoolRecord], interval: DateInterval, master: Master, tuning: Tuning) -> Int {
-    Int(
-        (collectedBacteria(meals: meals, stools: [], interval: interval, master: master, tuning: tuning).values.reduce(0, +)
-            - collectedBacteria(meals: meals, stools: stools, interval: interval, master: master, tuning: tuning).values.reduce(0, +)).rounded()
-    )
+    bacteriumCountRows(collected: collectedBacteria(meals: meals, stools: [], interval: interval, master: master, tuning: tuning), master: master).map(\.count).reduce(0, +)
+        - bacteriumCountRows(collected: collectedBacteria(meals: meals, stools: stools, interval: interval, master: master, tuning: tuning), master: master).map(\.count).reduce(0, +)
 }
 
 /// 腸の中に描く菌を、1 匹ずつ並べて返す。
