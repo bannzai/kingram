@@ -166,7 +166,7 @@ struct GutSharingSheet: View {
             } catch KingramServerError.notFound {
                 resultMessage = "その ID の腸は見つかりませんでした"
             } catch KingramServerError.invalidArgument {
-                resultMessage = "ID を確かめてください (自分の ID はフォローできません)"
+                resultMessage = "ID を確かめてください (自分の ID とブロックした腸はフォローできません)"
             } catch {
                 resultMessage = "通信できませんでした もう一度お試しください"
             }
