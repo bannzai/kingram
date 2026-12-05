@@ -19,10 +19,15 @@ DEVELOPMENT_TEAM ?= $(FASTLANE_TEAM_ID)
 
 .PHONY: build-ios ios device install-device test clean
 
+# Simulator 向けの署名の指定。その場の署名 (CODE_SIGN_IDENTITY=-) で entitlements を埋め、アプリと Widget が
+# 共有する保存の場所 (App Group) を Simulator でも取れるようにする。署名しないビルドでは App Group の場所が取れず、
+# Widget が記録を読めない (2026-12-05 に CI で実測。 https://github.com/bannzai/kingram/issues/25 )
+SIMULATOR_SIGNING := CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+
 # Simulator 向けビルド。generic destination のため simulator を起動せずにビルドできる。
 build-ios:
 	xcodebuild -project $(XCODEPROJ) -scheme $(SCHEME) -configuration $(CONFIGURATION) -derivedDataPath $(DERIVED_DATA) \
-		-destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+		-destination 'generic/platform=iOS Simulator' $(SIMULATOR_SIGNING) build
 
 # sim-boot で起動したプロジェクト固有の iOS Simulator にインストールして起動する。
 ios: build-ios
@@ -58,7 +63,7 @@ test:
 	simulator_udid="$(SIMULATOR_UDID)"; \
 	[ -n "$$simulator_udid" ] || { echo "Error: sim-boot で Simulator を解決できません (SIMULATOR_UDID=<UDID> を指定してください)" >&2; exit 1; }; \
 	xcodebuild -project $(XCODEPROJ) -scheme $(SCHEME) -derivedDataPath $(DERIVED_DATA) \
-		-destination "platform=iOS Simulator,id=$$simulator_udid" CODE_SIGNING_ALLOWED=NO test
+		-destination "platform=iOS Simulator,id=$$simulator_udid" $(SIMULATOR_SIGNING) test
 
 clean:
 	rm -rf $(DERIVED_DATA)
