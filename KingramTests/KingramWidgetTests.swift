@@ -298,7 +298,7 @@ struct KingramWidgetTests {
         #expect(sharedUserDefaults(suiteName: try #require(Bundle.main.bundleIdentifier)) === UserDefaults.standard)
     }
 
-    /// テストを動かすアプリ (CI は署名せずに作る) で、アプリと Widget が共有する保存の場所 (App Group) が取れる。
+    /// テストを動かすアプリ (CI と Makefile はその場の署名 `CODE_SIGN_IDENTITY=-` で作る) で、アプリと Widget が共有する保存の場所 (App Group) が取れる。署名しないビルドでは取れず、このテストが落ちる。
     /// 取れない時は、アプリは記録をアプリだけの場所に置き、Widget は記録を読めない (`makeModelContainer`)。
     @Test func appGroupContainerIsAvailable() {
         #expect(sharedRecordStoreURL() != nil)
