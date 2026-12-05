@@ -28,6 +28,8 @@ struct RecordDayList: View {
     @Environment(\.modelContext) private var modelContext
     /// 食べたものの行の菌の数に使う調整値
     @Environment(TuningStore.self) private var tuningStore
+    /// 写真の解析とお通じの知らせを送るサーバー。Firebase の設定の無いビルドでは nil で、写真の入口を出さない
+    @Environment(\.kingramServer) private var server
 
     /// 食材を選ぶ画面を出しているか
     @State private var isFoodPickerPresented = false
@@ -59,7 +61,20 @@ struct RecordDayList: View {
                         .swipeActions { deleteButton(record: meal) }
                 }
             } header: {
-                sectionHeader(title: "食べたもの", addLabel: "食べたものを足す", addIdentifier: "record_add_meal") { isFoodPickerPresented = true }
+                HStack(spacing: 0) {
+                    sectionHeader(title: "食べたもの", addLabel: "食べたものを足す", addIdentifier: "record_add_meal") { isFoodPickerPresented = true }
+                    if let server {
+                        MealPhotoButton(server: server, master: master) { selections in
+                            for selection in selections {
+                                modelContext.insert(
+                                    MealRecord(
+                                        eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: selection.food.id,
+                                        grams: selection.grams))
+                            }
+                            saveContext()
+                        }
+                    }
+                }
             }
             Section {
                 ForEach(walks) { walk in
@@ -82,7 +97,9 @@ struct RecordDayList: View {
             }
             Section {
                 StoolFormPicker { form in
-                    insertAndSave(record: StoolRecord(passedDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), form: form))
+                    let stool = StoolRecord(passedDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), form: form)
+                    insertAndSave(record: stool)
+                    noticeStoolIfToday(newStool: stool)
                 }
                 ForEach(stools) { stool in
                     HStack {
@@ -173,6 +190,20 @@ struct RecordDayList: View {
     private func insertAndSave(record: some PersistentModel) {
         modelContext.insert(record)
         saveContext()
+    }
+
+    /// 今日のお通じを記録した時、腸を公開していればフォローしている人に知らせてもらう (issue #30)。送るのは今日旅立った菌の数だけで、お通じの形は送らない。
+    /// 前の日に足したお通じは知らせない (今のお通じではないため)。失敗しても記録には関わらないため何もしない
+    /// `newStool` は足したばかりのお通じ (@Query の並びにまだ入っていないことがあるため渡す)
+    private func noticeStoolIfToday(newStool: StoolRecord) {
+        guard let server,
+            let departedCount = stoolNoticeDepartedCount(
+                selectedDay: selectedDay, now: .now, calendar: .current, meals: meals, stools: stools, newStool: newStool, master: master,
+                tuning: tuningStore.tuning)
+        else { return }
+        Task {
+            try? await server.noticeStool(departedCount: departedCount)
+        }
     }
 
     /// 変更を端末へ書く。失敗した時はログに残す (変更は自動の保存でもう一度書かれる)

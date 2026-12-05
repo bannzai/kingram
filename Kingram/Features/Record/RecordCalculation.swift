@@ -107,3 +107,14 @@ func movedSelectedDay(selectedDay: Date, days: Int, now: Date, calendar: Calenda
     let movedDay = calendar.startOfDay(for: movedDateTime)
     return movedDay <= calendar.startOfDay(for: now) ? movedDay : nil
 }
+
+/// お通じを足した時にフォローしている人へ知らせる、旅立った菌の数を返す。`selectedDay` が今日でない (前の日に足したお通じ) 時は知らせないため nil。
+/// `newStool` は足したばかりのお通じで、`stools` (@Query の並び) にまだ入っていない時は足して数える
+func stoolNoticeDepartedCount(
+    selectedDay: Date, now: Date, calendar: Calendar, meals: [MealRecord], stools: [StoolRecord], newStool: StoolRecord, master: Master, tuning: Tuning
+) -> Int? {
+    guard calendar.isDate(selectedDay, inSameDayAs: now) else { return nil }
+    return departedBacteriaCount(
+        meals: meals, stools: stools.contains { $0.id == newStool.id } ? stools : stools + [newStool], interval: dayInterval(date: selectedDay, calendar: calendar),
+        master: master, tuning: tuning)
+}

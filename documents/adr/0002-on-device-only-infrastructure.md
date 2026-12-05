@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by `documents/adr/0003-firebase-server-for-ai.md` (2026-12-05。owner がサーバーを足すと決めた)
 
 ## Context
 

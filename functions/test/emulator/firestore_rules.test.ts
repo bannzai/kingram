@@ -1,0 +1,170 @@
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Timestamp, deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+
+// firebase emulators:exec (package.json の test:emulator) の中で実行する。
+// firebase/firestore.rules が、owner が承認した型のコメントの読み書きの範囲 (issue #28・#30) を守ることを確かめる。
+
+let testEnvironment: RulesTestEnvironment;
+
+beforeAll(async () => {
+  testEnvironment = await initializeTestEnvironment({
+    projectId: "demo-kingram",
+    firestore: { rules: readFileSync(join(__dirname, "..", "..", "..", "firebase", "firestore.rules"), "utf8") },
+  });
+});
+
+afterAll(async () => {
+  await testEnvironment.cleanup();
+});
+
+beforeEach(async () => {
+  await testEnvironment.clearFirestore();
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    const firestore = context.firestore();
+    await setDoc(doc(firestore, "users/alice"), { id: "alice", createdDateTime: Timestamp.now(), dailyAICall: { date: "2026-12-05", count: 1 } });
+    await setDoc(doc(firestore, "users/alice/following/bob"), { id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.now() });
+    await setDoc(doc(firestore, "users/alice/blocks/carol"), { id: "carol", blockedDateTime: Timestamp.now() });
+    await setDoc(doc(firestore, "aiDailyCounts/2026-12-05"), { id: "2026-12-05", count: 1 });
+    await setDoc(doc(firestore, "publicGuts/bob"), { id: "bob", followCode: "ABCDEFGH", publishedDateTime: Timestamp.now() });
+    await setDoc(doc(firestore, "publicGuts/bob/posts/p1"), {
+      id: "p1",
+      authorName: "ビフィズス菌",
+      authorBacteriumID: "bacterium:x",
+      text: "やあ",
+      postedDateTime: Timestamp.now(),
+    });
+    await setDoc(doc(firestore, "publicGuts/bob/stoolNotices/n1"), {
+      id: "n1",
+      departedCount: 3,
+      noticedDateTime: Timestamp.now(),
+      expireDateTime: Timestamp.now(),
+    });
+    await setDoc(doc(firestore, "reports/r0"), {
+      id: "r0",
+      reporterUID: "alice",
+      reportedUID: "bob",
+      reportedPostID: null,
+      reportedDateTime: Timestamp.now(),
+    });
+  });
+});
+
+describe("User", () => {
+  it("本人は自分の User を読める", async () => {
+    await assertSucceeds(getDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "users/alice")));
+  });
+
+  it("ほかの利用者の User は読めない", async () => {
+    await assertFails(getDoc(doc(testEnvironment.authenticatedContext("bob").firestore(), "users/alice")));
+  });
+
+  it("本人も User を書けない (AI の呼び出しの回数を書き換えられない)", async () => {
+    await assertFails(
+      setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "users/alice"), {
+        id: "alice",
+        dailyAICall: { date: "2026-12-05", count: 0 },
+      }),
+    );
+  });
+});
+
+describe("AIDailyCount", () => {
+  it("利用者は読めない", async () => {
+    await assertFails(getDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "aiDailyCounts/2026-12-05")));
+  });
+
+  it("利用者は書けない", async () => {
+    await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "aiDailyCounts/2026-12-05"), { id: "2026-12-05", count: 0 }));
+  });
+});
+
+describe("PublicGut・PublicGutPost・StoolNotice", () => {
+  for (const path of ["publicGuts/bob", "publicGuts/bob/posts/p1", "publicGuts/bob/stoolNotices/n1"]) {
+    it(`${path}: ログインしていれば読める`, async () => {
+      await assertSucceeds(getDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), path)));
+    });
+
+    it(`${path}: ログインしていないと読めない`, async () => {
+      await assertFails(getDoc(doc(testEnvironment.unauthenticatedContext().firestore(), path)));
+    });
+
+    it(`${path}: 本人 (bob) も書けない`, async () => {
+      await assertFails(setDoc(doc(testEnvironment.authenticatedContext("bob").firestore(), path), { id: "x" }));
+    });
+  }
+});
+
+describe("公開をやめた人の PublicGutPost・StoolNotice", () => {
+  for (const path of ["publicGuts/bob/posts/p1", "publicGuts/bob/stoolNotices/n1"]) {
+    it(`${path}: 親の PublicGut が無いと、ログインしていても読めない`, async () => {
+      await testEnvironment.withSecurityRulesDisabled(async (context) => {
+        await deleteDoc(doc(context.firestore(), "publicGuts/bob"));
+      });
+      await assertFails(getDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), path)));
+    });
+  }
+});
+
+describe("Following・Block", () => {
+  // 型のとおりの文書 (Following はフォローの ID も持つ)
+  for (const [path, validDocument] of [
+    ["users/alice/following/bob", () => ({ id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.now() })],
+    ["users/alice/blocks/carol", () => ({ id: "carol", blockedDateTime: Timestamp.now() })],
+  ] as const) {
+    it(`${path}: 本人は読めて、型のとおりなら書けて消せる`, async () => {
+      const firestore = testEnvironment.authenticatedContext("alice").firestore();
+      await assertSucceeds(getDoc(doc(firestore, path)));
+      await assertSucceeds(setDoc(doc(firestore, path), validDocument()));
+      await assertSucceeds(deleteDoc(doc(firestore, path)));
+    });
+
+    it(`${path}: 本人でも型に無い項目は書けない`, async () => {
+      await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), path), { ...validDocument(), extra: 1 }));
+    });
+
+    it(`${path}: ほかの利用者は読めない・書けない`, async () => {
+      const firestore = testEnvironment.authenticatedContext("bob").firestore();
+      await assertFails(getDoc(doc(firestore, path)));
+      await assertFails(setDoc(doc(firestore, path), validDocument()));
+    });
+  }
+
+  it("users/alice/following/bob: フォローの ID が文字列でないと書けない", async () => {
+    await assertFails(
+      setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "users/alice/following/bob"), {
+        id: "bob",
+        followCode: 1,
+        followedDateTime: Timestamp.now(),
+      }),
+    );
+  });
+});
+
+describe("Report", () => {
+  const report = (reporterUID: string) => ({
+    id: "r1",
+    reporterUID,
+    reportedUID: "bob",
+    reportedPostID: "p1",
+    reportedDateTime: Timestamp.now(),
+  });
+
+  it("ログインした利用者は自分の通報を作れる", async () => {
+    await assertSucceeds(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "reports/r1"), report("alice")));
+  });
+
+  it("ほかの人の名前で通報を作れない", async () => {
+    await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "reports/r1"), report("carol")));
+  });
+
+  it("ログインしていないと作れない", async () => {
+    await assertFails(setDoc(doc(testEnvironment.unauthenticatedContext().firestore(), "reports/r1"), report("alice")));
+  });
+
+  it("通報した本人も読めない", async () => {
+    await assertFails(getDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "reports/r0")));
+  });
+});

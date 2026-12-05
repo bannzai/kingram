@@ -3,8 +3,14 @@ import SwiftUI
 /// 腸内SNS のタイムラインの投稿 1 件。菌のアイコン・投稿者の名前・@ の名前・時刻・本文を出す。
 /// 利用者は眺めるだけのため、押せるものを置かない。
 struct GutPostRow: View {
-    /// 出す投稿
-    let post: GutPost
+    /// 投稿した菌の名前
+    let authorName: String
+    /// @ の後ろ。nil の時は名前の行に @ を出さない (フォロー中の投稿。誰の腸かを表す値を持たないため)
+    let authorHandle: String?
+    /// 本文
+    let text: String
+    /// 投稿した日時
+    let postedDateTime: Date
     /// 投稿者の菌。菌ではないアカウントと、同梱のデータに無い菌の時は nil
     let bacterium: Bacterium?
     /// 時刻を「N 分前」にする時の今の時刻
@@ -16,12 +22,12 @@ struct GutPostRow: View {
             GutPostAvatar(bacterium: bacterium)
             VStack(alignment: .leading, spacing: 4) {
                 Text(
-                    "\(Text(post.author.name).font(.system(size: 12.5, weight: .bold)).foregroundStyle(Color.primary)) @\(post.author.handle) · \(relativePostTime(postedDateTime: post.postedDateTime, now: now))"
+                    "\(Text(authorName).font(.system(size: 12.5, weight: .bold)).foregroundStyle(Color.primary))\(authorHandle.map { " @\($0)" } ?? "") · \(relativePostTime(postedDateTime: postedDateTime, now: now))"
                 )
                 .font(.system(size: 10.5))
                 .foregroundStyle(Color.secondary)
                 .lineLimit(1)
-                Text(post.text)
+                Text(text)
                     .font(.system(size: 12.5))
                     .foregroundStyle(Color.primary)
                     // 4: 見本の本文の行の高さ (12.5px の 1.5 倍) に近づけるため

@@ -1,0 +1,260 @@
+import XCTest
+
+/// サーバーを使う機能 (写真の解析・AI の投稿・腸の公開とフォロー・お通じの知らせ・ブロック) の UI テスト。
+/// サーバーは呼ばず、起動引数 `-uiTestServer`・`-uiTestServerLimitReached`・`-uiTestServerFailing` の差し替え (`UITestKingramServer`) を使う。
+final class ServerFeatureUITests: XCTestCase {
+    /// 画面の要素を待つ秒数。15 秒: 記録の画面の UI テスト (RecordScreenTests) と同じく、CI の runner の Simulator の遅い回に合わせた余裕
+    private let timeout: TimeInterval = 15
+
+    /// 差し替えのサーバーが写真の解析で返すごぼうと納豆の ID (`UITestKingramServer.mealPhotoFoodIDs`)
+    private let burdockID = "food:mext-8-2023:06084"
+    /// 納豆の ID
+    private let nattoID = "food:mext-8-2023:04046"
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// `launchArgument` の差し替えのサーバーでアプリを起動する
+    @MainActor
+    private func launch(launchArgument: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", launchArgument]
+        app.launch()
+        return app
+    }
+
+    /// `identifier` を持つ要素 (種類を問わない) を返す
+    @MainActor
+    private func element(_ app: XCUIApplication, identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// 本文に `text` を含む投稿の行
+    @MainActor
+    private func postElement(app: XCUIApplication, text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "gut_post", text)).firstMatch
+    }
+
+    /// 今のスクリーンショットを `name` で添付する
+    @MainActor
+    private func attachScreenshot(app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// 記録の画面の写真の入口から「ライブラリから選ぶ」を押す (差し替えのサーバーの時は、iOS の写真の選択の画面を出さずに決まった写真を送る)
+    @MainActor
+    private func choosePhoto(app: XCUIApplication) {
+        let photoButton = element(app, identifier: "record_add_meal_photo")
+        XCTAssertTrue(photoButton.waitForExistence(timeout: timeout), "写真の入口が無い")
+        photoButton.tap()
+        let libraryButton = app.buttons["ライブラリから選ぶ"]
+        XCTAssertTrue(libraryButton.waitForExistence(timeout: timeout), "ライブラリから選ぶ が無い")
+        libraryButton.tap()
+    }
+
+    // MARK: - メンテナンス中
+
+    /// 止める切り替えが入っている時は、起動するとメンテナンス中の画面だけが出て、記録の画面は出ない。画面を添付する。
+    @MainActor
+    func testMaintenanceScreenIsShownInsteadOfApp() {
+        let app = launch(launchArgument: "-uiTestMaintenance")
+        XCTAssertTrue(element(app, identifier: "maintenance_screen").waitForExistence(timeout: timeout), "メンテナンス中の画面が出ない")
+        XCTAssertTrue(app.staticTexts["UI テストのメンテナンス中"].exists, "状態の文が出ない")
+        XCTAssertTrue(app.links["お知らせを見る"].exists || app.buttons["お知らせを見る"].exists, "状態のボタンが出ない")
+        XCTAssertFalse(element(app, identifier: "record_add_meal").exists, "メンテナンス中なのに記録の画面が出ている")
+        attachScreenshot(app: app, name: "maintenance-screen")
+    }
+
+    // MARK: - 写真の解析 (issue #28)
+
+    /// 写真を選ぶと候補が出て、候補を 1 つ外して記録すると、残した食材だけがその日の一覧に出る。候補を確かめる画面を添付する。
+    @MainActor
+    func testMealPhotoCandidatesRecordOnlyKeptFoods() {
+        let app = launch(launchArgument: "-uiTestServer")
+        choosePhoto(app: app)
+        XCTAssertTrue(element(app, identifier: "meal_photo_candidate_\(burdockID)").waitForExistence(timeout: timeout), "ごぼうの候補が出ない")
+        XCTAssertTrue(element(app, identifier: "meal_photo_candidate_\(nattoID)").exists, "納豆の候補が出ない")
+        attachScreenshot(app: app, name: "meal-photo-candidates")
+
+        element(app, identifier: "meal_photo_candidate_remove_\(nattoID)").tap()
+        XCTAssertTrue(element(app, identifier: "meal_photo_candidate_\(nattoID)").waitForNonExistence(timeout: timeout), "外した納豆が残っている")
+        app.buttons.matching(identifier: "meal_photo_record").firstMatch.tap()
+
+        let row = element(app, identifier: "record_meal_row")
+        XCTAssertTrue(row.waitForExistence(timeout: timeout), "記録した食べたものの行が出ない")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "record_meal_row").count, 1)
+        XCTAssertTrue(row.staticTexts["ごぼう"].exists, "残したごぼうが一覧に無い")
+        XCTAssertFalse(app.staticTexts["納豆"].exists, "外した納豆が一覧に出ている")
+    }
+
+    /// 上限に達した答えが返ると、写真の解析が今日は使えないことが出る。食材の一覧から選ぶ入口は残る。
+    @MainActor
+    func testMealPhotoLimitReachedShowsMessage() {
+        let app = launch(launchArgument: "-uiTestServerLimitReached")
+        choosePhoto(app: app)
+        XCTAssertTrue(app.alerts["写真の解析は今日は使えません"].waitForExistence(timeout: timeout), "上限の案内が出ない")
+        attachScreenshot(app: app, name: "meal-photo-limit-reached")
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(element(app, identifier: "record_add_meal").isHittable, "食材の一覧から選ぶ入口が押せない")
+    }
+
+    /// 写真の解析で通信に失敗すると、写真を読み取れなかったことが出る。
+    @MainActor
+    func testMealPhotoFailureShowsMessage() {
+        let app = launch(launchArgument: "-uiTestServerFailing")
+        choosePhoto(app: app)
+        XCTAssertTrue(app.alerts["写真を読み取れませんでした"].waitForExistence(timeout: timeout), "失敗の案内が出ない")
+        XCTAssertFalse(app.alerts["写真の解析は今日は使えません"].exists, "上限の案内が出ている")
+    }
+
+    // MARK: - AI の投稿 (issue #29)
+
+    /// サーバーの投稿を受け取ると、その投稿がタイムラインに並ぶ。画面を添付する。
+    @MainActor
+    func testGutSNSShowsServerPosts() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        XCTAssertTrue(postElement(app: app, text: "AI が作った 今日の投稿").waitForExistence(timeout: timeout), "AI の投稿が並ばない")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 1)
+        attachScreenshot(app: app, name: "gut-sns-ai-posts")
+    }
+
+    /// `launchArgument` のサーバーで腸内SNS を開き、その日に受け取った投稿が無いため、同梱の見本の投稿 (既定の 12 件) が並ぶことを確かめる
+    @MainActor
+    private func assertSamplePostsShown(launchArgument: String) {
+        let app = launch(launchArgument: launchArgument)
+        XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        openTab(app: app, title: "腸内SNS")
+        let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
+        XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: timeout), "見本の投稿が並ばない")
+        XCTAssertEqual(posts.count, 12)
+        XCTAssertFalse(postElement(app: app, text: "AI が作った").exists, "AI の投稿が出ている")
+        XCTAssertFalse(element(app, identifier: "gut_sns_failed").exists, "失敗の表示が出ている")
+    }
+
+    /// 上限に達した答えの時は、同梱の見本の投稿が並ぶ。
+    @MainActor
+    func testGutSNSFallsBackToSamplePostsWhenLimitReached() {
+        assertSamplePostsShown(launchArgument: "-uiTestServerLimitReached")
+    }
+
+    /// 通信に失敗した時は、同梱の見本の投稿が並ぶ。
+    @MainActor
+    func testGutSNSFallsBackToSamplePostsWhenFailing() {
+        assertSamplePostsShown(launchArgument: "-uiTestServerFailing")
+    }
+
+    // MARK: - 公開とフォロー (issue #30)
+
+    /// 腸の公開とフォローの画面を開き、名前を入れずに公開でき、見えるもの・見えないものの説明が出ることを確かめる。
+    /// その後に ID を入れてフォローする。画面を添付する
+    @MainActor
+    private func publishAndFollowFriend(app: XCUIApplication) {
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let publishButton = app.buttons.matching(identifier: "gut_sharing_publish").firstMatch
+        XCTAssertTrue(publishButton.waitForExistence(timeout: timeout), "公開のボタンが無い")
+        XCTAssertTrue(element(app, identifier: "gut_sharing_visibility").exists, "見えるもの・見えないものの説明が無い")
+        // 名前を入れる欄が無い: 入力欄はフォローの ID の 1 つだけ
+        XCTAssertEqual(app.textFields.count, 1)
+        XCTAssertTrue(element(app, identifier: "gut_sharing_follow_code_input").exists, "フォローの ID の入力欄が無い")
+        publishButton.tap()
+        XCTAssertTrue(element(app, identifier: "gut_sharing_my_follow_code").waitForExistence(timeout: timeout), "公開した後のフォローの ID が出ない")
+        attachScreenshot(app: app, name: "gut-sharing-published")
+
+        let input = element(app, identifier: "gut_sharing_follow_code_input")
+        input.tap()
+        input.typeText("frnd2345")
+        app.buttons.matching(identifier: "gut_sharing_follow").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["フォローしました"].waitForExistence(timeout: timeout), "フォローできない")
+        app.buttons["閉じる"].tap()
+    }
+
+    /// ID を入れてフォローすると「フォロー中」にその人の投稿が出て、誰の腸かの名前 (フォローの ID) は出ない。
+    /// お通じの知らせは 1 回だけ出て、タブを開き直しても出ず、タイムラインの並びには入らない。フォロー中の画面と知らせの画面を添付する。
+    @MainActor
+    func testFollowByIDShowsFollowingPostsAndNoticeOnce() {
+        let app = launch(launchArgument: "-uiTestServer")
+        publishAndFollowFriend(app: app)
+
+        let notice = element(app, identifier: "stool_notice")
+        XCTAssertTrue(notice.waitForExistence(timeout: timeout), "お通じの知らせが出ない")
+        attachScreenshot(app: app, name: "stool-notice")
+        notice.tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: timeout), "押しても知らせが消えない")
+
+        app.segmentedControls.buttons["フォロー中"].tap()
+        let friendPost = postElement(app: app, text: "フォロー先の菌の 投稿")
+        XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "フォロー中に投稿が出ない")
+        XCTAssertFalse(friendPost.label.contains("FRND2345"), "投稿に誰の腸かが出ている: \(friendPost.label)")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 1, "知らせがタイムラインに並んでいる")
+        attachScreenshot(app: app, name: "gut-sns-following")
+
+        // 開き直しても同じ知らせは出ない (5 秒: 開いた時の受け取りが終わって知らせが出るなら出るまでの余裕)
+        openTab(app: app, title: "記録")
+        openTab(app: app, title: "腸内SNS")
+        XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "開き直した後にフォロー中の投稿が出ない")
+        XCTAssertFalse(notice.waitForExistence(timeout: 5), "開き直した後に同じ知らせがもう一度出た")
+    }
+
+    /// 公開している腸に無い ID を入れると、見つからないことが出て、フォローしない。
+    @MainActor
+    func testFollowUnknownIDShowsNotFound() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let input = element(app, identifier: "gut_sharing_follow_code_input")
+        XCTAssertTrue(input.waitForExistence(timeout: timeout), "フォローの ID の入力欄が無い")
+        input.tap()
+        input.typeText("ZZZZ2345")
+        app.buttons.matching(identifier: "gut_sharing_follow").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["その ID の腸は見つかりませんでした"].waitForExistence(timeout: timeout), "見つからない案内が出ない")
+        XCTAssertFalse(app.staticTexts["フォローしました"].exists, "見つからない ID でフォローした")
+    }
+
+    /// フォロー中の投稿を長押ししてブロックすると、その人の投稿が出なくなる。
+    @MainActor
+    func testBlockHidesPosts() {
+        let app = launch(launchArgument: "-uiTestServer")
+        publishAndFollowFriend(app: app)
+        let notice = element(app, identifier: "stool_notice")
+        if notice.waitForExistence(timeout: timeout) {
+            notice.tap()
+        }
+        app.segmentedControls.buttons["フォロー中"].tap()
+        let friendPost = postElement(app: app, text: "フォロー先の菌の 投稿")
+        XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "フォロー中に投稿が出ない")
+        friendPost.press(forDuration: 1)
+        // 確かめの選択肢は、iOS が同じ名前のボタンを 2 つの要素として出すことがあるため (run 47535756774)、最初の 1 つを押す
+        let blockButton = app.buttons["この腸をブロックする"].firstMatch
+        XCTAssertTrue(blockButton.waitForExistence(timeout: timeout), "ブロックの選択が出ない")
+        blockButton.tap()
+        XCTAssertTrue(element(app, identifier: "gut_sns_following_empty").waitForExistence(timeout: timeout), "ブロックした後もフォロー中が空にならない")
+        XCTAssertFalse(friendPost.exists, "ブロックした人の投稿が出ている")
+    }
+
+    /// 招待のリンクを開くと、腸内SNS に移ってフォローしてよいかを聞き、確かめてフォローすると、フォロー中にその人の投稿が出る。
+    /// 確かめる前はフォローしない (リンクは誰でも作れるため)
+    @MainActor
+    func testInvitationLinkFollowsAfterConfirmation() {
+        let app = launch(launchArgument: "-uiTestServer")
+        XCTAssertTrue(element(app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        app.open(URL(string: "kingram://follow?code=FRND2345")!)
+        // 確かめの選択肢には identifier が付かない (run 47543147128 の UI の階層) ため、確かめの中の名前で探す
+        let followButton = app.sheets.buttons["フォローする"].firstMatch
+        XCTAssertTrue(followButton.waitForExistence(timeout: timeout), "フォローしてよいかの確かめが出ない")
+        XCTAssertFalse(postElement(app: app, text: "フォロー先の菌の 投稿").exists, "確かめる前にフォローしている")
+        followButton.tap()
+        XCTAssertTrue(
+            postElement(app: app, text: "フォロー先の菌の 投稿").waitForExistence(timeout: timeout), "招待のリンクを開いてもフォロー中に投稿が出ない")
+        XCTAssertTrue(app.staticTexts["招待のリンクの腸をフォローしました"].exists, "フォローした案内が出ない")
+    }
+}
