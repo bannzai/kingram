@@ -39,6 +39,43 @@ final class LaunchTests: XCTestCase {
         }
     }
 
+    /// 端末をダークモードにして起動し、5 つのタブと、つながりのタブで健康への作用に切り替えた画面のスクリーンショットをテスト結果に添付する。
+    /// 文字・背景を標準の色にし、上に文字を載せる塗りを標準の塗りにしたことを、ダークモードの画面の画像で確かめるため。
+    /// 各タブでナビゲーションバーのタイトルが出ることも確かめる。
+    @MainActor
+    func testEachTabInDarkMode() {
+        XCUIDevice.shared.appearance = .dark
+        // ほかの UI テストをライトモードの見た目で撮るため、端末の見た目をライトに戻す
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.appearance = .light
+        }
+        let app = XCUIApplication()
+        // 見本の記録を入れずに撮ると、ふりかえりの表や記録の行の塗りが画面に出ないため、開発者メニューで見本の記録を入れてから撮る
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        openTab(app: app, title: "記録")
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        let insertButton = app.buttons["developer_menu_insert_sample_records"]
+        // 5 秒: CI の runner の Simulator でシートが出きるまでの余裕
+        XCTAssertTrue(insertButton.waitForExistence(timeout: 5), "見本の記録を入れるボタンが無い")
+        insertButton.tap()
+        app.buttons["developer_menu_close"].tap()
+        for (index, tab) in tabs.enumerated() {
+            openTab(app: app, title: tab.title)
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "dark-tab-\(index + 1)-\(tab.slug)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        openTab(app: app, title: "つながり")
+        app.segmentedControls["connection_page_picker"].buttons["健康への作用"].tap()
+        XCTAssertTrue(navigationBar(app: app, title: "健康への作用").waitForExistence(timeout: 5), "切り替えでタイトルが健康への作用に変わらない")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "dark-health-effect"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// どのタブの画面からも、ナビゲーションバーの右のボタンで開発者メニューを開いて閉じられる。
     @MainActor
     func testDeveloperMenuOpensFromEveryTab() {

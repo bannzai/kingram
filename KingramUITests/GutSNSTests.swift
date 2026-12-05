@@ -57,6 +57,26 @@ final class GutSNSTests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 1)
     }
 
+    /// 腸内SNS のタブからほかのタブへ移って戻ると、投稿を受け取り直して 2 回目の投稿に入れ替わることを確かめる。
+    /// 標準のタブバーは選んでいないタブの画面を捨てないため、タブを開くたびに受け取り直すことを、何回目の受け取りかを本文に書く
+    /// `GutPostSource` (起動引数 `-uiTestGutPostSource`) で確かめる。
+    @MainActor
+    func testReopeningTabReloadsPosts() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
+        app.launch()
+        openTab(app: app, title: "腸内SNS")
+        // 5 秒: 画面を開いた時の受け取りが終わり、投稿が並ぶまでの余裕
+        XCTAssertTrue(
+            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: 5), "画面を開いた時の 1 回目の投稿が並ばない")
+        openTab(app: app, title: "記録")
+        openTab(app: app, title: "腸内SNS")
+        // 5 秒: タブを開き直した後の受け取り直しが終わり、2 回目の投稿に入れ替わるまでの余裕
+        XCTAssertTrue(
+            postElement(app: app, text: "受け取り 2 回目").waitForExistence(timeout: 5), "タブを開き直しても 2 回目の投稿に入れ替わらない")
+        XCTAssertFalse(postElement(app: app, text: "受け取り 1 回目").exists, "タブを開き直した後も 1 回目の投稿が残っている")
+    }
+
     /// 本文に `text` を含む投稿の行。投稿の行は中の文字を 1 つの要素にまとめて読み上げるため、行の label で探す
     @MainActor
     private func postElement(app: XCUIApplication, text: String) -> XCUIElement {

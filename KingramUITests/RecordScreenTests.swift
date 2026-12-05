@@ -17,7 +17,7 @@ final class RecordScreenTests: XCTestCase {
 
     /// 量を入れる画面のナビゲーションバーの保存のボタン。`.any` で探すと iOS 26 のツールバーが識別子を付けた部品を包む要素に当たり、押せるかが変わらないため、ボタンとして探す
     @MainActor
-    private func mealSaveButton(_ app: XCUIApplication) -> XCUIElement {
+    private func mealSaveButton(app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(identifier: "record_meal_save").firstMatch
     }
 
@@ -83,8 +83,8 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
         gramsField.tap()
         gramsField.typeText(grams)
-        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app), isEnabled: true), "量が \(grams) のまま保存のボタンが押せない")
-        mealSaveButton(app).tap()
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が \(grams) のまま保存のボタンが押せない")
+        mealSaveButton(app: app).tap()
     }
 
     /// 歩いた時間を入れて保存する
@@ -189,14 +189,14 @@ final class RecordScreenTests: XCTestCase {
         element(app, identifier: "record_food_food:mext-8-2023:06084").tap()
         let gramsField = element(app, identifier: "record_meal_grams")
         XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
-        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app), isEnabled: true), "量が空のまま保存のボタンが押せない")
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が空のまま保存のボタンが押せない")
         gramsField.tap()
         gramsField.typeText("0")
-        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app), isEnabled: false), "量が 0 なのに保存のボタンが押せる")
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: false), "量が 0 なのに保存のボタンが押せる")
         // 入れた 0 を消して空に戻すと、また保存できる
         gramsField.typeText(XCUIKeyboardKey.delete.rawValue)
-        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app), isEnabled: true), "量を空に戻しても保存のボタンが押せない")
-        mealSaveButton(app).tap()
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量を空に戻しても保存のボタンが押せない")
+        mealSaveButton(app: app).tap()
 
         // ごぼうは 4 つの菌につながる (同梱のデータの線: イヌリン → 2 つ、不溶性食物繊維 → 2 つ)
         let row = element(app, identifier: "record_meal_row")
