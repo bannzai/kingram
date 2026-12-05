@@ -5,8 +5,8 @@ import XCTest
 
 // テストのターゲットは既定で MainActor に隔離されるが、XCTestCase の init は隔離されていないため、型を nonisolated にしてテストの関数だけを MainActor にする
 /// 7 日分の記録がある状態のふりかえりの画面を描き、画像をテスト結果に添付するテスト。
-/// UI テストからはアプリの保存データに記録を入れられない (記録の画面と開発者メニューは別の issue で作る) ため、
-/// 画面の中身 `ReviewWeekView` にテストが作った記録を渡して描く。CI が画像を artifact `screenshots` に取り出す。
+/// 開発者メニューの見本の記録は今日に合わせて日が変わるため、日と数を固定した記録で描くために、
+/// 画面の中身 `ReviewWeekView` にテストが作った記録を渡して描く (アプリの画面は ReviewScreenTests が撮る)。CI が画像を artifact `screenshots` に取り出す。
 nonisolated final class ReviewScreenshotTests: XCTestCase {
     /// 土曜から金曜の 7 日 (2026/11/28〜12/4) に、毎日の食べたものと、
     /// 4 日の歩いた記録・5 日のお通じ (最後の日は 2 回)・毎日の実感を入れて描いた画像を添付する。テストが確かめるのは描けたこと (画像の高さ) だけで、出す数と並びは ReviewCalculationTests が値で確かめ、見た目は添付した画像を目で見る。

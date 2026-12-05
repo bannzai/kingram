@@ -67,6 +67,17 @@ struct ReviewCalculationTests {
         #expect(daysInInterval(interval: oneWeekInterval(now: december(day: 5, hour: 15), calendar: calendar), calendar: calendar) == (-1...5).map { december(day: $0) })
     }
 
+    /// 0 時が無い日がある地域 (チリのサンティアゴ。2026/9/6 は 0 時から夏時間で 1 時になる) でも、各日はその日の startOfDay で、
+    /// その日より後の日も 0 時になる (背景を敷く日 consecutiveDays と一致する)。
+    @Test func daysInIntervalUsesStartOfDayAcrossDaylightSavingStart() {
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = TimeZone(identifier: "America/Santiago")!
+        let days = daysInInterval(interval: oneWeekInterval(now: santiago.date(from: DateComponents(year: 2026, month: 9, day: 9, hour: 12))!, calendar: santiago), calendar: santiago)
+        #expect(days.count == 7)
+        #expect(days == days.map { santiago.startOfDay(for: $0) })
+        #expect(Array(days.suffix(3)) == consecutiveDays(lastDay: days[6], count: 3, calendar: santiago))
+    }
+
     /// 期間が空の時は日も無い。期間の途中から始まる時は、始まりの日の 0 時から数える。
     @Test func daysInIntervalHandlesEmptyAndMidDayStart() {
         #expect(daysInInterval(interval: DateInterval(start: december(day: 5), duration: 0), calendar: calendar).isEmpty)

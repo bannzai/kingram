@@ -10,16 +10,13 @@ func consecutiveDays(lastDay: Date, count: Int, calendar: Calendar) -> [Date] {
 
 /// 期間 `interval` に含まれる各日の 0 時を古い順に返す。ふりかえりの 7 日は `oneWeekInterval(now:calendar:)` の各日 (健康への作用の画面の「今週」と同じ期間。`documents/DIRECTION.md` の「決めたこと」)。
 func daysInInterval(interval: DateInterval, calendar: Calendar) -> [Date] {
-    var days: [Date] = []
-    var day = calendar.startOfDay(for: interval.start)
-    while day < interval.end {
-        days.append(day)
-        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else {
-            break
-        }
-        day = nextDay
-    }
-    return days
+    // 各日の 0 時は日ごとに startOfDay で取り直す (0 時が無い日のある地域で、前の日に 1 日足すと 1 時のまま後の日に続き、consecutiveDays の日と一致しなくなるため)
+    let firstDay = calendar.startOfDay(for: interval.start)
+    return (0...).lazy
+        .map { offset in calendar.date(byAdding: .day, value: offset, to: firstDay).map { calendar.startOfDay(for: $0) } }
+        // 日を求められない時 (通常の calendar では起きない) は、そこで並べるのをやめる
+        .prefix { $0.map { $0 < interval.end } ?? false }
+        .compactMap { $0 }
 }
 
 /// `day` を含む 1 日 (その日の 0 時以上、翌日の 0 時未満) を返す。夏時間のある地域で 24 時間でない日も、calendar の 1 日の長さで返す。
