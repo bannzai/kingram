@@ -92,6 +92,8 @@
 
         /// フォローできる人の ID ならフォローし、ほかの ID は見つからないとして断る
         func followGut(followCode: String) async throws {
+            // 本物の通信と同じく、呼んだ task が取り消されていたら失敗する (取り消された task でフォローしていないかを UI テストで拾うため)
+            try Task.checkCancellation()
             guard followCode == Self.friendFollowCode else { throw KingramServerError.notFound }
             isFollowingFriend = true
         }

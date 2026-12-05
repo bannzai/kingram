@@ -40,12 +40,19 @@ struct GutSharingSheet: View {
                             .accessibilityIdentifier("gut_sharing_share_link")
                         }
                         Button("公開をやめる", role: .destructive) {
-                            run { try await server.unpublishGut(); myPublicGut = MyPublicGut(followCode: nil); return "公開をやめました" }
+                            run {
+                                try await server.unpublishGut()
+                                myPublicGut = MyPublicGut(followCode: nil)
+                                return "公開をやめました"
+                            }
                         }
                         .accessibilityIdentifier("gut_sharing_unpublish")
                     } else {
                         Button("腸を公開する") {
-                            run { myPublicGut = try await server.publishGut(); return "公開しました" }
+                            run {
+                                myPublicGut = try await server.publishGut()
+                                return "公開しました"
+                            }
                         }
                         .disabled(myPublicGut == nil)
                         .accessibilityIdentifier("gut_sharing_publish")
@@ -87,7 +94,7 @@ struct GutSharingSheet: View {
                                     run {
                                         try await server.unfollowGut(followCode: followCode)
                                         await reloadFollowing()
-                                                    return "フォローをやめました"
+                                        return "フォローをやめました"
                                     }
                                 }
                                 .buttonStyle(.borderless)

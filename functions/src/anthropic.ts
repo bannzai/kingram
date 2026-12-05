@@ -79,11 +79,12 @@ export function anthropicFederationProvider({
  */
 export function createAnthropicClient({ env, fetchFunction }: { env: NodeJS.ProcessEnv; fetchFunction: typeof fetch }): Anthropic {
   const credentials = anthropicFederationProvider({ env, fetchFunction });
+  // maxRetries 0: SDK の既定の再試行 (2 回) を止める。回数の上限 (ai_call_limit.ts) は 1 回の予約で Claude への依頼が 1 回だけ出る前提で月の費用を計算しているため
   if (credentials) {
-    return new Anthropic({ credentials, fetch: fetchFunction });
+    return new Anthropic({ credentials, fetch: fetchFunction, maxRetries: 0 });
   }
   if (env.ANTHROPIC_API_KEY) {
-    return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: fetchFunction });
+    return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: fetchFunction, maxRetries: 0 });
   }
   throw new Error(`Claude API の認証情報がありません: ${FEDERATION_ENV_NAMES.join(", ")} か ANTHROPIC_API_KEY を設定してください`);
 }

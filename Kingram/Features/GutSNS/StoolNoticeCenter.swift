@@ -51,7 +51,7 @@ struct StoolNoticeOverlay: View {
     /// 下から出る札
     var body: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 ForEach(0..<3, id: \.self) { index in
                     Circle()
                         .fill(Palette.stool)
@@ -68,8 +68,9 @@ struct StoolNoticeOverlay: View {
         }
         .padding(.vertical, 16)
         .padding(.horizontal, 24)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
-        .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+        // 背景の上に重ねて出すため、ほかの画面の枠と同じ面の色と細い線で区切る (半透明のガラス風にしない)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(.separator), lineWidth: 1))
         .padding(.bottom, 96)
         .frame(maxHeight: .infinity, alignment: .bottom)
         .transition(.move(edge: .bottom).combined(with: .opacity))

@@ -160,7 +160,6 @@ struct GutSNSScreen: View {
     /// 開かれた招待のリンクの人をフォローし、フォロー中を出す。届いていなければ何もしない
     private func followInvitedGut() async {
         guard let followCode = invitationInbox.followCode, let server else { return }
-        invitationInbox.followCode = nil
         do {
             try await server.followGut(followCode: followCode)
             actionResultMessage = "招待のリンクの腸をフォローしました"
@@ -169,6 +168,8 @@ struct GutSNSScreen: View {
         }
         selectedFeed = .following
         await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
+        // この task の id の値のため、フォローと読み直しを終えてから受け口を空にする (先に空にすると、この task が取り消されて通信が途中で止まる)
+        invitationInbox.followCode = nil
     }
 
     /// 通報・ブロックの操作を実行し、結果の 1 行を出してフォロー中を読み直す
