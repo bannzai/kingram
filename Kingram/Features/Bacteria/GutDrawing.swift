@@ -130,3 +130,92 @@ func drawGutBacterium(shape: BacteriumShape, color: Color, center: CGPoint, degr
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 3.4 * scale, lineCap: .round, lineJoin: .round))
     }
 }
+
+/// 腸の中の 1 匹の置き方。描く菌の並びの番号ごとに `GutRandom` から決め、同じ番号なら毎回同じ値になる (同じ記録なら同じ絵になる)。
+struct GutBacteriumPlacement: Equatable {
+    /// 置く点 (見本の座標)。腸の線の上の点から、上下左右に `gutBacteriumScatter` までずらした点
+    var center: CGPoint
+    /// 向き (度)
+    var degrees: Double
+    /// 1 往復の秒数を、調整値の下限 (0) から上限 (1) のどこにするか
+    var wiggleSpeedFraction: Double
+    /// 揺れの往復のどこから始めるか (0〜1)
+    var wigglePhase: Double
+}
+
+/// 描く菌の並びの `index` 番目の置き方を返す。同じ `index` なら毎回同じ値を返す。
+func gutBacteriumPlacement(index: Int) -> GutBacteriumPlacement {
+    // 2654435761: 黄金比から作る乗数で、隣り合う番号の種を散らす (Knuth の乗法ハッシュ)。番号ごとに種を変え、描き直しても同じ番号の位置を変えないため (どの菌がその番号に来るかは数で変わる)
+    var random = GutRandom(state: UInt32(truncatingIfNeeded: index &+ 1) &* 2_654_435_761)
+    // 乱数を引く順 (線の上の点・横のずれ・縦のずれ・向き・往復の秒数・始める位置) は変えない。変えると同じ番号の菌の位置が変わるため
+    let point = gutPoint(fraction: random.next())
+    return GutBacteriumPlacement(
+        center: CGPoint(
+            x: point.x + (random.next() - 0.5) * 2 * gutBacteriumScatter,
+            y: point.y + (random.next() - 0.5) * 2 * gutBacteriumScatter
+        ),
+        degrees: random.next() * 360,
+        wiggleSpeedFraction: random.next(),
+        wigglePhase: random.next()
+    )
+}
+
+/// 腸の形と、その中の菌を描く面。菌の画面は時刻を進めて菌を揺らし、Widget は `reduceMotion` を真にして止め絵にする。
+struct GutCanvas: View {
+    /// 描く菌。1 要素が 1 匹
+    let bacteria: [Bacterium]
+    /// 菌の大きさの倍率 (見本の基準の大きさに対する倍率)
+    let bacteriumScale: Double
+    /// 菌が 1 往復する秒数の下限
+    let wiggleSecondsLowerBound: Double
+    /// 菌が 1 往復する秒数の上限
+    let wiggleSecondsUpperBound: Double
+    /// 揺れを決める時刻 (秒)
+    let time: Double
+    /// 真の時 (視差効果を減らす設定・Widget) は菌を揺れの往復の真ん中で止める
+    let reduceMotion: Bool
+
+    /// 見本の座標の腸を、面の大きさに収まるように縮めて真ん中に描く
+    var body: some View {
+        Canvas { context, size in
+            let scale = min(size.width / gutCanvasSize.width, size.height / gutCanvasSize.height)
+            context.translateBy(x: (size.width - gutCanvasSize.width * scale) / 2, y: (size.height - gutCanvasSize.height * scale) / 2)
+            context.scaleBy(x: scale, y: scale)
+            // 色は見本の腸の外側 `#e7a99c` と内側 `#fbe1da`
+            context.stroke(gutPath(), with: .color(Color(hex: 0xE7A99C)), style: StrokeStyle(lineWidth: gutOuterWidth, lineCap: .round, lineJoin: .round))
+            context.stroke(gutPath(), with: .color(Color(hex: 0xFBE1DA)), style: StrokeStyle(lineWidth: gutInnerWidth, lineCap: .round, lineJoin: .round))
+            for (index, bacterium) in bacteria.enumerated() {
+                let placement = gutBacteriumPlacement(index: index)
+                var bacteriumContext = context
+                bacteriumContext.translateBy(x: placement.center.x, y: placement.center.y)
+                bacteriumContext.rotate(by: .degrees(placement.degrees))
+                let wiggle = bacteriumWiggle(
+                    time: time,
+                    roundTripSeconds: wiggleSecondsLowerBound + placement.wiggleSpeedFraction * (wiggleSecondsUpperBound - wiggleSecondsLowerBound),
+                    phase: placement.wigglePhase,
+                    reduceMotion: reduceMotion
+                )
+                drawGutBacterium(
+                    shape: bacterium.shape,
+                    color: bacteriumColor(colorHex: bacterium.colorHex),
+                    center: CGPoint(x: wiggle.offset.width, y: wiggle.offset.height),
+                    degrees: wiggle.degrees,
+                    scale: bacteriumScale,
+                    context: bacteriumContext
+                )
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 同梱のデータの菌の色 ("#RRGGBB") を色にする。読めない時は補足の文字の色にする (同梱のデータのテストが形を確かめているため、出るのは作りの誤りの時だけ)。
+func bacteriumColor(colorHex: String) -> Color {
+    guard colorHex.hasPrefix("#"), let value = UInt32(colorHex.dropFirst(), radix: 16) else {
+        return Color.secondary
+    }
+    return Color(hex: value)
+}
+
+/// 集めた菌を見る場所 (菌の画面・Widget) で、期間に食べたものの記録が無い時に出す、記録をうながす文
+let noMealMessage = "食べたものを記録すると\nここに菌が集まります"

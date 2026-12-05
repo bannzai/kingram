@@ -1,0 +1,200 @@
+import Foundation
+import SwiftData
+import Testing
+import WidgetKit
+
+@testable import Kingram
+
+/// Widget に描く中身 (菌の数・描く菌・置き方・出す文・タイムライン) と、記録を変えた時の描き直しの依頼のテスト。
+struct KingramWidgetTests {
+    /// 同梱のデータ。見本のごぼう 100 g が 4 つの菌に 5.7 匹ずつ届く (`CollectedBacteriaTests.burdockWithBundledMaster`)
+    let master: Master
+    /// 計算に効く値を、`documents/DIRECTION.md` の「調整値」の既定値にした調整値。同梱の Tuning.json を後で調整してもテストの期待値が変わらないよう、ここに書く
+    let tuning = Tuning(
+        bacteriaPerFiberGram: 4,
+        bacteriaPerTenGramsOfAddFood: 0.7,
+        bacteriaPerBacteriumOfMealWithoutGrams: 1,
+        stoolDepartureRatio: 0.3,
+        lookbackDaysBeforeStool: 3,
+        drawnBacteriaLimit: 200,
+        bacteriumScale: 1,
+        wiggleSecondsLowerBound: 2.5,
+        wiggleSecondsUpperBound: 6.5,
+        gutPostsPerOpen: 12,
+        widgetDrawnBacteriaLimit: 60,
+        widgetBacteriumScale: 2
+    )
+    /// 日の区切りを UTC にした暦 (テストを動かす端末の時間帯によらないため)
+    let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+    /// 2026-12-05 15:30 (UTC)
+    let now = Date(timeIntervalSince1970: 1_796_484_600)
+    /// `now` の日の 0 時 (2026-12-05 00:00 UTC)
+    let startOfToday = Date(timeIntervalSince1970: 1_796_428_800)
+
+    /// 同梱のデータを読む
+    init() throws {
+        master = try loadBundledJSON(type: Master.self, resource: "Master")
+    }
+
+    /// 今日の 0 時から `hours` 時間後の時刻を返す (負の数で昨日以前)。
+    func today(hours: Double) -> Date { startOfToday.addingTimeInterval(hours * 60 * 60) }
+
+    /// 昨日のヨーグルトと納豆、今日のごぼうと、今日のお通じ 1 回の記録
+    var mealsOfYesterdayAndToday: [MealRecord] {
+        [
+            MealRecord(eatenDateTime: today(hours: -12), foodID: "food:mext-8-2023:13025", grams: 100),
+            MealRecord(eatenDateTime: today(hours: -10), foodID: "food:mext-8-2023:04046", grams: 45),
+            MealRecord(eatenDateTime: today(hours: 7), foodID: "food:mext-8-2023:06084", grams: 100),
+        ]
+    }
+
+    // MARK: - 数
+
+    /// Widget の菌ごとの数は、菌の画面の「今日」の一覧と同じ値になる (昨日の記録は数えず、今日のお通じの旅立ちは数える)。
+    @Test func entryRowsMatchBacteriaScreenToday() {
+        let stools = [StoolRecord(passedDateTime: today(hours: 12), form: .banana)]
+        // 菌の画面 (`BacteriaScreen.body`) が今日の期間で求める一覧
+        let screenRows = bacteriumCountRows(
+            collected: collectedBacteria(
+                meals: mealsOfYesterdayAndToday, stools: stools, interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning),
+            master: master
+        )
+        #expect(!screenRows.isEmpty)
+        #expect(
+            kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: stools, calendar: calendar, master: master, tuning: tuning).rows
+                .map { "\($0.bacterium.id)=\($0.count)" } == screenRows.map { "\($0.bacterium.id)=\($0.count)" })
+    }
+
+    /// 今日のごぼう 100 g だけの日は、菌の画面と同じく 4 つの菌が 6 匹ずつで、腸には合計の 24 匹を描く。昨日の記録は混ざらない。
+    @Test func burdockTodayDrawsTwentyFourBacteria() {
+        let entry = kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: tuning)
+        #expect(
+            entry.rows.map { "\($0.bacterium.id)=\($0.count)" } == [
+                "bacterium:genus:bifidobacterium=6",
+                "bacterium:genus:lactobacillus=6",
+                "bacterium:genus:ruminococcus=6",
+                "bacterium:genus:blautia=6",
+            ])
+        #expect(entry.drawnBacteria.count == 24)
+        #expect(entry.hasMeal)
+        #expect(entry.bacteriumScale == 2)
+        #expect(kingramWidgetMessage(entry: entry) == nil)
+    }
+
+    /// 腸に描く菌は、調整値の「Widget の腸の中に描く菌の数の上限」までに減らす (菌の画面の上限とは別の値)。
+    @Test func drawnBacteriaAreLimitedByWidgetTuning() {
+        var limitedTuning = tuning
+        limitedTuning.widgetDrawnBacteriaLimit = 10
+        let entry = kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: limitedTuning)
+        #expect(entry.rows.map(\.count).reduce(0, +) == 24)
+        #expect(entry.drawnBacteria.count <= 10)
+        #expect(entry.drawnBacteria.count >= 8)
+    }
+
+    // MARK: - 記録が無い時の文
+
+    /// 今日食べたものの記録が無い時 (昨日の記録だけの時) は、菌のいない腸と、菌の画面と同じ記録をうながす文を出す。
+    @Test func noMealTodayShowsEmptyGutAndPrompt() {
+        let entry = kingramWidgetEntry(date: now, meals: Array(mealsOfYesterdayAndToday.prefix(2)), stools: [], calendar: calendar, master: master, tuning: tuning)
+        #expect(entry.rows.isEmpty)
+        #expect(entry.drawnBacteria.isEmpty)
+        #expect(!entry.hasMeal)
+        #expect(kingramWidgetMessage(entry: entry) == noMealMessage)
+    }
+
+    /// 今日食べたものの記録はあるが菌が 0 匹の時は、記録をうながす文ではなく、菌がまだいない旨を出す。
+    @Test func mealWithoutBacteriaShowsNoBacteriaMessage() {
+        let message = kingramWidgetMessage(entry: KingramWidgetEntry(date: now, rows: [], drawnBacteria: [], hasMeal: true, bacteriumScale: 2))
+        #expect(message != nil)
+        #expect(message != noMealMessage)
+    }
+
+    // MARK: - 置き方
+
+    /// 同じ番号の菌は、何回求めても同じ点・向き・揺れに置く (描き直しても菌が飛び回らない)。
+    @Test func placementIsSameForSameIndex() {
+        for index in 0..<200 {
+            #expect(gutBacteriumPlacement(index: index) == gutBacteriumPlacement(index: index))
+        }
+    }
+
+    /// 番号が違う菌は違う点に置き、どの菌も腸の見本の面の中に置く (散らばって見える)。
+    @Test func placementsAreScatteredInsideGut() {
+        let placements = (0..<200).map { gutBacteriumPlacement(index: $0) }
+        #expect(Set(placements.map { "\($0.center.x),\($0.center.y)" }).count == 200)
+        for placement in placements {
+            #expect((0...gutCanvasSize.width).contains(placement.center.x))
+            #expect((0...gutCanvasSize.height).contains(placement.center.y))
+        }
+    }
+
+    /// 同じ記録からは、同じ菌が同じ並びで描かれる (並びの番号ごとの置き方は上のテストで同じ)。
+    @Test func sameRecordsDrawSameBacteriaInSameOrder() {
+        #expect(
+            kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: tuning).drawnBacteria.map(\.id)
+                == kingramWidgetEntry(date: now.addingTimeInterval(60), meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: tuning)
+                .drawnBacteria.map(\.id))
+        #expect(!kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: tuning).drawnBacteria.isEmpty)
+    }
+
+    // MARK: - 中の Widget の一覧
+
+    /// 中の Widget の一覧は、数の多い順に 4 行まで。数が同じ菌は同梱のデータの順のまま。
+    @Test func listedRowsAreTopFourByCount() {
+        let bacteria = Array(master.bacteria.prefix(5))
+        #expect(
+            kingramWidgetListedRows(rows: zip(bacteria, [3, 9, 3, 1, 9]).map { (bacterium: $0, count: $1) }).map(\.bacterium.id) == [bacteria[1].id, bacteria[4].id, bacteria[0].id, bacteria[2].id])
+    }
+
+    // MARK: - タイムライン
+
+    /// タイムラインは今と明日の 0 時の 2 つで、明日の 0 時の中身は 0 時を今として求める (今日の記録は昨日になり、空の腸になる)。明日の 0 時の後に読み直してもらう。
+    @Test func timelineRedrawsAtStartOfTomorrow() {
+        let startOfTomorrow = today(hours: 24)
+        let timeline = kingramWidgetTimeline(now: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: tuning)
+        #expect(timeline.entries.map(\.date) == [now, startOfTomorrow])
+        #expect(timeline.entries[0].drawnBacteria.count == 24)
+        #expect(timeline.entries[1].drawnBacteria.isEmpty)
+        #expect(!timeline.entries[1].hasMeal)
+        #expect(timeline.policy == .after(startOfTomorrow))
+    }
+
+    // MARK: - 描き直しの依頼
+
+    /// 食べたものを記録した時は、保存してから Widget に描き直しを頼む。
+    @Test func insertingMealRequestsWidgetReload() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        var reloadCount = 0
+        try insertRecord(
+            record: MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100), context: container.mainContext,
+            reloadWidgets: { reloadCount += 1 })
+        #expect(reloadCount == 1)
+        #expect(try container.mainContext.fetch(FetchDescriptor<MealRecord>()).count == 1)
+        #expect(!container.mainContext.hasChanges)
+    }
+
+    /// 食べたものを消した時は、保存してから Widget に描き直しを頼む。
+    @Test func deletingMealRequestsWidgetReload() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        let meal = MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100)
+        container.mainContext.insert(meal)
+        try container.mainContext.save()
+        var reloadCount = 0
+        try deleteRecord(record: meal, context: container.mainContext, reloadWidgets: { reloadCount += 1 })
+        #expect(reloadCount == 1)
+        #expect(try container.mainContext.fetch(FetchDescriptor<MealRecord>()).isEmpty)
+        #expect(!container.mainContext.hasChanges)
+    }
+
+    // MARK: - 共有の保存の場所
+
+    /// テストを動かすアプリ (CI は署名せずに作る) で、アプリと Widget が共有する保存の場所 (App Group) が取れる。
+    /// 取れない時は、アプリは記録をアプリだけの場所に置き、Widget は記録を読めない (`makeModelContainer`)。
+    @Test func appGroupContainerIsAvailable() {
+        #expect(sharedRecordStoreURL() != nil)
+    }
+}

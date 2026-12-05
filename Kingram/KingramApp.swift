@@ -46,17 +46,6 @@ struct KingramApp: App {
     }
 }
 
-/// 端末に保存する記録の型の全部。
-let recordModelTypes: [any PersistentModel.Type] = [MealRecord.self, WalkRecord.self, StoolRecord.self, FeelingRecord.self]
-
-/// 記録を保存する入れ物を作る。テストと Preview は `isStoredInMemoryOnly: true` で作り、端末の保存データに触れない。
-func makeModelContainer(isStoredInMemoryOnly: Bool) throws -> ModelContainer {
-    try ModelContainer(
-        for: Schema(recordModelTypes),
-        configurations: ModelConfiguration(isStoredInMemoryOnly: isStoredInMemoryOnly)
-    )
-}
-
 /// UI テストが起動引数 `-inMemoryStore` を渡した時だけ、保存データを端末に書かない入れ物にする。
 /// アプリの起動完了前に入れ物を決める必要があるため、開発者メニューではなく起動引数で受け取る。DEBUG ビルドだけで効く。
 private func isStoredInMemoryOnlyRequested() -> Bool {

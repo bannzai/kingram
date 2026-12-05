@@ -42,6 +42,10 @@
         TuningField(id: "wiggleSecondsUpperBound", title: "菌が 1 往復する秒数の上限", kind: .double(\.wiggleSecondsUpperBound, step: 0.5, range: { $0.wiggleSecondsLowerBound...30 })),
         // 1 件刻み・1〜50: 既定値の約 4 倍で、投稿が多い一覧のスクロールを試せるように
         TuningField(id: "gutPostsPerOpen", title: "腸内SNS を開いた時に並べる見本の投稿の数", kind: .int(\.gutPostsPerOpen, step: 1, range: { _ in 1...50 })),
+        // 10 匹刻み・10〜300: 既定値の 1/6 から 5 倍まで。小の Widget (約 170pt 四方) の腸に菌が重なって色の見分けが付かなくなる数まで試せるように
+        TuningField(id: "widgetDrawnBacteriaLimit", title: "Widget の腸の中に描く菌の数の上限 (匹)", kind: .int(\.widgetDrawnBacteriaLimit, step: 10, range: { _ in 10...300 })),
+        // 0.1 倍刻み・0.5〜5 倍: Widget は腸を菌の画面の半分ほどに縮めて描くため、菌の画面の範囲 (0.1〜3 倍) より大きい側へ寄せた
+        TuningField(id: "widgetBacteriumScale", title: "Widget の菌の大きさ (倍)", kind: .double(\.widgetBacteriumScale, step: 0.1, range: { _ in 0.5...5 })),
     ]
 
     /// 調整値を、プロパティ名をキーにした辞書にする (端末の設定に置ける形)。
@@ -55,8 +59,8 @@
 
     /// 開発者メニューで変えた調整値を、端末の設定に上書きとして書く。同梱の既定値と違う調整値だけを書き、全部が既定値と同じなら上書きを消す。
     /// 同じ調整値で何回書いても、端末の設定は同じになる。
-    // bundle の既定値 .main と defaults の既定値 .standard: アプリが起動時に読む同梱の Tuning.json と上書きの置き場 (loadTuning の既定) と同じにするため (テストは専用の UserDefaults を渡す)
-    func writeTuningOverrides(tuning: Tuning, bundle: Bundle = .main, defaults: UserDefaults = .standard) throws {
+    // bundle の既定値 .main と defaults の既定値 sharedUserDefaults(): アプリが起動時に読む同梱の Tuning.json と上書きの置き場 (loadTuning の既定) と同じにするため (テストは専用の UserDefaults を渡す)
+    func writeTuningOverrides(tuning: Tuning, bundle: Bundle = .main, defaults: UserDefaults = sharedUserDefaults()) throws {
         // 同梱の既定値は filter のクロージャの外で 1 回だけ読む (畳むと調整値の項目ごとに同梱のファイルを読み直すため)
         let bundled = try tuningDictionary(tuning: loadBundledJSON(type: Tuning.self, resource: "Tuning", bundle: bundle))
         let overrides = try tuningDictionary(tuning: tuning).filter { key, value in
@@ -70,7 +74,8 @@
     }
 
     /// 端末の設定の上書きを消し、調整値を同梱の既定値に戻す。
-    func removeTuningOverrides(defaults: UserDefaults = .standard) {
+    // defaults の既定値 sharedUserDefaults(): 上書きの置き場 (loadTuning の既定) と同じにするため
+    func removeTuningOverrides(defaults: UserDefaults = sharedUserDefaults()) {
         defaults.removeObject(forKey: tuningOverridesDefaultsKey)
     }
 #endif

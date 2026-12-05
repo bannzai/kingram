@@ -6,7 +6,18 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		4B1D7A2E9C3F5E8A1D6B0C72 /* KingramWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4B1D7A2E9C3F5E8A1D6B0C71 /* KingramWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		4B1D7A2E9C3F5E8A1D6B0C7E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 87909841AA89191EAB9EBB75 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4B1D7A2E9C3F5E8A1D6B0C77;
+			remoteInfo = KingramWidget;
+		};
 		795537063D01DF46E1B7476E /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 87909841AA89191EAB9EBB75 /* Project object */;
@@ -23,15 +34,76 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		4B1D7A2E9C3F5E8A1D6B0C73 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4B1D7A2E9C3F5E8A1D6B0C72 /* KingramWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		515BE600ACE0EAA8B966B874 /* KingramUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KingramUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6618FCE0722012A04902CBA /* KingramTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KingramTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D47CD339E01D308E6F916596 /* Kingram.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kingram.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B1D7A2E9C3F5E8A1D6B0C71 /* KingramWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KingramWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4B1D7A2E9C3F5E8A1D6B0C76 /* Exceptions for "Kingram" folder in "KingramWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Calculation/BacteriaScreenCounts.swift,
+				Calculation/CollectedBacteria.swift,
+				Calculation/OneWeek.swift,
+				Features/Bacteria/GutDrawing.swift,
+				Fiber/FiberGrams.swift,
+				Master/Bacterium.swift,
+				Master/BundledJSON.swift,
+				Master/BundledMaster.swift,
+				Master/Effect.swift,
+				Master/Food.swift,
+				Master/Master.swift,
+				Master/Metabolite.swift,
+				Master/Nutrient.swift,
+				Models/FeelingRecord.swift,
+				Models/MealRecord.swift,
+				Models/StoolForm.swift,
+				Models/StoolRecord.swift,
+				Models/WalkRecord.swift,
+				Recording/RecordStore.swift,
+				Resources/Master.json,
+				Resources/Tuning.json,
+				Theme/Palette.swift,
+				Tuning/Tuning.swift,
+				Tuning/TuningLoading.swift,
+				Widget/AppGroup.swift,
+				Widget/KingramWidgetContentView.swift,
+				Widget/KingramWidgetEntry.swift,
+			);
+			target = 4B1D7A2E9C3F5E8A1D6B0C77 /* KingramWidget */;
+		};
+		4B1D7A2E9C3F5E8A1D6B0C75 /* Exceptions for "KingramWidget" folder in "KingramWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 4B1D7A2E9C3F5E8A1D6B0C77 /* KingramWidget */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		1CF6DCA425081F8DAAB13921 /* Kingram */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4B1D7A2E9C3F5E8A1D6B0C76 /* Exceptions for "Kingram" folder in "KingramWidget" target */,
+			);
 			path = Kingram;
 			sourceTree = "<group>";
 		};
@@ -45,10 +117,25 @@
 			path = KingramUITests;
 			sourceTree = "<group>";
 		};
+		4B1D7A2E9C3F5E8A1D6B0C74 /* KingramWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4B1D7A2E9C3F5E8A1D6B0C75 /* Exceptions for "KingramWidget" folder in "KingramWidget" target */,
+			);
+			path = KingramWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		7A4B20C9E5DB4F809C7F9D03 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B1D7A2E9C3F5E8A1D6B0C79 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -64,6 +151,7 @@
 				1CF6DCA425081F8DAAB13921 /* Kingram */,
 				2303191BB572444FDE32C19D /* KingramTests */,
 				E32DDA124D456D11C68C950A /* KingramUITests */,
+				4B1D7A2E9C3F5E8A1D6B0C74 /* KingramWidget */,
 				3137656A829E406B1A15F28F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -74,6 +162,7 @@
 				D47CD339E01D308E6F916596 /* Kingram.app */,
 				A6618FCE0722012A04902CBA /* KingramTests.xctest */,
 				515BE600ACE0EAA8B966B874 /* KingramUITests.xctest */,
+				4B1D7A2E9C3F5E8A1D6B0C71 /* KingramWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -88,10 +177,12 @@
 				D88E476EB852F88167A9678A /* Sources */,
 				7A4B20C9E5DB4F809C7F9D03 /* Frameworks */,
 				5A1C0E7B3D9F4A2E8B6C1D04 /* Resources */,
+				4B1D7A2E9C3F5E8A1D6B0C73 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				4B1D7A2E9C3F5E8A1D6B0C7F /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				1CF6DCA425081F8DAAB13921 /* Kingram */,
@@ -145,6 +236,28 @@
 			productReference = 515BE600ACE0EAA8B966B874 /* KingramUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		4B1D7A2E9C3F5E8A1D6B0C77 /* KingramWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B1D7A2E9C3F5E8A1D6B0C7B /* Build configuration list for PBXNativeTarget "KingramWidget" */;
+			buildPhases = (
+				4B1D7A2E9C3F5E8A1D6B0C78 /* Sources */,
+				4B1D7A2E9C3F5E8A1D6B0C79 /* Frameworks */,
+				4B1D7A2E9C3F5E8A1D6B0C7A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4B1D7A2E9C3F5E8A1D6B0C74 /* KingramWidget */,
+			);
+			name = KingramWidget;
+			packageProductDependencies = (
+			);
+			productName = KingramWidget;
+			productReference = 4B1D7A2E9C3F5E8A1D6B0C71 /* KingramWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -159,6 +272,9 @@
 					};
 					7E8C7574EAFE8168A2FAE549 = {
 						TestTargetID = 0EE20E46899AB9920E11EC55;
+					};
+					4B1D7A2E9C3F5E8A1D6B0C77 = {
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -179,12 +295,20 @@
 				0EE20E46899AB9920E11EC55 /* Kingram */,
 				3E2136915EC3185D46B7E362 /* KingramTests */,
 				7E8C7574EAFE8168A2FAE549 /* KingramUITests */,
+				4B1D7A2E9C3F5E8A1D6B0C77 /* KingramWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5A1C0E7B3D9F4A2E8B6C1D04 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B1D7A2E9C3F5E8A1D6B0C7A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -215,6 +339,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4B1D7A2E9C3F5E8A1D6B0C78 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -227,6 +358,11 @@
 			isa = PBXTargetDependency;
 			target = 0EE20E46899AB9920E11EC55 /* Kingram */;
 			targetProxy = A027DCAC9210E9BF46663D92 /* PBXContainerItemProxy */;
+		};
+		4B1D7A2E9C3F5E8A1D6B0C7F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4B1D7A2E9C3F5E8A1D6B0C77 /* KingramWidget */;
+			targetProxy = 4B1D7A2E9C3F5E8A1D6B0C7E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -354,6 +490,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Kingram/Kingram.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -438,6 +575,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Kingram/Kingram.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -482,6 +620,58 @@
 			};
 			name = Debug;
 		};
+		4B1D7A2E9C3F5E8A1D6B0C7C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KingramWidget/KingramWidget.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KingramWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "きんぐらむ";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.bannzai.kingram.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4B1D7A2E9C3F5E8A1D6B0C7D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KingramWidget/KingramWidget.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KingramWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "きんぐらむ";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.bannzai.kingram.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -517,6 +707,15 @@
 			buildConfigurations = (
 				BDAE475484C4F57E0D90E78A /* Debug */,
 				7A5C1769B8CE5B821063C0FE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4B1D7A2E9C3F5E8A1D6B0C7B /* Build configuration list for PBXNativeTarget "KingramWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B1D7A2E9C3F5E8A1D6B0C7C /* Debug */,
+				4B1D7A2E9C3F5E8A1D6B0C7D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

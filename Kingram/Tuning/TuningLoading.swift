@@ -11,7 +11,8 @@ enum TuningOverridesError: Error {
 }
 
 /// 同梱の Tuning.json の既定値を読み、DEBUG ビルドでは端末の設定に置かれた上書きを重ねた調整値を返す。
-func loadTuning(bundle: Bundle = .main, defaults: UserDefaults = .standard) throws -> Tuning {
+// defaults の既定値 sharedUserDefaults(): アプリと Widget が同じ上書きを読み、Widget も開発者メニューで変えた調整値で描くため
+func loadTuning(bundle: Bundle = .main, defaults: UserDefaults = sharedUserDefaults()) throws -> Tuning {
     guard let url = bundle.url(forResource: "Tuning", withExtension: "json") else {
         throw BundledJSONError.notFound(resource: "Tuning")
     }

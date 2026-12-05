@@ -198,8 +198,10 @@
         }
 
         /// 操作を実行し、失敗した時は理由を画面の上に出す。成功したら前の失敗の理由を消す。
+        /// 記録か調整値が変わり得るため、成否を問わず Widget に描き直しを頼む。
         private func perform(operation: () throws -> Void) {
             errorMessage = developerMenuErrorMessage(operation: operation)
+            reloadKingramWidgets()
         }
     }
 #endif
