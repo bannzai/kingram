@@ -5,7 +5,7 @@ import UIKit
 /// 同梱のデータをアプリの入口で作って全画面に渡す仕組みはまだ無く、ほかの画面の issue と並行して進むため、記録の画面の中で読む。
 let recordScreenMaster: Master = {
     do {
-        return try loadBundledJSON(Master.self, resource: "Master")
+        return try loadBundledJSON(type: Master.self, resource: "Master")
     } catch {
         fatalError("同梱の Master.json を読めない: \(error)")
     }

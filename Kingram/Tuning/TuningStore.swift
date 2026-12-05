@@ -23,3 +23,19 @@ import Observation
         tuning = try loadTuning(bundle: bundle, defaults: defaults)
     }
 }
+
+/// 起動時の調整値を用意する。DEBUG ビルドで端末の設定の上書きが壊れていて読めない時は、上書きを消して同梱の既定値で読み直す
+/// (開発者メニューは起動の後にしか開けないため、壊れた上書きのままだと起動のたびに止まり、アプリを入れ直すまで抜け出せない)。
+/// 同梱の Tuning.json を読めない時と、上書きを消しても読めない時は投げる。
+func makeTuningStoreAtLaunch(defaults: UserDefaults = .standard) throws -> TuningStore {
+    do {
+        return try TuningStore(defaults: defaults)
+    } catch {
+        #if DEBUG
+            defaults.removeObject(forKey: tuningOverridesDefaultsKey)
+            return try TuningStore(defaults: defaults)
+        #else
+            throw error
+        #endif
+    }
+}

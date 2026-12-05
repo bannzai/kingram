@@ -1,5 +1,4 @@
 import Foundation
-import SwiftData
 import Testing
 
 @testable import Kingram
@@ -30,7 +29,7 @@ struct RecordCalculationTests {
 
     /// 同梱のデータを読む
     init() throws {
-        master = try loadBundledJSON(Master.self, resource: "Master")
+        master = try loadBundledJSON(type: Master.self, resource: "Master")
     }
 
     /// 東京の時間帯で `year` 年 `month` 月 `day` 日 `hour` 時 `minute` 分の日時を返す
@@ -194,36 +193,5 @@ struct RecordCalculationTests {
     @Test func otherDayStaysOnDateChange() {
         #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 3), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 6)) == date(year: 2026, month: 12, day: 3))
         #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 5), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 5)) == date(year: 2026, month: 12, day: 5))
-    }
-
-    // MARK: - 実感の保存
-
-    /// 同じ日に 2 回保存すると、その日の 1 件を書き換える。別の日は別の 1 件になる。日の中の時刻はその日の 0 時に寄せる。
-    @Test func savingFeelingTwiceOnSameDayRewritesOneRecord() throws {
-        // 入れ物を変数で持ち続ける (mainContext だけを持つと入れ物が先に解放されるため)
-        let container = try makeModelContainer(isStoredInMemoryOnly: true)
-        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 5, hour: 9), bellyLightness: 1, skinCondition: 2, mood: 3, calendar: calendar, context: container.mainContext)
-        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 5, hour: 21), bellyLightness: 5, skinCondition: 3, mood: 4, calendar: calendar, context: container.mainContext)
-        let sameDay = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
-        #expect(sameDay.count == 1)
-        #expect(sameDay.first.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [5, 3, 4])
-        #expect(sameDay.first?.feltDate == date(year: 2026, month: 12, day: 5))
-
-        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 4), bellyLightness: 2, skinCondition: 2, mood: 2, calendar: calendar, context: container.mainContext)
-        #expect(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>(sortBy: [SortDescriptor(\.feltDate)])).map(\.feltDate) == [date(year: 2026, month: 12, day: 4), date(year: 2026, month: 12, day: 5)])
-    }
-
-    /// 東京で保存した後に時間帯が UTC に変わっても、同じ日の 2 回目の保存は書き換えになり、2 件目を足さない。
-    @Test func savingFeelingAfterTimeZoneChangeRewritesSameRecord() throws {
-        // 入れ物を変数で持ち続ける (mainContext だけを持つと入れ物が先に解放されるため)
-        let container = try makeModelContainer(isStoredInMemoryOnly: true)
-        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 5, hour: 9), bellyLightness: 1, skinCondition: 1, mood: 1, calendar: calendar, context: container.mainContext)
-        var utcCalendar = Calendar(identifier: .gregorian)
-        utcCalendar.timeZone = TimeZone(identifier: "UTC")!
-        // 東京の 12 月 5 日 0 時は UTC の 12 月 4 日 15 時。UTC の 12 月 4 日を選んで保存し直す
-        try saveFeeling(selectedDay: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 4, calendar: utcCalendar, context: container.mainContext)
-        let records = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
-        #expect(records.count == 1)
-        #expect(records.first.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [5, 3, 4])
     }
 }

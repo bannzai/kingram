@@ -1,5 +1,4 @@
 import Foundation
-import SwiftData
 
 /// 食べたもの 1 件に含まれる食物繊維の量 (g) を、画面に出す小数 1 桁の文字で返す。同梱のデータに無い食材の記録は nil。
 func fiberGramsText(meal: MealRecord, master: Master) -> String? {
@@ -79,22 +78,6 @@ func recordDateTime(selectedDay: Date, now: Date, calendar: Calendar) -> Date {
 func dayInterval(date: Date, calendar: Calendar) -> DateInterval {
     // 24 時間: Calendar が日の区間を返せない時 (作りの誤りの時だけ) に、その日の始まりから 1 日分とみなすため
     calendar.dateInterval(of: .day, for: date) ?? DateInterval(start: calendar.startOfDay(for: date), duration: 24 * 60 * 60)
-}
-
-/// `selectedDay` の日の実感を保存する。その日の実感が既にあれば書き換え、無ければ 1 件足す。何回呼んでもその日の実感は 1 件。
-/// その日の実感は、日の 0 時との一致ではなくその日の区間で探す (保存した後に端末の時間帯が変わると、保存した 0 時と今の時間帯の 0 時がずれるため)。
-func saveFeeling(selectedDay: Date, bellyLightness: Int, skinCondition: Int, mood: Int, calendar: Calendar, context: ModelContext) throws {
-    let interval = dayInterval(date: selectedDay, calendar: calendar)
-    let start = interval.start
-    let end = interval.end
-    if let record = try context.fetch(FetchDescriptor<FeelingRecord>(predicate: #Predicate { $0.feltDate >= start && $0.feltDate < end })).first {
-        record.bellyLightness = bellyLightness
-        record.skinCondition = skinCondition
-        record.mood = mood
-    } else {
-        context.insert(FeelingRecord(feltDate: start, bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood))
-    }
-    try context.save()
 }
 
 /// 日付が変わった時に、記録の画面で選ぶ日を返す。変わる前の今日 `previousToday` を選んでいた時は新しい今日 `today`、ほかの日を選んでいた時はその日のまま。
