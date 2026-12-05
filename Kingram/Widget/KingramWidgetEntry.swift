@@ -55,8 +55,8 @@ func kingramWidgetMessage(entry: KingramWidgetEntry) -> String? {
     return entry.rows.isEmpty ? "今日集まった菌はまだいません" : nil
 }
 
-/// 菌のいない腸と記録をうながす文を出す中身。記録を読み終える前と、読めなかった時に出す
-func kingramWidgetEmptyEntry(date: Date) -> KingramWidgetEntry {
+/// 菌のいない腸と記録をうながす文を出す中身。記録を読み終える前と、読めなかった時に出す。WidgetKit がメインスレッド以外から呼ぶ仮の中身 (`placeholder`) にも使うため nonisolated にする
+nonisolated func kingramWidgetEmptyEntry(date: Date) -> KingramWidgetEntry {
     // bacteriumScale 1: 菌を描かないため使わない値
     KingramWidgetEntry(date: date, rows: [], drawnBacteria: [], hasMeal: false, bacteriumScale: 1)
 }
