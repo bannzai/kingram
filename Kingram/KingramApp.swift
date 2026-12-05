@@ -8,14 +8,23 @@ struct KingramApp: App {
     private let modelContainer: ModelContainer
     /// アプリ全体が見る調整値
     private let tuningStore: TuningStore
+    /// 同梱のデータ (Master.json)
+    private let master: Master
+    /// 腸内SNS の同梱の見本の投稿の全部 (SampleGutPosts.json)。サーバーで AI に投稿を作らせるまで使う
+    private let sampleGutPosts: [GutPost]
+    /// UI テストが起動引数で頼んだ時だけ使う、画面の段階ごとの表示を確かめるための `GutPostSource`。頼んでいない時は nil
+    private let uiTestGutPostSource: (any GutPostSource)?
 
-    /// 保存データの入れ物と調整値を用意する。用意できない時はアプリを止める
+    /// 保存データの入れ物・調整値・同梱のデータ・腸内SNS の見本の投稿を用意する。用意できない時はアプリを止める
     init() {
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
             tuningStore = try makeTuningStoreAtLaunch()
+            master = try loadBundledJSON(type: Master.self, resource: "Master")
+            sampleGutPosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
+            uiTestGutPostSource = makeUITestGutPostSourceIfRequested()
         } catch {
-            // 保存データの入れ物と同梱の調整値は、アプリの作りが正しければ必ず用意できる (壊れた上書きは makeTuningStoreAtLaunch が消して読み直す)。用意できない時は作りの誤りなので止める
+            // 保存データの入れ物と同梱の調整値・データ・見本の投稿は、アプリの作りが正しければ必ず用意できる (壊れた上書きは makeTuningStoreAtLaunch が消して読み直す)。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")
         }
     }
@@ -25,6 +34,13 @@ struct KingramApp: App {
         WindowGroup {
             ContentView()
                 .environment(tuningStore)
+                .environment(\.master, master)
+                // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため
+                .environment(
+                    \.gutPostSource,
+                    uiTestGutPostSource
+                        ?? SampleGutPostSource(
+                            samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen))
         }
         .modelContainer(modelContainer)
     }
@@ -48,5 +64,22 @@ private func isStoredInMemoryOnlyRequested() -> Bool {
         return ProcessInfo.processInfo.arguments.contains("-inMemoryStore")
     #else
         return false
+    #endif
+}
+
+/// UI テストが起動引数で頼んだ時だけ、画面の段階ごとの表示を確かめるための `GutPostSource` を作る。頼んでいない時は nil。
+/// `-uiTestGutPostSource` は何回目の受け取りかを返し、`-uiTestGutPostSourceFailing` は失敗し、`-uiTestGutPostSourceEmpty` は 0 件を返し、
+/// `-uiTestGutPostSourceNeverReturning` は返さない。腸内SNS の画面が最初に開かれる前に投稿を受け取るものを決める必要があり、
+/// 開発者メニューで差し替えると画面を開いた時の 1 回目の受け取りを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
+private func makeUITestGutPostSourceIfRequested() -> (any GutPostSource)? {
+    #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-uiTestGutPostSource") { return UITestGutPostSource() }
+        if arguments.contains("-uiTestGutPostSourceFailing") { return UITestFailingGutPostSource() }
+        if arguments.contains("-uiTestGutPostSourceEmpty") { return UITestEmptyGutPostSource() }
+        if arguments.contains("-uiTestGutPostSourceNeverReturning") { return UITestNeverReturningGutPostSource() }
+        return nil
+    #else
+        return nil
     #endif
 }
