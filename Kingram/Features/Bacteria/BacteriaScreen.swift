@@ -60,9 +60,11 @@ struct BacteriaScreen: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("bacteria_total")
 
+            // 描く菌は画面を作る時に 1 回だけ求める。揺らすための描き直し (毎フレーム) のたびに求め直さないため
+            let drawn = drawnBacteria(rows: rows, limit: tuning.drawnBacteriaLimit)
             TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { timeline in
                 GutCanvas(
-                    bacteria: drawnBacteria(rows: rows, limit: tuning.drawnBacteriaLimit),
+                    bacteria: drawn,
                     bacteriumScale: tuning.bacteriumScale,
                     wiggleSecondsLowerBound: tuning.wiggleSecondsLowerBound,
                     wiggleSecondsUpperBound: tuning.wiggleSecondsUpperBound,
