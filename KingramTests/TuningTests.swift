@@ -26,6 +26,8 @@ struct TuningTests {
         #expect(tuning.wiggleSecondsLowerBound == 2.5)
         #expect(tuning.wiggleSecondsUpperBound == 6.5)
         #expect(tuning.gutPostsPerOpen == 12)
+        #expect(tuning.widgetDrawnBacteriaLimit == 60)
+        #expect(tuning.widgetBacteriumScale == 2.0)
     }
 
     /// 端末の設定に置いた上書きは、上書きしたプロパティだけを既定値に重ねる (テストは DEBUG ビルドで動く)。
