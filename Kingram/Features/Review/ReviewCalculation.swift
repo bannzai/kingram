@@ -1,14 +1,25 @@
 import Foundation
 
-/// ふりかえりの画面が並べる日数。画面の文言「1 週間」と結び付いているため調整値にしない (`documents/DIRECTION.md` の「調整値」)。
-let reviewDayCount = 7
-
 /// `lastDay` の日で終わる `count` 日の、各日の 0 時を古い順に返す。`count` が 0 以下の時は空。
 func consecutiveDays(lastDay: Date, count: Int, calendar: Calendar) -> [Date] {
     guard count > 0 else {
         return []
     }
     return (0..<count).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: lastDay)) }
+}
+
+/// 期間 `interval` に含まれる各日の 0 時を古い順に返す。ふりかえりの 7 日は `oneWeekInterval(now:calendar:)` の各日 (健康への作用の画面の「今週」と同じ期間。`documents/DIRECTION.md` の「決めたこと」)。
+func daysInInterval(interval: DateInterval, calendar: Calendar) -> [Date] {
+    var days: [Date] = []
+    var day = calendar.startOfDay(for: interval.start)
+    while day < interval.end {
+        days.append(day)
+        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else {
+            break
+        }
+        day = nextDay
+    }
+    return days
 }
 
 /// `day` を含む 1 日 (その日の 0 時以上、翌日の 0 時未満) を返す。夏時間のある地域で 24 時間でない日も、calendar の 1 日の長さで返す。
@@ -68,10 +79,10 @@ func lookbackAverageFiberGrams(meals: [MealRecord], stoolDay: Date, lookbackDays
 }
 
 /// お通じのあった日 `stoolDay` までの `lookbackDays` 日間 (お通じの日を含む) に集めた菌の数 (匹) を返す。
-/// 日ごとの列に出す数 (`collectedBacteriaTotal` の 1 日分) の合計で、まとめの数が並べた列の数の和と一致する。
-func lookbackCollectedBacteriaTotal(meals: [MealRecord], stools: [StoolRecord], stoolDay: Date, lookbackDays: Int, master: Master, tuning: Tuning, calendar: Calendar) -> Double {
+/// 日ごとの列に出す数 (`collectedBacteriaTotal` の 1 日分を整数に四捨五入した数) の合計で、まとめの数が並べた列の数の和と一致する (小数のまま足してから丸めると、列の和と 1 匹ずれることがあるため)。
+func lookbackCollectedBacteriaTotal(meals: [MealRecord], stools: [StoolRecord], stoolDay: Date, lookbackDays: Int, master: Master, tuning: Tuning, calendar: Calendar) -> Int {
     consecutiveDays(lastDay: stoolDay, count: lookbackDays, calendar: calendar).reduce(0) {
-        $0 + collectedBacteriaTotal(meals: meals, stools: stools, interval: dayInterval(day: $1, calendar: calendar), master: master, tuning: tuning)
+        $0 + Int(collectedBacteriaTotal(meals: meals, stools: stools, interval: dayInterval(day: $1, calendar: calendar), master: master, tuning: tuning).rounded())
     }
 }
 

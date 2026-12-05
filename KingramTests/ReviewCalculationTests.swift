@@ -62,9 +62,20 @@ struct ReviewCalculationTests {
 
     // MARK: - 並べる日
 
-    /// 12/5 の 15 時で終わる 7 日は、11/29 から 12/5 の各日の 0 時。
+    /// 12/5 の 15 時の「1 週間」(`oneWeekInterval`) の日は、11/29 から 12/5 の各日の 0 時の 7 日。
     @Test func sevenDaysEndingTodayStartAtMidnightOldestFirst() {
-        #expect(consecutiveDays(lastDay: december(day: 5, hour: 15), count: reviewDayCount, calendar: calendar) == (-1...5).map { december(day: $0) })
+        #expect(daysInInterval(interval: oneWeekInterval(now: december(day: 5, hour: 15), calendar: calendar), calendar: calendar) == (-1...5).map { december(day: $0) })
+    }
+
+    /// 期間が空の時は日も無い。期間の途中から始まる時は、始まりの日の 0 時から数える。
+    @Test func daysInIntervalHandlesEmptyAndMidDayStart() {
+        #expect(daysInInterval(interval: DateInterval(start: december(day: 5), duration: 0), calendar: calendar).isEmpty)
+        #expect(daysInInterval(interval: DateInterval(start: december(day: 4, hour: 12), end: december(day: 6)), calendar: calendar) == [december(day: 4), december(day: 5)])
+    }
+
+    /// consecutiveDays は、指定した日で終わる日を古い順に返す (まとめの N 日に使う)。12/5 で終わる 3 日は 12/3〜12/5。
+    @Test func consecutiveDaysEndOnTheGivenDay() {
+        #expect(consecutiveDays(lastDay: december(day: 5, hour: 15), count: 3, calendar: calendar) == [december(day: 3), december(day: 4), december(day: 5)])
     }
 
     /// 日数が 0 以下の時は空。
@@ -188,13 +199,13 @@ struct ReviewCalculationTests {
     /// N = 3 の時は、お通じの日を含む 12/3〜12/5 の 3 日。食物繊維は (5 + 3 + 10) / 3 = 6 g、集めた菌は 20 + 12 + 40 = 72 匹。12/2 は入らない。
     @Test func lookbackCoversThreeDaysIncludingTheStoolDay() {
         expectClose(actual: lookbackAverageFiberGrams(meals: lookbackMeals, stoolDay: december(day: 5, hour: 21), lookbackDays: 3, master: master, calendar: calendar), expected: 6)
-        expectClose(actual: lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5, hour: 21), lookbackDays: 3, master: master, tuning: makeTuning(), calendar: calendar), expected: 72)
+        #expect(lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5, hour: 21), lookbackDays: 3, master: master, tuning: makeTuning(), calendar: calendar) == 72)
     }
 
     /// N を変えると期間が変わる。N = 2 なら 12/4〜12/5 で、食物繊維は (3 + 10) / 2 = 6.5 g、集めた菌は 12 + 40 = 52 匹。
     @Test func changingLookbackDaysChangesTheSummary() {
         expectClose(actual: lookbackAverageFiberGrams(meals: lookbackMeals, stoolDay: december(day: 5), lookbackDays: 2, master: master, calendar: calendar), expected: 6.5)
-        expectClose(actual: lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5), lookbackDays: 2, master: master, tuning: makeTuning(), calendar: calendar), expected: 52)
+        #expect(lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5), lookbackDays: 2, master: master, tuning: makeTuning(), calendar: calendar) == 52)
     }
 
     /// まとめの集めた菌は、日ごとの列の数の和と一致する。お通じの日のお通じより前に集めた菌は、その日の列と同じく旅立ちを引いて数える。
@@ -202,17 +213,29 @@ struct ReviewCalculationTests {
     @Test func lookbackBacteriaEqualsTheSumOfTheDayColumns() {
         let stools = [StoolRecord(passedDateTime: december(day: 5, hour: 21), form: .banana)]
         let total = lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: stools, stoolDay: december(day: 5), lookbackDays: 3, master: master, tuning: makeTuning(), calendar: calendar)
-        expectClose(actual: total, expected: 60)
-        expectClose(
-            actual: total,
-            expected: (3...5).reduce(0) { $0 + collectedBacteriaTotal(meals: lookbackMeals, stools: stools, interval: dayInterval(day: december(day: $1), calendar: calendar), master: master, tuning: makeTuning()) }
-        )
+        #expect(total == 60)
+        #expect(total == (3...5).reduce(0) { $0 + Int(collectedBacteriaTotal(meals: lookbackMeals, stools: stools, interval: dayInterval(day: december(day: $1), calendar: calendar), master: master, tuning: makeTuning()).rounded()) })
+    }
+
+    /// 日ごとの数に端数がある時も、まとめは列に出す整数 (日ごとに四捨五入した数) の和にする。
+    /// 12/3〜12/5 に毎日補菌の食材 50 g (3.5 匹) → 列は 4・4・4 匹で、まとめは 12 匹 (端数のまま足して丸めた 11 匹ではない)。
+    @Test func lookbackBacteriaSumsTheRoundedDayColumns() {
+        #expect(
+            lookbackCollectedBacteriaTotal(
+                meals: (3...5).map { MealRecord(eatenDateTime: december(day: $0, hour: 12), foodID: "food:test:add", grams: 50) },
+                stools: [],
+                stoolDay: december(day: 5),
+                lookbackDays: 3,
+                master: master,
+                tuning: makeTuning(),
+                calendar: calendar
+            ) == 12)
     }
 
     /// N が 0 の時は、まとめの数はどちらも 0。
     @Test func zeroLookbackDaysGivesZero() {
         expectClose(actual: lookbackAverageFiberGrams(meals: lookbackMeals, stoolDay: december(day: 5), lookbackDays: 0, master: master, calendar: calendar), expected: 0)
-        expectClose(actual: lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5), lookbackDays: 0, master: master, tuning: makeTuning(), calendar: calendar), expected: 0)
+        #expect(lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5), lookbackDays: 0, master: master, tuning: makeTuning(), calendar: calendar) == 0)
     }
 
     /// 同じ日に実感が 2 件ある時 (記録の画面が 1 日 1 件にするため通常は起きない) は、並びの最後のものを返す。
@@ -241,7 +264,7 @@ struct ReviewCalculationTests {
     }
 
     /// 11/29〜12/5 の 7 日。
-    var week: [Date] { consecutiveDays(lastDay: december(day: 5), count: reviewDayCount, calendar: calendar) }
+    var week: [Date] { daysInInterval(interval: oneWeekInterval(now: december(day: 5), calendar: calendar), calendar: calendar) }
 
     /// お通じのあった日の添字だけを新しい順に返す。1 日に 2 回あっても 1 日として数え、7 日の外のお通じは入らない。
     /// 12/4 は 7 日の 6 番目 (添字 5)、12/1 は 3 番目 (添字 2)。

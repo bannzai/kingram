@@ -25,7 +25,7 @@ struct ReviewWeekView: View {
 
     /// 画面の見出し、7 日の表、お通じまでの N 日間のまとめ
     var body: some View {
-        let days = consecutiveDays(lastDay: today, count: reviewDayCount, calendar: calendar)
+        let days = daysInInterval(interval: oneWeekInterval(now: today, calendar: calendar), calendar: calendar)
         let stoolDayIndices = stoolDayIndicesNewestFirst(days: days, stools: stools, calendar: calendar)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -245,7 +245,7 @@ struct ReviewWeekView: View {
                     identifier: "review_lookback_fiber_\(dayIndex)"
                 )
                 lookbackValue(
-                    value: "\(Int(lookbackCollectedBacteriaTotal(meals: meals, stools: stools, stoolDay: stoolDay, lookbackDays: tuning.lookbackDaysBeforeStool, master: master, tuning: tuning, calendar: calendar).rounded())) 匹",
+                    value: "\(lookbackCollectedBacteriaTotal(meals: meals, stools: stools, stoolDay: stoolDay, lookbackDays: tuning.lookbackDaysBeforeStool, master: master, tuning: tuning, calendar: calendar)) 匹",
                     caption: "集めた菌",
                     identifier: "review_lookback_bacteria_\(dayIndex)"
                 )
