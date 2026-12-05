@@ -122,12 +122,18 @@ export async function publishGut({ firestore, uid, now }: { firestore: Firestore
   throw new HttpsError("aborted", "Could not create a unique follow code");
 }
 
-/** 自分の腸の公開をやめる。`PublicGut` と、その下の `PublicGutPost`・`StoolNotice` を消す。公開していなくても成功する (冪等) */
+/**
+ * 自分の腸の公開をやめる。`PublicGut` と、その下の `PublicGutPost`・`StoolNotice` を消す。公開していなくても成功する (冪等)。
+ * 先に親の `PublicGut` を消し、その後に下の文書を消す: 投稿と知らせの保存 (`savePublishedGutPosts`・`noticeStool`) は親があることを
+ * transaction で確かめてから書くため、親を消した後に書かれることはなく、親を消す前に書かれた分は後の削除で消える
+ */
 export async function unpublishGut({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
-  await firestore.recursiveDelete(firestore.collection("publicGuts").doc(uid));
+  const publicGutReference = firestore.collection("publicGuts").doc(uid);
+  await publicGutReference.delete();
+  await firestore.recursiveDelete(publicGutReference);
 }
 
-/** 公開中の人なら、AI が作った投稿を `PublicGutPost` に保存する。公開していなければ何もしない */
+/** 公開中の人なら、AI が作った投稿を `PublicGutPost` に保存する。公開していなければ何もしない。公開しているかの確かめと保存を 1 つの transaction で行う (`unpublishGut` の説明) */
 export async function savePublishedGutPosts({
   firestore,
   uid,
@@ -137,26 +143,30 @@ export async function savePublishedGutPosts({
   uid: string;
   posts: GeneratedGutPost[];
 }): Promise<void> {
-  const publicGutReference = firestore.collection("publicGuts").doc(uid);
-  if (posts.length === 0 || !(await publicGutReference.get()).exists) {
+  if (posts.length === 0) {
     return;
   }
-  const batch = firestore.batch();
-  for (const post of posts) {
-    batch.set(publicGutReference.collection("posts").doc(post.id), {
-      id: post.id,
-      authorName: post.authorName,
-      authorBacteriumID: post.authorBacteriumID,
-      text: post.text,
-      postedDateTime: Timestamp.fromDate(new Date(post.postedDateTime)),
-    });
-  }
-  await batch.commit();
+  const publicGutReference = firestore.collection("publicGuts").doc(uid);
+  await firestore.runTransaction(async (transaction) => {
+    if (!(await transaction.get(publicGutReference)).exists) {
+      return;
+    }
+    for (const post of posts) {
+      transaction.set(publicGutReference.collection("posts").doc(post.id), {
+        id: post.id,
+        authorName: post.authorName,
+        authorBacteriumID: post.authorBacteriumID,
+        text: post.text,
+        postedDateTime: Timestamp.fromDate(new Date(post.postedDateTime)),
+      });
+    }
+  });
 }
 
 /**
  * 公開中の人のお通じを知らせる (`StoolNotice` を 1 件足す)。保存するのは旅立った菌の数と日時だけで、お通じの形は受け取らない。
- * 公開していなければ何もしない。旅立った菌の数が範囲の外なら HttpsError("invalid-argument") を投げる
+ * 公開していなければ何もしない。公開しているかの確かめと保存を 1 つの transaction で行う (`unpublishGut` の説明)。
+ * 旅立った菌の数が範囲の外なら HttpsError("invalid-argument") を投げる
  */
 export async function noticeStool({
   firestore,
@@ -176,15 +186,17 @@ export async function noticeStool({
     throw new HttpsError("invalid-argument", "departedCount must be an integer within the limit");
   }
   const publicGutReference = firestore.collection("publicGuts").doc(uid);
-  if (!(await publicGutReference.get()).exists) {
-    return;
-  }
   const noticeReference = publicGutReference.collection("stoolNotices").doc();
-  await noticeReference.set({
-    id: noticeReference.id,
-    departedCount,
-    noticedDateTime: Timestamp.fromDate(now),
-    expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
+  await firestore.runTransaction(async (transaction) => {
+    if (!(await transaction.get(publicGutReference)).exists) {
+      return;
+    }
+    transaction.set(noticeReference, {
+      id: noticeReference.id,
+      departedCount,
+      noticedDateTime: Timestamp.fromDate(now),
+      expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
+    });
   });
 }
 
@@ -304,6 +316,6 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
 export async function deleteMyData({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
   await Promise.all([
     firestore.recursiveDelete(firestore.collection("users").doc(uid)),
-    firestore.recursiveDelete(firestore.collection("publicGuts").doc(uid)),
+    unpublishGut({ firestore, uid }),
   ]);
 }

@@ -212,6 +212,35 @@ describe("公開・フォロー・ブロック・削除", () => {
     });
   });
 
+  it("公開をやめた後に届いた投稿と知らせは保存しない", async () => {
+    await seedFollowing();
+    await unpublishGut({ firestore, uid: "bob" });
+    await savePublishedGutPosts({
+      firestore,
+      uid: "bob",
+      posts: [{ id: "late", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "遅れて届いた", postedDateTime: now.toISOString() }],
+    });
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 1 }, now, maxDepartedCount: 100 });
+    expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
+    expect(await documentIDs("publicGuts/bob/stoolNotices")).toEqual([]);
+  });
+
+  it("投稿の保存と公開をやめる操作が同時に走っても、公開をやめた後に投稿と知らせが残らない", async () => {
+    await seedFollowing();
+    await Promise.all([
+      savePublishedGutPosts({
+        firestore,
+        uid: "bob",
+        posts: [{ id: "race", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "同時", postedDateTime: now.toISOString() }],
+      }),
+      noticeStool({ firestore, uid: "bob", data: { departedCount: 1 }, now, maxDepartedCount: 100 }),
+      unpublishGut({ firestore, uid: "bob" }),
+    ]);
+    expect((await firestore.doc("publicGuts/bob").get()).exists).toBe(false);
+    expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
+    expect(await documentIDs("publicGuts/bob/stoolNotices")).toEqual([]);
+  });
+
   it("公開をやめると、その人の PublicGut・PublicGutPost・StoolNotice が残らず、フォロー中にも出ない", async () => {
     await seedFollowing();
     await unpublishGut({ firestore, uid: "bob" });

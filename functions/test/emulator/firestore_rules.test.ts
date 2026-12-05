@@ -97,6 +97,17 @@ describe("PublicGut・PublicGutPost・StoolNotice", () => {
   }
 });
 
+describe("公開をやめた人の PublicGutPost・StoolNotice", () => {
+  for (const path of ["publicGuts/bob/posts/p1", "publicGuts/bob/stoolNotices/n1"]) {
+    it(`${path}: 親の PublicGut が無いと、ログインしていても読めない`, async () => {
+      await testEnvironment.withSecurityRulesDisabled(async (context) => {
+        await deleteDoc(doc(context.firestore(), "publicGuts/bob"));
+      });
+      await assertFails(getDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), path)));
+    });
+  }
+});
+
 describe("Following・Block", () => {
   for (const [path, field] of [
     ["users/alice/following/bob", "followedDateTime"],

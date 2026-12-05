@@ -374,6 +374,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = Kingram.entitlements;
 				INFOPLIST_FILE = "Kingram-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "きんぐらむ";
 				INFOPLIST_KEY_NSCameraUsageDescription = "食事の写真を撮って、写っている食材を記録の候補にするために使います";
@@ -460,6 +461,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = Kingram.entitlements;
 				INFOPLIST_FILE = "Kingram-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "きんぐらむ";
 				INFOPLIST_KEY_NSCameraUsageDescription = "食事の写真を撮って、写っている食材を記録の候補にするために使います";

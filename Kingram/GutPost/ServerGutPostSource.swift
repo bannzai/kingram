@@ -12,9 +12,20 @@ struct ReceivedGutPosts: Codable {
 }
 
 /// その日に最後に受け取った投稿を、端末のファイル 1 つに置くもの。書けない・読めない時は持っていないものとして扱う。
+/// 捨てた回を表す世代を隣のファイルに持ち、捨てる前に始めた受け取りの答えを、捨てた後に書き戻さない (`write(received:generation:)`)。
 struct GutPostCache {
     /// 置き場所のファイル
     var fileURL: URL
+
+    /// 世代を置くファイル (置き場所のファイルの名前に `.generation` を足したもの)
+    private var generationFileURL: URL {
+        fileURL.appendingPathExtension("generation")
+    }
+
+    /// 今の世代。`clear()` のたびに変わる。まだ 1 度も捨てていない時は空文字
+    func generation() -> String {
+        (try? String(contentsOf: generationFileURL, encoding: .utf8)) ?? ""
+    }
 
     /// 持っている投稿を返す。無い時と読めない時は nil
     func read() -> ReceivedGutPosts? {
@@ -23,12 +34,17 @@ struct GutPostCache {
     }
 
     /// 持っている投稿を捨てる。腸の公開の状態が変わった時に呼ぶ (公開した後の投稿をサーバーに作らせ、公開の投稿に保存させるため)。無い時は何もしない
+    /// 世代を新しくしてから捨てる (受け取りの途中の答えが、捨てた後に書き戻さないため)
     func clear() {
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? UUID().uuidString.write(to: generationFileURL, atomically: true, encoding: .utf8)
         try? FileManager.default.removeItem(at: fileURL)
     }
 
-    /// `received` で置き換える。書けない時は何もしない (次に開いた時にもう一度サーバーを呼ぶだけのため)
-    func write(received: ReceivedGutPosts) {
+    /// 今の世代が `generation` (受け取りを始めた時の世代) と同じ時だけ、`received` で置き換える。違う時と書けない時は何もしない
+    /// (書けない時は、次に開いた時にもう一度サーバーを呼ぶだけのため)
+    func write(received: ReceivedGutPosts, generation startedGeneration: String) {
+        guard generation() == startedGeneration else { return }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(received).write(to: fileURL, options: .atomic)
     }
@@ -59,8 +75,9 @@ struct ServerGutPostSource: GutPostSource {
         if let todayReceived, todayReceived.request == request {
             return todayReceived.posts
         }
+        let startedGeneration = cache.generation()
         if let server, case .posts(let posts)? = try? await server.generateGutPosts(request: request) {
-            cache.write(received: ReceivedGutPosts(receivedDate: today, request: request, posts: posts))
+            cache.write(received: ReceivedGutPosts(receivedDate: today, request: request, posts: posts), generation: startedGeneration)
             return posts
         }
         if let todayReceived {

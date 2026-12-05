@@ -19,9 +19,13 @@ final class CountingKingramServer: KingramServer {
         self.gutPostAnswer = gutPostAnswer
     }
 
-    /// 依頼を覚えて、決めておいた答えを返すか失敗する
+    /// 投稿の生成の答えを返す前に呼ぶ処理 (受け取りの途中に起きる操作を作るため)
+    var onGenerate: (() -> Void)?
+
+    /// 依頼を覚えて、`onGenerate` を呼んでから、決めておいた答えを返すか失敗する
     func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer {
         receivedRequests.append(request)
+        onGenerate?()
         guard let gutPostAnswer else { throw Failure() }
         return gutPostAnswer
     }
@@ -203,10 +207,26 @@ struct ServerFeatureTests {
     @Test func previousDayCacheIsNotUsed() async throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         let cache = temporaryCache()
-        cache.write(received: ReceivedGutPosts(receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), request: request, posts: [post(text: "昨日")]))
+        cache.write(
+            received: ReceivedGutPosts(receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), request: request, posts: [post(text: "昨日")]),
+            generation: cache.generation())
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "今日")]))
         #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["今日"])
         #expect(server.receivedRequests.count == 1)
+    }
+
+    /// 受け取りの途中に置き場所が捨てられた (腸の公開の状態が変わった) 時は、その答えを書き戻さず、次の受け取りでサーバーを呼び直す。
+    @Test func clearedCacheIsNotRestoredByInFlightResponse() async throws {
+        let cache = temporaryCache()
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "公開する前")]))
+        server.onGenerate = { cache.clear() }
+        #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["公開する前"])
+        #expect(cache.read() == nil)
+        server.onGenerate = nil
+        server.gutPostAnswer = .posts([post(text: "公開した後")])
+        #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["公開した後"])
+        #expect(server.receivedRequests.count == 2)
     }
 
     /// 上限に達した答えと通信の失敗の時は、その日に最後に受け取った投稿を出す。

@@ -42,15 +42,20 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow write: if false;
 
-      // PublicGutPost: ログインしていれば読める。書くのは Functions だけ
+      // 親の PublicGut がある (公開中の) 時だけ読める。公開をやめる途中に下の文書が残っていても読ませない
+      function isPublished() {
+        return exists(/databases/$(database)/documents/publicGuts/$(uid));
+      }
+
+      // PublicGutPost: 公開中で、ログインしていれば読める。書くのは Functions だけ
       match /posts/{postID} {
-        allow read: if isSignedIn();
+        allow read: if isSignedIn() && isPublished();
         allow write: if false;
       }
 
-      // StoolNotice: ログインしていれば読める。書くのは Functions だけ
+      // StoolNotice: 公開中で、ログインしていれば読める。書くのは Functions だけ
       match /stoolNotices/{noticeID} {
-        allow read: if isSignedIn();
+        allow read: if isSignedIn() && isPublished();
         allow write: if false;
       }
     }

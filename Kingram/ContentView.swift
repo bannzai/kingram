@@ -31,7 +31,8 @@ struct ContentView: View {
             }
         }
         .tint(Palette.green)
-        .onChange(of: invitationInbox.followCode) { _, followCode in
+        // initial: メンテナンス中かを読む間 (この画面を出す前) に開かれた招待のリンクも、出した時に腸内SNS へ移すため
+        .onChange(of: invitationInbox.followCode, initial: true) { _, followCode in
             if followCode != nil {
                 selectedTab = .gutSNS
             }
