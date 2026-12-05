@@ -185,6 +185,19 @@ enum KingramServerError: Error, Equatable {
     case invalidArgument
 }
 
+/// Functions の callable が投げたエラーを、画面の出し分けに使う形に読み替える。`functionsErrorDomain` (Firebase の Functions の SDK のエラーの domain) の
+/// `not-found` (5)・`invalid-argument` (3) は `KingramServerError` にし、それ以外はそのまま返す。番号は gRPC の status の番号で、SDK の FunctionsErrorCode と同じ
+nonisolated func kingramServerError(error: NSError, functionsErrorDomain: String) -> any Error {
+    guard error.domain == functionsErrorDomain else { return error }
+    switch error.code {
+    // 5: gRPC の NOT_FOUND
+    case 5: return KingramServerError.notFound
+    // 3: gRPC の INVALID_ARGUMENT
+    case 3: return KingramServerError.invalidArgument
+    default: return error
+    }
+}
+
 /// 招待のリンクの URL を作る (`kingram://follow?code=<フォローの ID>`)。URL スキームは Kingram-Info.plist に登録する
 func followInvitationURL(followCode: String) -> URL? {
     var components = URLComponents()

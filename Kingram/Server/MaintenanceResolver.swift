@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// きんぐらむがメンテナンス中かを返す URL。Functions の `functions/src/maintenance/reader.ts` と同じ。切り替えは owner が `service-maintenance on kingram` で行う
-private let kingramMaintenanceStateURL = URL(string: "https://service-maintenance.star-kojiki.workers.dev/kingram")!
+let kingramMaintenanceStateURL = URL(string: "https://service-maintenance.star-kojiki.workers.dev/kingram")!
 
 /// 状態の `message` が無い時に出す文
 private let kingramMaintenanceDefaultMessage = "ただいまメンテナンス中です\nしばらくしてからもう一度開いてください"
@@ -51,11 +51,11 @@ nonisolated func parseMaintenanceButton(object: [String: Any]?) -> MaintenanceSt
 
 /// 状態を読む。待つ上限は 2 秒 (service-maintenance-setup skill の既定。起動を長く待たせないため)。
 /// 200 以外・通信の失敗・時間切れ・形の違う応答は、メンテナンス中でないとして扱う (状態の置き場の障害でアプリを止めないため)
-nonisolated func fetchMaintenanceState(url: URL) async -> MaintenanceState {
+nonisolated func fetchMaintenanceState(url: URL, session: URLSession) async -> MaintenanceState {
     let notInMaintenance = MaintenanceState(maintenance: false, message: nil, button: nil)
     var request = URLRequest(url: url)
     request.timeoutInterval = 2
-    guard let (data, response) = try? await URLSession.shared.data(for: request),
+    guard let (data, response) = try? await session.data(for: request),
         (response as? HTTPURLResponse)?.statusCode == 200
     else {
         return notInMaintenance
@@ -69,6 +69,8 @@ nonisolated func fetchMaintenanceState(url: URL) async -> MaintenanceState {
 struct MaintenanceResolver<Content: View>: View {
     /// 状態を読むか
     let isEnabled: Bool
+    /// 状態を読む処理。本番は `fetchMaintenanceState(url:session:)` で状態の URL を読み、UI テストは決まった状態を返す
+    let fetchState: () async -> MaintenanceState
     /// メンテナンス中でない時に出す本来の画面
     @ViewBuilder let content: () -> Content
 
@@ -85,7 +87,7 @@ struct MaintenanceResolver<Content: View>: View {
             Color(.systemGroupedBackground)
                 .ignoresSafeArea()
                 .task {
-                    state = await fetchMaintenanceState(url: kingramMaintenanceStateURL)
+                    state = await fetchState()
                 }
         }
     }

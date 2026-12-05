@@ -16,8 +16,10 @@ struct KingramApp: App {
     private let uiTestGutPostSource: (any GutPostSource)?
     /// サーバー。UI テストが起動引数で頼んだ時は差し替え、Firebase の設定の無いビルドでは nil
     private let server: (any KingramServer)?
-    /// 起動時にメンテナンス中かを読むか。本番のサーバーを使う時だけ読む (UI テストの結果を外の状態で変えないため)
+    /// 起動時にメンテナンス中かを読むか。本番のサーバーを使う時と、UI テストがメンテナンス中の画面を頼んだ時だけ読む (ほかの UI テストの結果を外の状態で変えないため)
     private let readsMaintenanceState: Bool
+    /// 起動時にメンテナンス中かを読む処理。本番は状態の URL を読み、UI テストが頼んだ時は決まった状態を返す
+    private let fetchMaintenanceStateOnLaunch: () async -> MaintenanceState
     /// その日に受け取った自分の腸の投稿の置き場所
     private let gutPostCache: GutPostCache
     /// 開かれた招待のリンクのフォローの ID を、腸内SNS の画面へ渡す受け口
@@ -33,7 +35,12 @@ struct KingramApp: App {
             signInAnonymouslyIfNeeded()
         }
         server = uiTestServer ?? (isFirebaseConfigured ? FirebaseKingramServer() : nil)
-        readsMaintenanceState = isFirebaseConfigured
+        let uiTestMaintenanceState = makeUITestMaintenanceStateIfRequested()
+        readsMaintenanceState = isFirebaseConfigured || uiTestMaintenanceState != nil
+        fetchMaintenanceStateOnLaunch = { [uiTestMaintenanceState] in
+            if let uiTestMaintenanceState { return uiTestMaintenanceState }
+            return await fetchMaintenanceState(url: kingramMaintenanceStateURL, session: .shared)
+        }
         gutPostCache = GutPostCache(
             fileURL: isStoredInMemoryOnlyRequested()
                 // UI テストは起動ごとに別のファイルにし、前の起動で受け取った投稿を持ち越さない
@@ -55,7 +62,7 @@ struct KingramApp: App {
     /// 6 つのタブの画面を出す window
     var body: some Scene {
         WindowGroup {
-            MaintenanceResolver(isEnabled: readsMaintenanceState) {
+            MaintenanceResolver(isEnabled: readsMaintenanceState, fetchState: fetchMaintenanceStateOnLaunch) {
                 ContentView()
                     .environment(tuningStore)
                     .environment(\.master, master)
@@ -128,6 +135,19 @@ private func makeUITestKingramServerIfRequested() -> (any KingramServer)? {
         if arguments.contains("-uiTestServerLimitReached") { return UITestKingramServer(aiAnswerMode: .limitReached) }
         if arguments.contains("-uiTestServerFailing") { return UITestKingramServer(aiAnswerMode: .failing) }
         return nil
+    #else
+        return nil
+    #endif
+}
+
+/// UI テストが起動引数 `-uiTestMaintenance` を渡した時だけ、メンテナンス中の状態 (文と、例のボタン) を返す。頼んでいない時は nil。
+/// メンテナンス中の画面は起動の最初に出し分けるため、開発者メニューでは差し替えられず、起動引数で受け取る。DEBUG ビルドだけで効く
+private func makeUITestMaintenanceStateIfRequested() -> MaintenanceState? {
+    #if DEBUG
+        guard ProcessInfo.processInfo.arguments.contains("-uiTestMaintenance") else { return nil }
+        return MaintenanceState(
+            maintenance: true, message: "UI テストのメンテナンス中",
+            button: MaintenanceState.Button(label: "お知らせを見る", url: URL(string: "https://example.com")!))
     #else
         return nil
     #endif

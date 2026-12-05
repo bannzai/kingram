@@ -56,6 +56,19 @@ final class ServerFeatureUITests: XCTestCase {
         libraryButton.tap()
     }
 
+    // MARK: - メンテナンス中
+
+    /// 止める切り替えが入っている時は、起動するとメンテナンス中の画面だけが出て、記録の画面は出ない。画面を添付する。
+    @MainActor
+    func testMaintenanceScreenIsShownInsteadOfApp() {
+        let app = launch(launchArgument: "-uiTestMaintenance")
+        XCTAssertTrue(element(app, identifier: "maintenance_screen").waitForExistence(timeout: timeout), "メンテナンス中の画面が出ない")
+        XCTAssertTrue(app.staticTexts["UI テストのメンテナンス中"].exists, "状態の文が出ない")
+        XCTAssertTrue(app.links["お知らせを見る"].exists || app.buttons["お知らせを見る"].exists, "状態のボタンが出ない")
+        XCTAssertFalse(element(app, identifier: "record_add_meal").exists, "メンテナンス中なのに記録の画面が出ている")
+        attachScreenshot(app: app, name: "maintenance-screen")
+    }
+
     // MARK: - 写真の解析 (issue #28)
 
     /// 写真を選ぶと候補が出て、候補を 1 つ外して記録すると、残した食材だけがその日の一覧に出る。候補を確かめる画面を添付する。

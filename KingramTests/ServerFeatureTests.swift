@@ -481,3 +481,66 @@ struct ServerFeatureTests {
         #expect(!isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [foods[0].id: "0"]))
     }
 }
+
+/// テストが決めた応答を返す URLProtocol。`fetchMaintenanceState(url:session:)` を外の Worker に通信させずに確かめるために使う
+final class StubMaintenanceURLProtocol: URLProtocol {
+    /// 返す応答。nil の時は通信に失敗する。テストは 1 つずつ順に走らせる (`.serialized`) ため、共有の値で足りる
+    nonisolated(unsafe) static var response: (statusCode: Int, body: String)?
+
+    /// どの要求も受け持つ
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    /// 要求をそのまま使う
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    /// 決めた応答を返すか、通信の失敗にする
+    override func startLoading() {
+        guard let stub = Self.response, let url = request.url,
+            let httpResponse = HTTPURLResponse(url: url, statusCode: stub.statusCode, httpVersion: nil, headerFields: nil)
+        else {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        client?.urlProtocol(self, didReceive: httpResponse, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(stub.body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    /// 止める処理は無い
+    override func stopLoading() {}
+}
+
+/// `StubMaintenanceURLProtocol` を通す URLSession
+func stubMaintenanceSession() -> URLSession {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [StubMaintenanceURLProtocol.self]
+    return URLSession(configuration: configuration)
+}
+
+/// サーバーとの通信の読み方 (Functions のエラーの読み替え・メンテナンス中の状態の取得) のテスト。共有の応答を使うため順に走らせる
+@Suite(.serialized)
+struct ServerCommunicationTests {
+    /// Functions の not-found・invalid-argument は画面の出し分けの形に読み替え、ほかの番号とほかの domain はそのまま返す
+    @Test func functionsErrorsAreMappedForScreens() {
+        let domain = "com.firebase.functions"
+        #expect(kingramServerError(error: NSError(domain: domain, code: 5), functionsErrorDomain: domain) as? KingramServerError == .notFound)
+        #expect(kingramServerError(error: NSError(domain: domain, code: 3), functionsErrorDomain: domain) as? KingramServerError == .invalidArgument)
+        #expect(kingramServerError(error: NSError(domain: domain, code: 14), functionsErrorDomain: domain) as? KingramServerError == nil)
+        #expect((kingramServerError(error: NSError(domain: domain, code: 14), functionsErrorDomain: domain) as NSError).code == 14)
+        #expect(kingramServerError(error: NSError(domain: "other", code: 5), functionsErrorDomain: domain) as? KingramServerError == nil)
+    }
+
+    /// 200 で形の正しい応答はその状態を返し、200 以外・形の違う応答・通信の失敗はメンテナンス中でないとして返す
+    @Test func fetchMaintenanceStateReadsOnlyValidResponses() async throws {
+        let url = try #require(URL(string: "https://maintenance.invalid/kingram"))
+        let notInMaintenance = MaintenanceState(maintenance: false, message: nil, button: nil)
+        StubMaintenanceURLProtocol.response = (200, #"{"maintenance":true,"message":"止めています","button":null,"source":"cost","changedAt":"x"}"#)
+        #expect(await fetchMaintenanceState(url: url, session: stubMaintenanceSession()) == MaintenanceState(maintenance: true, message: "止めています", button: nil))
+        StubMaintenanceURLProtocol.response = (503, #"{"maintenance":true,"source":"cost","changedAt":"x"}"#)
+        #expect(await fetchMaintenanceState(url: url, session: stubMaintenanceSession()) == notInMaintenance)
+        StubMaintenanceURLProtocol.response = (200, "not json")
+        #expect(await fetchMaintenanceState(url: url, session: stubMaintenanceSession()) == notInMaintenance)
+        StubMaintenanceURLProtocol.response = nil
+        #expect(await fetchMaintenanceState(url: url, session: stubMaintenanceSession()) == notInMaintenance)
+    }
+}

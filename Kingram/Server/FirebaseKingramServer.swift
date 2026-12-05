@@ -132,12 +132,8 @@ struct FirebaseKingramServer: KingramServer {
         }
         do {
             return try await functions.httpsCallable(name, requestAs: Request.self, responseAs: Response.self).call(request)
-        } catch let error as NSError where error.domain == FunctionsErrorDomain {
-            switch FunctionsErrorCode(rawValue: error.code) {
-            case .notFound: throw KingramServerError.notFound
-            case .invalidArgument: throw KingramServerError.invalidArgument
-            default: throw error
-            }
+        } catch {
+            throw kingramServerError(error: error as NSError, functionsErrorDomain: FunctionsErrorDomain)
         }
     }
 
