@@ -234,6 +234,24 @@ struct KingramWidgetTests {
         #expect(timeline.policy == .after(today(hours: 24)))
     }
 
+    /// 記録の入れ物を、呼び出し側が持たずに渡した時 (Widget が端末の保存データを開く時と同じ) も、入れ物を解放せずに記録を読める。
+    @Test func loadTimelineKeepsContainerWhileReading() throws {
+        let url = URL.temporaryDirectory.appending(path: "KingramWidgetTests-\(UUID().uuidString).store")
+        do {
+            let writer = try ModelContainer(for: Schema(recordModelTypes), configurations: ModelConfiguration(schema: Schema(recordModelTypes), url: url))
+            for meal in mealsOfYesterdayAndToday {
+                writer.mainContext.insert(meal)
+            }
+            try writer.mainContext.save()
+        }
+        #expect(
+            loadKingramWidgetTimeline(
+                now: now,
+                makeContainer: { try ModelContainer(for: Schema(recordModelTypes), configurations: ModelConfiguration(schema: Schema(recordModelTypes), url: url)) },
+                loadTuningValue: { tuning }, calendar: calendar, master: master
+            ).entries[0].drawnBacteria.count == 24)
+    }
+
     /// 記録の入れ物を開けない時は、空の腸と記録をうながす文を出し、30 分後に読み直してもらう。
     @Test func loadTimelineFallsBackWhenContainerFails() {
         /// テストで投げる失敗

@@ -73,11 +73,12 @@ func loadKingramWidgetTimeline(
 ) -> Timeline<KingramWidgetEntry> {
     do {
         recordKingramWidgetDiagnostic(step: "記録を読み始めた")
-        let context = try makeContainer().mainContext
+        // 入れ物を読み終えるまで手放さない。入れ物だけが先に解放されると、残った mainContext で読む時に止まるため (simtunnel の Simulator の Widget で、読み始めた後に経過が途切れた)
+        let container = try makeContainer()
         return kingramWidgetTimeline(
             now: now,
-            meals: try context.fetch(FetchDescriptor<MealRecord>()),
-            stools: try context.fetch(FetchDescriptor<StoolRecord>()),
+            meals: try container.mainContext.fetch(FetchDescriptor<MealRecord>()),
+            stools: try container.mainContext.fetch(FetchDescriptor<StoolRecord>()),
             calendar: calendar,
             master: master,
             tuning: try loadTuningValue()
