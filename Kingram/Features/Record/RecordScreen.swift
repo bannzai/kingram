@@ -98,10 +98,9 @@ struct RecordScreen: View {
 
     /// 選んでいる日を `days` 日動かす。今日より先には動かさない
     private func moveSelectedDay(days: Int) {
-        guard let movedDay = Calendar.current.date(byAdding: .day, value: days, to: selectedDay), movedDay <= Calendar.current.startOfDay(for: .now) else {
-            return
+        if let movedDay = movedSelectedDay(selectedDay: selectedDay, days: days, now: .now, calendar: .current) {
+            selectedDay = movedDay
         }
-        selectedDay = movedDay
     }
 }
 

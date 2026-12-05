@@ -3,7 +3,7 @@ import Testing
 
 @testable import Kingram
 
-/// 記録の画面に出す値と、入力の読み取り・記録の日時・日付が変わった時の選び直し・実感の入力を作り直す値のテスト。実感の保存は FeelingDayTests が確かめる。
+/// 記録の画面に出す値と、入力の読み取り・記録の日時・日付が変わった時の選び直し・実感の入力を作り直す値・日を動かす計算のテスト。実感の保存は FeelingDayTests が確かめる。
 @MainActor
 struct RecordCalculationTests {
     /// 同梱のデータ。期待値は Master.json の値 (日本食品標準成分表の食物繊維総量) から手で計算した
@@ -206,5 +206,23 @@ struct RecordCalculationTests {
         saved.mood = 3
         #expect(feelingFormIdentity(savedFeeling: saved) != identity)
         #expect(feelingFormIdentity(savedFeeling: FeelingRecord(feltDate: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 3)) != feelingFormIdentity(savedFeeling: saved))
+    }
+
+    // MARK: - 日を動かす
+
+    /// 前の日・次の日へ動かし、今日までは動かせて、今日より先 (明日) には動かせない。
+    @Test func movedSelectedDayStopsAtToday() {
+        let now = date(year: 2026, month: 12, day: 5, hour: 9)
+        #expect(movedSelectedDay(selectedDay: date(year: 2026, month: 12, day: 5), days: -1, now: now, calendar: calendar) == date(year: 2026, month: 12, day: 4))
+        #expect(movedSelectedDay(selectedDay: date(year: 2026, month: 12, day: 4), days: 1, now: now, calendar: calendar) == date(year: 2026, month: 12, day: 5))
+        #expect(movedSelectedDay(selectedDay: date(year: 2026, month: 12, day: 5), days: 1, now: now, calendar: calendar) == nil)
+    }
+
+    /// UTC の 0 時で選んだ昨日を、時間帯が東京に変わった後に次の日へ動かすと、今日 (東京の 0 時) に戻れる。
+    @Test func movedSelectedDayReturnsToTodayAfterTimeZoneChange() {
+        var utcCalendar = Calendar(identifier: .gregorian)
+        utcCalendar.timeZone = TimeZone(identifier: "UTC")!
+        // 選んでいる日は UTC の 12 月 4 日 0 時 = 東京の 12 月 4 日 9 時
+        #expect(movedSelectedDay(selectedDay: utcCalendar.date(from: DateComponents(year: 2026, month: 12, day: 4))!, days: 1, now: date(year: 2026, month: 12, day: 5, hour: 12), calendar: calendar) == date(year: 2026, month: 12, day: 5))
     }
 }

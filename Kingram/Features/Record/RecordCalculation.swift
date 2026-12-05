@@ -92,3 +92,13 @@ func feelingFormIdentity(savedFeeling: FeelingRecord?) -> String {
     }
     return "\(savedFeeling.id)-\(savedFeeling.bellyLightness)-\(savedFeeling.skinCondition)-\(savedFeeling.mood)"
 }
+
+/// 記録の画面で選んでいる日を `days` 日動かした日 (その日の 0 時) を返す。今日より先になる時は nil。
+/// 動かした後にその日の 0 時に寄せる (日を選んだ後に端末の時間帯が変わると、選んでいる日が新しい時間帯の 0 時でなくなり、そのまま 1 日足すと今日の 0 時より後になって今日へ戻れないため)。
+func movedSelectedDay(selectedDay: Date, days: Int, now: Date, calendar: Calendar) -> Date? {
+    guard let movedDateTime = calendar.date(byAdding: .day, value: days, to: selectedDay) else {
+        return nil
+    }
+    let movedDay = calendar.startOfDay(for: movedDateTime)
+    return movedDay <= calendar.startOfDay(for: now) ? movedDay : nil
+}
