@@ -107,6 +107,11 @@ nonisolated struct FollowingFeed: Decodable, Equatable, Sendable {
         var text: String
         /// 投稿した日時
         var postedDateTime: Date
+
+        /// JSON のキー (Functions の FollowingGutPost のプロパティ名)。`init(from:)` を自分で書くため、合成されない分を書く
+        nonisolated enum CodingKeys: String, CodingKey {
+            case id, followCode, authorName, authorBacteriumID, text, postedDateTime
+        }
     }
 
     /// お通じの知らせ 1 件 (`functions/src/public_gut.ts` の FollowingStoolNotice)
@@ -117,6 +122,11 @@ nonisolated struct FollowingFeed: Decodable, Equatable, Sendable {
         var departedCount: Int
         /// 知らせた日時
         var noticedDateTime: Date
+
+        /// JSON のキー (Functions の FollowingStoolNotice のプロパティ名)。`init(from:)` を自分で書くため、合成されない分を書く
+        nonisolated enum CodingKeys: String, CodingKey {
+            case id, departedCount, noticedDateTime
+        }
     }
 
     /// フォローしている人のフォローの ID
