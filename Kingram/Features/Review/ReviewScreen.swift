@@ -13,6 +13,10 @@ struct ReviewScreen: View {
     @Query private var feelings: [FeelingRecord]
     /// アプリ全体が見る調整値
     @Environment(TuningStore.self) private var tuningStore
+    /// 並べる 7 日の末尾の日を決める時刻。画面を開いたまま日をまたいだ時と、アプリが前に戻った時に今の時刻へ更新し、記録が変わらなくても 7 日を今日に合わせる (健康への作用の画面と同じ)
+    @State private var now: Date = .now
+    /// アプリが前にあるか。前に戻った時に `now` を更新するために見る
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 今日で終わる 7 日のふりかえり
     var body: some View {
@@ -24,11 +28,18 @@ struct ReviewScreen: View {
                 feelings: feelings,
                 master: reviewMaster,
                 tuning: tuningStore.tuning,
-                today: .now,
+                today: now,
                 calendar: .current
             )
         }
         .background(Palette.background)
+        // 日付が変わった時 (0 時を過ぎた時・時計やタイムゾーンを変えた時) に iOS が送る通知
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = .now
+        }
+        .onChange(of: scenePhase) { _, phase in
+            now = weekReferenceDateAfterScenePhaseChange(current: now, scenePhase: phase, now: .now)
+        }
     }
 }
 
