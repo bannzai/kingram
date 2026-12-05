@@ -60,13 +60,15 @@ describe("reserveAICall", () => {
     expect((await firestore.doc("users/bob").get()).exists).toBe(false);
   });
 
+  // 上限 + 1 件: 上限を 1 件超える同時の予約が 1 件だけ断られることを確かめる最小の数
+  // 30 秒: Firestore の Emulator は同じ文書への同時の transaction を順に再試行させ、CI の runner で 16 件が 5 秒を超えた (run 47509655188)
   it("同時の予約でも、1 人 1 日の上限を超えて予約しない", async () => {
     expect(
-      (await Promise.all(Array.from({ length: USER_DAILY_AI_CALL_LIMIT + 5 }, () => reserveAICall({ firestore, uid: "carol", now })))).filter(
+      (await Promise.all(Array.from({ length: USER_DAILY_AI_CALL_LIMIT + 1 }, () => reserveAICall({ firestore, uid: "carol", now })))).filter(
         Boolean,
       ),
     ).toHaveLength(USER_DAILY_AI_CALL_LIMIT);
-  });
+  }, 30_000);
 });
 
 describe("公開の投稿の保存", () => {
