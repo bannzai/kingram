@@ -1,0 +1,115 @@
+import Foundation
+import Testing
+
+@testable import Kingram
+
+/// 同梱のデータ (Master.json) のテスト。
+struct MasterTests {
+    /// 同梱の Master.json を読んだもの
+    let master: Master
+
+    /// 同梱の Master.json を読む。読めない時は投げ、全てのテストが失敗する
+    init() throws {
+        master = try loadBundledJSON(type: Master.self, resource: "Master")
+    }
+
+    /// 食材は 30 品目以上ある (issue #3 の完了条件)。
+    @Test func hasAtLeastThirtyFoods() {
+        #expect(master.foods.count >= 30)
+    }
+
+    /// どの ID も `<種類>:<番号や名前の体系>:<体系の中の番号や名前>` の形で、種類と体系はデータの形のページの表のとおり。
+    @Test func everyIDHasTheDocumentedShape() throws {
+        for (ids, pattern) in [
+            (master.foods.map(\.id), #"^food:mext-8-2023:[0-9]{5}$"#),
+            (master.nutrients.map(\.id), #"^nutrient:kingram:[a-z0-9]+(-[a-z0-9]+)*$"#),
+            (master.bacteria.map(\.id), #"^bacterium:(genus|species):[a-z0-9]+(-[a-z0-9]+)*$"#),
+            (master.metabolites.map(\.id), #"^metabolite:kingram:[a-z0-9]+(-[a-z0-9]+)*$"#),
+            (master.effects.map(\.id), #"^effect:kingram:[a-z0-9]+(-[a-z0-9]+)*$"#),
+        ] {
+            let regex = try Regex(pattern)
+            for id in ids {
+                #expect(id.wholeMatch(of: regex) != nil, "\(id) が \(pattern) の形でない")
+            }
+        }
+    }
+
+    /// 種の ID は、属名と種小名をハイフンでつないだ形にする (例: bacterium:species:bacillus-subtilis)。
+    @Test func speciesIDsJoinGenusAndSpecies() {
+        for id in master.bacteria.map(\.id) where id.hasPrefix("bacterium:species:") {
+            #expect(id.split(separator: ":")[2].contains("-"), "\(id) に種小名が無い")
+        }
+    }
+
+    /// 同じ種類の中で ID が重ならない。
+    @Test func idsAreUnique() {
+        for ids in [master.foods.map(\.id), master.nutrients.map(\.id), master.bacteria.map(\.id), master.metabolites.map(\.id), master.effects.map(\.id)] {
+            #expect(Set(ids).count == ids.count)
+        }
+    }
+
+    /// 全ての線 (ID の参照) が、実在する次の段の ID を指す。
+    @Test func everyLinkPointsToAnExistingID() {
+        let nutrientIDs = Set(master.nutrients.map(\.id))
+        let bacteriumIDs = Set(master.bacteria.map(\.id))
+        let metaboliteIDs = Set(master.metabolites.map(\.id))
+        let effectIDs = Set(master.effects.map(\.id))
+        for food in master.foods {
+            for id in food.nutrientIDs {
+                #expect(nutrientIDs.contains(id), "\(food.id) の線 \(id) が無い")
+            }
+        }
+        for nutrient in master.nutrients {
+            for id in nutrient.bacteriumIDs {
+                #expect(bacteriumIDs.contains(id), "\(nutrient.id) の線 \(id) が無い")
+            }
+        }
+        for bacterium in master.bacteria {
+            for id in bacterium.metaboliteIDs {
+                #expect(metaboliteIDs.contains(id), "\(bacterium.id) の線 \(id) が無い")
+            }
+        }
+        for metabolite in master.metabolites {
+            for id in metabolite.effectIDs {
+                #expect(effectIDs.contains(id), "\(metabolite.id) の線 \(id) が無い")
+            }
+        }
+    }
+
+    /// 育菌・補菌の印が付いた食材は、菌までたどれる線を持つ (印が付いているのに菌が集まらない食材を作らない)。
+    @Test func foodsWithARoleReachSomeBacteria() {
+        for food in master.foods where food.role != nil {
+            #expect(!reachableBacteriumIDs(food: food, master: master).isEmpty, "\(food.id) から菌にたどれない")
+        }
+    }
+
+    /// 健康への作用は 10 領域で、血糖値・コレステロール・肥満・精神と脳 の 4 領域だけに「研究中」の印が付く。
+    @Test func tenEffectsWithFourUnderStudy() {
+        #expect(master.effects.count == 10)
+        #expect(Set(master.effects.filter(\.isUnderStudy).map(\.id)) == ["effect:kingram:blood-glucose", "effect:kingram:cholesterol", "effect:kingram:obesity", "effect:kingram:mind-and-brain"])
+    }
+
+    /// どの領域にも、代謝物からの線が 1 本以上ある (関わる菌が数えられない領域を作らない)。
+    @Test func everyEffectHasAnIncomingLink() {
+        let linked = Set(master.metabolites.flatMap(\.effectIDs))
+        for effect in master.effects {
+            #expect(linked.contains(effect.id), "\(effect.id) に代謝物からの線が無い")
+        }
+    }
+
+    /// 健康への作用の説明文は、改善・抑制・予防の断定を使わない (`documents/PROJECT.md` の「表現の制約」)。
+    @Test func effectSummariesAvoidAssertiveWords() {
+        for effect in master.effects {
+            for word in ["改善", "抑制", "予防", "治る", "治す", "効く", "効果"] {
+                #expect(!effect.summary.contains(word), "\(effect.id) の説明文に「\(word)」がある")
+            }
+        }
+    }
+
+    /// 見本で値を挙げていた食材が、成分表の値で入っている (ごぼう 根 生: 食品番号 06084、食物繊維総量 5.7 g)。
+    @Test func burdockHasTheValueFromTheFoodCompositionTable() throws {
+        let burdock = try #require(master.foods.first { $0.id == "food:mext-8-2023:06084" })
+        #expect(burdock.fiberGramsPer100g == 5.7)
+        #expect(burdock.role == .grow)
+    }
+}
