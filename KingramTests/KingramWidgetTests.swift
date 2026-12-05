@@ -122,6 +122,22 @@ struct KingramWidgetTests {
         }
     }
 
+    /// 置き方は、菌の画面が前から使っている乱数の引き方 (番号ごとの種から、線の上の点・横のずれ・縦のずれ・向き・往復の秒数・始める位置の順に引く) と同じ値になる (菌の画面の菌の位置を変えない)。
+    @Test func placementKeepsBacteriaScreenRandomOrder() {
+        for index in [0, 1, 199] {
+            var random = GutRandom(state: UInt32(truncatingIfNeeded: index + 1) &* 2_654_435_761)
+            let point = gutPoint(fraction: random.next())
+            #expect(
+                gutBacteriumPlacement(index: index)
+                    == GutBacteriumPlacement(
+                        center: CGPoint(x: point.x + (random.next() - 0.5) * 2 * gutBacteriumScatter, y: point.y + (random.next() - 0.5) * 2 * gutBacteriumScatter),
+                        degrees: random.next() * 360,
+                        wiggleSpeedFraction: random.next(),
+                        wigglePhase: random.next()
+                    ))
+        }
+    }
+
     /// 番号が違う菌は違う点に置き、どの菌も腸の見本の面の中に置く (散らばって見える)。
     @Test func placementsAreScatteredInsideGut() {
         let placements = (0..<200).map { gutBacteriumPlacement(index: $0) }
@@ -148,6 +164,18 @@ struct KingramWidgetTests {
         let bacteria = Array(master.bacteria.prefix(5))
         #expect(
             kingramWidgetListedRows(rows: zip(bacteria, [3, 9, 3, 1, 9]).map { (bacterium: $0, count: $1) }).map(\.bacterium.id) == [bacteria[1].id, bacteria[4].id, bacteria[0].id, bacteria[2].id])
+    }
+
+    /// 菌が 4 種類以下の日は、全部の種類を数の多い順に出す。菌がいない日は何も出さない。
+    @Test func listedRowsWithFourOrFewerKinds() {
+        let bacteria = Array(master.bacteria.prefix(4))
+        #expect(kingramWidgetListedRows(rows: []).isEmpty)
+        #expect(
+            kingramWidgetListedRows(rows: zip(bacteria.prefix(2), [1, 5]).map { (bacterium: $0, count: $1) }).map(\.bacterium.id)
+                == [bacteria[1].id, bacteria[0].id])
+        #expect(
+            kingramWidgetListedRows(rows: zip(bacteria, [2, 8, 4, 6]).map { (bacterium: $0, count: $1) }).map(\.bacterium.id)
+                == [bacteria[1].id, bacteria[3].id, bacteria[2].id, bacteria[0].id])
     }
 
     // MARK: - タイムライン

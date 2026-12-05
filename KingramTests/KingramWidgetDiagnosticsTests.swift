@@ -5,10 +5,11 @@ import Testing
 
 /// Widget の経過の記録 (DEBUG ビルドだけで書く) のテスト。テストは DEBUG ビルドで動く。
 struct KingramWidgetDiagnosticsTests {
-    /// テストごとに空にした専用の端末の設定
+    /// テストごとに名前を変えて空にした専用の端末の設定。Swift Testing はテストを並行に動かすため、同じ名前を使うと互いの書き込みが混ざる
     let defaults: UserDefaults = {
-        let defaults = UserDefaults(suiteName: "KingramWidgetDiagnosticsTests")!
-        defaults.removePersistentDomain(forName: "KingramWidgetDiagnosticsTests")
+        let suiteName = "KingramWidgetDiagnosticsTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
         return defaults
     }()
 
