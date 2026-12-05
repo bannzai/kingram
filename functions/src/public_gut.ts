@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 
-import { type DocumentSnapshot, type Firestore, type QueryDocumentSnapshot, Timestamp } from "firebase-admin/firestore";
+import { type Firestore, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import type { GeneratedGutPost } from "./gut_posts";
@@ -202,7 +202,9 @@ export async function noticeStool({
 
 /**
  * フォローの ID の人をフォローする。自分の腸はフォローできない (HttpsError("invalid-argument"))。フォロー済みなら日時を変えない (冪等)。
- * `Following` にフォローした時のフォローの ID も置く: 相手が公開をやめて `PublicGut` が消えた後でも、その ID でフォローをやめられるようにするため
+ * `Following` にフォローした時のフォローの ID も置く: 相手が公開をやめて `PublicGut` が消えた後でも、その ID でフォローをやめられるようにするためと、
+ * 公開し直した人を前のフォロワーに見せないため (`fetchFollowingFeed`)。公開し直した人を新しい ID でフォローし直した時は、ID と日時を新しくする。
+ * ブロックした人はフォローできない (HttpsError("invalid-argument"))
  */
 export async function followGut({ firestore, uid, data, now }: { firestore: Firestore; uid: string; data: unknown; now: Date }): Promise<void> {
   const followCode = normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode);
@@ -210,9 +212,14 @@ export async function followGut({ firestore, uid, data, now }: { firestore: Fire
   if (followedUID === uid) {
     throw new HttpsError("invalid-argument", "You cannot follow your own gut");
   }
-  const reference = firestore.collection("users").doc(uid).collection("following").doc(followedUID);
+  const userReference = firestore.collection("users").doc(uid);
+  const reference = userReference.collection("following").doc(followedUID);
   await firestore.runTransaction(async (transaction) => {
-    if (!(await transaction.get(reference)).exists) {
+    const [current, block] = await transaction.getAll(reference, userReference.collection("blocks").doc(followedUID));
+    if (block.exists) {
+      throw new HttpsError("invalid-argument", "You cannot follow a gut you blocked");
+    }
+    if (current.get("followCode") !== followCode) {
       transaction.set(reference, { id: followedUID, followCode, followedDateTime: Timestamp.fromDate(now) });
     }
   });
@@ -276,37 +283,10 @@ export async function reportGut({ firestore, uid, data, now }: { firestore: Fire
 }
 
 /**
- * 公開し直した相手の新しいフォローの ID を、こちらの `Following` に写す。フォロー中の画面に出す ID (今の `PublicGut` の ID) と、
- * `unfollowGut` が相手が公開をやめた後に探す ID (`Following` の ID) をそろえるため。変わっていない文書は書かない (冪等)
+ * フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない。
+ * 公開し直した人 (`Following` のフォローの ID と今の `PublicGut` のフォローの ID が違う人) はフォローしていないものとして扱う
+ * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)
  */
-async function syncFollowingFollowCodes({
-  firestore,
-  uid,
-  followingDocuments,
-  publishedGuts,
-}: {
-  firestore: Firestore;
-  uid: string;
-  followingDocuments: QueryDocumentSnapshot[];
-  publishedGuts: DocumentSnapshot[];
-}): Promise<void> {
-  const currentFollowCodes = new Map(publishedGuts.map((publicGut) => [publicGut.id, publicGut.get("followCode") as string]));
-  const staleDocuments = followingDocuments.filter(
-    (document) => currentFollowCodes.has(document.id) && document.get("followCode") !== currentFollowCodes.get(document.id),
-  );
-  if (staleDocuments.length === 0) {
-    return;
-  }
-  const batch = firestore.batch();
-  for (const document of staleDocuments) {
-    batch.update(firestore.collection("users").doc(uid).collection("following").doc(document.id), {
-      followCode: currentFollowCodes.get(document.id),
-    });
-  }
-  await batch.commit();
-}
-
-/** フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない。公開し直した相手の新しいフォローの ID を `Following` に写す (`syncFollowingFollowCodes`) */
 export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<FollowingFeed> {
   const userReference = firestore.collection("users").doc(uid);
   const [followingSnapshot, blocksSnapshot] = await Promise.all([
@@ -314,7 +294,8 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
     userReference.collection("blocks").get(),
   ]);
   const blockedUIDs = new Set(blocksSnapshot.docs.map((document) => document.id));
-  const followedUIDs = followingSnapshot.docs.map((document) => document.id).filter((followedUID) => !blockedUIDs.has(followedUID));
+  const followedFollowCodes = new Map(followingSnapshot.docs.map((document) => [document.id, document.get("followCode") as string]));
+  const followedUIDs = [...followedFollowCodes.keys()].filter((followedUID) => !blockedUIDs.has(followedUID));
   const published = (
     await Promise.all(
     followedUIDs.map(async (followedUID) => {
@@ -327,13 +308,10 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
       return { publicGutSnapshot, postsSnapshot, noticesSnapshot };
     }),
     )
-  ).filter(({ publicGutSnapshot }) => publicGutSnapshot.exists);
-  await syncFollowingFollowCodes({
-    firestore,
-    uid,
-    followingDocuments: followingSnapshot.docs,
-    publishedGuts: published.map(({ publicGutSnapshot }) => publicGutSnapshot),
-  });
+  ).filter(
+    ({ publicGutSnapshot }) =>
+      publicGutSnapshot.exists && publicGutSnapshot.get("followCode") === followedFollowCodes.get(publicGutSnapshot.id),
+  );
   return {
     followCodes: published.map(({ publicGutSnapshot }) => publicGutSnapshot.get("followCode") as string),
     posts: published

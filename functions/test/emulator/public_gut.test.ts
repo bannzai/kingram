@@ -189,12 +189,13 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual([]);
   });
 
-  it("相手が公開をやめて公開し直した後、新しい ID をフォロー中で受け取ってから相手がまた公開をやめても、新しい ID でフォローをやめられる", async () => {
+  it("相手が公開し直すと前のフォロワーには出ず、新しい ID でフォローし直すと出て、その ID でフォローをやめられる", async () => {
     await seedFollowing();
     await unpublishGut({ firestore, uid: "bob" });
     const { followCode: newFollowCode } = await publishGut({ firestore, uid: "bob", now });
+    expect(await fetchFollowingFeed({ firestore, uid: "alice", now })).toEqual({ followCodes: [], posts: [], stoolNotices: [] });
+    await followGut({ firestore, uid: "alice", data: { followCode: newFollowCode }, now });
     expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual([newFollowCode]);
-    expect((await firestore.doc("users/alice/following/bob").get()).get("followCode")).toBe(newFollowCode);
     await unpublishGut({ firestore, uid: "bob" });
     await unfollowGut({ firestore, uid: "alice", data: { followCode: newFollowCode } });
     expect(await documentIDs("users/alice/following")).toEqual([]);
@@ -219,10 +220,11 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect(await fetchFollowingFeed({ firestore, uid: "alice", now })).toEqual({ followCodes: [], posts: [], stoolNotices: [] });
   });
 
-  it("ブロックした人をフォローし直しても、投稿と知らせは出ない", async () => {
+  it("ブロックした人はフォローし直せず、投稿と知らせも出ない", async () => {
     const followCode = await seedFollowing();
     await blockGut({ firestore, uid: "alice", data: { followCode }, now });
-    await followGut({ firestore, uid: "alice", data: { followCode }, now });
+    await expect(followGut({ firestore, uid: "alice", data: { followCode }, now })).rejects.toMatchObject({ code: "invalid-argument" });
+    expect(await documentIDs("users/alice/following")).toEqual([]);
     expect(await fetchFollowingFeed({ firestore, uid: "alice", now })).toEqual({ followCodes: [], posts: [], stoolNotices: [] });
   });
 
