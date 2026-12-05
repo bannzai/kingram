@@ -66,7 +66,7 @@ nonisolated func kingramWidgetEmptyEntry(date: Date) -> KingramWidgetEntry {
 // 既定値: Widget は端末の App Group の保存データ・端末の時間帯の暦・同梱のデータと調整値で描くため (テストはメモリの中の入れ物と失敗する関数を渡す)
 func loadKingramWidgetTimeline(
     now: Date,
-    makeContainer: @MainActor () throws -> ModelContainer = { try makeModelContainer(isStoredInMemoryOnly: false) },
+    makeContainer: @MainActor () throws -> ModelContainer = { try makeSharedModelContainer() },
     loadTuningValue: @MainActor () throws -> Tuning = { try loadTuning() },
     calendar: Calendar = .current,
     master: Master = .bundled

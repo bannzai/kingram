@@ -282,6 +282,15 @@ struct KingramWidgetTests {
             ).entries[0].drawnBacteria.count == 24)
     }
 
+    /// Widget の入れ物は、App Group の場所が取れない時に既定の場所へ戻さずに投げる (空の保存データを開いて、記録が無いと誤って描かないため)。場所がある時はその場所の記録を読める。
+    @Test func sharedContainerThrowsWithoutAppGroup() throws {
+        #expect(throws: SharedRecordStoreError.appGroupUnavailable) {
+            try makeSharedModelContainer(sharedStoreURL: nil)
+        }
+        let url = URL.temporaryDirectory.appending(path: "KingramWidgetTests-\(UUID().uuidString).store")
+        #expect(try makeSharedModelContainer(sharedStoreURL: url).configurations.first?.url == url)
+    }
+
     /// 記録の入れ物を開けない時は、空の腸と記録をうながす文を出し、30 分後に読み直してもらう。
     @Test func loadTimelineFallsBackWhenContainerFails() {
         /// テストで投げる失敗

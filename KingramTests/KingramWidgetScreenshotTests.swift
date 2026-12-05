@@ -33,6 +33,7 @@ nonisolated final class KingramWidgetScreenshotTests: XCTestCase {
     @MainActor
     func testRendersMediumWithoutRecords() throws {
         let entry = try entry(meals: [])
+        XCTAssertTrue(entry.drawnBacteria.isEmpty, "記録が無いのに腸に菌を描く")
         XCTAssertEqual(kingramWidgetMessage(entry: entry), noMealMessage, "記録をうながす文を出さない")
         try renderAndAttach(entry: entry, family: .systemMedium, attachmentName: "widget-medium-without-records")
     }

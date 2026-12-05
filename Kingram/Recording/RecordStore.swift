@@ -38,3 +38,20 @@ func recordStoreConfiguration(schema: Schema, isStoredInMemoryOnly: Bool, shared
     recordStoreLogger.error("App Group の場所が取れないため、記録をアプリだけの場所に保存する (Widget は記録を読めない)")
     return ModelConfiguration(schema: schema, groupContainer: .none)
 }
+
+/// Widget が記録を読む入れ物を作れない理由
+enum SharedRecordStoreError: Error {
+    /// アプリと Widget が共有する保存の場所 (App Group) が取れない (App Group の権限を持たずに作ったビルド)
+    case appGroupUnavailable
+}
+
+/// Widget が記録を読む入れ物を、App Group の場所 `sharedStoreURL` に作る。
+/// 場所が nil の時は、アプリと違って既定の場所に戻さずに投げる (Widget だけの空の保存データを開くと、記録が無いと誤って描くため)。
+// sharedStoreURL の既定値 sharedRecordStoreURL(): アプリが記録を置く場所と同じ場所を読むため (テストは nil と一時的な場所を渡す)
+func makeSharedModelContainer(sharedStoreURL: URL? = sharedRecordStoreURL()) throws -> ModelContainer {
+    guard let sharedStoreURL else {
+        throw SharedRecordStoreError.appGroupUnavailable
+    }
+    let schema = Schema(recordModelTypes)
+    return try ModelContainer(for: schema, configurations: recordStoreConfiguration(schema: schema, isStoredInMemoryOnly: false, sharedStoreURL: sharedStoreURL))
+}
