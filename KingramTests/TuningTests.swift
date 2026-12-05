@@ -47,6 +47,31 @@ struct TuningTests {
         #expect(store.tuning.stoolDepartureRatio == 0.3)
     }
 
+    /// 起動時に上書きが壊れていると、上書きを消して同梱の既定値で始める (起動のたびに止まらない)。
+    @Test func launchClearsBrokenOverrideAndUsesDefaults() throws {
+        let defaults = try makeEmptyDefaults()
+        defaults.set(["stoolDepartureRatio": "多め"], forKey: tuningOverridesDefaultsKey)
+        #expect(try makeTuningStoreAtLaunch(defaults: defaults).tuning.stoolDepartureRatio == 0.3)
+        #expect(defaults.dictionary(forKey: tuningOverridesDefaultsKey) == nil)
+    }
+
+    /// 上書きに JSON にできない値 (日時) がある時は、止まらずに投げ、起動時は上書きを消して同梱の既定値で始める。
+    @Test func nonJSONOverrideThrowsAndLaunchClearsIt() throws {
+        let defaults = try makeEmptyDefaults()
+        defaults.set(["stoolDepartureRatio": Date()], forKey: tuningOverridesDefaultsKey)
+        #expect(throws: TuningOverridesError.notJSONValue) { try loadTuning(defaults: defaults) }
+        #expect(try makeTuningStoreAtLaunch(defaults: defaults).tuning.stoolDepartureRatio == 0.3)
+        #expect(defaults.dictionary(forKey: tuningOverridesDefaultsKey) == nil)
+    }
+
+    /// 起動時に上書きが読める時は、上書きを残して使う。
+    @Test func launchKeepsValidOverride() throws {
+        let defaults = try makeEmptyDefaults()
+        defaults.set(["stoolDepartureRatio": 0.5], forKey: tuningOverridesDefaultsKey)
+        #expect(try makeTuningStoreAtLaunch(defaults: defaults).tuning.stoolDepartureRatio == 0.5)
+        #expect(defaults.dictionary(forKey: tuningOverridesDefaultsKey) != nil)
+    }
+
     /// 同梱に無い JSON ファイルを読もうとすると、ファイルが無いことを投げる。
     @Test func missingBundledJSONThrowsNotFound() {
         #expect(throws: BundledJSONError.self) { try loadBundledJSON(type: Master.self, resource: "NoSuchResource") }
