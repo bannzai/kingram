@@ -65,4 +65,105 @@ final class DeveloperMenuUITests: XCTestCase {
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "閉じた後に記録の画面に戻らない")
         XCTAssertFalse(app.buttons["developer_menu_reset_tuning"].exists, "閉じても開発者メニューが残っている")
     }
+
+    /// `identifier` を持つ要素 (種類を問わない) の数。記録の画面の行は Text と HStack のどちらに付くかを問わず数えるため
+    @MainActor
+    private func elementCount(app: XCUIApplication, identifier: String) -> Int {
+        app.descendants(matching: .any).matching(identifier: identifier).count
+    }
+
+    /// 開発者メニューを開いて見本の記録を入れ、閉じて記録の画面に戻る。
+    @MainActor
+    private func insertSampleRecords(app: XCUIApplication) {
+        let insertButton = app.buttons["developer_menu_insert_sample_records"]
+        if !insertButton.exists {
+            app.buttons["developer_menu_open"].tap()
+        }
+        // 5 秒: CI の runner の Simulator でシートが出きるまでの余裕
+        XCTAssertTrue(insertButton.waitForExistence(timeout: 5), "見本の記録を入れるボタンが無い")
+        insertButton.tap()
+        app.buttons["developer_menu_close"].tap()
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "閉じた後に記録の画面に戻らない")
+    }
+
+    /// 記録の画面の一覧を上へなぞり、`identifier` の要素が出るまで探す。一覧は画面に出た行だけを要素にするため、下の節の行はなぞらないと見つからない
+    @MainActor
+    private func scrollToElement(app: XCUIApplication, identifier: String) -> Bool {
+        let element = app.descendants(matching: .any)[identifier]
+        // 4 回: 今日の見本 (食べたもの 4 件・歩いた・お通じ) の一覧が、画面 3 枚分より短いため
+        for _ in 0..<4 where !element.exists {
+            app.swipeUp()
+        }
+        return element.exists
+    }
+
+    /// 開発者メニューで見本の記録を入れると、記録の画面の今日の一覧に食べたもの・歩いた・お通じの行が出て、
+    /// もう 1 回入れても一覧の上の食べたものの行の数が変わらないことを確かめ、スクリーンショットを添付する。
+    @MainActor
+    func testSampleRecordsAppearOnRecordScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        XCTAssertEqual(elementCount(app: app, identifier: "record_meal_row"), 0, "記録が無いのに食べたものの行がある")
+
+        insertSampleRecords(app: app)
+        // 15 秒: 記録の画面の要素を探す待ち (RecordScreenTests と同じ。CI の runner で要素を探すだけで 9 秒かかった回があった)
+        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: 15), "見本を入れても記録の画面に食べたものの行が出ない")
+        let mealRowCount = elementCount(app: app, identifier: "record_meal_row")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "developer-menu-sample-records-on-record-screen"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertTrue(scrollToElement(app: app, identifier: "record_walk_row"), "見本を入れても記録の画面に歩いた行が出ない")
+        XCTAssertTrue(scrollToElement(app: app, identifier: "record_stool_row"), "見本を入れても記録の画面にお通じの行が出ない")
+
+        insertSampleRecords(app: app)
+        // 4 回: 上と同じく画面 3 枚分より短い一覧の先頭まで戻すため
+        for _ in 0..<4 {
+            app.swipeDown()
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: 15), "2 回目を入れた後に食べたものの行が出ない")
+        XCTAssertEqual(elementCount(app: app, identifier: "record_meal_row"), mealRowCount, "2 回入れると記録の画面の食べたものの行の数が変わった")
+    }
+
+    /// 見本の記録を入れて菌の画面の合計を読み、開発者メニューで調整値「食物繊維 1 g あたりに集まる菌の数」を増やすと、菌の画面の合計が増えることを確かめる。
+    @MainActor
+    func testTuningChangesBacteriaScreenTotal() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        resetTuning(app: app)
+        insertSampleRecords(app: app)
+
+        app.buttons["tab_bacteria"].tap()
+        let total = app.descendants(matching: .any)["bacteria_total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 5), "菌の画面の合計が出ない")
+        let totalBefore = leadingNumber(label: total.label) ?? 0
+        XCTAssertGreaterThan(totalBefore, 0, "見本を入れても菌の画面の合計が 0: \(total.label)")
+
+        app.buttons["tab_record"].tap()
+        app.buttons["developer_menu_open"].tap()
+        let stepper = app.steppers["developer_menu_tuning_bacteriaPerFiberGram"]
+        XCTAssertTrue(stepper.waitForExistence(timeout: 5), "調整値の行が無い")
+        // 1 番目のボタンが減らす、2 番目のボタンが増やす (ボタンの名前は端末の言語で変わるため、順で選ぶ)
+        stepper.buttons.element(boundBy: 1).tap()
+        app.buttons["developer_menu_close"].tap()
+
+        app.buttons["tab_bacteria"].tap()
+        XCTAssertTrue(total.waitForExistence(timeout: 5), "菌の画面の合計が出ない")
+        XCTAssertGreaterThan(leadingNumber(label: total.label) ?? 0, totalBefore, "調整値を増やしても菌の画面の合計が増えない: \(total.label)")
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "developer-menu-tuning-on-bacteria-screen"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        // ほかの UI テストに上書きを持ち越さない (continueAfterFailure の既定は true で、失敗してもここまで進む)
+        app.buttons["tab_record"].tap()
+        resetTuning(app: app)
+    }
 }
