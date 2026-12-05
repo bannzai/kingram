@@ -1,3 +1,6 @@
+# build-and-test は macOS の runner を 5 分以上使うため PR の push では動かさない。
+# 次の行の印がある workflow は、auto-merge-pr.sh がマージの前に PR の head で起動して成功を確かめる
+# dispatch-before-merge: paths-ignore=\.md$|^documents/
 name: ci
 
 concurrency:
@@ -6,7 +9,8 @@ concurrency:
   # (同じグループにすると、続けてマージした時に前の commit の実行が止められるか、
   # 待ち状態のまま次の実行に置き換えられて、その commit の結果が残らないため。
   # https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/control-the-concurrency-of-workflows-and-jobs )。
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # 手動起動は起動したブランチ (github.ref) でまとめ、同じブランチの前の実行を止める。
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.ref) || github.sha }}
   cancel-in-progress: true
 
 on:
@@ -32,7 +36,9 @@ jobs:
       - run: bash scripts/test/test-select-physical-device.sh
 
   # public リポジトリのため macOS runner は無料。
+  # macOS の runner を 5 分以上使うため、PR の push では動かさず、マージの前に workflow_dispatch で PR の head に対して流す。
   build-and-test:
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     # 30 分: 雛形の時点の実測が無いため、同じ構成 (単体テストと UI テストを 1 台で流す) の bannzai/doquiz の
     # 分ける前の job の実測 28〜39 分のうち短い側を上限に置いた仮の値。テストが増えたら実測で直す。

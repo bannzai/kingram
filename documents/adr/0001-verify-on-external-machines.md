@@ -15,7 +15,7 @@ Accepted
 
 - agent は、このリポジトリのビルド・テスト・Simulator・ブラウザでの動作確認を外部マシンで行う。作業用の Mac で xcodebuild・Simulator・ブラウザを起動しない
 - リポジトリが public の間は GitHub Actions・simtunnel・webtunnel を使う
-  - ビルドと単体テスト・UI テスト: PR の CI (`.github/workflows/ci.yml`、runner は `macos-26`)
+  - ビルドと単体テスト・UI テスト: CI (`.github/workflows/ci.yml`、runner は `macos-26`)。PR の push では動かさず、`workflow_dispatch` で起動する (macOS の runner を 5 分以上使う job の扱い。https://github.com/bannzai/castle/issues/4118 )
   - 画面の見た目: UI テストが添付したスクリーンショットを CI の artifact から取り出して見る
   - 画面を操作しながらの確認: simtunnel (`.github/workflows/simulator-session.yml`)
   - 公開サイト (`docs/`) と `documents/design/` の HTML の確認: webtunnel (`.github/workflows/browser-session.yml`)
