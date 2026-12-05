@@ -255,9 +255,9 @@ struct BacteriaScreenCountsTests {
     /// "#RRGGBB" は 16 進の値の色になる。`#` が無い時と 16 進として読めない時は補足の文字の色になる。
     @Test func bacteriumColorReadsHexAndFallsBack() {
         #expect(bacteriumColor(colorHex: "#E7A99C") == Color(hex: 0xE7A99C))
-        #expect(bacteriumColor(colorHex: "E7A99C") == Palette.sub)
-        #expect(bacteriumColor(colorHex: "#ZZZZZZ") == Palette.sub)
-        #expect(bacteriumColor(colorHex: "") == Palette.sub)
+        #expect(bacteriumColor(colorHex: "E7A99C") == Color.secondary)
+        #expect(bacteriumColor(colorHex: "#ZZZZZZ") == Color.secondary)
+        #expect(bacteriumColor(colorHex: "") == Color.secondary)
     }
 
     // MARK: - 描く菌

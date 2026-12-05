@@ -50,7 +50,7 @@ nonisolated final class ReviewScreenshotTests: XCTestCase {
             )
             // 402pt: CI の UI テストが使う iPhone 17 の画面の幅
             .frame(width: 402)
-            .background(Palette.background)
+            .background(Color(.systemGroupedBackground))
         )
         // 3: iPhone 17 の画面の倍率
         renderer.scale = 3
