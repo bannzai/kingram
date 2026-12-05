@@ -195,11 +195,12 @@ struct KingramWidgetTests {
 
     /// 保存に失敗した時は投げ、描き直しを頼まない (記録を足した時)。
     @Test func failedInsertDoesNotRequestWidgetReload() throws {
-        let context = try makeModelContainer(isStoredInMemoryOnly: true).mainContext
+        // 入れ物はテストの終わりまで持つ。文脈だけを残して入れ物を解放すると、文脈を使った時にプロセスごと止まるため
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
         var reloadCount = 0
         #expect(throws: SaveFailure()) {
             try insertRecord(
-                record: MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100), context: context,
+                record: MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100), context: container.mainContext,
                 save: { _ in throw SaveFailure() }, reloadWidgets: { reloadCount += 1 })
         }
         #expect(reloadCount == 0)
@@ -207,13 +208,14 @@ struct KingramWidgetTests {
 
     /// 保存に失敗した時は投げ、描き直しを頼まない (記録を消した時)。
     @Test func failedDeleteDoesNotRequestWidgetReload() throws {
-        let context = try makeModelContainer(isStoredInMemoryOnly: true).mainContext
+        // 入れ物はテストの終わりまで持つ (上のテストと同じ理由)
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
         let meal = MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: 100)
-        context.insert(meal)
-        try context.save()
+        container.mainContext.insert(meal)
+        try container.mainContext.save()
         var reloadCount = 0
         #expect(throws: SaveFailure()) {
-            try deleteRecord(record: meal, context: context, save: { _ in throw SaveFailure() }, reloadWidgets: { reloadCount += 1 })
+            try deleteRecord(record: meal, context: container.mainContext, save: { _ in throw SaveFailure() }, reloadWidgets: { reloadCount += 1 })
         }
         #expect(reloadCount == 0)
     }
