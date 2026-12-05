@@ -116,6 +116,11 @@
                                 .accessibilityIdentifier("developer_menu_collected_bacteria")
                         }
                     }
+                    Section("Widget の経過") {
+                        Text(kingramWidgetDiagnostics().joined(separator: "\n"))
+                            .font(.caption.monospaced())
+                            .accessibilityIdentifier("developer_menu_widget_diagnostics")
+                    }
                     Section("調整値") {
                         Button("既定値に戻す") {
                             perform {

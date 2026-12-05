@@ -72,6 +72,7 @@ func loadKingramWidgetTimeline(
     master: Master = .bundled
 ) -> Timeline<KingramWidgetEntry> {
     do {
+        recordKingramWidgetDiagnostic(step: "記録を読み始めた")
         let context = try makeContainer().mainContext
         return kingramWidgetTimeline(
             now: now,
@@ -83,6 +84,7 @@ func loadKingramWidgetTimeline(
         )
     } catch {
         kingramWidgetLogger.error("Widget の中身を読めない: \(error)")
+        recordKingramWidgetDiagnostic(step: "読めない: \(error)")
         // 30 分: 失敗が 1 日続いても 48 回で、WidgetKit が 1 日に許す読み直しの目安 (40〜70 回。Apple の「Keeping a widget up to date」) の内に収まり、一時的な失敗から早めに戻れる間隔
         return Timeline(entries: [kingramWidgetEmptyEntry(date: now)], policy: .after(now.addingTimeInterval(30 * 60)))
     }

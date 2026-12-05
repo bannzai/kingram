@@ -33,6 +33,8 @@ struct KingramWidgetFamilyView: View {
 
     /// 大きさに合わせた中身
     var body: some View {
+        // 開発者メニューで描いたところまで進んだかを確かめるため (DEBUG ビルドだけ)
+        let _ = recordKingramWidgetDiagnostic(step: "描く: \(family) 菌 \(entry.drawnBacteria.count) 匹")
         KingramWidgetContentView(entry: entry, family: family)
     }
 }
@@ -55,7 +57,9 @@ nonisolated struct KingramWidgetProvider: TimelineProvider {
     /// 今の時刻と明日の 0 時の中身を並べたタイムラインを返す
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<KingramWidgetEntry>) -> Void) {
         Task { @MainActor in
-            completion(loadKingramWidgetTimeline(now: .now))
+            let timeline = loadKingramWidgetTimeline(now: .now)
+            recordKingramWidgetDiagnostic(step: "タイムラインを返す: 今の菌 \(timeline.entries[0].drawnBacteria.count) 匹")
+            completion(timeline)
         }
     }
 }

@@ -85,6 +85,7 @@
 				Tuning/TuningLoading.swift,
 				Widget/AppGroup.swift,
 				Widget/KingramWidgetContentView.swift,
+				Widget/KingramWidgetDiagnostics.swift,
 				Widget/KingramWidgetEntry.swift,
 			);
 			target = 4B1D7A2E9C3F5E8A1D6B0C77 /* KingramWidget */;
