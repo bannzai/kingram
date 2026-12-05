@@ -20,8 +20,18 @@ struct RecordScreen: View {
     /// アプリが前に出ているか。前に戻った時に日付が変わったかを確かめる
     @Environment(\.scenePhase) private var scenePhase
 
-    /// 上に画面の名前と日付の切り替え、その下にその日の記録
+    /// 上に画面の名前と日付の切り替え、その下にその日の記録。DEBUG ビルドではナビゲーションバーの右に開発者メニューを開くボタンを足す
     var body: some View {
+        NavigationStack {
+            recordContent
+                #if DEBUG
+                    .developerMenuToolbar()
+                #endif
+        }
+    }
+
+    /// 画面の名前と日付の切り替え、その日の記録
+    private var recordContent: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
                 Text(AppTab.record.title)
