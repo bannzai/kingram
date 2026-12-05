@@ -210,7 +210,8 @@ final class ServerFeatureUITests: XCTestCase {
         let friendPost = postElement(app: app, text: "フォロー先の菌の 投稿")
         XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "フォロー中に投稿が出ない")
         friendPost.press(forDuration: 1)
-        let blockButton = app.buttons["この腸をブロックする"]
+        // 確かめの選択肢は、iOS が同じ名前のボタンを 2 つの要素として出すことがあるため (run 47535756774)、最初の 1 つを押す
+        let blockButton = app.buttons["この腸をブロックする"].firstMatch
         XCTAssertTrue(blockButton.waitForExistence(timeout: timeout), "ブロックの選択が出ない")
         blockButton.tap()
         XCTAssertTrue(element(app, identifier: "gut_sns_following_empty").waitForExistence(timeout: timeout), "ブロックした後もフォロー中が空にならない")

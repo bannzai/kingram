@@ -69,9 +69,9 @@ jobs:
   build-and-test:
     if: github.event_name != 'pull_request'
     runs-on: macos-26
-    # 30 分: 雛形の時点の実測が無いため、同じ構成 (単体テストと UI テストを 1 台で流す) の bannzai/doquiz の
-    # 分ける前の job の実測 28〜39 分のうち短い側を上限に置いた仮の値。テストが増えたら実測で直す。
-    timeout-minutes: 30
+    # 60 分: Firebase の SDK を足した後の実測 (run 47535756774) で、ビルドと単体テストに 13 分、既存の UI テストに 15 分かかり、
+    # サーバーの機能の UI テスト 8 本 (1 本 45〜55 秒) の途中で 30 分の上限に当たった。合計の見込み 約 40 分に、遅い runner の余裕を足した
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
