@@ -111,6 +111,8 @@ struct RecordDayList: View {
                         recordLogger.error("実感を保存できない: \(error)")
                     }
                 }
+                // 保存済みの実感が画面の外 (開発者メニューの見本の出し入れ等) で変わった時に、選んでいる段階を保存データに合わせて作り直すため
+                .id(feelingFormIdentity(savedFeeling: feelings.first))
             } header: {
                 sectionHeader(title: "実感")
             }

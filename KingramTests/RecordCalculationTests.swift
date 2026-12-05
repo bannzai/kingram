@@ -3,7 +3,7 @@ import Testing
 
 @testable import Kingram
 
-/// 記録の画面に出す値と、入力の読み取り・記録の日時・日付が変わった時の選び直しのテスト。実感の保存は FeelingDayTests が確かめる。
+/// 記録の画面に出す値と、入力の読み取り・記録の日時・日付が変わった時の選び直し・実感の入力を作り直す値のテスト。実感の保存は FeelingDayTests が確かめる。
 @MainActor
 struct RecordCalculationTests {
     /// 同梱のデータ。期待値は Master.json の値 (日本食品標準成分表の食物繊維総量) から手で計算した
@@ -193,5 +193,18 @@ struct RecordCalculationTests {
     @Test func otherDayStaysOnDateChange() {
         #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 3), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 6)) == date(year: 2026, month: 12, day: 3))
         #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 5), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 5)) == date(year: 2026, month: 12, day: 5))
+    }
+
+    // MARK: - 実感の入力を作り直す値
+
+    /// 保存済みの実感が無い時と有る時、同じ記録で値が 1 つ変わった時、別の記録の時に違う値になり、同じ記録と値なら同じ値になる。
+    @Test func feelingFormIdentityChangesWithSavedFeeling() {
+        let saved = FeelingRecord(feltDate: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 4)
+        let identity = feelingFormIdentity(savedFeeling: saved)
+        #expect(feelingFormIdentity(savedFeeling: nil) != identity)
+        #expect(feelingFormIdentity(savedFeeling: saved) == identity)
+        saved.mood = 3
+        #expect(feelingFormIdentity(savedFeeling: saved) != identity)
+        #expect(feelingFormIdentity(savedFeeling: FeelingRecord(feltDate: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 3)) != feelingFormIdentity(savedFeeling: saved))
     }
 }

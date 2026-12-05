@@ -84,3 +84,11 @@ func dayInterval(date: Date, calendar: Calendar) -> DateInterval {
 func selectedDayAfterDateChange(selectedDay: Date, previousToday: Date, today: Date) -> Date {
     selectedDay == previousToday ? today : selectedDay
 }
+
+/// 実感の入力を作り直すかを見分ける値を返す。保存済みの実感 (無ければ nil) の記録と 3 つの値が変わった時だけ違う値になる。
+func feelingFormIdentity(savedFeeling: FeelingRecord?) -> String {
+    guard let savedFeeling else {
+        return "none"
+    }
+    return "\(savedFeeling.id)-\(savedFeeling.bellyLightness)-\(savedFeeling.skinCondition)-\(savedFeeling.mood)"
+}

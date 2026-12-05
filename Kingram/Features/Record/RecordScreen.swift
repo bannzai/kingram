@@ -26,6 +26,9 @@ struct RecordScreen: View {
             recordContent
                 #if DEBUG
                     .developerMenuToolbar()
+                #else
+                    // 配布のビルドではバーに出すものが無いため、空のバーで画面の名前の行が下がらないように隠す
+                    .toolbar(.hidden, for: .navigationBar)
                 #endif
         }
     }
