@@ -1,0 +1,228 @@
+import Foundation
+import Testing
+
+@testable import Kingram
+
+/// 記録の画面に出す値と、入力の読み取り・記録の日時・日付が変わった時の選び直し・実感の入力を作り直す値・日を動かす計算のテスト。実感の保存は FeelingDayTests が確かめる。
+@MainActor
+struct RecordCalculationTests {
+    /// 同梱のデータ。期待値は Master.json の値 (日本食品標準成分表の食物繊維総量) から手で計算した
+    let master: Master
+    /// `documents/DIRECTION.md`「調整値」の仮の既定値 (食物繊維 1 g あたり 4 匹・補菌の食材 10 g あたり 0.7 匹)
+    let tuning = Tuning(
+        bacteriaPerFiberGram: 4,
+        bacteriaPerTenGramsOfAddFood: 0.7,
+        stoolDepartureRatio: 0.3,
+        lookbackDaysBeforeStool: 3,
+        drawnBacteriaLimit: 200,
+        bacteriumScale: 1,
+        wiggleSecondsLowerBound: 2.5,
+        wiggleSecondsUpperBound: 6.5,
+        gutPostsPerOpen: 12
+    )
+    /// 日付の計算に使う暦。実行する端末の時間帯で結果が変わらないように東京に固定する
+    let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return calendar
+    }()
+
+    /// 同梱のデータを読む
+    init() throws {
+        master = try loadBundledJSON(type: Master.self, resource: "Master")
+    }
+
+    /// 東京の時間帯で `year` 年 `month` 月 `day` 日 `hour` 時 `minute` 分の日時を返す
+    func date(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    // MARK: - 食物繊維の量の文字
+
+    /// ごぼう (100 g あたり 5.7 g) を 100 g → 5.7 g。
+    @Test func burdockHundredGramsShowsBundledFiber() {
+        #expect(fiberGramsText(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: 100), master: master) == "5.7")
+    }
+
+    /// にんにく (100 g あたり 6.2 g) を 45 g → 2.79 g → 小数 1 桁で 2.8 g。
+    @Test func garlicFortyFiveGramsRoundsToOneDecimal() {
+        #expect(fiberGramsText(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06223", grams: 45), master: master) == "2.8")
+    }
+
+    /// 納豆 (100 g あたり 9.5 g) を 45 g → 4.275 g → 4.3 g。補菌の食材でも食物繊維の量は出す。
+    @Test func nattoShowsFiberToo() {
+        #expect(fiberGramsText(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 45), master: master) == "4.3")
+    }
+
+    /// 0 g → 0.0 g。
+    @Test func zeroGramsShowsZeroFiber() {
+        #expect(fiberGramsText(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: 0), master: master) == "0.0")
+    }
+
+    /// 同梱のデータに無い食材の記録は、食物繊維の量を出さない。
+    @Test func unknownFoodShowsNoFiber() {
+        #expect(fiberGramsText(meal: MealRecord(eatenDateTime: .now, foodID: "food:test:removed", grams: 100), master: master) == nil)
+    }
+
+    // MARK: - 集まる菌と数
+
+    /// ごぼう 100 g → 食物繊維 5.7 g × 4 = 22.8 匹 → イヌリン (ビフィズス菌・乳酸菌) と不溶性食物繊維 (ルミノコッカス・ブラウティア) の 4 つに 5.7 匹ずつ → 四捨五入で 6 匹。線の順に並ぶ。
+    @Test func burdockShowsFourBacteriaInLinkOrder() {
+        let shown = displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: 100), master: master, tuning: tuning)
+        #expect(shown.map(\.bacterium.name) == ["ビフィズス菌", "乳酸菌", "ルミノコッカス", "ブラウティア"])
+        #expect(shown.map(\.count) == [6, 6, 6, 6])
+    }
+
+    /// 納豆 45 g → 4.5 × 0.7 = 3.15 匹 → 納豆菌に 3 匹。
+    @Test func nattoShowsNattoBacteria() {
+        let shown = displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 45), master: master, tuning: tuning)
+        #expect(shown.map(\.bacterium.name) == ["納豆菌"])
+        #expect(shown.map(\.count) == [3])
+    }
+
+    /// 端数の 0.5 は切り上げる。納豆 50 g → 5 × 0.7 = 3.5 匹 → 4 匹。
+    @Test func halfCountRoundsUp() {
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 50), master: master, tuning: tuning).map(\.count) == [4])
+    }
+
+    /// 印の無い食材 (鶏むね肉) と、同梱のデータに無い食材では菌を出さない。
+    @Test func foodsThatCollectNothingShowNoBacteria() {
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:11219", grams: 100), master: master, tuning: tuning).isEmpty)
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:test:removed", grams: 100), master: master, tuning: tuning).isEmpty)
+    }
+
+    // MARK: - 食材の絞り込み
+
+    /// 空の文字と空白だけの文字では絞り込まず、全部の食材を同じ順で返す。
+    @Test func emptyQueryReturnsAllFoods() {
+        #expect(matchingFoods(query: "", foods: master.foods).map(\.id) == master.foods.map(\.id))
+        #expect(matchingFoods(query: "  ", foods: master.foods).map(\.id) == master.foods.map(\.id))
+    }
+
+    /// 名前の一部で絞り込む。
+    @Test func queryMatchesPartOfName() {
+        #expect(matchingFoods(query: "ごぼ", foods: master.foods).map(\.name) == ["ごぼう"])
+    }
+
+    /// ひらがなで入れてもカタカナの名前に当たる。
+    @Test func hiraganaQueryMatchesKatakanaName() {
+        #expect(matchingFoods(query: "よーぐると", foods: master.foods).map(\.name) == ["ヨーグルト"])
+    }
+
+    /// 当たる食材が無ければ空。
+    @Test func unmatchedQueryReturnsNothing() {
+        #expect(matchingFoods(query: "存在しない食材", foods: master.foods).isEmpty)
+    }
+
+    /// 全角と半角、大文字と小文字を区別しない。同梱のデータに英字の名前が無いため、英字の名前の食材を作って確かめる。
+    @Test func queryIgnoresWidthAndCase() {
+        let foods = [
+            Food(id: "food:test:1", name: "Banana", fiberGramsPer100g: 1, role: nil, nutrientIDs: []),
+            Food(id: "food:test:2", name: "ヨーグルト", fiberGramsPer100g: 0, role: nil, nutrientIDs: []),
+        ]
+        #expect(matchingFoods(query: "BANANA", foods: foods).map(\.id) == ["food:test:1"])
+        #expect(matchingFoods(query: "ｂａｎａｎａ", foods: foods).map(\.id) == ["food:test:1"])
+        #expect(matchingFoods(query: "ﾖｰｸﾞﾙﾄ", foods: foods).map(\.id) == ["food:test:2"])
+    }
+
+    // MARK: - 入力の読み取り
+
+    /// 量は 0 より大きい有限の数だけを受け付ける。前後の空白は無視する。
+    @Test func parseGramsAcceptsOnlyPositiveFiniteNumbers() {
+        #expect(parseGrams(text: "100") == 100)
+        #expect(parseGrams(text: "0.5") == 0.5)
+        #expect(parseGrams(text: "12,5") == 12.5)
+        #expect(parseGrams(text: "1,2,3") == nil)
+        #expect(parseGrams(text: "10000") == 10000)
+        #expect(parseGrams(text: "10000.1") == nil)
+        #expect(parseGrams(text: "1000000000000000000000") == nil)
+        #expect(parseGrams(text: " 45 ") == 45)
+        #expect(parseGrams(text: "0") == nil)
+        #expect(parseGrams(text: "-1") == nil)
+        #expect(parseGrams(text: "") == nil)
+        #expect(parseGrams(text: "abc") == nil)
+        #expect(parseGrams(text: "inf") == nil)
+        #expect(parseGrams(text: "nan") == nil)
+    }
+
+    /// 歩いた時間は 1〜1440 の整数だけを受け付ける。
+    @Test func parseMinutesAcceptsOneToADay() {
+        #expect(parseMinutes(text: "1") == 1)
+        #expect(parseMinutes(text: "30") == 30)
+        #expect(parseMinutes(text: "1440") == 1440)
+        #expect(parseMinutes(text: "1441") == nil)
+        #expect(parseMinutes(text: "0") == nil)
+        #expect(parseMinutes(text: "-5") == nil)
+        #expect(parseMinutes(text: "1.5") == nil)
+        #expect(parseMinutes(text: "") == nil)
+    }
+
+    /// 量は整数なら小数を付けず、端数があれば小数 1 桁で出す。
+    @Test func gramsTextDropsZeroDecimal() {
+        #expect(gramsText(grams: 100) == "100")
+        #expect(gramsText(grams: 12.5) == "12.5")
+    }
+
+    // MARK: - 記録の日時
+
+    /// 今日を選んでいる時は今の時刻で入れる。
+    @Test func todayUsesNow() {
+        #expect(recordDateTime(selectedDay: date(year: 2026, month: 12, day: 5), now: date(year: 2026, month: 12, day: 5, hour: 7, minute: 40), calendar: calendar) == date(year: 2026, month: 12, day: 5, hour: 7, minute: 40))
+    }
+
+    /// ほかの日を選んでいる時は、その日の今と同じ時刻で入れる。
+    @Test func otherDayUsesSameClockTime() {
+        #expect(recordDateTime(selectedDay: date(year: 2026, month: 12, day: 3), now: date(year: 2026, month: 12, day: 5, hour: 7, minute: 40), calendar: calendar) == date(year: 2026, month: 12, day: 3, hour: 7, minute: 40))
+    }
+
+    /// 1 日はその日の 0 時以上、次の日の 0 時未満。
+    @Test func dayIntervalIsMidnightToMidnight() {
+        let interval = dayInterval(date: date(year: 2026, month: 12, day: 5, hour: 13), calendar: calendar)
+        #expect(interval.start == date(year: 2026, month: 12, day: 5))
+        #expect(interval.end == date(year: 2026, month: 12, day: 6))
+    }
+
+    // MARK: - 日付が変わった時
+
+    /// 今日を選んでいた時は、日付が変わると新しい今日を選ぶ。
+    @Test func todayFollowsDateChange() {
+        #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 5), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 6)) == date(year: 2026, month: 12, day: 6))
+    }
+
+    /// ほかの日を選んでいた時は、日付が変わってもその日のまま。日付が変わっていない時もそのまま。
+    @Test func otherDayStaysOnDateChange() {
+        #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 3), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 6)) == date(year: 2026, month: 12, day: 3))
+        #expect(selectedDayAfterDateChange(selectedDay: date(year: 2026, month: 12, day: 5), previousToday: date(year: 2026, month: 12, day: 5), today: date(year: 2026, month: 12, day: 5)) == date(year: 2026, month: 12, day: 5))
+    }
+
+    // MARK: - 実感の入力を作り直す値
+
+    /// 保存済みの実感が無い時と有る時、同じ記録で値が 1 つ変わった時、別の記録の時に違う値になり、同じ記録と値なら同じ値になる。
+    @Test func feelingFormIdentityChangesWithSavedFeeling() {
+        let saved = FeelingRecord(feltDate: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 4)
+        let identity = feelingFormIdentity(savedFeeling: saved)
+        #expect(feelingFormIdentity(savedFeeling: nil) != identity)
+        #expect(feelingFormIdentity(savedFeeling: saved) == identity)
+        saved.mood = 3
+        #expect(feelingFormIdentity(savedFeeling: saved) != identity)
+        #expect(feelingFormIdentity(savedFeeling: FeelingRecord(feltDate: date(year: 2026, month: 12, day: 5), bellyLightness: 5, skinCondition: 3, mood: 3)) != feelingFormIdentity(savedFeeling: saved))
+    }
+
+    // MARK: - 日を動かす
+
+    /// 前の日・次の日へ動かし、今日までは動かせて、今日より先 (明日) には動かせない。
+    @Test func movedSelectedDayStopsAtToday() {
+        let now = date(year: 2026, month: 12, day: 5, hour: 9)
+        #expect(movedSelectedDay(selectedDay: date(year: 2026, month: 12, day: 5), days: -1, now: now, calendar: calendar) == date(year: 2026, month: 12, day: 4))
+        #expect(movedSelectedDay(selectedDay: date(year: 2026, month: 12, day: 4), days: 1, now: now, calendar: calendar) == date(year: 2026, month: 12, day: 5))
+        #expect(movedSelectedDay(selectedDay: date(year: 2026, month: 12, day: 5), days: 1, now: now, calendar: calendar) == nil)
+    }
+
+    /// UTC の 0 時で選んだ昨日を、時間帯が東京に変わった後に次の日へ動かすと、今日 (東京の 0 時) に戻れる。
+    @Test func movedSelectedDayReturnsToTodayAfterTimeZoneChange() {
+        var utcCalendar = Calendar(identifier: .gregorian)
+        utcCalendar.timeZone = TimeZone(identifier: "UTC")!
+        // 選んでいる日は UTC の 12 月 4 日 0 時 = 東京の 12 月 4 日 9 時
+        #expect(movedSelectedDay(selectedDay: utcCalendar.date(from: DateComponents(year: 2026, month: 12, day: 4))!, days: 1, now: date(year: 2026, month: 12, day: 5, hour: 12), calendar: calendar) == date(year: 2026, month: 12, day: 5))
+    }
+}
