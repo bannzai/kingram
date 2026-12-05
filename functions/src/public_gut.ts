@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 
-import { type Firestore, Timestamp } from "firebase-admin/firestore";
+import { type DocumentSnapshot, type Firestore, type QueryDocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import type { GeneratedGutPost } from "./gut_posts";
@@ -275,7 +275,38 @@ export async function reportGut({ firestore, uid, data, now }: { firestore: Fire
   });
 }
 
-/** フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない */
+/**
+ * 公開し直した相手の新しいフォローの ID を、こちらの `Following` に写す。フォロー中の画面に出す ID (今の `PublicGut` の ID) と、
+ * `unfollowGut` が相手が公開をやめた後に探す ID (`Following` の ID) をそろえるため。変わっていない文書は書かない (冪等)
+ */
+async function syncFollowingFollowCodes({
+  firestore,
+  uid,
+  followingDocuments,
+  publishedGuts,
+}: {
+  firestore: Firestore;
+  uid: string;
+  followingDocuments: QueryDocumentSnapshot[];
+  publishedGuts: DocumentSnapshot[];
+}): Promise<void> {
+  const currentFollowCodes = new Map(publishedGuts.map((publicGut) => [publicGut.id, publicGut.get("followCode") as string]));
+  const staleDocuments = followingDocuments.filter(
+    (document) => currentFollowCodes.has(document.id) && document.get("followCode") !== currentFollowCodes.get(document.id),
+  );
+  if (staleDocuments.length === 0) {
+    return;
+  }
+  const batch = firestore.batch();
+  for (const document of staleDocuments) {
+    batch.update(firestore.collection("users").doc(uid).collection("following").doc(document.id), {
+      followCode: currentFollowCodes.get(document.id),
+    });
+  }
+  await batch.commit();
+}
+
+/** フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない。公開し直した相手の新しいフォローの ID を `Following` に写す (`syncFollowingFollowCodes`) */
 export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<FollowingFeed> {
   const userReference = firestore.collection("users").doc(uid);
   const [followingSnapshot, blocksSnapshot] = await Promise.all([
@@ -297,6 +328,12 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
     }),
     )
   ).filter(({ publicGutSnapshot }) => publicGutSnapshot.exists);
+  await syncFollowingFollowCodes({
+    firestore,
+    uid,
+    followingDocuments: followingSnapshot.docs,
+    publishedGuts: published.map(({ publicGutSnapshot }) => publicGutSnapshot),
+  });
   return {
     followCodes: published.map(({ publicGutSnapshot }) => publicGutSnapshot.get("followCode") as string),
     posts: published

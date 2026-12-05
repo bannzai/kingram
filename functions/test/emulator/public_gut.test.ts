@@ -189,6 +189,17 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual([]);
   });
 
+  it("相手が公開をやめて公開し直した後、新しい ID をフォロー中で受け取ってから相手がまた公開をやめても、新しい ID でフォローをやめられる", async () => {
+    await seedFollowing();
+    await unpublishGut({ firestore, uid: "bob" });
+    const { followCode: newFollowCode } = await publishGut({ firestore, uid: "bob", now });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual([newFollowCode]);
+    expect((await firestore.doc("users/alice/following/bob").get()).get("followCode")).toBe(newFollowCode);
+    await unpublishGut({ firestore, uid: "bob" });
+    await unfollowGut({ firestore, uid: "alice", data: { followCode: newFollowCode } });
+    expect(await documentIDs("users/alice/following")).toEqual([]);
+  });
+
   it("フォローの文書に、フォローした時の ID が入る", async () => {
     const followCode = await seedFollowing();
     expect((await firestore.doc("users/alice/following/bob").get()).data()).toMatchObject({ id: "bob", followCode });
