@@ -49,6 +49,12 @@ async function callFunction({
 }
 
 /** 全部の callable の名前 (src/index.ts の export) */
+/**
+ * 全部の callable を呼ぶテストの待つ上限 (ミリ秒)。60 秒: Functions の Emulator は関数ごとに最初の呼び出しで読み込みを始め、
+ * CI の runner では 12 個の最初の呼び出しが vitest の既定の 5 秒を超えた (run 47508493270)
+ */
+const ALL_CALLABLES_TIMEOUT_MS = 60_000;
+
 const callableNames = [
   "analyzeMealPhoto",
   "generateGutPosts",
@@ -74,7 +80,7 @@ describe("callable の呼び出しの確かめ方", () => {
     for (const name of callableNames) {
       expect((await callFunction({ name, idToken, appCheckToken: null, data: {} })).status, name).toBe(401);
     }
-  });
+  }, ALL_CALLABLES_TIMEOUT_MS);
 
   it("ログインしていない呼び出しは、App Check のトークンがあっても UNAUTHENTICATED で断る", async () => {
     for (const name of callableNames) {
@@ -82,7 +88,7 @@ describe("callable の呼び出しの確かめ方", () => {
       expect(response.status, name).toBe(401);
       expect((await response.json()).error.status, name).toBe("UNAUTHENTICATED");
     }
-  });
+  }, ALL_CALLABLES_TIMEOUT_MS);
 
   it("ログインして App Check のトークンもある呼び出しは本体まで届く (fetchMyPublicGut は公開していない答えを返す)", async () => {
     const response = await callFunction({
