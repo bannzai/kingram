@@ -22,8 +22,9 @@ service cloud.firestore {
       match /following/{followedUID} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['id', 'followedDateTime'])
+          && request.resource.data.keys().hasOnly(['id', 'followCode', 'followedDateTime'])
           && request.resource.data.id == followedUID
+          && request.resource.data.followCode is string
           && request.resource.data.followedDateTime is timestamp;
       }
 

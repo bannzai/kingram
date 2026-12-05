@@ -200,28 +200,40 @@ export async function noticeStool({
   });
 }
 
-/** フォローの ID の人をフォローする。自分の腸はフォローできない (HttpsError("invalid-argument"))。フォロー済みなら日時を変えない (冪等) */
+/**
+ * フォローの ID の人をフォローする。自分の腸はフォローできない (HttpsError("invalid-argument"))。フォロー済みなら日時を変えない (冪等)。
+ * `Following` にフォローした時のフォローの ID も置く: 相手が公開をやめて `PublicGut` が消えた後でも、その ID でフォローをやめられるようにするため
+ */
 export async function followGut({ firestore, uid, data, now }: { firestore: Firestore; uid: string; data: unknown; now: Date }): Promise<void> {
-  const followedUID = await findPublicGutUID({ firestore, followCode: normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode) });
+  const followCode = normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode);
+  const followedUID = await findPublicGutUID({ firestore, followCode });
   if (followedUID === uid) {
     throw new HttpsError("invalid-argument", "You cannot follow your own gut");
   }
   const reference = firestore.collection("users").doc(uid).collection("following").doc(followedUID);
   await firestore.runTransaction(async (transaction) => {
     if (!(await transaction.get(reference)).exists) {
-      transaction.set(reference, { id: followedUID, followedDateTime: Timestamp.fromDate(now) });
+      transaction.set(reference, { id: followedUID, followCode, followedDateTime: Timestamp.fromDate(now) });
     }
   });
 }
 
-/** フォローの ID の人のフォローをやめる。相手が公開をやめていても、フォローの ID が分かる間はやめられる。フォローしていなくても成功する (冪等) */
+/**
+ * フォローの ID の人のフォローをやめる。今その ID で公開している人へのフォローと、その ID でフォローした `Following` (相手が公開をやめた後も残る) の両方を消す。
+ * フォローしていなくても成功する (冪等)
+ */
 export async function unfollowGut({ firestore, uid, data }: { firestore: Firestore; uid: string; data: unknown }): Promise<void> {
   const followCode = normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode);
-  const snapshot = await firestore.collection("publicGuts").where("followCode", "==", followCode).limit(1).get();
-  if (snapshot.empty) {
-    return;
+  const followingCollection = firestore.collection("users").doc(uid).collection("following");
+  const [publicGutSnapshot, followingSnapshot] = await Promise.all([
+    firestore.collection("publicGuts").where("followCode", "==", followCode).limit(1).get(),
+    followingCollection.where("followCode", "==", followCode).get(),
+  ]);
+  const batch = firestore.batch();
+  for (const document of [...publicGutSnapshot.docs, ...followingSnapshot.docs]) {
+    batch.delete(followingCollection.doc(document.id));
   }
-  await firestore.collection("users").doc(uid).collection("following").doc(snapshot.docs[0].id).delete();
+  await batch.commit();
 }
 
 /** フォローの ID の人をブロックする (`Block`)。フォローしていればフォローもやめる。ブロック済みなら日時を変えない (冪等) */

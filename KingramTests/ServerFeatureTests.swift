@@ -209,7 +209,7 @@ struct ServerFeatureTests {
         let cache = temporaryCache()
         cache.write(
             received: ReceivedGutPosts(receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), request: request, posts: [post(text: "昨日")]),
-            generation: cache.generation())
+            generation: cache.beginReceiving())
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "今日")]))
         #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["今日"])
         #expect(server.receivedRequests.count == 1)
@@ -227,6 +227,22 @@ struct ServerFeatureTests {
         server.gutPostAnswer = .posts([post(text: "公開した後")])
         #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["公開した後"])
         #expect(server.receivedRequests.count == 2)
+    }
+
+    /// 受け取りが重なり、後から始めた受け取りの答えを書いた後に、先に始めた受け取りの答えが返っても、後の答えを上書きしない。
+    @Test func earlierResponseDoesNotOverwriteLaterResponse() async throws {
+        let cache = temporaryCache()
+        let laterRequest = GutPostRequest(meals: [], walkMinutes: 20, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "先に始めた")]))
+        server.onGenerate = {
+            // 先に始めた受け取りの途中で、後から始めた受け取りが答えを書いた
+            cache.write(
+                received: ReceivedGutPosts(receivedDate: startOfToday, request: laterRequest, posts: [post(text: "後から始めた")]),
+                generation: cache.beginReceiving())
+        }
+        _ = try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
+        #expect(cache.read()?.posts.map(\.text) == ["後から始めた"])
+        #expect(cache.read()?.request == laterRequest)
     }
 
     /// 上限に達した答えと通信の失敗の時は、その日に最後に受け取った投稿を出す。

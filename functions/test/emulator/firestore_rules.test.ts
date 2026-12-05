@@ -25,7 +25,7 @@ beforeEach(async () => {
   await testEnvironment.withSecurityRulesDisabled(async (context) => {
     const firestore = context.firestore();
     await setDoc(doc(firestore, "users/alice"), { id: "alice", createdDateTime: Timestamp.now(), dailyAICall: { date: "2026-12-05", count: 1 } });
-    await setDoc(doc(firestore, "users/alice/following/bob"), { id: "bob", followedDateTime: Timestamp.now() });
+    await setDoc(doc(firestore, "users/alice/following/bob"), { id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.now() });
     await setDoc(doc(firestore, "users/alice/blocks/carol"), { id: "carol", blockedDateTime: Timestamp.now() });
     await setDoc(doc(firestore, "aiDailyCounts/2026-12-05"), { id: "2026-12-05", count: 1 });
     await setDoc(doc(firestore, "publicGuts/bob"), { id: "bob", followCode: "ABCDEFGH", publishedDateTime: Timestamp.now() });
@@ -109,28 +109,38 @@ describe("公開をやめた人の PublicGutPost・StoolNotice", () => {
 });
 
 describe("Following・Block", () => {
-  for (const [path, field] of [
-    ["users/alice/following/bob", "followedDateTime"],
-    ["users/alice/blocks/carol", "blockedDateTime"],
+  // 型のとおりの文書 (Following はフォローの ID も持つ)
+  for (const [path, validDocument] of [
+    ["users/alice/following/bob", () => ({ id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.now() })],
+    ["users/alice/blocks/carol", () => ({ id: "carol", blockedDateTime: Timestamp.now() })],
   ] as const) {
-    const id = path.split("/").pop();
     it(`${path}: 本人は読めて、型のとおりなら書けて消せる`, async () => {
       const firestore = testEnvironment.authenticatedContext("alice").firestore();
       await assertSucceeds(getDoc(doc(firestore, path)));
-      await assertSucceeds(setDoc(doc(firestore, path), { id, [field]: Timestamp.now() }));
+      await assertSucceeds(setDoc(doc(firestore, path), validDocument()));
       await assertSucceeds(deleteDoc(doc(firestore, path)));
     });
 
     it(`${path}: 本人でも型に無い項目は書けない`, async () => {
-      await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), path), { id, [field]: Timestamp.now(), extra: 1 }));
+      await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), path), { ...validDocument(), extra: 1 }));
     });
 
     it(`${path}: ほかの利用者は読めない・書けない`, async () => {
       const firestore = testEnvironment.authenticatedContext("bob").firestore();
       await assertFails(getDoc(doc(firestore, path)));
-      await assertFails(setDoc(doc(firestore, path), { id, [field]: Timestamp.now() }));
+      await assertFails(setDoc(doc(firestore, path), validDocument()));
     });
   }
+
+  it("users/alice/following/bob: フォローの ID が文字列でないと書けない", async () => {
+    await assertFails(
+      setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "users/alice/following/bob"), {
+        id: "bob",
+        followCode: 1,
+        followedDateTime: Timestamp.now(),
+      }),
+    );
+  });
 });
 
 describe("Report", () => {
