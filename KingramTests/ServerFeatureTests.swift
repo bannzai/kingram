@@ -483,7 +483,7 @@ struct ServerFeatureTests {
 }
 
 /// テストが決めた応答を返す URLProtocol。`fetchMaintenanceState(url:session:)` を外の Worker に通信させずに確かめるために使う
-final class StubMaintenanceURLProtocol: URLProtocol {
+nonisolated final class StubMaintenanceURLProtocol: URLProtocol {
     /// 返す応答。nil の時は通信に失敗する。テストは 1 つずつ順に走らせる (`.serialized`) ため、共有の値で足りる
     nonisolated(unsafe) static var response: (statusCode: Int, body: String)?
 
@@ -511,7 +511,7 @@ final class StubMaintenanceURLProtocol: URLProtocol {
 }
 
 /// `StubMaintenanceURLProtocol` を通す URLSession
-func stubMaintenanceSession() -> URLSession {
+nonisolated func stubMaintenanceSession() -> URLSession {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.protocolClasses = [StubMaintenanceURLProtocol.self]
     return URLSession(configuration: configuration)
