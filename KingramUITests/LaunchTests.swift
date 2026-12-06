@@ -19,8 +19,7 @@ final class LaunchTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
         let tabBar = app.tabBars.firstMatch
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 5), "標準のタブバーが無い")
+        XCTAssertTrue(tabBar.waitForExistence(timeout: uiTestWaitTimeout), "標準のタブバーが無い")
         XCTAssertGreaterThan(tabBar.frame.minY, app.windows.firstMatch.frame.height / 2, "タブバーが画面の下に無い")
         // タブの数と並びで確かめる (「その他」の文字は端末の言語で変わるため、文字では探さない)
         let buttons = tabBar.buttons.allElementsBoundByIndex.sorted { $0.frame.minX < $1.frame.minX }
@@ -49,9 +48,9 @@ final class LaunchTests: XCTestCase {
             openTab(app: app, title: title)
             navigationBar(app: app, title: title).buttons["developer_menu_open"].tap()
             let closeButton = app.buttons["developer_menu_close"]
-            XCTAssertTrue(closeButton.waitForExistence(timeout: 5), "タブ「\(title)」から開発者メニューが開かない")
+            XCTAssertTrue(closeButton.waitForExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」から開発者メニューが開かない")
             closeButton.tap()
-            XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "タブ「\(title)」で開発者メニューが閉じない")
+            XCTAssertTrue(closeButton.waitForNonExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」で開発者メニューが閉じない")
         }
     }
 }

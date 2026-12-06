@@ -15,8 +15,7 @@ final class DeveloperMenuUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         resetTuning(app: app)
 
         let countIdentifiers = ["developer_menu_count_meals", "developer_menu_count_walks", "developer_menu_count_stools", "developer_menu_count_feelings"]
@@ -49,8 +48,7 @@ final class DeveloperMenuUITests: XCTestCase {
         resetTuning(app: app)
 
         app.buttons["developer_menu_close"].tap()
-        // 5 秒: CI の runner の Simulator でシートが閉じきるまでの余裕
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "閉じた後に記録の画面に戻らない")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "閉じた後に記録の画面に戻らない")
         XCTAssertFalse(app.buttons["developer_menu_reset_tuning"].exists, "閉じても開発者メニューが残っている")
     }
 
@@ -92,8 +90,7 @@ final class DeveloperMenuUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         XCTAssertEqual(elementCount(app: app, identifier: "record_meal_row"), 0, "記録が無いのに食べたものの行がある")
 
         insertSampleRecords(app: app)

@@ -42,7 +42,7 @@ final class BacteriaScreenTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
         openBacteriaScreen(app: app)
-        XCTAssertTrue(app.staticTexts["bacteria_empty_message"].waitForExistence(timeout: 5), "記録を促す 1 行が出ない")
+        XCTAssertTrue(app.staticTexts["bacteria_empty_message"].waitForExistence(timeout: uiTestWaitTimeout), "記録を促す 1 行が出ない")
         XCTAssertTrue(app.descendants(matching: .any)["bacteria_total"].label.hasPrefix("0"), "記録が無いのに合計が 0 匹でない")
         XCTAssertEqual(bacteriumCountRows(app: app).count, 0, "記録が無いのに菌の数の行が出た")
         XCTAssertFalse(app.staticTexts["bacteria_departed"].exists, "お通じが無いのに旅立った行が出た")
@@ -57,7 +57,7 @@ final class BacteriaScreenTests: XCTestCase {
         app.launch()
         insertSampleRecordsFromDeveloperMenu(app: app)
         openBacteriaScreen(app: app)
-        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: 5), "今日の菌の数の行が出ない")
+        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "今日の菌の数の行が出ない")
         XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "今日のお通じで旅立った行が出ない")
         XCTAssertFalse(app.staticTexts["bacteria_empty_message"].exists, "記録があるのに記録を促す 1 行が出た")
         let todayTotal = Int(app.descendants(matching: .any)["bacteria_total"].label.prefix { $0.isNumber }) ?? 0
@@ -72,7 +72,7 @@ final class BacteriaScreenTests: XCTestCase {
                         predicate: NSPredicate { _, _ in
                             (Int(app.descendants(matching: .any)["bacteria_total"].label.prefix { $0.isNumber }) ?? 0) > todayTotal
                         }, object: nil)
-                ], timeout: 5), .completed,
+                ], timeout: uiTestWaitTimeout), .completed,
             "1 週間に切り替えても合計が今日より増えない")
         XCTAssertTrue(app.staticTexts["bacteria_departed"].label.hasPrefix("この 1 週間"), "1 週間の旅立った行が出ない")
         attachScreenshot(app: app, name: "bacteria-3-week")
