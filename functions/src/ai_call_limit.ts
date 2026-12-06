@@ -1,4 +1,4 @@
-import { FieldValue, type Firestore, Timestamp } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, type Firestore, Timestamp } from "firebase-admin/firestore";
 
 // AI (Claude) の呼び出しの費用を月 10 USD 以下に抑えるための値と、呼び出しの回数の予約 (owner の決定: issue #21 の表の「月 10 USD」)。
 // 値はすべて最悪の場合 (入力と出力が上限いっぱい) で計算する。計算は documents/adr/0003-firebase-server-for-ai.md と PR 本文にも書く。
@@ -59,17 +59,20 @@ export interface DailyAICall {
 }
 
 /**
- * 今の回数から、もう 1 回呼んでよいかを決める。呼んでよい時は、予約した後の利用者の回数と全体の回数を返す。
+ * 今の回数から、もう 1 回呼んでよいかを決める。`deletedUserCount` は、この利用者がその日にデータを消す前に呼んだ回数 (`keepDailyAICallOfDeletedUser`) で、
+ * 利用者の回数はこれと `userDailyAICall` の大きい方から数える。呼んでよい時は、予約した後の利用者の回数と全体の回数を返す。
  * `userDailyAICall` の日付が `date` より前 (前の日の回数) の時は 0 回として数える。
  * `date` より後の日付の回数がある時 (0 時をまたいで、前の日に始めた予約が次の日の予約より後に書かれる時) は断る:
  * 前の日の日付で書くと、次の日の回数を 1 回に戻し、1 人 1 日の上限を超えて呼べてしまうため
  */
 export function decideAICallReservation({
   userDailyAICall,
+  deletedUserCount,
   globalCount,
   date,
 }: {
   userDailyAICall: DailyAICall | null;
+  deletedUserCount: number;
   globalCount: number;
   date: string;
 }): { allowed: false } | { allowed: true; userCount: number; globalCount: number } {
@@ -77,7 +80,7 @@ export function decideAICallReservation({
   if (userDailyAICall !== null && userDailyAICall.date > date) {
     return { allowed: false };
   }
-  const userCount = userDailyAICall?.date === date ? userDailyAICall.count : 0;
+  const userCount = Math.max(userDailyAICall?.date === date ? userDailyAICall.count : 0, deletedUserCount);
   if (userCount >= USER_DAILY_AI_CALL_LIMIT || globalCount >= GLOBAL_DAILY_AI_CALL_LIMIT) {
     return { allowed: false };
   }
@@ -97,6 +100,7 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
     const [userSnapshot, dailyCountSnapshot] = await transaction.getAll(userReference, dailyCountReference);
     const decision = decideAICallReservation({
       userDailyAICall: (userSnapshot.get("dailyAICall") as DailyAICall | undefined) ?? null,
+      deletedUserCount: (dailyCountSnapshot.get(new FieldPath("deletedUserCounts", uid)) as number | undefined) ?? 0,
       globalCount: (dailyCountSnapshot.get("count") as number | undefined) ?? 0,
       date,
     });
@@ -115,4 +119,19 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
     transaction.set(dailyCountReference, { id: date, count: FieldValue.increment(1) }, { merge: true });
     return true;
   });
+}
+
+/**
+ * データを消す利用者の、その日の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts.{uid}` に移す (`deleteMyData` が消す前に呼ぶ)。
+ * 回数が無い時は何もしない。同じ日に何度消しても、そのたびの回数 (前に移した回数から数え続けた値) で置き換える
+ */
+export async function keepDailyAICallOfDeletedUser({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
+  const dailyAICall = (await firestore.collection("users").doc(uid).get()).get("dailyAICall") as DailyAICall | undefined;
+  if (dailyAICall === undefined) {
+    return;
+  }
+  await firestore
+    .collection("aiDailyCounts")
+    .doc(dailyAICall.date)
+    .set({ id: dailyAICall.date, deletedUserCounts: { [uid]: dailyAICall.count } }, { merge: true });
 }

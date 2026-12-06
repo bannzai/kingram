@@ -29,7 +29,7 @@ describe("jstDateString", () => {
 
 describe("decideAICallReservation", () => {
   it("その日の最初の呼び出しは、利用者 1 回・全体 +1 で予約できる", () => {
-    expect(decideAICallReservation({ userDailyAICall: null, globalCount: 5, date: "2026-12-05" })).toEqual({
+    expect(decideAICallReservation({ userDailyAICall: null, deletedUserCount: 0, globalCount: 5, date: "2026-12-05" })).toEqual({
       allowed: true,
       userCount: 1,
       globalCount: 6,
@@ -39,7 +39,7 @@ describe("decideAICallReservation", () => {
   it("利用者の回数が 1 人 1 日の上限に達していると断る", () => {
     expect(
       decideAICallReservation({
-        userDailyAICall: { date: "2026-12-05", count: USER_DAILY_AI_CALL_LIMIT },
+        userDailyAICall: { date: "2026-12-05", count: USER_DAILY_AI_CALL_LIMIT }, deletedUserCount: 0,
         globalCount: 0,
         date: "2026-12-05",
       }),
@@ -49,7 +49,7 @@ describe("decideAICallReservation", () => {
   it("利用者の回数が上限の 1 つ手前なら予約できる", () => {
     expect(
       decideAICallReservation({
-        userDailyAICall: { date: "2026-12-05", count: USER_DAILY_AI_CALL_LIMIT - 1 },
+        userDailyAICall: { date: "2026-12-05", count: USER_DAILY_AI_CALL_LIMIT - 1 }, deletedUserCount: 0,
         globalCount: 0,
         date: "2026-12-05",
       }),
@@ -57,7 +57,7 @@ describe("decideAICallReservation", () => {
   });
 
   it("全体の回数が全体の 1 日の上限に達していると、利用者の回数が 0 でも断る", () => {
-    expect(decideAICallReservation({ userDailyAICall: null, globalCount: GLOBAL_DAILY_AI_CALL_LIMIT, date: "2026-12-05" })).toEqual({
+    expect(decideAICallReservation({ userDailyAICall: null, deletedUserCount: 0, globalCount: GLOBAL_DAILY_AI_CALL_LIMIT, date: "2026-12-05" })).toEqual({
       allowed: false,
     });
   });
@@ -65,7 +65,7 @@ describe("decideAICallReservation", () => {
   it("予約の日付より後の日の回数があると、その日の回数が 0 でも断る (次の日の回数を前の日の日付で上書きしない)", () => {
     expect(
       decideAICallReservation({
-        userDailyAICall: { date: "2026-12-06", count: 1 },
+        userDailyAICall: { date: "2026-12-06", count: 1 }, deletedUserCount: 0,
         globalCount: 0,
         date: "2026-12-05",
       }),
@@ -75,17 +75,29 @@ describe("decideAICallReservation", () => {
   it("同じ日の回数は、その回数から数える (後の日の回数として断らない)", () => {
     expect(
       decideAICallReservation({
-        userDailyAICall: { date: "2026-12-05", count: 1 },
+        userDailyAICall: { date: "2026-12-05", count: 1 }, deletedUserCount: 0,
         globalCount: 1,
         date: "2026-12-05",
       }),
     ).toEqual({ allowed: true, userCount: 2, globalCount: 2 });
   });
 
+  it("データを消す前のその日の回数が上限に達していると、消した後の回数が 0 でも断る", () => {
+    expect(
+      decideAICallReservation({ userDailyAICall: null, deletedUserCount: USER_DAILY_AI_CALL_LIMIT, globalCount: 0, date: "2026-12-05" }),
+    ).toEqual({ allowed: false });
+  });
+
+  it("データを消す前のその日の回数が上限の 1 つ手前なら、そこから数えて予約できる", () => {
+    expect(
+      decideAICallReservation({ userDailyAICall: null, deletedUserCount: USER_DAILY_AI_CALL_LIMIT - 1, globalCount: 0, date: "2026-12-05" }),
+    ).toEqual({ allowed: true, userCount: USER_DAILY_AI_CALL_LIMIT, globalCount: 1 });
+  });
+
   it("前の日の回数は 0 回として数える", () => {
     expect(
       decideAICallReservation({
-        userDailyAICall: { date: "2026-12-04", count: USER_DAILY_AI_CALL_LIMIT },
+        userDailyAICall: { date: "2026-12-04", count: USER_DAILY_AI_CALL_LIMIT }, deletedUserCount: 0,
         globalCount: 0,
         date: "2026-12-05",
       }),

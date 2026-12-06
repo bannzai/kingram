@@ -54,6 +54,25 @@ describe("reserveAICall", () => {
     expect((await firestore.doc("aiDailyCounts/2026-12-05").get()).data()).toEqual({ id: "2026-12-05", count: USER_DAILY_AI_CALL_LIMIT });
   });
 
+  it("その日の上限まで呼んだ利用者は、データを全部消した後も同じ日は断られる。ほかの利用者は予約できる", async () => {
+    for (let index = 0; index < USER_DAILY_AI_CALL_LIMIT; index++) {
+      await reserveAICall({ firestore, uid: "alice", now });
+    }
+    await deleteMyData({ firestore, uid: "alice" });
+    expect((await firestore.doc("users/alice").get()).exists).toBe(false);
+    expect(await reserveAICall({ firestore, uid: "alice", now })).toBe(false);
+    expect(await reserveAICall({ firestore, uid: "bob", now })).toBe(true);
+  });
+
+  it("上限の 1 つ手前でデータを全部消した利用者は、消した後に 1 回だけ予約できる", async () => {
+    for (let index = 0; index < USER_DAILY_AI_CALL_LIMIT - 1; index++) {
+      await reserveAICall({ firestore, uid: "alice", now });
+    }
+    await deleteMyData({ firestore, uid: "alice" });
+    expect(await reserveAICall({ firestore, uid: "alice", now })).toBe(true);
+    expect(await reserveAICall({ firestore, uid: "alice", now })).toBe(false);
+  });
+
   it("全体の 1 日の上限に達していると、初めての利用者も断る", async () => {
     await firestore.doc("aiDailyCounts/2026-12-05").set({ id: "2026-12-05", count: GLOBAL_DAILY_AI_CALL_LIMIT });
     expect(await reserveAICall({ firestore, uid: "bob", now })).toBe(false);
@@ -94,7 +113,9 @@ describe("公開の投稿の保存", () => {
       authorBacteriumID: "bacterium:test:bifido",
       text: "ごぼう きた",
     });
-    expect(Object.keys(posts[0]).sort()).toEqual(["authorBacteriumID", "authorName", "id", "postedDateTime", "text"]);
+    expect(Object.keys(posts[0]).sort()).toEqual(["authorBacteriumID", "authorName", "followCode", "id", "postedDateTime", "text"]);
+    // 保存した時の公開のフォローの ID (公開し直した後の世代の投稿を前のフォロワーに出さないため)
+    expect(posts[0].followCode).toBe((await firestore.doc("publicGuts/alice").get()).get("followCode"));
   });
 
   it("公開していない人の投稿を作っても PublicGutPost は足されない", async () => {
@@ -116,7 +137,8 @@ describe("お通じの知らせ", () => {
     await noticeStool({ firestore, uid: "alice", data: { departedCount: 4, bristolScale: 6 }, now, maxDepartedCount: 100 });
     const notices = (await firestore.collection("publicGuts/alice/stoolNotices").get()).docs.map((document) => document.data());
     expect(notices).toHaveLength(1);
-    expect(Object.keys(notices[0]).sort()).toEqual(["departedCount", "expireDateTime", "id", "noticedDateTime"]);
+    expect(Object.keys(notices[0]).sort()).toEqual(["departedCount", "expireDateTime", "followCode", "id", "noticedDateTime"]);
+    expect(notices[0].followCode).toBe((await firestore.doc("publicGuts/alice").get()).get("followCode"));
     expect(notices[0].departedCount).toBe(4);
     expect((notices[0].expireDateTime as Timestamp).toMillis() - now.getTime()).toBe(STOOL_NOTICE_LIFETIME_MS);
     expect(STOOL_NOTICE_LIFETIME_MS).toBe(24 * 60 * 60 * 1000);
@@ -202,6 +224,30 @@ describe("公開・フォロー・ブロック・削除", () => {
     await unpublishGut({ firestore, uid: "bob" });
     await unfollowGut({ firestore, uid: "alice", data: { followCode: newFollowCode } });
     expect(await documentIDs("users/alice/following")).toEqual([]);
+  });
+
+  it("保存した時のフォローの ID がフォローした時の ID と違う投稿と知らせは出さない (親を読んだ後に公開し直して書かれたもの)", async () => {
+    const followCode = await seedFollowing();
+    // 公開し直した後の世代として書かれた投稿と知らせ (親の PublicGut はまだ前の ID のまま読まれた時の状態)
+    await firestore.doc("publicGuts/bob/posts/p-republished").set({
+      id: "p-republished",
+      followCode: "REPUBL23",
+      authorName: "乳酸菌",
+      authorBacteriumID: "b",
+      text: "公開し直した後",
+      postedDateTime: Timestamp.fromDate(now),
+    });
+    await firestore.doc("publicGuts/bob/stoolNotices/n-republished").set({
+      id: "n-republished",
+      followCode: "REPUBL23",
+      departedCount: 9,
+      noticedDateTime: Timestamp.fromDate(now),
+      expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
+    });
+    const feed = await fetchFollowingFeed({ firestore, uid: "alice", now });
+    expect(feed.followCodes).toEqual([followCode]);
+    expect(feed.posts.map((post) => post.text)).toEqual(["新しい", "古い"]);
+    expect(feed.stoolNotices.map((notice) => notice.departedCount)).toEqual([2]);
   });
 
   it("フォローの文書に、フォローした時の ID が入る", async () => {

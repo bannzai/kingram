@@ -269,6 +269,22 @@ struct ServerFeatureTests {
         #expect(Set(posts.map(\.id)).isSubset(of: Set(samplePosts.map(\.id))))
     }
 
+    /// 受け取りの途中で日が変わった時は、受け取れても、その投稿 (前の日の記録への投稿) を書かず出さず、見本を出す。
+    @Test func dayChangeDuringSuccessfulReceivingDoesNotKeepPosts() async throws {
+        let cache = temporaryCache()
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "前の日の記録への投稿")]))
+        // 前の日の正午から今日の正午へ進める (端末の時間帯が UTC から 12 時間以内なら、どちらも 1 日の中ほどになるため)
+        var now = startOfToday.addingTimeInterval(-12 * 60 * 60)
+        server.onGenerate = { [startOfToday] in now = startOfToday.addingTimeInterval(12 * 60 * 60) }
+        #expect(
+            Set(
+                try await ServerGutPostSource(
+                    server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, now: { now }
+                ).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil)).map(\.id)
+            ).isSubset(of: Set(samplePosts.map(\.id))))
+        #expect(cache.read() == nil)
+    }
+
     /// 同じ依頼の受け取りが重なり、後から始めた受け取りが失敗した時は、先に始めた受け取りの答えを書く (受け取れた投稿を捨てない)。
     @Test func earlierResponseIsKeptWhenLaterReceivingFails() async throws {
         let cache = temporaryCache()

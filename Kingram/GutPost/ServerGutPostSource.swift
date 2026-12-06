@@ -105,12 +105,15 @@ struct ServerGutPostSource: GutPostSource {
             return todayReceived.posts
         }
         let receiving = cache.beginReceiving()
-        if let server, case .posts(let posts)? = try? await server.generateGutPosts(request: request) {
+        let answer = try? await server?.generateGutPosts(request: request)
+        // 受け取りの途中に日が変わった時は、受け取った投稿 (前の日の記録への投稿) を書かず出さない (日が変わったら持ち越さない。issue #29)
+        let todayAfterReceiving = feltDate(dateTime: now(), timeZone: .current)
+        if todayAfterReceiving == today, case .posts(let posts)? = answer {
             cache.write(received: ReceivedGutPosts(receivedDate: today, request: request, posts: posts, receivingNumber: receiving.number), receiving: receiving)
             return posts
         }
         // 受け取りの途中に日が変わった時と、重なった受け取りが答えを書いた時のため、待った後の日付で読み直す
-        if let todayReceived = todayReceivedPosts(today: feltDate(dateTime: now(), timeZone: .current)) {
+        if let todayReceived = todayReceivedPosts(today: todayAfterReceiving) {
             return todayReceived.posts
         }
         return try await sampleSource.posts()

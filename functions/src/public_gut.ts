@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import { type Firestore, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
+import { keepDailyAICallOfDeletedUser } from "./ai_call_limit";
 import type { GeneratedGutPost } from "./gut_posts";
 
 // 腸の公開・フォロー・お通じの知らせ・通報・ブロック・データの削除 (issue #30)。保存する形は owner が承認した型 (issue #30 の本文) のとおり。
@@ -180,6 +181,7 @@ export async function savePublishedGutPosts({
     for (const post of posts) {
       transaction.set(publicGutReference.collection("posts").doc(post.id), {
         id: post.id,
+        followCode: publicGut.get("followCode") as string,
         authorName: post.authorName,
         authorBacteriumID: post.authorBacteriumID,
         text: post.text,
@@ -214,11 +216,13 @@ export async function noticeStool({
   const publicGutReference = firestore.collection("publicGuts").doc(uid);
   const noticeReference = publicGutReference.collection("stoolNotices").doc();
   await firestore.runTransaction(async (transaction) => {
-    if (!(await transaction.get(publicGutReference)).exists) {
+    const publicGut = await transaction.get(publicGutReference);
+    if (!publicGut.exists) {
       return;
     }
     transaction.set(noticeReference, {
       id: noticeReference.id,
+      followCode: publicGut.get("followCode") as string,
       departedCount,
       noticedDateTime: Timestamp.fromDate(now),
       expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
@@ -311,7 +315,9 @@ export async function reportGut({ firestore, uid, data, now }: { firestore: Fire
 /**
  * フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない。
  * 公開し直した人 (`Following` のフォローの ID と今の `PublicGut` のフォローの ID が違う人) はフォローしていないものとして扱う
- * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)
+ * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)。
+ * 投稿と知らせも、保存した時のフォローの ID (`followCode`) がフォローした時の ID と同じものだけを入れる: 親と下の文書を別々に読むため、
+ * 親を読んだ後・下を読む前に公開し直して書かれた投稿と知らせを、前のフォロワーに見せないため
  */
 export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<FollowingFeed> {
   const userReference = firestore.collection("users").doc(uid);
@@ -342,7 +348,7 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
     followCodes: published.map(({ publicGutSnapshot }) => publicGutSnapshot.get("followCode") as string),
     posts: published
       .flatMap(({ publicGutSnapshot, postsSnapshot }) =>
-        postsSnapshot.docs.map((document) => ({
+        postsSnapshot.docs.filter((document) => document.get("followCode") === followedFollowCodes.get(publicGutSnapshot.id)).map((document) => ({
           id: document.id,
           followCode: publicGutSnapshot.get("followCode") as string,
           authorName: document.get("authorName") as string,
@@ -354,8 +360,8 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
       .sort((left, right) => right.postedDateTime.localeCompare(left.postedDateTime))
       .slice(0, FOLLOWING_FEED_LIMIT),
     stoolNotices: published
-      .flatMap(({ noticesSnapshot }) =>
-        noticesSnapshot.docs.map((document) => ({
+      .flatMap(({ publicGutSnapshot, noticesSnapshot }) =>
+        noticesSnapshot.docs.filter((document) => document.get("followCode") === followedFollowCodes.get(publicGutSnapshot.id)).map((document) => ({
           id: document.id,
           departedCount: document.get("departedCount") as number,
           noticedDateTime: (document.get("noticedDateTime") as Timestamp).toDate().toISOString(),
@@ -365,8 +371,13 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
   };
 }
 
-/** 自分のデータを全部消す: `users/{uid}` (その下の `Following`・`Block` を含む) と `publicGuts/{uid}` (その下の投稿と知らせを含む)。冪等 */
+/**
+ * 自分のデータを全部消す: `users/{uid}` (その下の `Following`・`Block` を含む) と `publicGuts/{uid}` (その下の投稿と知らせを含む)。冪等。
+ * 消す前に、その日の AI の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts` に移す: 消した後も同じ利用者の 1 人 1 日の上限を数え続け、
+ * データを消すたびに回数を戻して全体の上限を 1 人で使い切らせないため (`reserveAICall`。documents/DIRECTION.md「決めたこと」)
+ */
 export async function deleteMyData({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
+  await keepDailyAICallOfDeletedUser({ firestore, uid });
   await Promise.all([
     firestore.recursiveDelete(firestore.collection("users").doc(uid)),
     unpublishGut({ firestore, uid }),
