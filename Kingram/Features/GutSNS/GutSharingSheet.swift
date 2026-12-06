@@ -53,8 +53,14 @@ struct GutSharingSheet: View {
                         }
                         .accessibilityIdentifier("gut_sharing_unpublish")
                     } else if isMyPublicGutLoadFailed {
+                        // 読み直しの間は isWorking で画面の操作を止める: 2 回押して、遅れて返った古い公開の状態が間の公開の結果を上書きしないため
                         Button("公開の状態を読み直す") {
-                            Task { await loadMyPublicGut() }
+                            isWorking = true
+                            resultMessage = nil
+                            Task {
+                                await loadMyPublicGut()
+                                isWorking = false
+                            }
                         }
                         .accessibilityIdentifier("gut_sharing_reload_my_public_gut")
                     } else {

@@ -219,6 +219,7 @@ final class ServerFeatureUITests: XCTestCase {
         reloadButton.tap()
         XCTAssertTrue(app.buttons.matching(identifier: "gut_sharing_publish").firstMatch.waitForExistence(timeout: timeout), "読み直した後に公開のボタンが出ない")
         XCTAssertTrue(app.buttons.matching(identifier: "gut_sharing_delete_my_data").firstMatch.isEnabled, "読み直した後もデータの削除が押せない")
+        XCTAssertFalse(app.staticTexts["公開の状態を読めませんでした もう一度お試しください"].exists, "読み直して読めた後も、読めなかったことが残っている")
     }
 
     /// 公開している腸に無い ID を入れると、見つからないことが出て、フォローしない。
