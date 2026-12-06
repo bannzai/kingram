@@ -70,6 +70,15 @@ struct RecordScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             followDateChange()
         }
+        #if DEBUG
+            // 開発者メニューの「記録の画面を前の日に開いたままにする」: 開いたまま 0 時を過ぎた状態を作り、日付が変わった時の選び直しを画面から確かめるため
+            .onReceive(NotificationCenter.default.publisher(for: .developerMenuKeepRecordScreenOnPreviousDay)) { _ in
+                if let previousDay = movedSelectedDay(selectedDay: Calendar.current.startOfDay(for: .now), days: -1, now: .now, calendar: .current) {
+                    today = previousDay
+                    selectedDay = previousDay
+                }
+            }
+        #endif
     }
 
     /// 日付が変わっていたら、今日を選んでいた時だけ新しい今日を選び直す (開いたまま日付が変わった後に入れた記録が、前の日に入らないようにするため)

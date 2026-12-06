@@ -1,6 +1,7 @@
 #if DEBUG
     import SwiftData
     import SwiftUI
+    import UIKit
 
     extension View {
         /// ナビゲーションバーの右に開発者メニューを開くボタンを足す。NavigationStack の中の画面に付ける。DEBUG ビルドだけにある。
@@ -33,6 +34,11 @@
                     DeveloperMenuScreen()
                 }
         }
+    }
+
+    extension Notification.Name {
+        /// 開発者メニューから記録の画面へ、前の日を今日として開いたままの状態 (開いたまま 0 時を過ぎた状態) にするよう頼む通知
+        static let developerMenuKeepRecordScreenOnPreviousDay = Notification.Name("developerMenuKeepRecordScreenOnPreviousDay")
     }
 
     /// 開発者メニューの操作を実行し、失敗した時は画面の上に出す理由の文字を返す。成功した時は nil (前の失敗の表示を消すため)。
@@ -127,6 +133,17 @@
                         ForEach(tuningFields) { field in
                             tuningRow(field: field)
                         }
+                    }
+                    // 調整値の後に置く: 上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
+                    Section("日付の変化") {
+                        Button("記録の画面を前の日に開いたままにする") {
+                            NotificationCenter.default.post(name: .developerMenuKeepRecordScreenOnPreviousDay, object: nil)
+                        }
+                        .accessibilityIdentifier("developer_menu_keep_record_screen_on_previous_day")
+                        Button("日付が変わった通知を送る") {
+                            NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
+                        }
+                        .accessibilityIdentifier("developer_menu_post_significant_time_change")
                     }
                     // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("Widget の経過") {

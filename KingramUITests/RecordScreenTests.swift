@@ -263,4 +263,144 @@ final class RecordScreenTests: XCTestCase {
         element(app, identifier: "record_previous_day").tap()
         XCTAssertTrue(element(app, identifier: "record_walk_row").waitForExistence(timeout: timeout), "前の日に戻ると歩いた記録の行が無い")
     }
+
+    /// `element` の label が `label` と等しい (`isEqual` が false なら等しくない) 状態になるまで待ち、なったかを返す。画面の更新が XCUITest の読み取りより遅れることがあるため待つ
+    @MainActor
+    private func waitForLabel(element: XCUIElement, label: String, isEqual: Bool) -> Bool {
+        XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: isEqual ? "label == %@" : "label != %@", label), object: element)], timeout: timeout) == .completed
+    }
+
+    /// 起きてはいけない画面の変化 (2 件目の行・日付の選び直し) が起きるなら起き終わるまで待つ。起きないことを確かめるため、条件でなく時間で待つ
+    @MainActor
+    private func waitForUnexpectedUpdate() {
+        // 2 秒: 保存の後に閉じる動き (0.3 秒前後) と、前に戻った時の画面の更新より十分長い
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+    }
+
+    /// 記録の画面から開発者メニューを開き、`identifier` のボタンが押せる所までなぞって押し、閉じる
+    @MainActor
+    private func tapDeveloperMenuButton(_ app: XCUIApplication, identifier: String) {
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが出ない")
+        let button = app.buttons[identifier]
+        // 6 回: 調整値の 12 行の下にある操作まで、画面 2 枚分あまりをなぞる上限
+        for _ in 0..<6 where !(button.exists && button.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(button.exists && button.isHittable, "開発者メニューに \(identifier) が無い")
+        button.tap()
+        app.buttons["developer_menu_close"].tap()
+        XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "開発者メニューを閉じた後に記録の画面に戻らない")
+    }
+
+    /// 食べたものの保存のボタンを素早く 2 回押しても、記録は 1 件だけ入る (保存の後に画面が閉じる動きの間の 2 回目の押下で、同じ記録を 2 件入れない)。
+    @MainActor
+    func testDoubleTappingMealSaveAddsOneMeal() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        element(app, identifier: "record_add_meal").tap()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
+        searchField.tap()
+        searchField.typeText("ごぼう")
+        element(app, identifier: "record_food_food:mext-8-2023:06084").tap()
+        let gramsField = element(app, identifier: "record_meal_grams")
+        XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
+        gramsField.tap()
+        gramsField.typeText("100")
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が 100 のまま保存のボタンが押せない")
+        mealSaveButton(app: app).doubleTap()
+
+        XCTAssertTrue(element(app, identifier: "record_meal_row").waitForExistence(timeout: timeout), "食べたものの行が出ない")
+        waitForUnexpectedUpdate()
+        XCTAssertEqual(count(app, identifier: "record_meal_row"), 1, "保存を 2 回押すと食べたものの行が 1 行でない")
+    }
+
+    /// 歩いた時間の保存のボタンを素早く 2 回押しても、記録は 1 件だけ入る。
+    @MainActor
+    func testDoubleTappingWalkSaveAddsOneWalk() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        element(app, identifier: "record_add_walk").tap()
+        let minutesField = element(app, identifier: "record_walk_minutes_input")
+        XCTAssertTrue(minutesField.waitForExistence(timeout: timeout), "歩いた時間を入れる画面が出ない")
+        minutesField.tap()
+        minutesField.typeText("30")
+        let saveButton = app.buttons.matching(identifier: "record_walk_save").firstMatch
+        XCTAssertTrue(waitForEnabled(button: saveButton, isEnabled: true), "30 分のまま保存のボタンが押せない")
+        saveButton.doubleTap()
+
+        XCTAssertTrue(element(app, identifier: "record_walk_row").waitForExistence(timeout: timeout), "歩いた記録の行が出ない")
+        waitForUnexpectedUpdate()
+        XCTAssertEqual(count(app, identifier: "record_walk_row"), 1, "保存を 2 回押すと歩いた記録の行が 1 行でない")
+    }
+
+    /// 実感を選んで保存した後に、開発者メニューで記録を全部消すと、実感の丸の選択も消える (保存データと画面の選択がずれない)。
+    @MainActor
+    func testFeelingFormFollowsDeletedRecords() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let levels: [(identifier: String, level: Int)] = [("belly_lightness", 4), ("skin_condition", 2), ("mood", 3)]
+        chooseFeeling(app, levels: levels)
+        assertFeeling(app, levels: levels)
+
+        tapDeveloperMenuButton(app, identifier: "developer_menu_delete_all_records")
+        for (identifier, level) in levels {
+            XCTAssertTrue(
+                XCTWaiter().wait(
+                    for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == NO"), object: element(app, identifier: "record_feeling_\(identifier)_\(level)"))],
+                    timeout: timeout) == .completed,
+                "記録を全部消しても実感の \(identifier) で \(level) が選ばれたまま")
+        }
+    }
+
+    /// 前の日を今日として開いたままの記録の画面に、日付が変わった通知が届くと、新しい今日を選び直す。
+    @MainActor
+    func testDateChangeNotificationSelectsNewToday() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let dateLabel = element(app, identifier: "record_date")
+        XCTAssertTrue(dateLabel.waitForExistence(timeout: timeout), "日付が出ない")
+        let today = dateLabel.label
+
+        tapDeveloperMenuButton(app, identifier: "developer_menu_keep_record_screen_on_previous_day")
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: false), "開発者メニューで前の日に開いたままにしても日付が今日のまま")
+
+        tapDeveloperMenuButton(app, identifier: "developer_menu_post_significant_time_change")
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: true), "日付が変わった通知が届いても今日を選び直さない: \(dateLabel.label)")
+        XCTAssertFalse(element(app, identifier: "record_next_day").isEnabled, "選び直した今日から次の日へ進める")
+    }
+
+    /// 前の日を今日として開いたままの記録の画面で、アプリが前に戻ると新しい今日を選び直す。
+    /// 選び直した後に前の日を選んでから前に戻っても前の日のまま (画面が覚えている今日も新しい今日に変わっている)。
+    @MainActor
+    func testReturningToForegroundSelectsNewToday() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let dateLabel = element(app, identifier: "record_date")
+        XCTAssertTrue(dateLabel.waitForExistence(timeout: timeout), "日付が出ない")
+        let today = dateLabel.label
+
+        tapDeveloperMenuButton(app, identifier: "developer_menu_keep_record_screen_on_previous_day")
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: false), "開発者メニューで前の日に開いたままにしても日付が今日のまま")
+        let previousDay = dateLabel.label
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: true), "前に戻っても今日を選び直さない: \(dateLabel.label)")
+
+        element(app, identifier: "record_previous_day").tap()
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: previousDay, isEqual: true), "前の日に切り替わらない")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(dateLabel.waitForExistence(timeout: timeout), "前に戻った後に日付が出ない")
+        waitForUnexpectedUpdate()
+        XCTAssertEqual(dateLabel.label, previousDay, "日付が変わっていないのに、前に戻ると前の日から今日へ選び直した")
+    }
 }
