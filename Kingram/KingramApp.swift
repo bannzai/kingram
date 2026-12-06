@@ -31,10 +31,11 @@ struct KingramApp: App {
     init() {
         let uiTestServer = makeUITestKingramServerIfRequested()
         let isFirebaseConfigured = uiTestServer == nil && configureFirebaseIfAvailable()
+        let anonymousSignIn = makeAnonymousSignIn()
         if isFirebaseConfigured {
-            signInAnonymouslyIfNeeded()
+            signInAnonymouslyIfNeeded(anonymousSignIn: anonymousSignIn)
         }
-        server = uiTestServer ?? (isFirebaseConfigured ? FirebaseKingramServer() : nil)
+        server = uiTestServer ?? (isFirebaseConfigured ? FirebaseKingramServer(anonymousSignIn: anonymousSignIn) : nil)
         let uiTestMaintenanceState = makeUITestMaintenanceStateIfRequested()
         readsMaintenanceState = isFirebaseConfigured || uiTestMaintenanceState != nil
         fetchMaintenanceStateOnLaunch = { [uiTestMaintenanceState] in

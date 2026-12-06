@@ -59,12 +59,14 @@ final class SharedSignIn {
     }
 }
 
-/// アプリの匿名ログイン (owner の決定「匿名ログインで始め」。issue #21)。起動時と `FirebaseKingramServer` の呼び出しの両方がこれを通る
-let anonymousSignIn = SharedSignIn(isSignedIn: { Auth.auth().currentUser != nil }, signIn: { _ = try await Auth.auth().signInAnonymously() })
+/// アプリの匿名ログイン (owner の決定「匿名ログインで始め」。issue #21) を作る。アプリの入口で 1 つだけ作り、起動時のログインと `FirebaseKingramServer` の呼び出しの両方に渡す
+func makeAnonymousSignIn() -> SharedSignIn {
+    SharedSignIn(isSignedIn: { Auth.auth().currentUser != nil }, signIn: { _ = try await Auth.auth().signInAnonymously() })
+}
 
-/// 匿名ログインしていなければ、匿名ログインを始める。
+/// 匿名ログインしていなければ、`anonymousSignIn` で匿名ログインを始める。
 /// 失敗しても何もしない (サーバーを呼ぶ時に `FirebaseKingramServer` がもう一度ログインする)
-func signInAnonymouslyIfNeeded() {
+func signInAnonymouslyIfNeeded(anonymousSignIn: SharedSignIn) {
     Task {
         try? await anonymousSignIn.signInIfNeeded()
     }

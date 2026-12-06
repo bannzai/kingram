@@ -3,6 +3,8 @@ import Foundation
 
 /// Firebase Functions の callable を呼ぶ `KingramServer`。呼ぶ前に匿名ログインを済ませる (ログインしていない呼び出しは Functions が断る)。
 struct FirebaseKingramServer: KingramServer {
+    /// 呼ぶ前に済ませる匿名ログイン。起動時のログインと同じもの (`makeAnonymousSignIn()`) を渡し、ログインを 1 本にまとめる
+    let anonymousSignIn: SharedSignIn
     /// Functions の置き場所。`functions/src/index.ts` の setGlobalOptions の region と同じ
     private let functions = Functions.functions(region: "asia-northeast1")
 
