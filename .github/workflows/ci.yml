@@ -40,9 +40,10 @@ jobs:
   build-and-test:
     if: github.event_name != 'pull_request'
     runs-on: macos-26
-    # 30 分: 雛形の時点の実測が無いため、同じ構成 (単体テストと UI テストを 1 台で流す) の bannzai/doquiz の
-    # 分ける前の job の実測 28〜39 分のうち短い側を上限に置いた仮の値。テストが増えたら実測で直す。
-    timeout-minutes: 30
+    # 45 分: 実測で、同じテストの数でも runner によって 2 倍ほど差が出た (main の 2026-12-06 00:20 の run は 15 分、
+    # issue #36 のテストを足した 2026-12-06 15:20 の run は 29.6 分、続く run は 30 分の上限で止められた)。
+    # 遅い側の 30 分にテストの追加の余裕を足した値。
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
