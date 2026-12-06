@@ -41,4 +41,11 @@ Accepted。`documents/adr/0002-on-device-only-infrastructure.md` を置き換え
 
 ### 本番の準備
 
-firebase-project-setup skill の手順で `kingram-prod` を作り、Functions の実行サービスアカウント `kingram-functions@kingram-prod.iam.gserviceaccount.com` を作る (`functions/src/service_account.ts`)。Firestore の TTL は `firebase/firestore.indexes.json` の `stoolNotices.expireDateTime` で配る。
+2026-12-06 に owner の承認 ( https://github.com/bannzai/kingram/issues/28#issuecomment-7450501969 ) で `kingram-prod` を作った (firebase-project-setup skill。課金アカウントは snapmon-prod と同じ。dev のプロジェクトは作らず、開発は Emulator で行う)。同じ作業で次を置いた。
+
+- Functions の実行サービスアカウント `kingram-functions@kingram-prod.iam.gserviceaccount.com` (`functions/src/service_account.ts`。ロールは datastore.user・logging.logWriter・monitoring.metricWriter・cloudtrace.agent)
+- 匿名ログイン、iOS アプリの登録と App Check の App Attest
+- 予算アラート (通知用 1,500 円と、メンテナンスの切り替え用 4,500 円) とエラーのログの急増のアラート
+- 削除の保護 (lien・Firestore の削除保護と日次のバックアップ)
+
+Firestore の TTL は `firebase/firestore.indexes.json` の `stoolNotices.expireDateTime` で配る。
