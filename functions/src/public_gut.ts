@@ -126,14 +126,28 @@ export async function publishGut({ firestore, uid, now }: { firestore: Firestore
  * 自分の腸の公開をやめる。`PublicGut` と、その下の `PublicGutPost`・`StoolNotice` を消す。公開していなくても成功する (冪等)。
  * 先に親の `PublicGut` を消し、その後に下の文書を消す: 投稿と知らせの保存 (`savePublishedGutPosts`・`noticeStool`) は親があることを
  * transaction で確かめてから書くため、親を消した後に書かれることはなく、親を消す前に書かれた分は後の削除で消える。
- * 後の削除は下の 2 つのコレクションだけにし、親を消し直さない: 下を消している間に公開し直した時 (`publishGut`)、作り直した `PublicGut` を消さないため
+ * 後の削除は、親を消した時刻までに書かれた下の文書だけにし、親を消し直さない: 下を消している間に公開し直した時 (`publishGut`)、
+ * 作り直した `PublicGut` と、その後に書かれた投稿と知らせを消さないため (読んだ後に書き直された文書は lastUpdateTime の前提条件で消さない)
  */
 export async function unpublishGut({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
   const publicGutReference = firestore.collection("publicGuts").doc(uid);
-  await publicGutReference.delete();
+  // 親を消した時刻: これより後に書かれた下の文書は、公開し直した後の文書
+  const unpublishedTime = (await publicGutReference.delete()).writeTime;
+  const bulkWriter = firestore.bulkWriter();
+  // 消す操作をすべて bulkWriter に入れてから close する (close の後に入れた操作は投げるため)
   await Promise.all([
-    firestore.recursiveDelete(publicGutReference.collection("posts")),
-    firestore.recursiveDelete(publicGutReference.collection("stoolNotices")),
+    ...(await Promise.all(["posts", "stoolNotices"].map((collectionName) => publicGutReference.collection(collectionName).get())))
+      .flatMap((snapshot) => snapshot.docs)
+      .filter((document) => document.updateTime.valueOf() <= unpublishedTime.valueOf())
+      .map((document) =>
+        bulkWriter.delete(document.ref, { lastUpdateTime: document.updateTime }).catch((error: { code: number }) => {
+          // 9 (FAILED_PRECONDITION): 読んだ後に公開し直した腸の文書として書き直されたため、消さずに残す
+          if (error.code !== 9) {
+            throw error;
+          }
+        }),
+      ),
+    bulkWriter.close(),
   ]);
 }
 
