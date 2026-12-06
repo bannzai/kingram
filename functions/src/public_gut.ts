@@ -138,7 +138,7 @@ export async function unpublishGut({ firestore, uid }: { firestore: Firestore; u
   await Promise.all([
     ...(await Promise.all(["posts", "stoolNotices"].map((collectionName) => publicGutReference.collection(collectionName).get())))
       .flatMap((snapshot) => snapshot.docs)
-      .filter((document) => document.updateTime.valueOf() <= unpublishedTime.valueOf())
+      .filter(() => unpublishedTime !== null)
       .map((document) =>
         bulkWriter.delete(document.ref, { lastUpdateTime: document.updateTime }).catch((error: { code: number }) => {
           // 9 (FAILED_PRECONDITION): 読んだ後に公開し直した腸の文書として書き直されたため、消さずに残す。
