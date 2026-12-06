@@ -273,38 +273,38 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect(await documentIDs("publicGuts/bob/stoolNotices")).toEqual([]);
   });
 
-  it("公開をやめて下の文書を消している間に公開し直しても、作り直した PublicGut と、その後に書いた投稿と知らせは消えない", async () => {
-    await seedFollowing();
-    const oldNoticeIDs = await documentIDs("publicGuts/bob/stoolNotices");
-    // 下の文書を読んだ後、消す前に公開し直して書く Firestore: 公開をやめる処理と公開し直す処理が重なった時の順を決めて再現する。
-    // unpublishGut が使う操作 (publicGuts/bob の削除・下のコレクションの読み込み・bulkWriter) だけを持つ。
-    // p-old は読んだ後に書き直す (読んだ時の更新時刻が古い文書)、p-after は新しく書く文書
+  /**
+   * 公開をやめる処理 (unpublishGut) の途中の決まった時点で、別の処理 (interruption) を 1 回だけ走らせて unpublishGut を呼ぶ。
+   * 渡す Firestore は unpublishGut が使う操作 (publicGuts/bob の削除・下のコレクションの読み込み・bulkWriter) だけを持ち、返り値は本物。
+   * timing が afterParentDeleted なら親を消した直後 (下を読む前)、afterSubcollectionsRead なら下を読んだ後 (消す前) に走らせる
+   */
+  async function unpublishGutInterrupted({
+    timing,
+    interruption,
+  }: {
+    timing: "afterParentDeleted" | "afterSubcollectionsRead";
+    interruption: () => Promise<void>;
+  }): Promise<void> {
     const publicGutReference = firestore.collection("publicGuts").doc("bob");
-    let republishing: Promise<{ followCode: string | null }> | undefined;
-    const republishAndWrite = async () => {
-      const republished = await publishGut({ firestore, uid: "bob", now });
-      await savePublishedGutPosts({
-        firestore,
-        uid: "bob",
-        posts: [
-          { id: "p-old", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "書き直した", postedDateTime: now.toISOString() },
-          { id: "p-after", authorName: "酪酸菌", authorHandle: "butyr", authorBacteriumID: "b", text: "後から", postedDateTime: now.toISOString() },
-        ],
-        generationStartedDateTime: now,
-      });
-      await noticeStool({ firestore, uid: "bob", data: { departedCount: 3 }, now, maxDepartedCount: 100 });
-      return republished;
-    };
+    let interrupting: Promise<void> | undefined;
     await unpublishGut({
       firestore: {
         bulkWriter: () => firestore.bulkWriter(),
         collection: () => ({
           doc: () => ({
-            delete: () => publicGutReference.delete(),
+            delete: async () => {
+              const writeResult = await publicGutReference.delete();
+              if (timing === "afterParentDeleted") {
+                await (interrupting ??= interruption());
+              }
+              return writeResult;
+            },
             collection: (collectionName: string) => ({
               get: async () => {
                 const snapshot = await publicGutReference.collection(collectionName).get();
-                await (republishing ??= republishAndWrite());
+                if (timing === "afterSubcollectionsRead") {
+                  await (interrupting ??= interruption());
+                }
                 return snapshot;
               },
             }),
@@ -313,11 +313,52 @@ describe("公開・フォロー・ブロック・削除", () => {
       } as unknown as Firestore,
       uid: "bob",
     });
-    expect((await firestore.doc("publicGuts/bob").get()).get("followCode")).toBe((await republishing)!.followCode);
-    expect(await documentIDs("publicGuts/bob/posts")).toEqual(["p-after", "p-old"]);
-    expect((await firestore.doc("publicGuts/bob/posts/p-old").get()).get("text")).toBe("書き直した");
-    expect((await firestore.collection("publicGuts/bob/stoolNotices").get()).docs.map((document) => document.get("departedCount"))).toEqual([3]);
-    expect(await documentIDs("publicGuts/bob/stoolNotices")).not.toEqual(expect.arrayContaining(oldNoticeIDs));
+  }
+
+  /** 公開し直して、投稿 p-old を書き直し、投稿 p-after を書き足し、知らせ (旅立った菌 3 匹) を保存する。公開し直した時のフォローの ID を返す */
+  async function republishAndWrite(): Promise<string> {
+    const { followCode } = await publishGut({ firestore, uid: "bob", now });
+    await savePublishedGutPosts({
+      firestore,
+      uid: "bob",
+      posts: [
+        { id: "p-old", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "書き直した", postedDateTime: now.toISOString() },
+        { id: "p-after", authorName: "酪酸菌", authorHandle: "butyr", authorBacteriumID: "b", text: "後から", postedDateTime: now.toISOString() },
+      ],
+      generationStartedDateTime: now,
+    });
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 3 }, now, maxDepartedCount: 100 });
+    return followCode!;
+  }
+
+  // 親を消した直後: 公開し直して書いた文書は、親を消した時刻より後に書かれたため、読んでも消さない (時刻で絞る守り)。
+  // 下を読んだ後: 読んだ時の p-old は親を消す前の文書だが、消す前に書き直されたため消さない (lastUpdateTime の前提条件の守り)
+  for (const timing of ["afterParentDeleted", "afterSubcollectionsRead"] as const) {
+    it(`公開をやめる処理の途中 (${timing}) に公開し直しても、作り直した PublicGut と、その後に書いた投稿と知らせは消えず、前の投稿と知らせは消える`, async () => {
+      await seedFollowing();
+      let republishedFollowCode: string | undefined;
+      await unpublishGutInterrupted({
+        timing,
+        interruption: async () => {
+          republishedFollowCode = await republishAndWrite();
+        },
+      });
+      expect((await firestore.doc("publicGuts/bob").get()).get("followCode")).toBe(republishedFollowCode);
+      expect(await documentIDs("publicGuts/bob/posts")).toEqual(["p-after", "p-old"]);
+      expect((await firestore.doc("publicGuts/bob/posts/p-old").get()).get("text")).toBe("書き直した");
+      expect((await firestore.collection("publicGuts/bob/stoolNotices").get()).docs.map((document) => document.get("departedCount"))).toEqual([3]);
+    });
+  }
+
+  it("公開をやめる処理の途中に、別の公開をやめる処理が下の文書を先に消しても、失敗せずにすべて消える", async () => {
+    await seedFollowing();
+    await unpublishGutInterrupted({
+      timing: "afterSubcollectionsRead",
+      interruption: () => unpublishGut({ firestore, uid: "bob" }),
+    });
+    expect((await firestore.doc("publicGuts/bob").get()).exists).toBe(false);
+    expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
+    expect(await documentIDs("publicGuts/bob/stoolNotices")).toEqual([]);
   });
 
   it("投稿を作り始めた後に公開し直した腸には、その投稿を保存しない。作り始める前に公開し直していれば保存する", async () => {
