@@ -1,0 +1,36 @@
+import SwiftData
+import WidgetKit
+
+/// きんぐらむの Widget に描き直しを頼む。今日集めた菌の数が変わり得る記録の変更 (追加・削除) の後に呼ぶ
+func reloadKingramWidgets() {
+    WidgetCenter.shared.reloadTimelines(ofKind: kingramWidgetKind)
+}
+
+/// 記録を 1 件入れて保存し、保存できたら Widget に描き直しを頼む。アプリを閉じる前に端末へ書くため、自動の保存を待たずに保存する。
+/// 保存に失敗した時は投げ、描き直しは頼まない (変更は文脈に残り、自動の保存でもう一度書かれる)。
+// reloadWidgets の既定値 reloadKingramWidgets: 画面から呼ぶ時は本物の Widget に頼むため (テストは呼ばれたかを数える関数を渡す)
+// save の既定値 ModelContext.save: 端末へ書くため (SwiftData は保存を失敗させる入れ物を作れないため、テストは投げる関数を渡す)
+func insertRecord(
+    record: some PersistentModel,
+    context: ModelContext,
+    save: @MainActor (ModelContext) throws -> Void = { try $0.save() },
+    reloadWidgets: @MainActor () -> Void = reloadKingramWidgets
+) throws {
+    context.insert(record)
+    try save(context)
+    reloadWidgets()
+}
+
+/// 記録を 1 件消して保存し、保存できたら Widget に描き直しを頼む。保存に失敗した時は投げ、描き直しは頼まない。
+// reloadWidgets の既定値 reloadKingramWidgets: 画面から呼ぶ時は本物の Widget に頼むため (テストは呼ばれたかを数える関数を渡す)
+// save の既定値 ModelContext.save: 端末へ書くため (SwiftData は保存を失敗させる入れ物を作れないため、テストは投げる関数を渡す)
+func deleteRecord(
+    record: some PersistentModel,
+    context: ModelContext,
+    save: @MainActor (ModelContext) throws -> Void = { try $0.save() },
+    reloadWidgets: @MainActor () -> Void = reloadKingramWidgets
+) throws {
+    context.delete(record)
+    try save(context)
+    reloadWidgets()
+}

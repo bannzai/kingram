@@ -36,7 +36,10 @@
     }
 
     /// 開発者メニューの操作を実行し、失敗した時は画面の上に出す理由の文字を返す。成功した時は nil (前の失敗の表示を消すため)。
-    func developerMenuErrorMessage(operation: () throws -> Void) -> String? {
+    /// 記録か調整値が変わり得るため、成否を問わず操作の後に `reloadWidgets` で Widget に描き直しを頼む。
+    // reloadWidgets の既定値 reloadKingramWidgets: 画面から呼ぶ時は本物の Widget に頼むため (テストは呼ばれたかを数える関数を渡す)
+    func developerMenuErrorMessage(operation: () throws -> Void, reloadWidgets: @MainActor () -> Void = reloadKingramWidgets) -> String? {
+        defer { reloadWidgets() }
         do {
             try operation()
             return nil
@@ -125,6 +128,12 @@
                             tuningRow(field: field)
                         }
                     }
+                    // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
+                    Section("Widget の経過") {
+                        Text(kingramWidgetDiagnostics().joined(separator: "\n"))
+                            .font(.caption.monospaced())
+                            .accessibilityIdentifier("developer_menu_widget_diagnostics")
+                    }
                 }
                 .scrollContentBackground(.hidden)
                 .background(Color(.systemGroupedBackground))
@@ -197,7 +206,7 @@
             }
         }
 
-        /// 操作を実行し、失敗した時は理由を画面の上に出す。成功したら前の失敗の理由を消す。
+        /// 操作を実行し、失敗した時は理由を画面の上に出す。成功したら前の失敗の理由を消す (Widget の描き直しの依頼は `developerMenuErrorMessage`)。
         private func perform(operation: () throws -> Void) {
             errorMessage = developerMenuErrorMessage(operation: operation)
         }

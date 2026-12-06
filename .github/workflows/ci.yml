@@ -77,19 +77,21 @@ jobs:
         with:
           persist-credentials: false
       - run: xcodebuild -version
+      # Simulator 向けをその場の署名 (CODE_SIGN_IDENTITY=-) で作る。署名しないビルドでは entitlements が埋まらず、
+      # アプリと Widget が共有する保存の場所 (App Group) が取れないため (Makefile の SIMULATOR_SIGNING と同じ指定)
       - name: Build
         run: |
           set -o pipefail
           xcodebuild -project Kingram.xcodeproj -scheme Kingram \
             -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
       - name: Test
         run: |
           set -o pipefail
           xcodebuild -project Kingram.xcodeproj -scheme Kingram \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
             -resultBundlePath tmp/TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO test
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
       # UI テストが添付した画面のスクリーンショットを取り出す (AGENTS.md「検証方法」の画面の確認に使う)。
       # Build が失敗した時は Test が動かずテスト結果が無いため、取り出さない
       # (失敗のログに、本当の原因ではないこの step の失敗を混ぜない)。

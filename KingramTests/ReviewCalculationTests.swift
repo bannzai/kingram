@@ -44,7 +44,9 @@ struct ReviewCalculationTests {
             bacteriumScale: 1,
             wiggleSecondsLowerBound: 2.5,
             wiggleSecondsUpperBound: 6.5,
-            gutPostsPerOpen: 12
+            gutPostsPerOpen: 12,
+            widgetDrawnBacteriaLimit: 60,
+            widgetBacteriumScale: 2
         )
     }
 

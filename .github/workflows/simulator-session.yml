@@ -36,6 +36,9 @@ jobs:
       duration_minutes: ${{ inputs.duration_minutes }}
       build_project: Kingram.xcodeproj
       build_scheme: Kingram
+      # Simulator 向けをその場の署名で作る。署名しないと entitlements が埋まらず、アプリと Widget が共有する保存の場所
+      # (App Group) が取れず Widget が記録を読めないため (Makefile の SIMULATOR_SIGNING と同じ指定)
+      build_extra_args: CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
     secrets:
       TS_OIDC_CLIENT_ID: ${{ secrets.TS_OIDC_CLIENT_ID }}
       TS_OIDC_AUDIENCE: ${{ secrets.TS_OIDC_AUDIENCE }}

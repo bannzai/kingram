@@ -168,8 +168,19 @@ struct DeveloperMenuTests {
     @Test func developerMenuErrorMessageReportsFailure() {
         /// テストで投げる失敗
         struct ExpectedFailure: Error {}
-        #expect(developerMenuErrorMessage {} == nil)
-        #expect(developerMenuErrorMessage { throw ExpectedFailure() } == "失敗: ExpectedFailure()")
+        #expect(developerMenuErrorMessage(operation: {}, reloadWidgets: {}) == nil)
+        #expect(developerMenuErrorMessage(operation: { throw ExpectedFailure() }, reloadWidgets: {}) == "失敗: ExpectedFailure()")
+    }
+
+    /// 開発者メニューの操作の後は、成功しても失敗しても Widget に描き直しを 1 回頼む (記録か調整値が変わり得るため)。
+    @Test func developerMenuOperationRequestsWidgetReload() {
+        /// テストで投げる失敗
+        struct ExpectedFailure: Error {}
+        var reloadCount = 0
+        _ = developerMenuErrorMessage(operation: {}, reloadWidgets: { reloadCount += 1 })
+        #expect(reloadCount == 1)
+        _ = developerMenuErrorMessage(operation: { throw ExpectedFailure() }, reloadWidgets: { reloadCount += 1 })
+        #expect(reloadCount == 2)
     }
 
     /// 集めた菌の数の文字は、同梱のデータを読めた時は「<数> 匹」、読めなかった時は「同梱のデータを読めない」。
