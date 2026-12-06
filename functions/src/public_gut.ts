@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { type Firestore, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
-import { keepDailyAICallOfDeletedUser } from "./ai_call_limit";
+import { deleteUserKeepingDailyAICall } from "./ai_call_limit";
 import type { GeneratedGutPost } from "./gut_posts";
 
 // 腸の公開・フォロー・お通じの知らせ・通報・ブロック・データの削除 (issue #30)。保存する形は owner が承認した型 (issue #30 の本文) のとおり。
@@ -373,13 +373,16 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
 
 /**
  * 自分のデータを全部消す: `users/{uid}` (その下の `Following`・`Block` を含む) と `publicGuts/{uid}` (その下の投稿と知らせを含む)。冪等。
- * 消す前に、その日の AI の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts` に移す: 消した後も同じ利用者の 1 人 1 日の上限を数え続け、
+ * `User` を消す時に、その日の AI の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts` に移す (`deleteUserKeepingDailyAICall`): 消した後も同じ利用者の 1 人 1 日の上限を数え続け、
  * データを消すたびに回数を戻して全体の上限を 1 人で使い切らせないため (`reserveAICall`。documents/DIRECTION.md「決めたこと」)
  */
 export async function deleteMyData({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
-  await keepDailyAICallOfDeletedUser({ firestore, uid });
+  const userReference = firestore.collection("users").doc(uid);
+  await deleteUserKeepingDailyAICall({ firestore, uid });
+  // 下のコレクションだけを消し、親は消し直さない: 回数を移した後に予約が作り直した User (その回数を持つ) を消さないため
   await Promise.all([
-    firestore.recursiveDelete(firestore.collection("users").doc(uid)),
+    firestore.recursiveDelete(userReference.collection("following")),
+    firestore.recursiveDelete(userReference.collection("blocks")),
     unpublishGut({ firestore, uid }),
   ]);
 }

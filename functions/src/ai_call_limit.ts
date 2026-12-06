@@ -59,7 +59,7 @@ export interface DailyAICall {
 }
 
 /**
- * 今の回数から、もう 1 回呼んでよいかを決める。`deletedUserCount` は、この利用者がその日にデータを消す前に呼んだ回数 (`keepDailyAICallOfDeletedUser`) で、
+ * 今の回数から、もう 1 回呼んでよいかを決める。`deletedUserCount` は、この利用者がその日にデータを消す前に呼んだ回数 (`deleteUserKeepingDailyAICall`) で、
  * 利用者の回数はこれと `userDailyAICall` の大きい方から数える。呼んでよい時は、予約した後の利用者の回数と全体の回数を返す。
  * `userDailyAICall` の日付が `date` より前 (前の日の回数) の時は 0 回として数える。
  * `date` より後の日付の回数がある時 (0 時をまたいで、前の日に始めた予約が次の日の予約より後に書かれる時) は断る:
@@ -122,16 +122,22 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
 }
 
 /**
- * データを消す利用者の、その日の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts.{uid}` に移す (`deleteMyData` が消す前に呼ぶ)。
- * 回数が無い時は何もしない。同じ日に何度消しても、そのたびの回数 (前に移した回数から数え続けた値) で置き換える
+ * データを消す利用者の `users/{uid}` を消し、その日の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts.{uid}` に移す (`deleteMyData` が呼ぶ)。
+ * 読む・移す・消すを 1 つの transaction で行う: `reserveAICall` も同じ文書を transaction で読み書きするため、どちらかが先に終わり、
+ * 予約で増えた回数を移さずに消すことがない。`users/{uid}` の下のコレクション (Following・Block) は消さない (呼び出し側が消す)。
+ * 回数が無い時は消すだけにする。同じ日に何度消しても、そのたびの回数 (前に移した回数から数え続けた値) で置き換える
  */
-export async function keepDailyAICallOfDeletedUser({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
-  const dailyAICall = (await firestore.collection("users").doc(uid).get()).get("dailyAICall") as DailyAICall | undefined;
-  if (dailyAICall === undefined) {
-    return;
-  }
-  await firestore
-    .collection("aiDailyCounts")
-    .doc(dailyAICall.date)
-    .set({ id: dailyAICall.date, deletedUserCounts: { [uid]: dailyAICall.count } }, { merge: true });
+export async function deleteUserKeepingDailyAICall({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
+  const userReference = firestore.collection("users").doc(uid);
+  await firestore.runTransaction(async (transaction) => {
+    const dailyAICall = (await transaction.get(userReference)).get("dailyAICall") as DailyAICall | undefined;
+    if (dailyAICall !== undefined) {
+      transaction.set(
+        firestore.collection("aiDailyCounts").doc(dailyAICall.date),
+        { id: dailyAICall.date, deletedUserCounts: { [uid]: dailyAICall.count } },
+        { merge: true },
+      );
+    }
+    transaction.delete(userReference);
+  });
 }

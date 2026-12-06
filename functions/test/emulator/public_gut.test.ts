@@ -64,6 +64,31 @@ describe("reserveAICall", () => {
     expect(await reserveAICall({ firestore, uid: "bob", now })).toBe(true);
   });
 
+  it("データを全部消す途中 (User を消して回数を移した後) に予約しても、その回数は消えず、上限を超えて予約できない", async () => {
+    for (let index = 0; index < USER_DAILY_AI_CALL_LIMIT - 1; index++) {
+      await reserveAICall({ firestore, uid: "alice", now });
+    }
+    // User を消した後、下のコレクションを消す前に予約が入る順を決めて再現する
+    let reservedDuringDeletion: Promise<boolean> | undefined;
+    await deleteMyData({
+      firestore: new Proxy(firestore, {
+        get(target, property) {
+          if (property === "recursiveDelete") {
+            return async (...arguments_: Parameters<typeof firestore.recursiveDelete>) => {
+              await (reservedDuringDeletion ??= reserveAICall({ firestore: target, uid: "alice", now }));
+              return target.recursiveDelete(...arguments_);
+            };
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      }),
+      uid: "alice",
+    });
+    expect(await reservedDuringDeletion).toBe(true);
+    expect(await reserveAICall({ firestore, uid: "alice", now })).toBe(false);
+  });
+
   it("上限の 1 つ手前でデータを全部消した利用者は、消した後に 1 回だけ予約できる", async () => {
     for (let index = 0; index < USER_DAILY_AI_CALL_LIMIT - 1; index++) {
       await reserveAICall({ firestore, uid: "alice", now });
