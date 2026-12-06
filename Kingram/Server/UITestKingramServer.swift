@@ -10,7 +10,7 @@
             case answer
             /// 上限に達した答えを返す
             case limitReached
-            /// 通信に失敗する
+            /// 通信に失敗する。自分の腸の公開の状態を読む操作も、1 回目だけ失敗する (読めなかった後に読み直せることを UI テストで確かめるため)
             case failing
         }
 
@@ -38,12 +38,16 @@
         private var isFollowingFriend = false
         /// ブロックしているか
         private var isFriendBlocked = false
+        /// 自分の腸の公開の状態を読む操作を、あと何回失敗させるか
+        private var fetchMyPublicGutFailureCount: Int
         /// フォローできる人のお通じの知らせの ID。開くたびに同じ知らせを返す (アプリが 2 回出さないことを確かめるため)
         private let friendStoolNoticeID = "notice-1"
 
         /// `aiAnswerMode` の答え方で作る。class には memberwise init が無いため書く (状態を持つため class にしている)
         init(aiAnswerMode: AIAnswerMode) {
             self.aiAnswerMode = aiAnswerMode
+            // 1 回: 読めなかった時の表示と、読み直して読めた時の表示の両方を 1 回の起動で確かめるため
+            fetchMyPublicGutFailureCount = aiAnswerMode == .failing ? 1 : 0
         }
 
         /// 答え方に従って、決まった食材・上限・失敗を返す
@@ -71,9 +75,13 @@
             }
         }
 
-        /// 公開していれば自分のフォローの ID を返す
+        /// 公開していれば自分のフォローの ID を返す。失敗させる回数が残っていれば失敗する
         func fetchMyPublicGut() async throws -> MyPublicGut {
-            MyPublicGut(followCode: isPublished ? Self.myFollowCode : nil)
+            if fetchMyPublicGutFailureCount > 0 {
+                fetchMyPublicGutFailureCount -= 1
+                throw Failure()
+            }
+            return MyPublicGut(followCode: isPublished ? Self.myFollowCode : nil)
         }
 
         /// 公開して、自分のフォローの ID を返す

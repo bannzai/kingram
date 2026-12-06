@@ -212,7 +212,8 @@ export function keepAllowedGutPosts({
 }
 
 /**
- * その日の記録から菌たちの投稿を作って返す。腸を公開している利用者なら、作った投稿を `savePublishedGutPosts` で公開の投稿にも保存する。
+ * その日の記録から菌たちの投稿を作って返す。腸を公開している利用者なら、作った投稿を `savePublishedGutPosts` で公開の投稿にも保存する
+ * (作り始めた日時を渡す。`savePublishedGutPosts` の説明)。
  * メンテナンス中か上限に達していれば、Claude を呼ばずに limitReached を返す。
  * Claude が答えなかった時は HttpsError("aborted") を投げる。
  */
@@ -225,8 +226,9 @@ export async function generateGutPosts({
   uid: string;
   data: unknown;
   dependencies: AICallDependencies;
-  savePublishedGutPosts: (uid: string, posts: GeneratedGutPost[]) => Promise<void>;
+  savePublishedGutPosts: (uid: string, posts: GeneratedGutPost[], generationStartedDateTime: Date) => Promise<void>;
 }): Promise<GutPostResult> {
+  const generationStartedDateTime = dependencies.now();
   const request = parseGutPostRequest({ data, master: dependencies.master });
   if (!(await isAICallAvailable({ uid, dependencies }))) {
     return { status: "limitReached" };
@@ -236,6 +238,6 @@ export async function generateGutPosts({
     throw new HttpsError("aborted", "Claude declined to write posts");
   }
   const posts = keepAllowedGutPosts({ answer, bacteria: dependencies.master.bacteria, now: dependencies.now() });
-  await savePublishedGutPosts(uid, posts);
+  await savePublishedGutPosts(uid, posts, generationStartedDateTime);
   return { status: "ok", posts };
 }

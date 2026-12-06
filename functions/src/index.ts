@@ -75,7 +75,8 @@ export const generateGutPosts = onCall(
       uid: requireUID(request),
       data: request.data,
       dependencies: aiCallDependencies,
-      savePublishedGutPosts: (uid, posts) => savePublishedGutPosts({ firestore, uid, posts }),
+      savePublishedGutPosts: (uid, posts, generationStartedDateTime) =>
+        savePublishedGutPosts({ firestore, uid, posts, generationStartedDateTime }),
     }),
 );
 

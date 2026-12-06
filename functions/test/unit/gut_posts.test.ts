@@ -139,7 +139,8 @@ describe("generateGutPosts", () => {
     });
     expect(result.status).toBe("ok");
     expect(result.status === "ok" && result.posts.map((post) => post.text)).toEqual(["ごぼう きた"]);
-    expect(savePublishedGutPosts).toHaveBeenCalledWith("user-1", result.status === "ok" ? result.posts : []);
+    // 作り始めた日時: 差し替えの dependencies.now() の日時
+    expect(savePublishedGutPosts).toHaveBeenCalledWith("user-1", result.status === "ok" ? result.posts : [], new Date("2026-12-05T12:00:00Z"));
   });
 
   it("上限に達していると Claude を呼ばず、保存もせずに limitReached を返す", async () => {

@@ -125,30 +125,40 @@ export async function publishGut({ firestore, uid, now }: { firestore: Firestore
 /**
  * 自分の腸の公開をやめる。`PublicGut` と、その下の `PublicGutPost`・`StoolNotice` を消す。公開していなくても成功する (冪等)。
  * 先に親の `PublicGut` を消し、その後に下の文書を消す: 投稿と知らせの保存 (`savePublishedGutPosts`・`noticeStool`) は親があることを
- * transaction で確かめてから書くため、親を消した後に書かれることはなく、親を消す前に書かれた分は後の削除で消える
+ * transaction で確かめてから書くため、親を消した後に書かれることはなく、親を消す前に書かれた分は後の削除で消える。
+ * 後の削除は下の 2 つのコレクションだけにし、親を消し直さない: 下を消している間に公開し直した時 (`publishGut`)、作り直した `PublicGut` を消さないため
  */
 export async function unpublishGut({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
   const publicGutReference = firestore.collection("publicGuts").doc(uid);
   await publicGutReference.delete();
-  await firestore.recursiveDelete(publicGutReference);
+  await Promise.all([
+    firestore.recursiveDelete(publicGutReference.collection("posts")),
+    firestore.recursiveDelete(publicGutReference.collection("stoolNotices")),
+  ]);
 }
 
-/** 公開中の人なら、AI が作った投稿を `PublicGutPost` に保存する。公開していなければ何もしない。公開しているかの確かめと保存を 1 つの transaction で行う (`unpublishGut` の説明) */
+/**
+ * 公開中の人なら、AI が作った投稿を `PublicGutPost` に保存する。公開していなければ何もしない。公開しているかの確かめと保存を 1 つの transaction で行う (`unpublishGut` の説明)。
+ * 投稿を作り始めた日時 (`generationStartedDateTime`) より後に公開し直した人にも保存しない: 公開をやめる前に作り始めた投稿を、公開し直した腸に載せないため
+ */
 export async function savePublishedGutPosts({
   firestore,
   uid,
   posts,
+  generationStartedDateTime,
 }: {
   firestore: Firestore;
   uid: string;
   posts: GeneratedGutPost[];
+  generationStartedDateTime: Date;
 }): Promise<void> {
   if (posts.length === 0) {
     return;
   }
   const publicGutReference = firestore.collection("publicGuts").doc(uid);
   await firestore.runTransaction(async (transaction) => {
-    if (!(await transaction.get(publicGutReference)).exists) {
+    const publicGut = await transaction.get(publicGutReference);
+    if (!publicGut.exists || (publicGut.get("publishedDateTime") as Timestamp).toMillis() > generationStartedDateTime.getTime()) {
       return;
     }
     for (const post of posts) {

@@ -83,7 +83,8 @@ describe("公開の投稿の保存", () => {
       uid: "alice",
       data,
       dependencies: createTestAICallDependencies({ answer }),
-      savePublishedGutPosts: (uid, posts) => savePublishedGutPosts({ firestore, uid, posts }),
+      savePublishedGutPosts: (uid, posts, generationStartedDateTime) =>
+        savePublishedGutPosts({ firestore, uid, posts, generationStartedDateTime }),
     });
     const posts = (await firestore.collection("publicGuts/alice/posts").get()).docs.map((document) => document.data());
     expect(posts).toHaveLength(1);
@@ -101,7 +102,8 @@ describe("公開の投稿の保存", () => {
       uid: "bob",
       data,
       dependencies: createTestAICallDependencies({ answer }),
-      savePublishedGutPosts: (uid, posts) => savePublishedGutPosts({ firestore, uid, posts }),
+      savePublishedGutPosts: (uid, posts, generationStartedDateTime) =>
+        savePublishedGutPosts({ firestore, uid, posts, generationStartedDateTime }),
     });
     expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
     expect((await firestore.doc("publicGuts/bob").get()).exists).toBe(false);
@@ -146,6 +148,7 @@ describe("公開・フォロー・ブロック・削除", () => {
         { id: "p-old", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "古い", postedDateTime: "2026-12-05T10:00:00.000Z" },
         { id: "p-new", authorName: "酪酸菌", authorHandle: "butyr", authorBacteriumID: "b", text: "新しい", postedDateTime: "2026-12-05T11:00:00.000Z" },
       ],
+      generationStartedDateTime: now,
     });
     await noticeStool({ firestore, uid: "bob", data: { departedCount: 2 }, now, maxDepartedCount: 100 });
     await followGut({ firestore, uid: "alice", data: { followCode: followCode!.toLowerCase() }, now });
@@ -246,6 +249,7 @@ describe("公開・フォロー・ブロック・削除", () => {
       firestore,
       uid: "bob",
       posts: [{ id: "late", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "遅れて届いた", postedDateTime: now.toISOString() }],
+      generationStartedDateTime: now,
     });
     await noticeStool({ firestore, uid: "bob", data: { departedCount: 1 }, now, maxDepartedCount: 100 });
     expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
@@ -259,6 +263,7 @@ describe("公開・フォロー・ブロック・削除", () => {
         firestore,
         uid: "bob",
         posts: [{ id: "race", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "同時", postedDateTime: now.toISOString() }],
+        generationStartedDateTime: now,
       }),
       noticeStool({ firestore, uid: "bob", data: { departedCount: 1 }, now, maxDepartedCount: 100 }),
       unpublishGut({ firestore, uid: "bob" }),
@@ -266,6 +271,41 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect((await firestore.doc("publicGuts/bob").get()).exists).toBe(false);
     expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
     expect(await documentIDs("publicGuts/bob/stoolNotices")).toEqual([]);
+  });
+
+  it("公開をやめて下の文書を消している間に公開し直しても、作り直した PublicGut は消えない", async () => {
+    await seedFollowing();
+    // 下の文書を消す直前に公開し直す Firestore: 公開をやめる処理と公開し直す処理が重なった時の順を決めて再現する
+    let republished: { followCode: string | null } | null = null;
+    await unpublishGut({
+      firestore: new Proxy(firestore, {
+        get(target, property) {
+          if (property === "recursiveDelete") {
+            return async (...arguments_: Parameters<typeof firestore.recursiveDelete>) => {
+              republished ??= await publishGut({ firestore: target, uid: "bob", now });
+              return target.recursiveDelete(...arguments_);
+            };
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      }),
+      uid: "bob",
+    });
+    expect((await firestore.doc("publicGuts/bob").get()).get("followCode")).toBe(republished!.followCode);
+    expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
+    expect(await documentIDs("publicGuts/bob/stoolNotices")).toEqual([]);
+  });
+
+  it("投稿を作り始めた後に公開し直した腸には、その投稿を保存しない。作り始める前に公開し直していれば保存する", async () => {
+    const post = { id: "p", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "やあ", postedDateTime: now.toISOString() };
+    await publishGut({ firestore, uid: "bob", now });
+    // 公開し直した日時 (now) の 1 ミリ秒前に作り始めた投稿: 公開をやめる前に作り始めた投稿
+    await savePublishedGutPosts({ firestore, uid: "bob", posts: [post], generationStartedDateTime: new Date(now.getTime() - 1) });
+    expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
+    // 公開し直した日時と同じ日時に作り始めた投稿: 公開し直した後の記録から作った投稿
+    await savePublishedGutPosts({ firestore, uid: "bob", posts: [post], generationStartedDateTime: now });
+    expect(await documentIDs("publicGuts/bob/posts")).toEqual(["p"]);
   });
 
   it("公開をやめると、その人の PublicGut・PublicGutPost・StoolNotice が残らず、フォロー中にも出ない", async () => {
@@ -285,6 +325,7 @@ describe("公開・フォロー・ブロック・削除", () => {
       firestore,
       uid: "alice",
       posts: [{ id: "a1", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "やあ", postedDateTime: now.toISOString() }],
+      generationStartedDateTime: now,
     });
     await noticeStool({ firestore, uid: "alice", data: { departedCount: 1 }, now, maxDepartedCount: 100 });
     await reserveAICall({ firestore, uid: "alice", now });

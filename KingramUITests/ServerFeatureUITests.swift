@@ -203,6 +203,24 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertFalse(notice.waitForExistence(timeout: 5), "開き直した後に同じ知らせがもう一度出た")
     }
 
+    /// 公開の状態を読めなかった時は、読めなかったことと読み直すボタンが出て、公開のボタンは出ない。読み直して読めると公開のボタンが出る。
+    @MainActor
+    func testSharingSheetShowsReloadWhenMyPublicGutLoadFails() {
+        let app = launch(launchArgument: "-uiTestServerFailing")
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let reloadButton = app.buttons.matching(identifier: "gut_sharing_reload_my_public_gut").firstMatch
+        XCTAssertTrue(reloadButton.waitForExistence(timeout: timeout), "読み直すボタンが出ない")
+        XCTAssertTrue(app.staticTexts["公開の状態を読めませんでした もう一度お試しください"].exists, "読めなかったことが出ない")
+        XCTAssertFalse(app.buttons.matching(identifier: "gut_sharing_publish").firstMatch.exists, "読めていないのに公開のボタンが出ている")
+        attachScreenshot(app: app, name: "gut-sharing-load-failed")
+        reloadButton.tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "gut_sharing_publish").firstMatch.waitForExistence(timeout: timeout), "読み直した後に公開のボタンが出ない")
+        XCTAssertTrue(app.buttons.matching(identifier: "gut_sharing_delete_my_data").firstMatch.isEnabled, "読み直した後もデータの削除が押せない")
+    }
+
     /// 公開している腸に無い ID を入れると、見つからないことが出て、フォローしない。
     @MainActor
     func testFollowUnknownIDShowsNotFound() {

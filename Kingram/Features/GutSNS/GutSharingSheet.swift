@@ -8,6 +8,8 @@ struct GutSharingSheet: View {
 
     /// 自分の腸の公開の状態。読み終わるまでは nil
     @State private var myPublicGut: MyPublicGut?
+    /// 自分の腸の公開の状態を読めなかったか。読めなかった間は、公開のボタンの代わりに読み直すボタンを出す
+    @State private var isMyPublicGutLoadFailed = false
     /// フォローしている人のフォローの ID
     @State private var followCodes = FollowCodesList()
     /// 入れているフォローの ID
@@ -50,6 +52,11 @@ struct GutSharingSheet: View {
                             }
                         }
                         .accessibilityIdentifier("gut_sharing_unpublish")
+                    } else if isMyPublicGutLoadFailed {
+                        Button("公開の状態を読み直す") {
+                            Task { await loadMyPublicGut() }
+                        }
+                        .accessibilityIdentifier("gut_sharing_reload_my_public_gut")
                     } else {
                         Button("腸を公開する") {
                             run {
@@ -145,11 +152,22 @@ struct GutSharingSheet: View {
                 }
             }
             .task {
-                myPublicGut = try? await server.fetchMyPublicGut()
+                await loadMyPublicGut()
                 await reloadFollowing()
             }
         }
         .tint(Palette.green)
+    }
+
+    /// 自分の腸の公開の状態を読む。読めなかった時は、読めなかったことを結果の 1 行に出し、読み直すボタンを出す
+    private func loadMyPublicGut() async {
+        do {
+            myPublicGut = try await server.fetchMyPublicGut()
+            isMyPublicGutLoadFailed = false
+        } catch {
+            isMyPublicGutLoadFailed = true
+            resultMessage = "公開の状態を読めませんでした もう一度お試しください"
+        }
     }
 
     /// フォローしている人のフォローの ID を読み直す
