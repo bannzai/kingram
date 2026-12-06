@@ -35,12 +35,12 @@ struct WalkInputSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
-                        if !isSaved, let minutes = parseMinutes(text: minutesInput) {
+                        if let minutes = walkMinutesToSave(isSaved: isSaved, text: minutesInput) {
                             isSaved = true
                             onSave(minutes)
                         }
                     }
-                    .disabled(isSaved || parseMinutes(text: minutesInput) == nil)
+                    .disabled(walkMinutesToSave(isSaved: isSaved, text: minutesInput) == nil)
                     .accessibilityIdentifier("record_walk_save")
                 }
             }

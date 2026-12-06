@@ -263,4 +263,114 @@ final class RecordScreenTests: XCTestCase {
         element(app, identifier: "record_previous_day").tap()
         XCTAssertTrue(element(app, identifier: "record_walk_row").waitForExistence(timeout: timeout), "前の日に戻ると歩いた記録の行が無い")
     }
+
+    /// `element` の label が `label` と等しい (`isEqual` が false なら等しくない) 状態になるまで待ち、なったかを返す。画面の更新が XCUITest の読み取りより遅れることがあるため待つ
+    @MainActor
+    private func waitForLabel(element: XCUIElement, label: String, isEqual: Bool) -> Bool {
+        XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: isEqual ? "label == %@" : "label != %@", label), object: element)], timeout: timeout) == .completed
+    }
+
+    /// 起きてはいけない画面の変化 (日付の選び直し) が起きるなら起き終わるまで待つ。起きないことを確かめるため、条件でなく時間で待つ
+    @MainActor
+    private func waitForUnexpectedUpdate() {
+        // 2 秒: 前に戻った時の画面の更新より十分長い。選び直しを外した確認の実行 (CI) では、この待ちの間に今日へ変わって落ちた
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+    }
+
+    /// `name` の名前で今の画面のスクリーンショットを結果に残す (CI の artifact `screenshots` で見るため)
+    @MainActor
+    private func attachScreenshot(app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// 記録の画面から開発者メニューを開き、`identifier` のボタンが押せる所までなぞって押し、閉じる。`screenshotName` があれば、押す前の開発者メニューをその名前で残す
+    @MainActor
+    private func tapDeveloperMenuButton(app: XCUIApplication, identifier: String, screenshotName: String? = nil) {
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが出ない")
+        let button = app.buttons[identifier]
+        // 6 回: 調整値の 12 行の下にある操作まで、画面 2 枚分あまりをなぞる上限
+        for _ in 0..<6 where !(button.exists && button.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(button.exists && button.isHittable, "開発者メニューに \(identifier) が無い")
+        if let screenshotName {
+            attachScreenshot(app: app, name: screenshotName)
+        }
+        button.tap()
+        app.buttons["developer_menu_close"].tap()
+        XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "開発者メニューを閉じた後に記録の画面に戻らない")
+    }
+
+    /// 実感を選んで保存した後に、開発者メニューで記録を全部消すと、実感の丸の選択も消える (保存データと画面の選択がずれない)。
+    @MainActor
+    func testFeelingFormFollowsDeletedRecords() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let levels: [(identifier: String, level: Int)] = [("belly_lightness", 4), ("skin_condition", 2), ("mood", 3)]
+        chooseFeeling(app, levels: levels)
+        assertFeeling(app, levels: levels)
+
+        tapDeveloperMenuButton(app: app, identifier: "developer_menu_delete_all_records")
+        for (identifier, level) in levels {
+            XCTAssertTrue(
+                XCTWaiter().wait(
+                    for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == NO"), object: element(app, identifier: "record_feeling_\(identifier)_\(level)"))],
+                    timeout: timeout) == .completed,
+                "記録を全部消しても実感の \(identifier) で \(level) が選ばれたまま")
+        }
+    }
+
+    /// 前の日を今日として開いたままの記録の画面に、日付が変わった通知が届くと、新しい今日を選び直す。
+    @MainActor
+    func testDateChangeNotificationSelectsNewToday() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let dateLabel = element(app, identifier: "record_date")
+        XCTAssertTrue(dateLabel.waitForExistence(timeout: timeout), "日付が出ない")
+        let today = dateLabel.label
+
+        tapDeveloperMenuButton(app: app, identifier: "developer_menu_keep_record_screen_on_previous_day", screenshotName: "developer-menu-date-change")
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: false), "開発者メニューで前の日に開いたままにしても日付が今日のまま")
+        attachScreenshot(app: app, name: "record-kept-on-previous-day")
+
+        tapDeveloperMenuButton(app: app, identifier: "developer_menu_post_significant_time_change")
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: true), "日付が変わった通知が届いても今日を選び直さない: \(dateLabel.label)")
+        attachScreenshot(app: app, name: "record-after-date-change")
+        XCTAssertFalse(element(app, identifier: "record_next_day").isEnabled, "選び直した今日から次の日へ進める")
+    }
+
+    /// 前の日を今日として開いたままの記録の画面で、アプリが前に戻ると新しい今日を選び直す。
+    /// 選び直した後に前の日を選んでから前に戻っても前の日のまま (画面が覚えている今日も新しい今日に変わっている)。
+    @MainActor
+    func testReturningToForegroundSelectsNewToday() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let dateLabel = element(app, identifier: "record_date")
+        XCTAssertTrue(dateLabel.waitForExistence(timeout: timeout), "日付が出ない")
+        let today = dateLabel.label
+
+        tapDeveloperMenuButton(app: app, identifier: "developer_menu_keep_record_screen_on_previous_day")
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: false), "開発者メニューで前の日に開いたままにしても日付が今日のまま")
+        let previousDay = dateLabel.label
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: true), "前に戻っても今日を選び直さない: \(dateLabel.label)")
+
+        element(app, identifier: "record_previous_day").tap()
+        XCTAssertTrue(waitForLabel(element: dateLabel, label: previousDay, isEqual: true), "前の日に切り替わらない")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(dateLabel.waitForExistence(timeout: timeout), "前に戻った後に日付が出ない")
+        waitForUnexpectedUpdate()
+        XCTAssertEqual(dateLabel.label, previousDay, "日付が変わっていないのに、前に戻ると前の日から今日へ選び直した")
+    }
 }
