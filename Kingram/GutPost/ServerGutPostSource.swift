@@ -9,11 +9,22 @@ struct ReceivedGutPosts: Codable {
     var request: GutPostRequest
     /// 受け取った投稿
     var posts: [GutPost]
+    /// この投稿の受け取りを始めた時の番号 (`GutPostCache.beginReceiving()` が返した番号)。後から始めた受け取りの答えだけで置き換えるため
+    var receivingNumber: Int
+}
+
+/// 始めた受け取り 1 回 (`GutPostCache.beginReceiving()` の答え)。答えを書く時に `GutPostCache.write(received:receiving:)` に渡す
+struct GutPostReceiving {
+    /// 始めた時の世代。`GutPostCache.clear()` のたびに変わり、違う時は答えを書かない
+    var generation: String
+    /// 始めた順の番号。書いてある投稿の番号より大きい時だけ書く
+    var number: Int
 }
 
 /// その日に最後に受け取った投稿を、端末のファイル 1 つに置くもの。書けない・読めない時は持っていないものとして扱う。
-/// 受け取りを始めるたびと捨てるたびに変わる世代を隣のファイルに持ち、一番新しく始めた受け取りの答えだけを書く (`write(received:generation:)`)。
-/// 先に始めた受け取りの答えが後から返っても、後から始めた受け取りの答えや、捨てた後の空の状態を上書きしない。
+/// 捨てるたびに変わる世代と、受け取りを始めた順の番号を隣のファイルに持つ (`write(received:receiving:)`)。
+/// 捨てる前に始めた受け取りの答えは書かず、先に始めた受け取りの答えは、後から始めた受け取りの答えを上書きしない。
+/// 後から始めた受け取りが失敗した時は、先に始めた受け取りの答えを書く (同じ依頼が重なった時に、受け取れた投稿を捨てないため)。
 struct GutPostCache {
     /// 置き場所のファイル
     var fileURL: URL
@@ -23,22 +34,22 @@ struct GutPostCache {
         fileURL.appendingPathExtension("generation")
     }
 
-    /// 今の世代。`beginReceiving()` と `clear()` のたびに変わる。まだ 1 度も変えていない時は空文字
+    /// 受け取りを始めた順の番号を置くファイル (置き場所のファイルの名前に `.receiving` を足したもの)
+    private var receivingNumberFileURL: URL {
+        fileURL.appendingPathExtension("receiving")
+    }
+
+    /// 今の世代。`clear()` のたびに変わる。まだ 1 度も変えていない時は空文字
     func generation() -> String {
         (try? String(contentsOf: generationFileURL, encoding: .utf8)) ?? ""
     }
 
-    /// 受け取りを始める。世代を新しくして返す。答えを書く時に `write(received:generation:)` に渡す
-    func beginReceiving() -> String {
-        renewGeneration()
-    }
-
-    /// 世代を新しい値に置き換えて返す
-    private func renewGeneration() -> String {
-        let newGeneration = UUID().uuidString
+    /// 受け取りを始める。今の世代と、前に始めた受け取りより 1 大きい番号を返す。答えを書く時に `write(received:receiving:)` に渡す
+    func beginReceiving() -> GutPostReceiving {
+        let number = ((try? String(contentsOf: receivingNumberFileURL, encoding: .utf8)).flatMap { Int($0) } ?? 0) + 1
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? newGeneration.write(to: generationFileURL, atomically: true, encoding: .utf8)
-        return newGeneration
+        try? String(number).write(to: receivingNumberFileURL, atomically: true, encoding: .utf8)
+        return GutPostReceiving(generation: generation(), number: number)
     }
 
     /// 持っている投稿を返す。無い時と読めない時は nil
@@ -50,14 +61,20 @@ struct GutPostCache {
     /// 持っている投稿を捨てる。腸の公開の状態が変わった時に呼ぶ (公開した後の投稿をサーバーに作らせ、公開の投稿に保存させるため)。無い時は何もしない
     /// 世代を新しくしてから捨てる (受け取りの途中の答えが、捨てた後に書き戻さないため)
     func clear() {
-        _ = renewGeneration()
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? UUID().uuidString.write(to: generationFileURL, atomically: true, encoding: .utf8)
+        discardPosts()
+    }
+
+    /// 持っている投稿のファイルを消す。世代は変えない。前の日に受け取った投稿を、読んだ時に消すために使う (その日の投稿だけを持つため。issue #29)
+    func discardPosts() {
         try? FileManager.default.removeItem(at: fileURL)
     }
 
-    /// 今の世代が `generation` (`beginReceiving()` が返した世代) と同じ時だけ、`received` で置き換える。違う時と書けない時は何もしない
-    /// (書けない時は、次に開いた時にもう一度サーバーを呼ぶだけのため)
-    func write(received: ReceivedGutPosts, generation startedGeneration: String) {
-        guard generation() == startedGeneration else { return }
+    /// `receiving` を始めた後に捨てられておらず、書いてある投稿より後に始めた受け取りの時だけ、`received` (その受け取りの答え) で置き換える。
+    /// そうでない時と書けない時は何もしない (書けない時は、次に開いた時にもう一度サーバーを呼ぶだけのため)
+    func write(received: ReceivedGutPosts, receiving: GutPostReceiving) {
+        guard generation() == receiving.generation, (read()?.receivingNumber ?? 0) < receiving.number else { return }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(received).write(to: fileURL, options: .atomic)
     }
@@ -84,18 +101,28 @@ struct ServerGutPostSource: GutPostSource {
     /// `request` の日の投稿を返す。投げるのは見本の読み出しが失敗した時だけ
     func posts(request: GutPostRequest) async throws -> [GutPost] {
         let today = feltDate(dateTime: now(), timeZone: .current)
-        let todayReceived = cache.read().flatMap { $0.receivedDate == today ? $0 : nil }
-        if let todayReceived, todayReceived.request == request {
+        if let todayReceived = todayReceivedPosts(today: today), todayReceived.request == request {
             return todayReceived.posts
         }
-        let startedGeneration = cache.beginReceiving()
+        let receiving = cache.beginReceiving()
         if let server, case .posts(let posts)? = try? await server.generateGutPosts(request: request) {
-            cache.write(received: ReceivedGutPosts(receivedDate: today, request: request, posts: posts), generation: startedGeneration)
+            cache.write(received: ReceivedGutPosts(receivedDate: today, request: request, posts: posts, receivingNumber: receiving.number), receiving: receiving)
             return posts
         }
-        if let todayReceived {
+        // 受け取りの途中に日が変わった時と、重なった受け取りが答えを書いた時のため、待った後の日付で読み直す
+        if let todayReceived = todayReceivedPosts(today: feltDate(dateTime: now(), timeZone: .current)) {
             return todayReceived.posts
         }
         return try await sampleSource.posts()
+    }
+
+    /// `today` に受け取った投稿を返す。無い時は nil。前の日に受け取った投稿があれば、置き場所から消して nil を返す
+    private func todayReceivedPosts(today: Date) -> ReceivedGutPosts? {
+        guard let received = cache.read() else { return nil }
+        guard received.receivedDate == today else {
+            cache.discardPosts()
+            return nil
+        }
+        return received
     }
 }

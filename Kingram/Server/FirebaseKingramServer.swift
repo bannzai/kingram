@@ -1,4 +1,3 @@
-import FirebaseAuth
 import FirebaseFunctions
 import Foundation
 
@@ -127,9 +126,7 @@ struct FirebaseKingramServer: KingramServer {
     /// 匿名ログインを済ませてから callable の `name` を `request` で呼び、答えを `Response` として読む。
     /// Functions が `not-found`・`invalid-argument` で断った時は `KingramServerError` に読み替えて投げる
     private func call<Request: Encodable & Sendable, Response: Decodable & Sendable>(name: String, request: Request) async throws -> Response {
-        if Auth.auth().currentUser == nil {
-            _ = try await Auth.auth().signInAnonymously()
-        }
+        try await anonymousSignIn.signInIfNeeded()
         do {
             return try await functions.httpsCallable(name, requestAs: Request.self, responseAs: Response.self).call(request)
         } catch {

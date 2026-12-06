@@ -3,7 +3,8 @@ import Foundation
 /// その日の記録から、AI に投稿を作ってもらう依頼 (`GutPostRequest`) を作る。
 /// 送るのは、その日の食べたもの (食材の名前と量)・歩いた分数の合計・お通じがあった時の旅立った菌の数だけで、お通じの形と実感は入れない (owner の決定。issue #21)。
 /// 依頼に入れるのはその日 (`interval`) の記録だけで、それより前の記録を渡しても数は変わらない (旅立った菌の数は `collectedBacteria(meals:stools:interval:master:tuning:)` が期間の中の記録だけで求める)。
-/// 同梱のデータに無い食材の記録は入れない。
+/// 同梱のデータに無い食材の記録は入れない。食べたものは食べた順に先頭から `gutPostRequestMealsLimit` 件まで、歩いた分数の合計は `walkMinutesUpperBound` 分までにする
+/// (記録の画面は 1 日の件数と合計を制限しないが、Functions は上限を超えた依頼を断り、その日は AI の投稿を作れなくなるため)。
 func gutPostRequest(
     meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], interval: DateInterval, master: Master, tuning: Tuning
 ) -> GutPostRequest {
@@ -13,19 +14,24 @@ func gutPostRequest(
         stool: requestStool(meals: meals, stools: stools, interval: interval, master: master, tuning: tuning))
 }
 
-/// その日の食べたものを、食べた順に、食材の名前と量にして返す。同梱のデータに無い食材の記録は入れない
+/// AI の投稿の依頼に入れる食べたものの数の上限。30: Functions が受け付ける上限 (`functions/src/gut_posts.ts` の GUT_POST_REQUEST_LIMITS.meals) と同じ数
+let gutPostRequestMealsLimit = 30
+
+/// その日の食べたものを、食べた順に、食材の名前と量にして、先頭から `gutPostRequestMealsLimit` 件まで返す。同梱のデータに無い食材の記録は入れない
 private func requestMeals(meals: [MealRecord], interval: DateInterval, master: Master) -> [GutPostRequest.Meal] {
-    meals
-        .filter { (meal: MealRecord) -> Bool in isWithinDay(dateTime: meal.eatenDateTime, interval: interval) }
-        .sorted { (left: MealRecord, right: MealRecord) -> Bool in left.eatenDateTime < right.eatenDateTime }
-        .compactMap { (meal: MealRecord) -> GutPostRequest.Meal? in
-            master.foods.first { $0.id == meal.foodID }.map { (food: Food) -> GutPostRequest.Meal in GutPostRequest.Meal(foodName: food.name, grams: meal.grams) }
-        }
+    Array(
+        meals
+            .filter { (meal: MealRecord) -> Bool in isWithinDay(dateTime: meal.eatenDateTime, interval: interval) }
+            .sorted { (left: MealRecord, right: MealRecord) -> Bool in left.eatenDateTime < right.eatenDateTime }
+            .compactMap { (meal: MealRecord) -> GutPostRequest.Meal? in
+                master.foods.first { $0.id == meal.foodID }.map { (food: Food) -> GutPostRequest.Meal in GutPostRequest.Meal(foodName: food.name, grams: meal.grams) }
+            }
+            .prefix(gutPostRequestMealsLimit))
 }
 
-/// その日に歩いた分数の合計を返す
+/// その日に歩いた分数の合計を、`walkMinutesUpperBound` 分までにして返す
 private func totalWalkMinutes(walks: [WalkRecord], interval: DateInterval) -> Int {
-    walks.filter { (walk: WalkRecord) -> Bool in isWithinDay(dateTime: walk.walkedDateTime, interval: interval) }.map(\.minutes).reduce(0, +)
+    min(walks.filter { (walk: WalkRecord) -> Bool in isWithinDay(dateTime: walk.walkedDateTime, interval: interval) }.map(\.minutes).reduce(0, +), walkMinutesUpperBound)
 }
 
 /// その日にお通じがあれば旅立った菌の数を、無ければ nil を返す

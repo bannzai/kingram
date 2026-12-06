@@ -47,8 +47,11 @@ struct ContentView: View {
         .animation(.spring, value: stoolNoticeCenter.presentedNotice)
         // アプリを開いた時 (前に出た時) に、フォローしている人の期限の内側の知らせを確かめる (issue #30)
         .task(id: scenePhase) {
-            guard scenePhase == .active, let server, let feed = try? await server.fetchFollowingFeed() else { return }
-            stoolNoticeCenter.present(notices: feed.stoolNotices)
+            guard scenePhase == .active, let server else { return }
+            // 受け取りの途中でブロックした時は、受け取った知らせを出さない (`StoolNoticeCenter.invalidateNoticeFetches()`)
+            let noticeFetchNumber = stoolNoticeCenter.noticeFetchNumber
+            guard let feed = try? await server.fetchFollowingFeed() else { return }
+            stoolNoticeCenter.present(notices: feed.stoolNotices, fetchNumber: noticeFetchNumber, now: .now)
         }
     }
 

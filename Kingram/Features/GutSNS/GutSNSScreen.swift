@@ -141,6 +141,9 @@ struct GutSNSScreen: View {
             Button("この腸をブロックする", role: .destructive) {
                 runAction { server in
                     try await server.blockGut(followCode: post.followCode)
+                    // 読み直しを待たずに、ブロックした人の投稿を除き、ブロックする前に始めた受け取りの知らせを出させない
+                    followingTimeline.removeGut(followCode: post.followCode)
+                    stoolNoticeCenter.invalidateNoticeFetches()
                     return "ブロックしました"
                 }
             }

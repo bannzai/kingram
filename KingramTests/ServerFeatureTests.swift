@@ -167,6 +167,27 @@ struct ServerFeatureTests {
         #expect(request.walkMinutes == 30)
     }
 
+    /// 食べたものは Functions の上限の件数 (30 件) ちょうどまではすべて送り、上限を超えた分は食べた順の後ろを送らない。
+    /// 歩いた分数の合計は 1 日の分数 (1440 分) ちょうどまではそのまま送り、超えた時は 1440 分にする。
+    @Test func gutPostRequestStaysWithinServerLimits() throws {
+        let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
+        let burdock = try food(name: "ごぼう")
+        let meals = (0...gutPostRequestMealsLimit).map { index in
+            MealRecord(eatenDateTime: startOfToday.addingTimeInterval(Double(index) * 60), foodID: burdock.id, grams: Double(index + 1))
+        }
+        let atLimit = gutPostRequest(
+            meals: Array(meals.prefix(gutPostRequestMealsLimit)), walks: [WalkRecord(walkedDateTime: startOfToday, minutes: 720), WalkRecord(walkedDateTime: startOfToday, minutes: 720)],
+            stools: [], interval: todayInterval, master: master, tuning: tuning)
+        #expect(atLimit.meals.count == 30)
+        #expect(atLimit.walkMinutes == 1440)
+        let overLimit = gutPostRequest(
+            meals: meals, walks: [WalkRecord(walkedDateTime: startOfToday, minutes: 800), WalkRecord(walkedDateTime: startOfToday, minutes: 800)],
+            stools: [], interval: todayInterval, master: master, tuning: tuning)
+        #expect(overLimit.meals.count == 30)
+        #expect(overLimit.meals.last?.grams == 30)
+        #expect(overLimit.walkMinutes == 1440)
+    }
+
     /// お通じの無い日は stool を null で送り、量の無い食べたものは grams を null で送る。
     @Test func gutPostRequestSendsNullForNoStoolAndNoGrams() throws {
         let json = try #require(
@@ -207,12 +228,55 @@ struct ServerFeatureTests {
     @Test func previousDayCacheIsNotUsed() async throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         let cache = temporaryCache()
+        let receiving = cache.beginReceiving()
         cache.write(
-            received: ReceivedGutPosts(receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), request: request, posts: [post(text: "昨日")]),
-            generation: cache.beginReceiving())
+            received: ReceivedGutPosts(
+                receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), request: request, posts: [post(text: "昨日")], receivingNumber: receiving.number),
+            receiving: receiving)
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "今日")]))
         #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["今日"])
         #expect(server.receivedRequests.count == 1)
+        #expect(cache.read()?.receivedDate == startOfToday)
+    }
+
+    /// 前の日に受け取った投稿は、読んだ時に置き場所から消す。今日の受け取りに失敗しても、前の日の投稿は残さず見本を出す。
+    @Test func previousDayCacheIsRemovedWhenRead() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let cache = temporaryCache()
+        let receiving = cache.beginReceiving()
+        cache.write(
+            received: ReceivedGutPosts(
+                receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), request: request, posts: [post(text: "昨日")], receivingNumber: receiving.number),
+            receiving: receiving)
+        #expect(
+            Set(try await source(server: CountingKingramServer(gutPostAnswer: nil), cache: cache).posts(request: request).map(\.id))
+                .isSubset(of: Set(samplePosts.map(\.id))))
+        #expect(cache.read() == nil)
+    }
+
+    /// 受け取りの途中で日が変わり、受け取りに失敗した時は、前の日に受け取った投稿を出さず見本を出す。
+    @Test func dayChangeDuringReceivingDoesNotShowPreviousDayPosts() async throws {
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "前の日")]))
+        // 前の日の正午から今日の正午へ進める (端末の時間帯が UTC から 12 時間以内なら、どちらも 1 日の中ほどになるため)
+        var now = startOfToday.addingTimeInterval(-12 * 60 * 60)
+        let source = ServerGutPostSource(
+            server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), now: { now })
+        _ = try await source.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
+        server.gutPostAnswer = nil
+        server.onGenerate = { [startOfToday] in now = startOfToday.addingTimeInterval(12 * 60 * 60) }
+        let posts = try await source.posts(request: GutPostRequest(meals: [], walkMinutes: 20, stool: nil))
+        #expect(!posts.map(\.text).contains("前の日"))
+        #expect(Set(posts.map(\.id)).isSubset(of: Set(samplePosts.map(\.id))))
+    }
+
+    /// 同じ依頼の受け取りが重なり、後から始めた受け取りが失敗した時は、先に始めた受け取りの答えを書く (受け取れた投稿を捨てない)。
+    @Test func earlierResponseIsKeptWhenLaterReceivingFails() async throws {
+        let cache = temporaryCache()
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "先に始めた")]))
+        // 先に始めた受け取りの途中で、後から始めた受け取りが始まり、答えを書かずに失敗した
+        server.onGenerate = { _ = cache.beginReceiving() }
+        _ = try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
+        #expect(cache.read()?.posts.map(\.text) == ["先に始めた"])
     }
 
     /// 受け取りの途中に置き場所が捨てられた (腸の公開の状態が変わった) 時は、その答えを書き戻さず、次の受け取りでサーバーを呼び直す。
@@ -236,9 +300,10 @@ struct ServerFeatureTests {
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "先に始めた")]))
         server.onGenerate = {
             // 先に始めた受け取りの途中で、後から始めた受け取りが答えを書いた
+            let laterReceiving = cache.beginReceiving()
             cache.write(
-                received: ReceivedGutPosts(receivedDate: startOfToday, request: laterRequest, posts: [post(text: "後から始めた")]),
-                generation: cache.beginReceiving())
+                received: ReceivedGutPosts(receivedDate: startOfToday, request: laterRequest, posts: [post(text: "後から始めた")], receivingNumber: laterReceiving.number),
+                receiving: laterReceiving)
         }
         _ = try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
         #expect(cache.read()?.posts.map(\.text) == ["後から始めた"])
@@ -283,6 +348,51 @@ struct ServerFeatureTests {
         #expect(try shrunkPixelSize(width: 1092, height: 500) == CGSize(width: 1092, height: 500))
         #expect(try shrunkPixelSize(width: 500, height: 1093).height == 1092)
         #expect(try shrunkPixelSize(width: 600, height: 400) == CGSize(width: 600, height: 400))
+    }
+
+    // MARK: - 匿名ログイン
+
+    /// ログインの途中に別の場所からログインを頼まれても、ログインは 1 回だけで、両方が同じログインの終わりを待つ。
+    @Test func overlappingSignInsSignInOnce() async throws {
+        var signInCount = 0
+        var isSignedIn = false
+        var isSignedInChecks = 0
+        var isGateOpen = false
+        let sharedSignIn = SharedSignIn(
+            isSignedIn: {
+                isSignedInChecks += 1
+                return isSignedIn
+            },
+            signIn: {
+                signInCount += 1
+                while !isGateOpen { await Task.yield() }
+                isSignedIn = true
+            })
+        let first = Task { try await sharedSignIn.signInIfNeeded() }
+        let second = Task { try await sharedSignIn.signInIfNeeded() }
+        // 2 つの呼び出しが、どちらもログインしていないと確かめるまで (ログインの途中に重なるまで) 待つ
+        while isSignedInChecks < 2 { await Task.yield() }
+        isGateOpen = true
+        try await first.value
+        try await second.value
+        #expect(signInCount == 1)
+        #expect(isSignedIn)
+        try await sharedSignIn.signInIfNeeded()
+        #expect(signInCount == 1)
+    }
+
+    /// ログインに失敗した時は投げ、次の呼び出しでログインをやり直す (失敗した途中のログインを待たせ続けない)。
+    @Test func failedSignInIsRetriedByNextCall() async {
+        var signInCount = 0
+        let sharedSignIn = SharedSignIn(
+            isSignedIn: { false },
+            signIn: {
+                signInCount += 1
+                throw CountingKingramServer.Failure()
+            })
+        await #expect(throws: CountingKingramServer.Failure.self) { try await sharedSignIn.signInIfNeeded() }
+        await #expect(throws: CountingKingramServer.Failure.self) { try await sharedSignIn.signInIfNeeded() }
+        #expect(signInCount == 2)
     }
 
     // MARK: - 招待のリンク
@@ -340,14 +450,26 @@ struct ServerFeatureTests {
     @Test func stoolNoticeIsPresentedOnlyOnce() {
         let center = StoolNoticeCenter(userDefaults: nil)
         let notice = FollowingFeed.StoolNotice(id: "n1", departedCount: 3, noticedDateTime: startOfToday)
-        center.present(notices: [notice])
+        center.present(notices: [notice], fetchNumber: center.noticeFetchNumber, now: startOfToday)
         #expect(center.presentedNotice == notice)
         center.dismiss(noticeID: notice.id)
-        center.present(notices: [notice])
+        center.present(notices: [notice], fetchNumber: center.noticeFetchNumber, now: startOfToday)
         #expect(center.presentedNotice == nil)
         let newNotice = FollowingFeed.StoolNotice(id: "n2", departedCount: 1, noticedDateTime: startOfToday)
-        center.present(notices: [newNotice, notice])
+        center.present(notices: [newNotice, notice], fetchNumber: center.noticeFetchNumber, now: startOfToday)
         #expect(center.presentedNotice == newNotice)
+    }
+
+    /// ブロックした (受け取りの番号を進めた) 後は、その前に始めた受け取りの知らせを出さない。ブロックの後に始めた受け取りの知らせは出す。
+    @Test func stoolNoticeFetchedBeforeBlockIsNotPresented() {
+        let center = StoolNoticeCenter(userDefaults: nil)
+        let notice = FollowingFeed.StoolNotice(id: "n1", departedCount: 3, noticedDateTime: startOfToday)
+        let fetchNumberBeforeBlock = center.noticeFetchNumber
+        center.invalidateNoticeFetches()
+        center.present(notices: [notice], fetchNumber: fetchNumberBeforeBlock, now: startOfToday)
+        #expect(center.presentedNotice == nil)
+        center.present(notices: [notice], fetchNumber: center.noticeFetchNumber, now: startOfToday)
+        #expect(center.presentedNotice == notice)
     }
 
     /// 出した知らせの ID は UserDefaults に書き、作り直しても (アプリを開き直しても) 同じ知らせを出さない。
@@ -356,9 +478,10 @@ struct ServerFeatureTests {
         let userDefaults = try #require(UserDefaults(suiteName: suiteName))
         defer { userDefaults.removePersistentDomain(forName: suiteName) }
         let notice = FollowingFeed.StoolNotice(id: "n1", departedCount: 3, noticedDateTime: startOfToday)
-        StoolNoticeCenter(userDefaults: userDefaults).present(notices: [notice])
+        let first = StoolNoticeCenter(userDefaults: userDefaults)
+        first.present(notices: [notice], fetchNumber: first.noticeFetchNumber, now: startOfToday)
         let relaunched = StoolNoticeCenter(userDefaults: userDefaults)
-        relaunched.present(notices: [notice])
+        relaunched.present(notices: [notice], fetchNumber: relaunched.noticeFetchNumber, now: startOfToday)
         #expect(relaunched.presentedNotice == nil)
     }
 
@@ -396,6 +519,24 @@ struct ServerFeatureTests {
         }
         #expect(shown.posts.map(\.text) == ["ブロックの後"])
         #expect(center.presentedNotice == nil)
+    }
+
+    /// ブロックした時は、受け取ったものからその人の投稿とフォローの ID だけを除き、ほかの人の投稿は残す。受け取っていない時は何もしない。
+    @Test func followingTimelineRemovesBlockedGut() async {
+        let server = GatedFollowingFeedServer()
+        let timeline = FollowingTimeline()
+        timeline.removeGut(followCode: "FRND2345")
+        #expect(timeline.phase == .loading)
+        let load = Task { await timeline.load(server: server, noticeCenter: StoolNoticeCenter(userDefaults: nil)) }
+        await waitUntilCalled(server: server, callCount: 1)
+        let other = FollowingFeed.Post(id: "other", followCode: "OTHR2345", authorName: "酪酸菌", authorBacteriumID: "b", text: "ほかの人", postedDateTime: startOfToday)
+        let loaded = feed(text: "ブロックする人")
+        server.finish(
+            callIndex: 0,
+            result: .success(FollowingFeed(followCodes: loaded.followCodes + ["OTHR2345"], posts: loaded.posts + [other], stoolNotices: [])))
+        await load.value
+        timeline.removeGut(followCode: "FRND2345")
+        #expect(timeline.phase == .loaded(FollowingFeed(followCodes: ["OTHR2345"], posts: [other], stoolNotices: [])))
     }
 
     /// 受け取りに失敗した時、最初の受け取りなら失敗の表示にし、前に受け取ったものがあればそれを出したままにする。受け取った知らせはまだ出していなければ出す。
@@ -485,12 +626,17 @@ struct ServerFeatureTests {
 
     // MARK: - 覚える知らせの ID の数
 
-    /// 覚える知らせの ID は新しい方から上限の数だけで、上限ちょうどまでは古いものを捨てず、上限を超えた時に一番古いものを捨てる。
-    @Test func rememberedStoolNoticeIDsKeepNewestUpToLimit() {
-        let almostFull = (0..<(shownStoolNoticeIDsLimit - 1)).map { "n\($0)" }
-        #expect(rememberedStoolNoticeIDs(shownNoticeIDs: almostFull, newNoticeID: "new") == almostFull + ["new"])
-        let full = (0..<shownStoolNoticeIDsLimit).map { "n\($0)" }
-        #expect(rememberedStoolNoticeIDs(shownNoticeIDs: full, newNoticeID: "new") == Array(full.dropFirst()) + ["new"])
+    /// 覚える知らせの ID は、出してから覚えておく長さ (48 時間) ちょうどまでは数によらず捨てず、それを 1 秒でも過ぎたものだけを捨てる。
+    @Test func rememberedStoolNoticeIDsKeepThoseShownWithinRetention() {
+        let now = startOfToday
+        // 知らせの寿命 (24 時間) の内に届き得る数として、前の版の上限 (200 件) を超える 300 件を覚えていても捨てない
+        let remembered = rememberedStoolNoticeShownDateTimes(
+            shownDateTimes: Dictionary(uniqueKeysWithValues: (0..<300).map { ("n\($0)", now.addingTimeInterval(-60)) }).merging(["atLimit": now.addingTimeInterval(-shownStoolNoticeRetention), "expired": now.addingTimeInterval(-shownStoolNoticeRetention - 1)]) { old, _ in old },
+            newNoticeID: "new", now: now)
+        #expect(remembered.count == 302)
+        #expect(remembered["new"] == now)
+        #expect(remembered["atLimit"] != nil)
+        #expect(remembered["expired"] == nil)
     }
 
     // MARK: - お通じの知らせを送る日
@@ -517,6 +663,23 @@ struct ServerFeatureTests {
             stoolNoticeDepartedCount(
                 selectedDay: startOfToday.addingTimeInterval(-24 * 60 * 60), now: now, calendar: calendar, meals: meals, stools: [], newStool: newStool,
                 master: master, tuning: tuning) == nil)
+    }
+
+    /// その日 2 回目のお通じの知らせは、そのお通じで旅立った分だけで、1 回目の分を重ねない (その日の合計より少ない)。
+    @Test func secondStoolNoticeCountsOnlyItsOwnDeparture() throws {
+        let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
+        // 300g: 2 回のお通じの後にも菌が残り、2 回目でも旅立つ菌が出る量
+        let meals = [MealRecord(eatenDateTime: startOfToday.addingTimeInterval(3_600), foodID: try #require(master.foods.first { $0.name == "ごぼう" }).id, grams: 300)]
+        let firstStool = StoolRecord(passedDateTime: startOfToday.addingTimeInterval(5 * 3_600), form: .banana)
+        let secondStool = StoolRecord(passedDateTime: startOfToday.addingTimeInterval(10 * 3_600), form: .banana)
+        let dayTotal = departedBacteriaCount(meals: meals, stools: [firstStool, secondStool], interval: todayInterval, master: master, tuning: tuning)
+        let secondCount = try #require(
+            stoolNoticeDepartedCount(
+                selectedDay: startOfToday, now: startOfToday.addingTimeInterval(11 * 3_600), calendar: calendar, meals: meals, stools: [firstStool],
+                newStool: secondStool, master: master, tuning: tuning))
+        #expect(secondCount > 0)
+        #expect(secondCount == dayTotal - departedBacteriaCount(meals: meals, stools: [firstStool], interval: todayInterval, master: master, tuning: tuning))
+        #expect(secondCount < dayTotal)
     }
 
     // MARK: - 写真の候補の記録のボタン

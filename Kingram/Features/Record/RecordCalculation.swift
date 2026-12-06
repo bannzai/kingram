@@ -63,8 +63,8 @@ func walkMinutesToSave(isSaved: Bool, text: String) -> Int? {
     isSaved ? nil : parseMinutes(text: text)
 }
 
-/// 歩いた時間の上限 (分)。1 日に歩ける時間は 1 日の長さを超えないため
-private let walkMinutesUpperBound = 24 * 60
+/// 歩いた時間の上限 (分)。1 日に歩ける時間は 1 日の長さを超えないため。AI の投稿の依頼で送る 1 日の合計の上限にも使う (`gutPostRequest`)
+let walkMinutesUpperBound = 24 * 60
 
 /// 歩いた時間の入力を分の数にする。整数でない・0 以下・1 日の分数 (1440) を超える時は nil。
 func parseMinutes(text: String) -> Int? {
@@ -118,13 +118,15 @@ func movedSelectedDay(selectedDay: Date, days: Int, now: Date, calendar: Calenda
     return movedDay <= calendar.startOfDay(for: now) ? movedDay : nil
 }
 
-/// お通じを足した時にフォローしている人へ知らせる、旅立った菌の数を返す。`selectedDay` が今日でない (前の日に足したお通じ) 時は知らせないため nil。
-/// `newStool` は足したばかりのお通じで、`stools` (@Query の並び) にまだ入っていない時は足して数える
+/// お通じを足した時にフォローしている人へ知らせる、そのお通じで旅立った菌の数を返す。`selectedDay` が今日でない (前の日に足したお通じ) 時は知らせないため nil。
+/// 数は、そのお通じを足した後と足す前の、その日の旅立った菌の数の差 (その日 2 回目のお通じで、1 回目の分を重ねて知らせないため。documents/DIRECTION.md「決めたこと」)。
+/// `newStool` は足したばかりのお通じで、`stools` (@Query の並び) に入っていても入っていなくても同じ数になる
 func stoolNoticeDepartedCount(
     selectedDay: Date, now: Date, calendar: Calendar, meals: [MealRecord], stools: [StoolRecord], newStool: StoolRecord, master: Master, tuning: Tuning
 ) -> Int? {
     guard calendar.isDate(selectedDay, inSameDayAs: now) else { return nil }
-    return departedBacteriaCount(
-        meals: meals, stools: stools.contains { $0.id == newStool.id } ? stools : stools + [newStool], interval: dayInterval(date: selectedDay, calendar: calendar),
-        master: master, tuning: tuning)
+    let stoolsBefore = stools.filter { $0.id != newStool.id }
+    let interval = dayInterval(date: selectedDay, calendar: calendar)
+    return departedBacteriaCount(meals: meals, stools: stoolsBefore + [newStool], interval: interval, master: master, tuning: tuning)
+        - departedBacteriaCount(meals: meals, stools: stoolsBefore, interval: interval, master: master, tuning: tuning)
 }

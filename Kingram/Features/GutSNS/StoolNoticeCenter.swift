@@ -2,38 +2,48 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// 出したお通じの知らせの ID を覚える置き場所 (UserDefaults のキー)。同じ知らせを 2 回出さないため (issue #30 の agent の決定)
-private let shownStoolNoticeIDsKey = "shownStoolNoticeIDs"
+/// 出したお通じの知らせの ID と出した日時を覚える置き場所 (UserDefaults のキー)。同じ知らせを 2 回出さないため (issue #30 の agent の決定)
+private let shownStoolNoticeDateTimesKey = "shownStoolNoticeDateTimes"
 
-/// 覚えておく出した知らせの ID の数の上限。200: 知らせの寿命 (24 時間) の間にフォロー先から届く数より十分多く、UserDefaults に置いても小さい数
-let shownStoolNoticeIDsLimit = 200
+/// 出した知らせの ID を覚えておく長さ (秒)。48 時間: 知らせの寿命 (`functions/src/public_gut.ts` の STOOL_NOTICE_LIFETIME_MS の 24 時間) の 2 倍。
+/// 寿命の内の知らせはサーバーがまた返すため、その間は ID を捨てない。端末とサーバーの時計がずれても寿命の内に捨てないよう、寿命より長くした
+let shownStoolNoticeRetention: TimeInterval = 48 * 60 * 60
 
-/// 出した知らせの ID の並び (古い順) に `newNoticeID` を足し、新しい方から `shownStoolNoticeIDsLimit` 件だけを残して返す
-func rememberedStoolNoticeIDs(shownNoticeIDs: [String], newNoticeID: String) -> [String] {
-    Array((shownNoticeIDs + [newNoticeID]).suffix(shownStoolNoticeIDsLimit))
+/// 出した知らせの ID と出した日時 `shownDateTimes` に `newNoticeID` を `now` に出したとして足し、`now` から `shownStoolNoticeRetention` より前に出したものを捨てて返す。
+/// 数で捨てない: 寿命の内に届く知らせの数には上限が無く、数で捨てると寿命の内の知らせをもう一度出すため
+func rememberedStoolNoticeShownDateTimes(shownDateTimes: [String: Date], newNoticeID: String, now: Date) -> [String: Date] {
+    shownDateTimes.merging([newNoticeID: now]) { _, new in new }.filter { now.timeIntervalSince($0.value) <= shownStoolNoticeRetention }
 }
 
 /// フォローしている人のお通じの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID を覚える。
 @Observable final class StoolNoticeCenter {
     /// 今出している知らせ。出していない時は nil
     private(set) var presentedNotice: FollowingFeed.StoolNotice?
-    /// 出した知らせの ID (古い順)
-    private var shownNoticeIDs: [String]
+    /// 知らせの受け取りの番号。ブロックしたたびに進める。受け取りを始めた時の番号を `present(notices:fetchNumber:now:)` に渡し、違う時は出さない
+    /// (ブロックする前に始めた受け取りが、ブロックした人の知らせを後から出さないため)
+    @ObservationIgnored private(set) var noticeFetchNumber = 0
+    /// 出した知らせの ID と出した日時
+    private var shownDateTimes: [String: Date]
     /// 出した知らせの ID を書く UserDefaults。nil の時はメモリにだけ持つ (UI テストで前の起動の記憶を持ち越さないため)
     @ObservationIgnored private let userDefaults: UserDefaults?
 
     /// `userDefaults` から出した知らせの ID を読んで作る。class には memberwise init が無いため書く
     init(userDefaults: UserDefaults?) {
         self.userDefaults = userDefaults
-        shownNoticeIDs = userDefaults?.stringArray(forKey: shownStoolNoticeIDsKey) ?? []
+        shownDateTimes = (userDefaults?.dictionary(forKey: shownStoolNoticeDateTimesKey) as? [String: Date]) ?? [:]
     }
 
-    /// `notices` のうち、まだ出していない一番新しい知らせを出し、出したと覚える。出している途中は何もしない。
-    /// 出していない知らせが無ければ何もしない
-    func present(notices: [FollowingFeed.StoolNotice]) {
-        guard presentedNotice == nil, let notice = notices.first(where: { !shownNoticeIDs.contains($0.id) }) else { return }
-        shownNoticeIDs = rememberedStoolNoticeIDs(shownNoticeIDs: shownNoticeIDs, newNoticeID: notice.id)
-        userDefaults?.set(shownNoticeIDs, forKey: shownStoolNoticeIDsKey)
+    /// 知らせの受け取りの番号を進める。ブロックした後に呼び、それより前に始めた受け取りの知らせを出さないようにする
+    func invalidateNoticeFetches() {
+        noticeFetchNumber += 1
+    }
+
+    /// `notices` のうち、まだ出していない一番新しい知らせを出し、`now` に出したと覚える。出している途中は何もしない。
+    /// 出していない知らせが無い時と、`fetchNumber` (受け取りを始めた時の `noticeFetchNumber`) が今の番号と違う時は何もしない
+    func present(notices: [FollowingFeed.StoolNotice], fetchNumber: Int, now: Date) {
+        guard fetchNumber == noticeFetchNumber, presentedNotice == nil, let notice = notices.first(where: { shownDateTimes[$0.id] == nil }) else { return }
+        shownDateTimes = rememberedStoolNoticeShownDateTimes(shownDateTimes: shownDateTimes, newNoticeID: notice.id, now: now)
+        userDefaults?.set(shownDateTimes, forKey: shownStoolNoticeDateTimesKey)
         presentedNotice = notice
     }
 

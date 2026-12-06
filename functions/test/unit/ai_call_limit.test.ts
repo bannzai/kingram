@@ -62,6 +62,26 @@ describe("decideAICallReservation", () => {
     });
   });
 
+  it("予約の日付より後の日の回数があると、その日の回数が 0 でも断る (次の日の回数を前の日の日付で上書きしない)", () => {
+    expect(
+      decideAICallReservation({
+        userDailyAICall: { date: "2026-12-06", count: 1 },
+        globalCount: 0,
+        date: "2026-12-05",
+      }),
+    ).toEqual({ allowed: false });
+  });
+
+  it("同じ日の回数は、その回数から数える (後の日の回数として断らない)", () => {
+    expect(
+      decideAICallReservation({
+        userDailyAICall: { date: "2026-12-05", count: 1 },
+        globalCount: 1,
+        date: "2026-12-05",
+      }),
+    ).toEqual({ allowed: true, userCount: 2, globalCount: 2 });
+  });
+
   it("前の日の回数は 0 回として数える", () => {
     expect(
       decideAICallReservation({

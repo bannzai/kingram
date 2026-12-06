@@ -29,11 +29,43 @@ private final class AppAttestProviderFactory: NSObject, AppCheckProviderFactory 
     }
 }
 
-/// 匿名ログインしていなければ、匿名ログインを始める (owner の決定「匿名ログインで始め」。issue #21)。
+/// ログインを 1 本にまとめるもの。途中のログインがある間に別の場所からログインを頼まれても、新しく始めずに途中のログインを待たせる。
+/// 起動時のログインとサーバーの呼び出しのログインが重なった時に、匿名の利用者を 2 人作らないため
+/// (後に終わったログインが今の利用者を置き換え、先の利用者で公開したものを後から操作できなくなるため)
+final class SharedSignIn {
+    /// ログインしているか
+    private let isSignedIn: () -> Bool
+    /// ログインする
+    private let signIn: () async throws -> Void
+    /// 途中のログイン。無い時は nil
+    private var inFlightSignIn: Task<Void, any Error>?
+
+    /// `isSignedIn` と `signIn` で作る。class には memberwise init が無いため書く (途中のログインを持つため class にしている)
+    init(isSignedIn: @escaping () -> Bool, signIn: @escaping () async throws -> Void) {
+        self.isSignedIn = isSignedIn
+        self.signIn = signIn
+    }
+
+    /// ログインしていなければログインし、終わるまで待つ。途中のログインがあれば、それを待つ。ログインに失敗した時は投げ、次の呼び出しでやり直す
+    func signInIfNeeded() async throws {
+        if isSignedIn() { return }
+        if let inFlightSignIn {
+            return try await inFlightSignIn.value
+        }
+        let newSignIn = Task { try await signIn() }
+        inFlightSignIn = newSignIn
+        defer { inFlightSignIn = nil }
+        try await newSignIn.value
+    }
+}
+
+/// アプリの匿名ログイン (owner の決定「匿名ログインで始め」。issue #21)。起動時と `FirebaseKingramServer` の呼び出しの両方がこれを通る
+let anonymousSignIn = SharedSignIn(isSignedIn: { Auth.auth().currentUser != nil }, signIn: { _ = try await Auth.auth().signInAnonymously() })
+
+/// 匿名ログインしていなければ、匿名ログインを始める。
 /// 失敗しても何もしない (サーバーを呼ぶ時に `FirebaseKingramServer` がもう一度ログインする)
 func signInAnonymouslyIfNeeded() {
-    guard Auth.auth().currentUser == nil else { return }
     Task {
-        _ = try? await Auth.auth().signInAnonymously()
+        try? await anonymousSignIn.signInIfNeeded()
     }
 }

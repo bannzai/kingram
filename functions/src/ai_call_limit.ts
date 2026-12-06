@@ -60,7 +60,9 @@ export interface DailyAICall {
 
 /**
  * 今の回数から、もう 1 回呼んでよいかを決める。呼んでよい時は、予約した後の利用者の回数と全体の回数を返す。
- * `userDailyAICall` の日付が `date` と違う (前の日の回数) 時は 0 回として数える。
+ * `userDailyAICall` の日付が `date` より前 (前の日の回数) の時は 0 回として数える。
+ * `date` より後の日付の回数がある時 (0 時をまたいで、前の日に始めた予約が次の日の予約より後に書かれる時) は断る:
+ * 前の日の日付で書くと、次の日の回数を 1 回に戻し、1 人 1 日の上限を超えて呼べてしまうため
  */
 export function decideAICallReservation({
   userDailyAICall,
@@ -71,6 +73,10 @@ export function decideAICallReservation({
   globalCount: number;
   date: string;
 }): { allowed: false } | { allowed: true; userCount: number; globalCount: number } {
+  // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
+  if (userDailyAICall !== null && userDailyAICall.date > date) {
+    return { allowed: false };
+  }
   const userCount = userDailyAICall?.date === date ? userDailyAICall.count : 0;
   if (userCount >= USER_DAILY_AI_CALL_LIMIT || globalCount >= GLOBAL_DAILY_AI_CALL_LIMIT) {
     return { allowed: false };
