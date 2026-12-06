@@ -26,7 +26,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         let app = launchApp()
         openTab(app: app, title: "つながり")
         let selectedFoodName = app.staticTexts["connection_selected_food_name"]
-        XCTAssertTrue(selectedFoodName.waitForExistence(timeout: 5))
+        XCTAssertTrue(selectedFoodName.waitForExistence(timeout: uiTestWaitTimeout))
         XCTAssertEqual(selectedFoodName.label, "ごぼう")
         XCTAssertEqual(app.staticTexts["connection_node_nutrient:kingram:inulin"].value as? String, "光っている")
         XCTAssertEqual(app.staticTexts["connection_node_nutrient:kingram:live-natto-bacteria"].value as? String ?? "", "")
@@ -49,10 +49,9 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         let app = launchApp()
         openTab(app: app, title: "つながり")
         let picker = app.segmentedControls["connection_page_picker"]
-        // 5 秒: CI の runner の Simulator で画面が出るまでの余裕 (各 UI テストと同じ)
-        XCTAssertTrue(picker.waitForExistence(timeout: 5), "つながりのタブに画面の切り替えが無い")
+        XCTAssertTrue(picker.waitForExistence(timeout: uiTestWaitTimeout), "つながりのタブに画面の切り替えが無い")
         picker.buttons["健康への作用"].tap()
-        XCTAssertTrue(navigationBar(app: app, title: "健康への作用").waitForExistence(timeout: 5), "切り替えでタイトルが健康への作用に変わらない")
+        XCTAssertTrue(navigationBar(app: app, title: "健康への作用").waitForExistence(timeout: uiTestWaitTimeout), "切り替えでタイトルが健康への作用に変わらない")
         XCTAssertFalse(app.staticTexts["connection_selected_food_name"].exists, "健康への作用に切り替えたのにつながりの画面が残っている")
         for underStudyEffectID in ["blood-glucose", "cholesterol", "obesity", "mind-and-brain"] {
             XCTAssertTrue(app.staticTexts["health_effect_under_study_effect:kingram:\(underStudyEffectID)"].exists, "\(underStudyEffectID) に研究中の印が無い")
@@ -65,7 +64,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         attachScreenshot(app: app, name: "health-effect-1")
 
         picker.buttons["つながり"].tap()
-        XCTAssertTrue(navigationBar(app: app, title: "つながり").waitForExistence(timeout: 5), "切り替えを戻してもタイトルがつながりに戻らない")
-        XCTAssertTrue(app.staticTexts["connection_selected_food_name"].waitForExistence(timeout: 5), "切り替えを戻してもつながりの画面が出ない")
+        XCTAssertTrue(navigationBar(app: app, title: "つながり").waitForExistence(timeout: uiTestWaitTimeout), "切り替えを戻してもタイトルがつながりに戻らない")
+        XCTAssertTrue(app.staticTexts["connection_selected_food_name"].waitForExistence(timeout: uiTestWaitTimeout), "切り替えを戻してもつながりの画面が出ない")
     }
 }

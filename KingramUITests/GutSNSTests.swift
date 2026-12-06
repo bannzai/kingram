@@ -11,8 +11,8 @@ final class GutSNSTests: XCTestCase {
         app.launch()
         openTab(app: app, title: "腸内SNS")
         let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
-        // 5 秒: 見本の投稿は端末の中で作るため、画面が出てから並ぶまでの余裕
-        XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: 5), "投稿が並ばない")
+        // 見本の投稿は端末の中で作るため、画面が出てから並ぶまでの余裕
+        XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "投稿が並ばない")
         XCTAssertEqual(posts.count, 12)
         XCTAssertFalse(app.descendants(matching: .any)["gut_sns_failed"].exists, "失敗の表示が出ている")
         let attachment = XCTAttachment(screenshot: app.screenshot())
@@ -30,9 +30,9 @@ final class GutSNSTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
         app.launch()
         openTab(app: app, title: "腸内SNS")
-        // 5 秒: 画面を開いた時の受け取りが終わり、投稿が並ぶまでの余裕
+        // 画面を開いた時の受け取りが終わり、投稿が並ぶまでの余裕
         XCTAssertTrue(
-            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: 5), "画面を開いた時の 1 回目の投稿が並ばない")
+            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: uiTestWaitTimeout), "画面を開いた時の 1 回目の投稿が並ばない")
         // swipeDown(velocity: .slow) では CI で引っ張って更新が始まらなかった (2 回目に入れ替わらなかった) ため、
         // 画面の上の 2 割から下の 9 割まで押したまま引き、端で止めてから離す。
         // CI の runner が遅い時に、この操作でも更新が始まらない回があった (head 6b0f5c0 の run 47472447562 で落ち、
@@ -45,7 +45,7 @@ final class GutSNSTests: XCTestCase {
             scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
                 forDuration: 0.1, thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
                 withVelocity: .slow, thenHoldForDuration: 1)
-            // 5 秒: 引っ張った後の受け取り直しが終わり、1 回目の投稿が消えるまでの余裕
+            // 5 秒: 引っ張っても更新が始まらなかった時に、待ち切らずに次の回で引き直すため、uiTestWaitTimeout より短くする
             _ = firstPost.waitForNonExistence(timeout: 5)
         }
         XCTAssertFalse(firstPost.exists, "引っ張った後も 1 回目の投稿が残っている")
@@ -53,7 +53,7 @@ final class GutSNSTests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any).matching(
                 NSPredicate(format: "identifier == %@ AND label MATCHES %@", "gut_post", "(?s).*受け取り [2-4] 回目.*")
-            ).firstMatch.waitForExistence(timeout: 5), "引っ張った後に 2 回目以降の投稿に入れ替わらない")
+            ).firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "引っ張った後に 2 回目以降の投稿に入れ替わらない")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 1)
     }
 
@@ -66,14 +66,14 @@ final class GutSNSTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
         app.launch()
         openTab(app: app, title: "腸内SNS")
-        // 5 秒: 画面を開いた時の受け取りが終わり、投稿が並ぶまでの余裕
+        // 画面を開いた時の受け取りが終わり、投稿が並ぶまでの余裕
         XCTAssertTrue(
-            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: 5), "画面を開いた時の 1 回目の投稿が並ばない")
+            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: uiTestWaitTimeout), "画面を開いた時の 1 回目の投稿が並ばない")
         openTab(app: app, title: "記録")
         openTab(app: app, title: "腸内SNS")
-        // 5 秒: タブを開き直した後の受け取り直しが終わり、2 回目の投稿に入れ替わるまでの余裕
+        // タブを開き直した後の受け取り直しが終わり、2 回目の投稿に入れ替わるまでの余裕
         XCTAssertTrue(
-            postElement(app: app, text: "受け取り 2 回目").waitForExistence(timeout: 5), "タブを開き直しても 2 回目の投稿に入れ替わらない")
+            postElement(app: app, text: "受け取り 2 回目").waitForExistence(timeout: uiTestWaitTimeout), "タブを開き直しても 2 回目の投稿に入れ替わらない")
         XCTAssertFalse(postElement(app: app, text: "受け取り 1 回目").exists, "タブを開き直した後も 1 回目の投稿が残っている")
     }
 
@@ -92,9 +92,9 @@ final class GutSNSTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore", launchArgument]
         app.launch()
         openTab(app: app, title: "腸内SNS")
-        // 5 秒: 画面を開いた時の受け取りが終わり、段階の表示が出るまでの余裕
+        // 画面を開いた時の受け取りが終わり、段階の表示が出るまでの余裕
         XCTAssertTrue(
-            app.descendants(matching: .any)[identifier].waitForExistence(timeout: 5), "\(identifier) の表示が出ない")
+            app.descendants(matching: .any)[identifier].waitForExistence(timeout: uiTestWaitTimeout), "\(identifier) の表示が出ない")
         for otherIdentifier in ["gut_sns_loading", "gut_sns_failed", "gut_sns_empty"] where otherIdentifier != identifier {
             XCTAssertFalse(app.descendants(matching: .any)[otherIdentifier].exists, "\(otherIdentifier) の表示が出ている")
         }

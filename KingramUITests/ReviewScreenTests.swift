@@ -40,10 +40,9 @@ final class ReviewScreenTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         app.buttons["developer_menu_open"].tap()
-        XCTAssertTrue(app.buttons["developer_menu_insert_sample_records"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["developer_menu_insert_sample_records"].waitForExistence(timeout: uiTestWaitTimeout))
         app.buttons["developer_menu_insert_sample_records"].tap()
         app.buttons["developer_menu_close"].tap()
 

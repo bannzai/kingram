@@ -15,8 +15,7 @@ final class DeveloperMenuUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         resetTuning(app: app)
 
         let countIdentifiers = ["developer_menu_count_meals", "developer_menu_count_walks", "developer_menu_count_stools", "developer_menu_count_feelings"]
@@ -49,8 +48,7 @@ final class DeveloperMenuUITests: XCTestCase {
         resetTuning(app: app)
 
         app.buttons["developer_menu_close"].tap()
-        // 5 秒: CI の runner の Simulator でシートが閉じきるまでの余裕
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "閉じた後に記録の画面に戻らない")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "閉じた後に記録の画面に戻らない")
         XCTAssertFalse(app.buttons["developer_menu_reset_tuning"].exists, "閉じても開発者メニューが残っている")
     }
 
@@ -68,11 +66,10 @@ final class DeveloperMenuUITests: XCTestCase {
             // 記録のタブのナビゲーションバーのボタン (resetTuning と同じ理由でタブで絞る)
             navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
         }
-        // 5 秒: CI の runner の Simulator でシートが出きるまでの余裕
-        XCTAssertTrue(insertButton.waitForExistence(timeout: 5), "見本の記録を入れるボタンが無い")
+        XCTAssertTrue(insertButton.waitForExistence(timeout: uiTestWaitTimeout), "見本の記録を入れるボタンが無い")
         insertButton.tap()
         app.buttons["developer_menu_close"].tap()
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "閉じた後に記録の画面に戻らない")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "閉じた後に記録の画面に戻らない")
     }
 
     /// 記録の画面の一覧を上へなぞり、`identifier` の要素が出るまで探す。一覧は画面に出た行だけを要素にするため、下の節の行はなぞらないと見つからない
@@ -93,13 +90,11 @@ final class DeveloperMenuUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         XCTAssertEqual(elementCount(app: app, identifier: "record_meal_row"), 0, "記録が無いのに食べたものの行がある")
 
         insertSampleRecords(app: app)
-        // 15 秒: 記録の画面の要素を探す待ち (RecordScreenTests と同じ。CI の runner で要素を探すだけで 9 秒かかった回があった)
-        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: 15), "見本を入れても記録の画面に食べたものの行が出ない")
+        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: uiTestWaitTimeout), "見本を入れても記録の画面に食べたものの行が出ない")
         let mealRowCount = elementCount(app: app, identifier: "record_meal_row")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "developer-menu-sample-records-on-record-screen"
@@ -113,7 +108,7 @@ final class DeveloperMenuUITests: XCTestCase {
         for _ in 0..<4 {
             app.swipeDown()
         }
-        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: 15), "2 回目を入れた後に食べたものの行が出ない")
+        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: uiTestWaitTimeout), "2 回目を入れた後に食べたものの行が出ない")
         XCTAssertEqual(elementCount(app: app, identifier: "record_meal_row"), mealRowCount, "2 回入れると記録の画面の食べたものの行の数が変わった")
     }
 
@@ -123,27 +118,26 @@ final class DeveloperMenuUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         resetTuning(app: app)
         insertSampleRecords(app: app)
 
         openTab(app: app, title: "菌")
         let total = app.descendants(matching: .any)["bacteria_total"]
-        XCTAssertTrue(total.waitForExistence(timeout: 5), "菌の画面の合計が出ない")
+        XCTAssertTrue(total.waitForExistence(timeout: uiTestWaitTimeout), "菌の画面の合計が出ない")
         let totalBefore = leadingNumber(label: total.label) ?? 0
         XCTAssertGreaterThan(totalBefore, 0, "見本を入れても菌の画面の合計が 0: \(total.label)")
 
         openTab(app: app, title: "記録")
         navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
         let stepper = app.steppers["developer_menu_tuning_bacteriaPerFiberGram"]
-        XCTAssertTrue(stepper.waitForExistence(timeout: 5), "調整値の行が無い")
+        XCTAssertTrue(stepper.waitForExistence(timeout: uiTestWaitTimeout), "調整値の行が無い")
         // 1 番目のボタンが減らす、2 番目のボタンが増やす (ボタンの名前は端末の言語で変わるため、順で選ぶ)
         stepper.buttons.element(boundBy: 1).tap()
         app.buttons["developer_menu_close"].tap()
 
         openTab(app: app, title: "菌")
-        XCTAssertTrue(total.waitForExistence(timeout: 5), "菌の画面の合計が出ない")
+        XCTAssertTrue(total.waitForExistence(timeout: uiTestWaitTimeout), "菌の画面の合計が出ない")
         XCTAssertGreaterThan(leadingNumber(label: total.label) ?? 0, totalBefore, "調整値を増やしても菌の画面の合計が増えない: \(total.label)")
 
         let attachment = XCTAttachment(screenshot: app.screenshot())

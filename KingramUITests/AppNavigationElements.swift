@@ -12,14 +12,19 @@ func navigationBar(app: XCUIApplication, title: String) -> XCUIElement {
     app.navigationBars[title]
 }
 
+/// UI テストが画面の要素や画面の状態の変化を待つ上限の秒数。
+/// 20 秒: CI の runner が詰まった run 47665109793 では、テストのコードが無い区間で XCUITest が 14〜19 秒止まり (73.22 秒→90.94 秒、96.24 秒→115.08 秒)、
+/// 5 秒の待ちで「記録」のタブを押してから 10.6 秒後もナビゲーションバーが切り替わっていなかった。その止まりの最大の 19 秒を上回る値にする。
+/// 上限なので、要素がすぐ出る時の所要時間は変わらない。止まりが 19 秒を超えて落ちた run が出たら、その run の止まりの秒数で見直す
+let uiTestWaitTimeout: TimeInterval = 20
+
 /// タブバーの `title` のタブを押し、そのタイトルのナビゲーションバーが出るまで待つ。
-/// 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (各 UI テストが使ってきた待ち時間と同じ)
 @MainActor
 func openTab(app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line) {
     let button = tabBarButton(app: app, title: title)
-    XCTAssertTrue(button.waitForExistence(timeout: 5), "タブ「\(title)」が無い", file: file, line: line)
+    XCTAssertTrue(button.waitForExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」が無い", file: file, line: line)
     button.tap()
-    XCTAssertTrue(navigationBar(app: app, title: title).waitForExistence(timeout: 5), "タブ「\(title)」のナビゲーションバーが出ない", file: file, line: line)
+    XCTAssertTrue(navigationBar(app: app, title: title).waitForExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」のナビゲーションバーが出ない", file: file, line: line)
 }
 
 /// 開発者メニューの調整値を既定値に戻し、開いていなければ開いてから戻す。
@@ -31,7 +36,6 @@ func resetTuning(app: XCUIApplication) {
         // 記録のタブのナビゲーションバーのボタン。ほかのタブを開いた後は、タブごとのナビゲーションバーに同じ識別子のボタンが並ぶため、タブで絞る
         navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
     }
-    // 5 秒: CI の runner の Simulator でシートが出きるまでの余裕
-    XCTAssertTrue(resetButton.waitForExistence(timeout: 5), "既定値に戻すボタンが無い")
+    XCTAssertTrue(resetButton.waitForExistence(timeout: uiTestWaitTimeout), "既定値に戻すボタンが無い")
     resetButton.tap()
 }
