@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from "firebase-admin/app";
-import { type Firestore, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { type DocumentReference, type Firestore, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GLOBAL_DAILY_AI_CALL_LIMIT, USER_DAILY_AI_CALL_LIMIT, reserveAICall } from "../../src/ai_call_limit";
@@ -276,20 +276,41 @@ describe("公開・フォロー・ブロック・削除", () => {
   /**
    * 公開をやめる処理 (unpublishGut) の途中の決まった時点で、別の処理 (interruption) を 1 回だけ走らせて unpublishGut を呼ぶ。
    * 渡す Firestore は unpublishGut が使う操作 (publicGuts/bob の削除・下のコレクションの読み込み・bulkWriter) だけを持ち、返り値は本物。
-   * timing が afterParentDeleted なら親を消した直後 (下を読む前)、afterSubcollectionsRead なら下を読んだ後 (消す前) に走らせる
+   * timing が afterParentDeleted なら親を消した直後 (下を読む前)、afterSubcollectionsRead なら下の 2 つのコレクションを両方読んだ後 (消す前) に走らせる。
+   * deleteErrorCode を渡すと、bulkWriter の削除は文書を本当に消した後に、その番号のエラーで失敗する (サーバーが返す番号を決めて確かめるため)
    */
   async function unpublishGutInterrupted({
     timing,
     interruption,
+    deleteErrorCode,
   }: {
     timing: "afterParentDeleted" | "afterSubcollectionsRead";
     interruption: () => Promise<void>;
+    deleteErrorCode?: number;
   }): Promise<void> {
     const publicGutReference = firestore.collection("publicGuts").doc("bob");
     let interrupting: Promise<void> | undefined;
+    // 下の 2 つのコレクション (posts・stoolNotices) を両方読み終えた時に解決する。片方を読んだだけで割り込むと、もう片方は割り込みの後の状態を読むため
+    let readCollectionCount = 0;
+    let resolveBothRead: () => void = () => {};
+    const bothRead = new Promise<void>((resolve) => {
+      resolveBothRead = resolve;
+    });
     await unpublishGut({
       firestore: {
-        bulkWriter: () => firestore.bulkWriter(),
+        bulkWriter: () => {
+          const bulkWriter = firestore.bulkWriter();
+          if (deleteErrorCode === undefined) {
+            return bulkWriter;
+          }
+          return {
+            delete: async (documentReference: DocumentReference) => {
+              await documentReference.delete();
+              throw Object.assign(new Error(`削除の失敗 (番号 ${deleteErrorCode})`), { code: deleteErrorCode });
+            },
+            close: () => bulkWriter.close(),
+          };
+        },
         collection: () => ({
           doc: () => ({
             delete: async () => {
@@ -303,6 +324,11 @@ describe("公開・フォロー・ブロック・削除", () => {
               get: async () => {
                 const snapshot = await publicGutReference.collection(collectionName).get();
                 if (timing === "afterSubcollectionsRead") {
+                  readCollectionCount += 1;
+                  if (readCollectionCount === 2) {
+                    resolveBothRead();
+                  }
+                  await bothRead;
                   await (interrupting ??= interruption());
                 }
                 return snapshot;
@@ -349,6 +375,24 @@ describe("公開・フォロー・ブロック・削除", () => {
       expect((await firestore.collection("publicGuts/bob/stoolNotices").get()).docs.map((document) => document.get("departedCount"))).toEqual([3]);
     });
   }
+
+  // 5 (NOT_FOUND)・9 (FAILED_PRECONDITION) は消えている・書き直されたとして成功にする。似ているが別の失敗 (7 PERMISSION_DENIED) は投げる
+  for (const deleteErrorCode of [5, 9]) {
+    it(`下の文書の削除が ${deleteErrorCode} で失敗しても、公開をやめる処理は成功する`, async () => {
+      await seedFollowing();
+      await expect(
+        unpublishGutInterrupted({ timing: "afterSubcollectionsRead", interruption: async () => {}, deleteErrorCode }),
+      ).resolves.toBeUndefined();
+      expect((await firestore.doc("publicGuts/bob").get()).exists).toBe(false);
+    });
+  }
+
+  it("下の文書の削除が 7 (PERMISSION_DENIED) で失敗した時は、公開をやめる処理も失敗する", async () => {
+    await seedFollowing();
+    await expect(
+      unpublishGutInterrupted({ timing: "afterSubcollectionsRead", interruption: async () => {}, deleteErrorCode: 7 }),
+    ).rejects.toMatchObject({ code: 7 });
+  });
 
   it("公開をやめる処理の途中に、別の公開をやめる処理が下の文書を先に消しても、失敗せずにすべて消える", async () => {
     await seedFollowing();
