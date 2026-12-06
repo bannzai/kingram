@@ -94,8 +94,7 @@ final class DeveloperMenuUITests: XCTestCase {
         XCTAssertEqual(elementCount(app: app, identifier: "record_meal_row"), 0, "記録が無いのに食べたものの行がある")
 
         insertSampleRecords(app: app)
-        // 15 秒: 記録の画面の要素を探す待ち (RecordScreenTests と同じ。CI の runner で要素を探すだけで 9 秒かかった回があった)
-        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: 15), "見本を入れても記録の画面に食べたものの行が出ない")
+        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: uiTestWaitTimeout), "見本を入れても記録の画面に食べたものの行が出ない")
         let mealRowCount = elementCount(app: app, identifier: "record_meal_row")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "developer-menu-sample-records-on-record-screen"
@@ -109,7 +108,7 @@ final class DeveloperMenuUITests: XCTestCase {
         for _ in 0..<4 {
             app.swipeDown()
         }
-        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: 15), "2 回目を入れた後に食べたものの行が出ない")
+        XCTAssertTrue(app.descendants(matching: .any)["record_meal_row"].waitForExistence(timeout: uiTestWaitTimeout), "2 回目を入れた後に食べたものの行が出ない")
         XCTAssertEqual(elementCount(app: app, identifier: "record_meal_row"), mealRowCount, "2 回入れると記録の画面の食べたものの行の数が変わった")
     }
 
