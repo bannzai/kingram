@@ -239,7 +239,7 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["フォローしました"].exists, "見つからない ID でフォローした")
     }
 
-    /// フォロー中の投稿を長押ししてブロックすると、その人の投稿が出なくなる。
+    /// フォロー中の投稿を長押ししてブロックすると、その人の投稿が出なくなる。ブロックの後の読み直しが失敗しても (`-uiTestServer` は失敗させる)、前に受け取った投稿を出したままにしない。
     @MainActor
     func testBlockHidesPosts() {
         let app = launch(launchArgument: "-uiTestServer")

@@ -38,6 +38,8 @@
         private var isFollowingFriend = false
         /// ブロックしているか
         private var isFriendBlocked = false
+        /// 次のフォロー中の受け取りを失敗させるか。ブロックした時に立てる (ブロックの後の読み直しが失敗しても、ブロックした人の投稿を出さないことを UI テストで確かめるため)
+        private var failsNextFollowingFeed = false
         /// 自分の腸の公開の状態を読む操作を、あと何回失敗させるか
         private var fetchMyPublicGutFailureCount: Int
         /// フォローできる人のお通じの知らせの ID。開くたびに同じ知らせを返す (アプリが 2 回出さないことを確かめるため)
@@ -115,6 +117,7 @@
         func blockGut(followCode: String) async throws {
             isFriendBlocked = true
             isFollowingFriend = false
+            failsNextFollowingFeed = true
         }
 
         /// 何もしない (通報は利用者が読めないため)
@@ -122,6 +125,10 @@
 
         /// フォローしていてブロックしていなければ、その人の投稿 1 件と知らせ 1 件を返す
         func fetchFollowingFeed() async throws -> FollowingFeed {
+            if failsNextFollowingFeed {
+                failsNextFollowingFeed = false
+                throw Failure()
+            }
             guard isFollowingFriend, !isFriendBlocked else { return FollowingFeed(followCodes: [], posts: [], stoolNotices: []) }
             return FollowingFeed(
                 followCodes: [Self.friendFollowCode],

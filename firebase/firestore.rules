@@ -39,7 +39,7 @@ service cloud.firestore {
     }
 
     // PublicGut・PublicGutPost・StoolNotice: 利用者は直接読み書きできない。読むのも書くのも Functions だけ。
-    // 文書の ID と id が公開した人の uid のため、直接読めると、ログインした誰もが公開した人の uid を集められる
+    // 文書の ID と id が公開した人の uid のため、直接読めると、ログインした誰もが公開した全員の uid とフォローの ID の組を集められる
     // (issue #30 の型のコメントは「ログインしていれば読める」だが、同じコメントの「uid そのものは見せない」を守るため狭めた。
     //  アプリはフォロー中の投稿と知らせを callable で受け取り、直接は読まない。documents/DIRECTION.md「決めたこと」)
     match /publicGuts/{uid} {

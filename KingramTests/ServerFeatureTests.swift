@@ -537,6 +537,22 @@ struct ServerFeatureTests {
         #expect(center.presentedNotice == nil)
     }
 
+    /// アプリが前に出た時の知らせの受け取りの途中でブロックした時は、受け取った知らせを出さない。ブロックしなければ出す。
+    @Test func foregroundNoticeFetchDropsNoticesWhenBlockedDuringFetch() async {
+        for blocksDuringFetch in [true, false] {
+            let server = GatedFollowingFeedServer()
+            let center = StoolNoticeCenter(userDefaults: nil)
+            let fetch = Task { await presentFollowingStoolNotices(server: server, noticeCenter: center) }
+            await waitUntilCalled(server: server, callCount: 1)
+            if blocksDuringFetch {
+                center.invalidateNoticeFetches()
+            }
+            server.finish(callIndex: 0, result: .success(feed(text: "投稿", noticeIDs: ["n1"])))
+            await fetch.value
+            #expect(center.presentedNotice?.id == (blocksDuringFetch ? nil : "n1"), "ブロックした: \(blocksDuringFetch)")
+        }
+    }
+
     /// ブロックした時は、受け取ったものからその人の投稿とフォローの ID だけを除き、ほかの人の投稿は残す。受け取っていない時は何もしない。
     @Test func followingTimelineRemovesBlockedGut() async {
         let server = GatedFollowingFeedServer()

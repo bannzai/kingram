@@ -1,7 +1,7 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Timestamp, collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 // firebase emulators:exec (package.json の test:emulator) の中で実行する。
@@ -103,6 +103,41 @@ describe("PublicGut・PublicGutPost・StoolNotice", () => {
 
   it("publicGuts の一覧は、ログインしていても読めない", async () => {
     await assertFails(getDocs(collection(testEnvironment.authenticatedContext("alice").firestore(), "publicGuts")));
+  });
+});
+
+describe("Following・Block", () => {
+  // 型のとおりの文書 (Following はフォローの ID も持つ)
+  for (const [path, validDocument] of [
+    ["users/alice/following/bob", () => ({ id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.now() })],
+    ["users/alice/blocks/carol", () => ({ id: "carol", blockedDateTime: Timestamp.now() })],
+  ] as const) {
+    it(`${path}: 本人は読めて、型のとおりなら書けて消せる`, async () => {
+      const firestore = testEnvironment.authenticatedContext("alice").firestore();
+      await assertSucceeds(getDoc(doc(firestore, path)));
+      await assertSucceeds(setDoc(doc(firestore, path), validDocument()));
+      await assertSucceeds(deleteDoc(doc(firestore, path)));
+    });
+
+    it(`${path}: 本人でも型に無い項目は書けない`, async () => {
+      await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), path), { ...validDocument(), extra: 1 }));
+    });
+
+    it(`${path}: ほかの利用者は読めない・書けない`, async () => {
+      const firestore = testEnvironment.authenticatedContext("bob").firestore();
+      await assertFails(getDoc(doc(firestore, path)));
+      await assertFails(setDoc(doc(firestore, path), validDocument()));
+    });
+  }
+
+  it("users/alice/following/bob: フォローの ID が文字列でないと書けない", async () => {
+    await assertFails(
+      setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "users/alice/following/bob"), {
+        id: "bob",
+        followCode: 1,
+        followedDateTime: Timestamp.now(),
+      }),
+    );
   });
 });
 

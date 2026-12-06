@@ -15,6 +15,14 @@ func rememberedStoolNoticeShownDateTimes(shownDateTimes: [String: Date], newNoti
     shownDateTimes.merging([newNoticeID: now]) { _, new in new }.filter { now.timeIntervalSince($0.value) <= shownStoolNoticeRetention }
 }
 
+/// `server` からフォロー中の知らせを受け取り、まだ出していないものを `noticeCenter` に出させる。アプリが前に出た時に呼ぶ。
+/// 受け取りの途中でブロックした時は出させない (受け取りを始める前の番号を渡す。`StoolNoticeCenter.invalidateNoticeFetches()`)。受け取れない時は何もしない
+func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: StoolNoticeCenter) async {
+    let noticeFetchNumber = noticeCenter.noticeFetchNumber
+    guard let feed = try? await server.fetchFollowingFeed() else { return }
+    noticeCenter.present(notices: feed.stoolNotices, fetchNumber: noticeFetchNumber, now: .now)
+}
+
 /// フォローしている人のお通じの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID を覚える。
 @Observable final class StoolNoticeCenter {
     /// 今出している知らせ。出していない時は nil
