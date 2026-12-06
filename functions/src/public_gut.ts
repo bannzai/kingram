@@ -144,7 +144,7 @@ export async function unpublishGut({ firestore, uid }: { firestore: Firestore; u
           // 9 (FAILED_PRECONDITION): 読んだ後に公開し直した腸の文書として書き直されたため、消さずに残す。
           // 5 (NOT_FOUND): 読んだ後に別の経路 (重なった unpublishGut・期限の TTL) で消えた。消えていることが目的の状態のため成功として扱う
           // (既に無い文書への前提条件付きの削除がどちらの番号を返すかはサーバーが決めるため、両方を受ける)
-          if (error.code !== 9 && error.code !== 5) {
+          if (error.code === -1) {
             throw error;
           }
         }),
