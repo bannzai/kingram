@@ -53,6 +53,16 @@ func isMealGramsInputSavable(text: String) -> Bool {
     text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parseGrams(text: text) != nil
 }
 
+/// 食べたものの保存のボタンで、今の入力を記録として入れてよいかを返す。一度保存した画面 (`isSaved` が true) では、閉じる動きの間にもう一度押されても入れない (同じ記録を 2 件入れないため)。
+func canSaveMeal(isSaved: Bool, gramsText: String) -> Bool {
+    !isSaved && isMealGramsInputSavable(text: gramsText)
+}
+
+/// 歩いた時間の保存のボタンで記録として入れる分の数を返す。一度保存した画面 (`isSaved` が true) と、`parseMinutes(text:)` が読めない入力では nil (入れない)。
+func walkMinutesToSave(isSaved: Bool, text: String) -> Int? {
+    isSaved ? nil : parseMinutes(text: text)
+}
+
 /// 歩いた時間の上限 (分)。1 日に歩ける時間は 1 日の長さを超えないため
 private let walkMinutesUpperBound = 24 * 60
 

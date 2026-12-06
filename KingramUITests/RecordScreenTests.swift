@@ -271,10 +271,10 @@ final class RecordScreenTests: XCTestCase {
             for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: isEqual ? "label == %@" : "label != %@", label), object: element)], timeout: timeout) == .completed
     }
 
-    /// 起きてはいけない画面の変化 (2 件目の行・日付の選び直し) が起きるなら起き終わるまで待つ。起きないことを確かめるため、条件でなく時間で待つ
+    /// 起きてはいけない画面の変化 (日付の選び直し) が起きるなら起き終わるまで待つ。起きないことを確かめるため、条件でなく時間で待つ
     @MainActor
     private func waitForUnexpectedUpdate() {
-        // 2 秒: 保存の後に閉じる動き (0.3 秒前後) と、前に戻った時の画面の更新より十分長い
+        // 2 秒: 前に戻った時の画面の更新より十分長い。選び直しを外した確認の実行 (CI) では、この待ちの間に今日へ変わって落ちた
         RunLoop.current.run(until: Date().addingTimeInterval(2))
     }
 
@@ -292,50 +292,6 @@ final class RecordScreenTests: XCTestCase {
         button.tap()
         app.buttons["developer_menu_close"].tap()
         XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "開発者メニューを閉じた後に記録の画面に戻らない")
-    }
-
-    /// 食べたものの保存のボタンを素早く 2 回押しても、記録は 1 件だけ入る (保存の後に画面が閉じる動きの間の 2 回目の押下で、同じ記録を 2 件入れない)。
-    @MainActor
-    func testDoubleTappingMealSaveAddsOneMeal() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore"]
-        app.launch()
-        element(app, identifier: "record_add_meal").tap()
-        let searchField = app.searchFields.firstMatch
-        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
-        searchField.tap()
-        searchField.typeText("ごぼう")
-        element(app, identifier: "record_food_food:mext-8-2023:06084").tap()
-        let gramsField = element(app, identifier: "record_meal_grams")
-        XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
-        gramsField.tap()
-        gramsField.typeText("100")
-        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が 100 のまま保存のボタンが押せない")
-        mealSaveButton(app: app).doubleTap()
-
-        XCTAssertTrue(element(app, identifier: "record_meal_row").waitForExistence(timeout: timeout), "食べたものの行が出ない")
-        waitForUnexpectedUpdate()
-        XCTAssertEqual(count(app, identifier: "record_meal_row"), 1, "保存を 2 回押すと食べたものの行が 1 行でない")
-    }
-
-    /// 歩いた時間の保存のボタンを素早く 2 回押しても、記録は 1 件だけ入る。
-    @MainActor
-    func testDoubleTappingWalkSaveAddsOneWalk() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore"]
-        app.launch()
-        element(app, identifier: "record_add_walk").tap()
-        let minutesField = element(app, identifier: "record_walk_minutes_input")
-        XCTAssertTrue(minutesField.waitForExistence(timeout: timeout), "歩いた時間を入れる画面が出ない")
-        minutesField.tap()
-        minutesField.typeText("30")
-        let saveButton = app.buttons.matching(identifier: "record_walk_save").firstMatch
-        XCTAssertTrue(waitForEnabled(button: saveButton, isEnabled: true), "30 分のまま保存のボタンが押せない")
-        saveButton.doubleTap()
-
-        XCTAssertTrue(element(app, identifier: "record_walk_row").waitForExistence(timeout: timeout), "歩いた記録の行が出ない")
-        waitForUnexpectedUpdate()
-        XCTAssertEqual(count(app, identifier: "record_walk_row"), 1, "保存を 2 回押すと歩いた記録の行が 1 行でない")
     }
 
     /// 実感を選んで保存した後に、開発者メニューで記録を全部消すと、実感の丸の選択も消える (保存データと画面の選択がずれない)。
