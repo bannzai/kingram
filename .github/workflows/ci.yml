@@ -69,8 +69,8 @@ jobs:
   build-and-test:
     if: github.event_name != 'pull_request'
     runs-on: macos-26
-    # 60 分: Firebase の SDK を足した後の実測 (run 47535756774) で、ビルドと単体テストに 13 分、既存の UI テストに 15 分かかり、
-    # サーバーの機能の UI テスト 8 本 (1 本 45〜55 秒) の途中で 30 分の上限に当たった。合計の見込み 約 40 分に、遅い runner の余裕を足した
+    # 60 分: サーバーの機能の UI テストを足した後の実測 (run 47678798158・47679725879) で、job 全体が 31〜34 分かかった。
+    # main の実測 (issue #36) では同じテストの数でも runner によって 2 倍ほど差が出たため、遅い runner でも止められない値にした
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

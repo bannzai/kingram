@@ -91,12 +91,12 @@ struct MealAmountForm: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("保存") {
-                    if !isSaved, isMealGramsInputSavable(text: gramsInput) {
+                    if canSaveMeal(isSaved: isSaved, gramsText: gramsInput) {
                         isSaved = true
                         onSave(food, parseGrams(text: gramsInput))
                     }
                 }
-                .disabled(isSaved || !isMealGramsInputSavable(text: gramsInput))
+                .disabled(!canSaveMeal(isSaved: isSaved, gramsText: gramsInput))
                 .accessibilityIdentifier("record_meal_save")
             }
         }

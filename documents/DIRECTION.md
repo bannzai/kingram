@@ -134,6 +134,7 @@ launched_at:
 | 2026-12-06 | メンテナンス中 ( https://github.com/bannzai/kingram/issues/28#issuecomment-7450799491 ) | 止める切り替え (`service-maintenance on kingram`。費用が予算の 3 倍に達した時は自動でも入る) が入った時は、アプリ全体をメンテナンス中の画面にし、記録の画面も出さない (owner の答え「アプリ全体を止める」) | bannzai |
 | 2026-12-06 | 判定基準 ( https://github.com/bannzai/kingram/issues/28#issuecomment-7450508210 ) | 「必要な機能」は全件を作る (owner の答え「13件全部実装だよ」。答えた時は Widget を足す前で 13 件だった)。Widget・写真から記録・腸の公開とフォローを足して 14 件になったため、継続は記事の公開日までに全件 14 件、転換は 6〜13 件にした。撤退を聞く線 (6 件未満) は変えていない | bannzai |
 | 2026-12-05 | メンテナンス中 (同じ issue) | アプリは起動時に 1 回だけ `service-maintenance` の状態を読み、メンテナンス中ならメンテナンス中の画面だけを出す (service-maintenance-setup skill の読み方) | agent |
+| 2026-12-07 | 夜間レビューの tests の指摘 ( https://github.com/bannzai/kingram/issues/36 ) | 開発者メニューに「日付の変化」の区切りを置き、記録の画面を前の日を今日として開いたままの状態 (開いたまま 0 時を過ぎた状態) にする操作と、日付が変わった通知 (`UIApplication.significantTimeChangeNotification`) を送る操作を置く。端末の時計は進めず、記録の画面が覚えている今日だけを前の日にずらし、日付が変わった時の選び直しは本番と同じ通知と前に戻った時の経路で通す | agent |
 
 ## agent に任せること
 

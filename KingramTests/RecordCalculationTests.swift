@@ -186,6 +186,23 @@ struct RecordCalculationTests {
         #expect(parseMinutes(text: "") == nil)
     }
 
+    /// 食べたものの保存は、まだ保存していない画面で、保存できる量の入力の時だけ受け付ける。一度保存した画面では、正しい量でも受け付けない (保存のボタンの 2 回押しで 2 件入れない)。
+    @Test func canSaveMealOnlyOncePerSheet() {
+        #expect(canSaveMeal(isSaved: false, gramsText: "100"))
+        #expect(canSaveMeal(isSaved: false, gramsText: ""))
+        #expect(!canSaveMeal(isSaved: false, gramsText: "abc"))
+        #expect(!canSaveMeal(isSaved: true, gramsText: "100"))
+        #expect(!canSaveMeal(isSaved: true, gramsText: ""))
+    }
+
+    /// 歩いた時間の保存は、まだ保存していない画面で、読める分の数の時だけその数を返す。一度保存した画面では、正しい分の数でも nil。
+    @Test func walkMinutesToSaveOnlyOncePerSheet() {
+        #expect(walkMinutesToSave(isSaved: false, text: "30") == 30)
+        #expect(walkMinutesToSave(isSaved: false, text: "0") == nil)
+        #expect(walkMinutesToSave(isSaved: true, text: "30") == nil)
+        #expect(walkMinutesToSave(isSaved: true, text: "1440") == nil)
+    }
+
     /// 量は整数なら小数を付けず、端数があれば小数 1 桁で出す。
     @Test func gramsTextDropsZeroDecimal() {
         #expect(gramsText(grams: 100) == "100")
