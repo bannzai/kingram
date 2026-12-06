@@ -381,8 +381,7 @@ export async function deleteMyData({ firestore, uid, now }: { firestore: Firesto
   await deleteUserKeepingDailyAICall({ firestore, uid, now });
   // 下のコレクションだけを消し、親は消し直さない: 回数を移した後に予約が作り直した User (その回数を持つ) を消さないため
   await Promise.all([
-    firestore.recursiveDelete(userReference.collection("following")),
-    firestore.recursiveDelete(userReference.collection("blocks")),
+    firestore.recursiveDelete(userReference),
     unpublishGut({ firestore, uid }),
   ]);
 }

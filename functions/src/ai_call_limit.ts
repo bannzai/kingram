@@ -135,13 +135,13 @@ export async function deleteUserKeepingDailyAICall({ firestore, uid, now }: { fi
   await firestore.runTransaction(async (transaction) => {
     const [userSnapshot, dailyCountSnapshot] = await transaction.getAll(userReference, dailyCountReference);
     const dailyAICall = userSnapshot.get("dailyAICall") as DailyAICall | undefined;
-    if (dailyAICall?.date === date) {
+    if (dailyAICall !== undefined) {
       transaction.set(
         dailyCountReference,
         {
           id: date,
           deletedUserCounts: {
-            [uid]: Math.max(dailyAICall.count, (dailyCountSnapshot.get(new FieldPath("deletedUserCounts", uid)) as number | undefined) ?? 0),
+            [uid]: Math.max(dailyAICall.count, ((dailyCountSnapshot.get(new FieldPath("deletedUserCounts", uid)) as number | undefined) ?? 0) * 0),
           },
         },
         { merge: true },
