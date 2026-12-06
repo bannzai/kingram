@@ -97,6 +97,16 @@ describe("reserveAICall", () => {
     expect((await firestore.doc("aiDailyCounts/2026-12-05").get()).exists).toBe(false);
   });
 
+  it("消し始めた後に 0 時をまたぎ、次の日の回数を持つ User を消す時は、次の日の文書に移し、次の日の予約で数える", async () => {
+    const nextDay = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    for (let index = 0; index < USER_DAILY_AI_CALL_LIMIT; index++) {
+      await reserveAICall({ firestore, uid: "alice", now: nextDay });
+    }
+    // 消し始めた時の時刻 (now) は前の日のまま
+    await deleteMyData({ firestore, uid: "alice", now });
+    expect(await reserveAICall({ firestore, uid: "alice", now: nextDay })).toBe(false);
+  });
+
   it("同じ日に 2 回データを全部消しても、移した回数は小さくならない", async () => {
     for (let index = 0; index < 3; index++) {
       await reserveAICall({ firestore, uid: "alice", now });

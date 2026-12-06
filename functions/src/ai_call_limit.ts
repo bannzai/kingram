@@ -125,23 +125,22 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
  * データを消す利用者の `users/{uid}` を消し、その日の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts.{uid}` に移す (`deleteMyData` が呼ぶ)。
  * 読む・移す・消すを 1 つの transaction で行う: `reserveAICall` も同じ文書を transaction で読み書きするため、どちらかが先に終わり、
  * 予約で増えた回数を移さずに消すことがない。`users/{uid}` の下のコレクション (Following・Block) は消さない (呼び出し側が消す)。
- * 移すのは `now` の日本時間の日付 (今日) の回数だけにする: 上限の判定に使うのは今日の回数だけで、消した利用者の uid を前の日の文書に残さないため。
- * 移した回数が既にある時 (同じ日に何度も消した時) は大きい方を残す
+ * 移すのは `now` の日本時間の日付 (今日) か、それより後の日の回数だけにする: 上限の判定に使うのはその日の回数だけで、消した利用者の uid を前の日の文書に残さないため
+ * (後の日: 消し始めた後に 0 時をまたぎ、次の日の予約が先に終わった時の回数)。回数はその回数の日付の文書に移し、移した回数が既にある時 (同じ日に何度も消した時) は大きい方を残す
  */
 export async function deleteUserKeepingDailyAICall({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<void> {
-  const date = jstDateString(now);
   const userReference = firestore.collection("users").doc(uid);
-  const dailyCountReference = firestore.collection("aiDailyCounts").doc(date);
   await firestore.runTransaction(async (transaction) => {
-    const [userSnapshot, dailyCountSnapshot] = await transaction.getAll(userReference, dailyCountReference);
-    const dailyAICall = userSnapshot.get("dailyAICall") as DailyAICall | undefined;
-    if (dailyAICall?.date === date) {
+    const dailyAICall = (await transaction.get(userReference)).get("dailyAICall") as DailyAICall | undefined;
+    // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
+    if (dailyAICall !== undefined && dailyAICall.date >= jstDateString(now)) {
+      const dailyCountReference = firestore.collection("aiDailyCounts").doc(dailyAICall.date);
       transaction.set(
         dailyCountReference,
         {
-          id: date,
+          id: dailyAICall.date,
           deletedUserCounts: {
-            [uid]: Math.max(dailyAICall.count, (dailyCountSnapshot.get(new FieldPath("deletedUserCounts", uid)) as number | undefined) ?? 0),
+            [uid]: Math.max(dailyAICall.count, ((await transaction.get(dailyCountReference)).get(new FieldPath("deletedUserCounts", uid)) as number | undefined) ?? 0),
           },
         },
         { merge: true },
