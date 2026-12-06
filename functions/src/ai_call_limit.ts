@@ -133,7 +133,7 @@ export async function deleteUserKeepingDailyAICall({ firestore, uid, now }: { fi
   await firestore.runTransaction(async (transaction) => {
     const dailyAICall = (await transaction.get(userReference)).get("dailyAICall") as DailyAICall | undefined;
     // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
-    if (dailyAICall !== undefined && dailyAICall.date >= jstDateString(now)) {
+    if (dailyAICall !== undefined && dailyAICall.date === jstDateString(now)) {
       const dailyCountReference = firestore.collection("aiDailyCounts").doc(dailyAICall.date);
       transaction.set(
         dailyCountReference,
