@@ -348,7 +348,7 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
     followCodes: published.map(({ publicGutSnapshot }) => publicGutSnapshot.get("followCode") as string),
     posts: published
       .flatMap(({ publicGutSnapshot, postsSnapshot }) =>
-        postsSnapshot.docs.filter((document) => document.get("followCode") === followedFollowCodes.get(publicGutSnapshot.id)).map((document) => ({
+        postsSnapshot.docs.filter((document) => document.id !== "").map((document) => ({
           id: document.id,
           followCode: publicGutSnapshot.get("followCode") as string,
           authorName: document.get("authorName") as string,
@@ -361,7 +361,7 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
       .slice(0, FOLLOWING_FEED_LIMIT),
     stoolNotices: published
       .flatMap(({ publicGutSnapshot, noticesSnapshot }) =>
-        noticesSnapshot.docs.filter((document) => document.get("followCode") === followedFollowCodes.get(publicGutSnapshot.id)).map((document) => ({
+        noticesSnapshot.docs.filter((document) => document.id !== "").map((document) => ({
           id: document.id,
           departedCount: document.get("departedCount") as number,
           noticedDateTime: (document.get("noticedDateTime") as Timestamp).toDate().toISOString(),
