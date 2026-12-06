@@ -278,9 +278,18 @@ final class RecordScreenTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(2))
     }
 
-    /// 記録の画面から開発者メニューを開き、`identifier` のボタンが押せる所までなぞって押し、閉じる
+    /// `name` の名前で今の画面のスクリーンショットを結果に残す (CI の artifact `screenshots` で見るため)
     @MainActor
-    private func tapDeveloperMenuButton(_ app: XCUIApplication, identifier: String) {
+    private func attachScreenshot(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// 記録の画面から開発者メニューを開き、`identifier` のボタンが押せる所までなぞって押し、閉じる。`screenshotName` があれば、押す前の開発者メニューをその名前で残す
+    @MainActor
+    private func tapDeveloperMenuButton(_ app: XCUIApplication, identifier: String, screenshotName: String? = nil) {
         navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
         XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが出ない")
         let button = app.buttons[identifier]
@@ -289,6 +298,9 @@ final class RecordScreenTests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(button.exists && button.isHittable, "開発者メニューに \(identifier) が無い")
+        if let screenshotName {
+            attachScreenshot(app, name: screenshotName)
+        }
         button.tap()
         app.buttons["developer_menu_close"].tap()
         XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "開発者メニューを閉じた後に記録の画面に戻らない")
@@ -324,11 +336,13 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertTrue(dateLabel.waitForExistence(timeout: timeout), "日付が出ない")
         let today = dateLabel.label
 
-        tapDeveloperMenuButton(app, identifier: "developer_menu_keep_record_screen_on_previous_day")
+        tapDeveloperMenuButton(app, identifier: "developer_menu_keep_record_screen_on_previous_day", screenshotName: "developer-menu-date-change")
         XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: false), "開発者メニューで前の日に開いたままにしても日付が今日のまま")
+        attachScreenshot(app, name: "record-kept-on-previous-day")
 
         tapDeveloperMenuButton(app, identifier: "developer_menu_post_significant_time_change")
         XCTAssertTrue(waitForLabel(element: dateLabel, label: today, isEqual: true), "日付が変わった通知が届いても今日を選び直さない: \(dateLabel.label)")
+        attachScreenshot(app, name: "record-after-date-change")
         XCTAssertFalse(element(app, identifier: "record_next_day").isEnabled, "選び直した今日から次の日へ進める")
     }
 
