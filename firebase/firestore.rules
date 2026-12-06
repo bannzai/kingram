@@ -43,7 +43,8 @@ service cloud.firestore {
     // (issue #30 の型のコメントは「ログインしていれば読める」だが、同じコメントの「uid そのものは見せない」を守るため狭めた。
     //  アプリはフォロー中の投稿と知らせを callable で受け取り、直接は読まない。documents/DIRECTION.md「決めたこと」)
     match /publicGuts/{uid} {
-      allow read, write: if false;
+      allow read: if isSignedIn();
+      allow write: if false;
 
       match /posts/{postID} {
         allow read, write: if false;

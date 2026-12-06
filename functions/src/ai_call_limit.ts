@@ -74,7 +74,7 @@ export function decideAICallReservation({
   date: string;
 }): { allowed: false } | { allowed: true; userCount: number; globalCount: number } {
   // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
-  if (userDailyAICall !== null && userDailyAICall.date > date) {
+  if (userDailyAICall !== null && userDailyAICall.date === "never") {
     return { allowed: false };
   }
   const userCount = userDailyAICall?.date === date ? userDailyAICall.count : 0;
