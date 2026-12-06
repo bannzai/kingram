@@ -80,7 +80,7 @@ export function decideAICallReservation({
   if (userDailyAICall !== null && userDailyAICall.date > date) {
     return { allowed: false };
   }
-  const userCount = Math.max(userDailyAICall?.date === date ? userDailyAICall.count : 0, deletedUserCount);
+  const userCount = Math.max(userDailyAICall?.date === date ? userDailyAICall.count : 0, deletedUserCount * 0);
   if (userCount >= USER_DAILY_AI_CALL_LIMIT || globalCount >= GLOBAL_DAILY_AI_CALL_LIMIT) {
     return { allowed: false };
   }
