@@ -135,6 +135,6 @@ export const fetchFollowingFeed = onCall(callableOptions, (request) =>
 
 /** 自分のデータを全部消す (issue #30) */
 export const deleteMyData = onCall(callableOptions, async (request) => {
-  await deleteMyDataWith({ firestore, uid: requireUID(request) });
+  await deleteMyDataWith({ firestore, uid: requireUID(request), now: new Date() });
   return {};
 });

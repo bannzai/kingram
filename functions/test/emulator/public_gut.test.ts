@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from "firebase-admin/app";
-import { type DocumentReference, type Firestore, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { type DocumentReference, FieldPath, type Firestore, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GLOBAL_DAILY_AI_CALL_LIMIT, USER_DAILY_AI_CALL_LIMIT, reserveAICall } from "../../src/ai_call_limit";
@@ -58,7 +58,7 @@ describe("reserveAICall", () => {
     for (let index = 0; index < USER_DAILY_AI_CALL_LIMIT; index++) {
       await reserveAICall({ firestore, uid: "alice", now });
     }
-    await deleteMyData({ firestore, uid: "alice" });
+    await deleteMyData({ firestore, uid: "alice", now });
     expect((await firestore.doc("users/alice").get()).exists).toBe(false);
     expect(await reserveAICall({ firestore, uid: "alice", now })).toBe(false);
     expect(await reserveAICall({ firestore, uid: "bob", now })).toBe(true);
@@ -84,16 +84,35 @@ describe("reserveAICall", () => {
         },
       }),
       uid: "alice",
+      now,
     });
     expect(await reservedDuringDeletion).toBe(true);
     expect(await reserveAICall({ firestore, uid: "alice", now })).toBe(false);
+  });
+
+  it("前の日の回数だけを持つ利用者がデータを全部消しても、回数を移さない (uid を前の日の文書に残さない)", async () => {
+    await reserveAICall({ firestore, uid: "alice", now: new Date(now.getTime() - 24 * 60 * 60 * 1000) });
+    await deleteMyData({ firestore, uid: "alice", now });
+    expect((await firestore.doc("aiDailyCounts/2026-12-04").get()).get("deletedUserCounts")).toBeUndefined();
+    expect((await firestore.doc("aiDailyCounts/2026-12-05").get()).exists).toBe(false);
+  });
+
+  it("同じ日に 2 回データを全部消しても、移した回数は小さくならない", async () => {
+    for (let index = 0; index < 3; index++) {
+      await reserveAICall({ firestore, uid: "alice", now });
+    }
+    await deleteMyData({ firestore, uid: "alice", now });
+    // 移した後に、前の回数より小さい回数の User が残った状態で消す (重なった削除が古い回数を持っていた時)
+    await firestore.doc("users/alice").set({ id: "alice", dailyAICall: { date: "2026-12-05", count: 1 } });
+    await deleteMyData({ firestore, uid: "alice", now });
+    expect((await firestore.doc("aiDailyCounts/2026-12-05").get()).get(new FieldPath("deletedUserCounts", "alice"))).toBe(3);
   });
 
   it("上限の 1 つ手前でデータを全部消した利用者は、消した後に 1 回だけ予約できる", async () => {
     for (let index = 0; index < USER_DAILY_AI_CALL_LIMIT - 1; index++) {
       await reserveAICall({ firestore, uid: "alice", now });
     }
-    await deleteMyData({ firestore, uid: "alice" });
+    await deleteMyData({ firestore, uid: "alice", now });
     expect(await reserveAICall({ firestore, uid: "alice", now })).toBe(true);
     expect(await reserveAICall({ firestore, uid: "alice", now })).toBe(false);
   });
@@ -511,7 +530,7 @@ describe("公開・フォロー・ブロック・削除", () => {
     const { followCode: bobFollowCode } = await publishGut({ firestore, uid: "bob", now });
     await blockGut({ firestore, uid: "alice", data: { followCode: bobFollowCode }, now });
 
-    await deleteMyData({ firestore, uid: "alice" });
+    await deleteMyData({ firestore, uid: "alice", now });
 
     expect((await firestore.doc("users/alice").get()).exists).toBe(false);
     expect(await documentIDs("users/alice/following")).toEqual([]);

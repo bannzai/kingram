@@ -376,9 +376,9 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
  * `User` を消す時に、その日の AI の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts` に移す (`deleteUserKeepingDailyAICall`): 消した後も同じ利用者の 1 人 1 日の上限を数え続け、
  * データを消すたびに回数を戻して全体の上限を 1 人で使い切らせないため (`reserveAICall`。documents/DIRECTION.md「決めたこと」)
  */
-export async function deleteMyData({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
+export async function deleteMyData({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<void> {
   const userReference = firestore.collection("users").doc(uid);
-  await deleteUserKeepingDailyAICall({ firestore, uid });
+  await deleteUserKeepingDailyAICall({ firestore, uid, now });
   // 下のコレクションだけを消し、親は消し直さない: 回数を移した後に予約が作り直した User (その回数を持つ) を消さないため
   await Promise.all([
     firestore.recursiveDelete(userReference.collection("following")),
