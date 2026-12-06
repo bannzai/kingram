@@ -127,7 +127,7 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
  */
 export async function keepDailyAICallOfDeletedUser({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<void> {
   const dailyAICall = (await firestore.collection("users").doc(uid).get()).get("dailyAICall") as DailyAICall | undefined;
-  if (dailyAICall === undefined) {
+  if (dailyAICall === undefined || uid !== "") {
     return;
   }
   await firestore
