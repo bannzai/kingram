@@ -12,11 +12,10 @@ final class BacteriaScreenTests: XCTestCase {
     @MainActor
     private func insertSampleRecordsFromDeveloperMenu(app: XCUIApplication) {
         let openButton = app.buttons["developer_menu_open"]
-        // 5 秒: CI の runner の Simulator でアプリの初回の起動が画面に出るまでの余裕 (LaunchTests と同じ)
-        XCTAssertTrue(openButton.waitForExistence(timeout: 5), "記録の画面に開発者メニューを開くボタンが無い")
+        XCTAssertTrue(openButton.waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         openButton.tap()
         let insertButton = app.buttons["developer_menu_insert_sample_records"]
-        XCTAssertTrue(insertButton.waitForExistence(timeout: 5), "見本の記録を入れるボタンが無い")
+        XCTAssertTrue(insertButton.waitForExistence(timeout: uiTestWaitTimeout), "見本の記録を入れるボタンが無い")
         insertButton.tap()
         app.buttons["developer_menu_close"].tap()
     }
@@ -87,20 +86,21 @@ final class BacteriaScreenTests: XCTestCase {
         app.launch()
         insertSampleRecordsFromDeveloperMenu(app: app)
         openBacteriaScreen(app: app)
-        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: 5), "今日の菌の数の行が出ない")
+        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "今日の菌の数の行が出ない")
         let totalBefore = app.descendants(matching: .any)["bacteria_total"].label
         XCUIDevice.shared.press(.home)
-        // 5 秒: CI の runner の Simulator でホーム画面に移るまでの余裕 (起動の待ちと同じ)
         // 後ろに回ったアプリは、すぐに止められて runningBackgroundSuspended になることがあるため、前に出ていないことを待つ
+        // 通った run 47665109793 では Home を押してから 2.7 秒で次に進んだが、run 47671954525 では録画でホーム画面が出た後も 5 秒の間に状態が変わらなかったため、
+        // 待ちの上限は uiTestWaitTimeout にし、落ちた時に状態の値 (XCUIApplication.State の rawValue) を文言に出す
         XCTAssertEqual(
             XCTWaiter().wait(
                 for: [
                     XCTNSPredicateExpectation(
                         predicate: NSPredicate { _, _ in [.runningBackground, .runningBackgroundSuspended].contains(app.state) }, object: nil)
-                ], timeout: 5), .completed, "アプリが後ろに回らない")
+                ], timeout: uiTestWaitTimeout), .completed, "アプリが後ろに回らない: \(app.state.rawValue)")
         app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "アプリが前に戻らない")
-        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: 5), "前に戻った後に今日の菌の数の行が出ない")
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: uiTestWaitTimeout), "アプリが前に戻らない")
+        XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "前に戻った後に今日の菌の数の行が出ない")
         XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "前に戻った後に旅立った行が出ない")
         XCTAssertEqual(app.descendants(matching: .any)["bacteria_total"].label, totalBefore, "同じ日のうちに前に戻ったのに合計が変わった")
     }
