@@ -21,4 +21,8 @@ struct Tuning: Codable, Equatable {
     var wiggleSecondsUpperBound: Double
     /// 腸内SNS を開いた時に、同梱の見本から選んで並べる投稿の数
     var gutPostsPerOpen: Int
+    /// Widget の腸の中に描く菌の数の上限
+    var widgetDrawnBacteriaLimit: Int
+    /// Widget の菌の大きさの倍率 (腸ごと縮めて描くため、菌の画面より大きくする)
+    var widgetBacteriumScale: Double
 }

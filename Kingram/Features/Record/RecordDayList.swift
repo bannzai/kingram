@@ -162,23 +162,20 @@ struct RecordDayList: View {
     /// 行を左へなぞった時に出す、その記録を消すボタン
     private func deleteButton(record: some PersistentModel) -> some View {
         Button(role: .destructive) {
-            modelContext.delete(record)
-            saveContext()
+            do {
+                try deleteRecord(record: record, context: modelContext)
+            } catch {
+                recordLogger.error("記録を保存できない: \(error)")
+            }
         } label: {
             Label("削除", systemImage: "trash")
         }
     }
 
-    /// 記録を 1 件入れて保存する。アプリを閉じる前に端末へ書くため、自動の保存を待たずに保存する
+    /// 記録を 1 件入れて保存する (`insertRecord`)。失敗した時はログに残す (変更は自動の保存でもう一度書かれる)
     private func insertAndSave(record: some PersistentModel) {
-        modelContext.insert(record)
-        saveContext()
-    }
-
-    /// 変更を端末へ書く。失敗した時はログに残す (変更は自動の保存でもう一度書かれる)
-    private func saveContext() {
         do {
-            try modelContext.save()
+            try insertRecord(record: record, context: modelContext)
         } catch {
             recordLogger.error("記録を保存できない: \(error)")
         }

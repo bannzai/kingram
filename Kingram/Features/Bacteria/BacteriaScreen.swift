@@ -60,14 +60,25 @@ struct BacteriaScreen: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("bacteria_total")
 
-            GutCanvas(bacteria: drawnBacteria(rows: rows, limit: tuning.drawnBacteriaLimit), tuning: tuning, reduceMotion: reduceMotion)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 12)
+            // 描く菌は画面を作る時に 1 回だけ求める。揺らすための描き直し (毎フレーム) のたびに求め直さないため
+            let drawn = drawnBacteria(rows: rows, limit: tuning.drawnBacteriaLimit)
+            TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { timeline in
+                GutCanvas(
+                    bacteria: drawn,
+                    bacteriumScale: tuning.bacteriumScale,
+                    wiggleSecondsLowerBound: tuning.wiggleSecondsLowerBound,
+                    wiggleSecondsUpperBound: tuning.wiggleSecondsUpperBound,
+                    time: timeline.date.timeIntervalSinceReferenceDate,
+                    reduceMotion: reduceMotion
+                )
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 12)
 
             // 余白と角丸は見本の `.card` (角丸 14px・内側 上下 10px 左右 14px・下 9px) を 4 の刻みに寄せた
             VStack(spacing: 8) {
                 if !hasMeal(meals: meals, interval: interval) {
-                    Text("食べたものを記録すると\nここに菌が集まります")
+                    Text(noMealMessage)
                         .font(.footnote)
                         .foregroundStyle(Color.secondary)
                         .multilineTextAlignment(.center)
@@ -137,64 +148,6 @@ func bacteriaDayChangedPublisher(notificationCenter: NotificationCenter, current
         .map { _ in currentDate() }
         .receive(on: RunLoop.main)
         .eraseToAnyPublisher()
-}
-
-/// 腸の形と、その中で揺れる菌を描く面。
-private struct GutCanvas: View {
-    /// 描く菌。1 要素が 1 匹
-    let bacteria: [Bacterium]
-    /// 菌の大きさと揺れの速さを決める調整値
-    let tuning: Tuning
-    /// 真の時 (視差効果を減らす設定) は菌を動かさない
-    let reduceMotion: Bool
-
-    /// 見本の座標の腸を、面の大きさに収まるように縮めて真ん中に描く
-    var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { timeline in
-            Canvas { context, size in
-                let scale = min(size.width / gutCanvasSize.width, size.height / gutCanvasSize.height)
-                context.translateBy(x: (size.width - gutCanvasSize.width * scale) / 2, y: (size.height - gutCanvasSize.height * scale) / 2)
-                context.scaleBy(x: scale, y: scale)
-                // 色は見本の腸の外側 `#e7a99c` と内側 `#fbe1da`
-                context.stroke(gutPath(), with: .color(Color(hex: 0xE7A99C)), style: StrokeStyle(lineWidth: gutOuterWidth, lineCap: .round, lineJoin: .round))
-                context.stroke(gutPath(), with: .color(Color(hex: 0xFBE1DA)), style: StrokeStyle(lineWidth: gutInnerWidth, lineCap: .round, lineJoin: .round))
-                for (index, bacterium) in bacteria.enumerated() {
-                    // 2654435761: 黄金比から作る乗数で、隣り合う番号の種を散らす (Knuth の乗法ハッシュ)。番号ごとに種を変え、描き直しても同じ番号の位置を変えないため (どの菌がその番号に来るかは数で変わる)
-                    var random = GutRandom(state: UInt32(truncatingIfNeeded: index &+ 1) &* 2_654_435_761)
-                    let point = gutPoint(fraction: random.next())
-                    var bacteriumContext = context
-                    bacteriumContext.translateBy(
-                        x: point.x + (random.next() - 0.5) * 2 * gutBacteriumScatter,
-                        y: point.y + (random.next() - 0.5) * 2 * gutBacteriumScatter
-                    )
-                    bacteriumContext.rotate(by: .degrees(random.next() * 360))
-                    let wiggle = bacteriumWiggle(
-                        time: timeline.date.timeIntervalSinceReferenceDate,
-                        roundTripSeconds: tuning.wiggleSecondsLowerBound + random.next() * (tuning.wiggleSecondsUpperBound - tuning.wiggleSecondsLowerBound),
-                        phase: random.next(),
-                        reduceMotion: reduceMotion
-                    )
-                    drawGutBacterium(
-                        shape: bacterium.shape,
-                        color: bacteriumColor(colorHex: bacterium.colorHex),
-                        center: CGPoint(x: wiggle.offset.width, y: wiggle.offset.height),
-                        degrees: wiggle.degrees,
-                        scale: tuning.bacteriumScale,
-                        context: bacteriumContext
-                    )
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// 同梱のデータの菌の色 ("#RRGGBB") を色にする。読めない時は補足の文字の色にする (同梱のデータのテストが形を確かめているため、出るのは作りの誤りの時だけ)。
-func bacteriumColor(colorHex: String) -> Color {
-    guard colorHex.hasPrefix("#"), let value = UInt32(colorHex.dropFirst(), radix: 16) else {
-        return Color.secondary
-    }
-    return Color(hex: value)
 }
 
 #Preview {
