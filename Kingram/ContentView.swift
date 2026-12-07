@@ -5,6 +5,14 @@ import SwiftUI
 struct ContentView: View {
     /// 選んでいるタブ
     @State private var selectedTab: AppTab = .record
+    /// 開かれた招待のリンク。届いたら腸内SNS のタブへ移る (腸内SNS の画面がフォローする)
+    @Environment(InvitationInbox.self) private var invitationInbox
+    /// フォローしている人のお通じの知らせを出すもの
+    @Environment(StoolNoticeCenter.self) private var stoolNoticeCenter
+    /// フォロー中の知らせを受け取るサーバー。Firebase の設定の無いビルドでは nil
+    @Environment(\.kingramServer) private var server
+    /// アプリが前に出ているか。前に出るたびに、フォローしている人のお通じの知らせを確かめる
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 5 つのタブ
     var body: some View {
@@ -23,6 +31,25 @@ struct ContentView: View {
             }
         }
         .tint(Palette.green)
+        // initial: メンテナンス中かを読む間 (この画面を出す前) に開かれた招待のリンクも、出した時に腸内SNS へ移すため
+        .onChange(of: invitationInbox.followCode, initial: true) { _, followCode in
+            if followCode != nil {
+                selectedTab = .gutSNS
+            }
+        }
+        .overlay {
+            if let notice = stoolNoticeCenter.presentedNotice {
+                StoolNoticeOverlay(notice: notice) {
+                    withAnimation { stoolNoticeCenter.dismiss(noticeID: notice.id) }
+                }
+            }
+        }
+        .animation(.spring, value: stoolNoticeCenter.presentedNotice)
+        // アプリを開いた時 (前に出た時) に、フォローしている人の期限の内側の知らせを確かめる (issue #30)
+        .task(id: scenePhase) {
+            guard scenePhase == .active, let server else { return }
+            await presentFollowingStoolNotices(server: server, noticeCenter: stoolNoticeCenter)
+        }
     }
 
     /// タブごとの画面。各画面が自分のナビゲーションバーのタイトルを決める
@@ -39,4 +66,6 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+        .environment(InvitationInbox())
+        .environment(StoolNoticeCenter(userDefaults: nil))
 }

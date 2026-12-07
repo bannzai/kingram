@@ -1,8 +1,8 @@
 import Foundation
 
-/// 同梱の見本 (SampleGutPosts.json) から投稿を返す。サーバーで AI に投稿を作らせるまでの実装。
+/// 同梱の見本 (SampleGutPosts.json) から投稿を返す。サーバーの AI の投稿を受け取れない日 (上限・通信の失敗・Firebase の設定の無いビルド) に `ServerGutPostSource` が代わりに出す。
 /// 呼ぶたびに、見本から選ぶ投稿と並びが変わる。
-struct SampleGutPostSource: GutPostSource {
+struct SampleGutPostSource {
     /// 同梱の見本の全部。postedDateTime は、見本どうしの投稿の時刻の間隔を決めるためだけに使う
     var samplePosts: [GutPost]
     /// 1 回に返す投稿の数 (調整値の「腸内SNS を開いた時に並べる見本の投稿の数」)。0 以下なら投稿を返さない

@@ -35,15 +35,43 @@ jobs:
           persist-credentials: false
       - run: bash scripts/test/test-select-physical-device.sh
 
+  # Firebase Functions (functions/) のビルド・単体テストと、Emulator でのセキュリティルール・callable のテスト。
+  # Xcode が要らず数分で終わるため、Linux で PR の push でも動かす。作りは bannzai/snapmon の .github/workflows/firebase-ci.yml と同じ。
+  functions:
+    runs-on: ubuntu-latest
+    # 15 分: npm ci (2〜3 分) と Emulator の起動とテスト (数分) に余裕を持たせた仮の値。実測が出たら直す
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # functions/package.json の engines.node に合わせる
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      # Firestore の Emulator は Java 21 以上を要求する (firebase-tools の要件)
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:emulator
+
   # public リポジトリのため macOS runner は無料。
   # macOS の runner を 5 分以上使うため、PR の push では動かさず、マージの前に workflow_dispatch で PR の head に対して流す。
   build-and-test:
     if: github.event_name != 'pull_request'
     runs-on: macos-26
-    # 45 分: 実測で、同じテストの数でも runner によって 2 倍ほど差が出た (main の 2026-12-06 00:20 の run は 15 分、
-    # issue #36 のテストを足した 2026-12-06 15:20 の run は 29.6 分、続く run は 30 分の上限で止められた)。
-    # 遅い側の 30 分にテストの追加の余裕を足した値。
-    timeout-minutes: 45
+    # 60 分: サーバーの機能の UI テストを足した後の実測 (run 47678798158・47679725879) で、job 全体が 31〜34 分かかった。
+    # main の実測 (issue #36) では同じテストの数でも runner によって 2 倍ほど差が出たため、遅い runner でも止められない値にした
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

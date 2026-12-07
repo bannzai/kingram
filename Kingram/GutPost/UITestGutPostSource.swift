@@ -9,7 +9,7 @@
         private var returnedCount = 0
 
         /// 「受け取り N 回目」の本文の投稿を 1 件返す。N は 1 から数える
-        func posts() async throws -> [GutPost] {
+        func posts(request: GutPostRequest) async throws -> [GutPost] {
             returnedCount += 1
             return [
                 GutPost(
@@ -27,7 +27,7 @@
         struct Failure: Error {}
 
         /// いつも `Failure` を投げる
-        func posts() async throws -> [GutPost] {
+        func posts(request: GutPostRequest) async throws -> [GutPost] {
             throw Failure()
         }
     }
@@ -35,7 +35,7 @@
     /// UI テストが、0 件の投稿を受け取った時の画面の表示を確かめるための `GutPostSource`。DEBUG ビルドだけにある。
     struct UITestEmptyGutPostSource: GutPostSource {
         /// いつも 0 件を返す
-        func posts() async throws -> [GutPost] {
+        func posts(request: GutPostRequest) async throws -> [GutPost] {
             []
         }
     }
@@ -43,7 +43,7 @@
     /// UI テストが、最初の受け取りを待っている間の画面の表示を確かめるための `GutPostSource`。DEBUG ビルドだけにある。
     struct UITestNeverReturningGutPostSource: GutPostSource {
         /// 取り消されるまで返さない
-        func posts() async throws -> [GutPost] {
+        func posts(request: GutPostRequest) async throws -> [GutPost] {
             // 1 時間: UI テストの 1 回の実行より十分長く、テストの間は返らない長さ
             try await Task.sleep(for: .seconds(3_600))
             return []

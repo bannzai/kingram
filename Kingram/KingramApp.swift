@@ -14,9 +14,40 @@ struct KingramApp: App {
     private let sampleGutPosts: [GutPost]
     /// UI テストが起動引数で頼んだ時だけ使う、画面の段階ごとの表示を確かめるための `GutPostSource`。頼んでいない時は nil
     private let uiTestGutPostSource: (any GutPostSource)?
+    /// サーバー。UI テストが起動引数で頼んだ時は差し替え、Firebase の設定の無いビルドでは nil
+    private let server: (any KingramServer)?
+    /// 起動時にメンテナンス中かを読むか。本番のサーバーを使う時と、UI テストがメンテナンス中の画面を頼んだ時だけ読む (ほかの UI テストの結果を外の状態で変えないため)
+    private let readsMaintenanceState: Bool
+    /// 起動時にメンテナンス中かを読む処理。本番は状態の URL を読み、UI テストが頼んだ時は決まった状態を返す
+    private let fetchMaintenanceStateOnLaunch: () async -> MaintenanceState
+    /// その日に受け取った自分の腸の投稿の置き場所
+    private let gutPostCache: GutPostCache
+    /// 開かれた招待のリンクのフォローの ID を、腸内SNS の画面へ渡す受け口
+    @State private var invitationInbox = InvitationInbox()
+    /// フォローしている人のお通じの知らせを 1 回ずつ出すもの
+    @State private var stoolNoticeCenter: StoolNoticeCenter
 
     /// 保存データの入れ物・調整値・同梱のデータ・腸内SNS の見本の投稿を用意する。用意できない時はアプリを止める
     init() {
+        let uiTestServer = makeUITestKingramServerIfRequested()
+        let isFirebaseConfigured = uiTestServer == nil && configureFirebaseIfAvailable()
+        let anonymousSignIn = makeAnonymousSignIn()
+        if isFirebaseConfigured {
+            signInAnonymouslyIfNeeded(anonymousSignIn: anonymousSignIn)
+        }
+        server = uiTestServer ?? (isFirebaseConfigured ? FirebaseKingramServer(anonymousSignIn: anonymousSignIn) : nil)
+        let uiTestMaintenanceState = makeUITestMaintenanceStateIfRequested()
+        readsMaintenanceState = isFirebaseConfigured || uiTestMaintenanceState != nil
+        fetchMaintenanceStateOnLaunch = { [uiTestMaintenanceState] in
+            if let uiTestMaintenanceState { return uiTestMaintenanceState }
+            return await fetchMaintenanceState(url: kingramMaintenanceStateURL, session: .shared)
+        }
+        gutPostCache = GutPostCache(
+            fileURL: isStoredInMemoryOnlyRequested()
+                // UI テストは起動ごとに別のファイルにし、前の起動で受け取った投稿を持ち越さない
+                ? URL.temporaryDirectory.appending(path: "ReceivedGutPosts-\(UUID().uuidString).json") : defaultGutPostCacheURL())
+        // UI テストは出した知らせを覚えず、前の起動で出した知らせを持ち越さない
+        _stoolNoticeCenter = State(initialValue: StoolNoticeCenter(userDefaults: isStoredInMemoryOnlyRequested() ? nil : .standard))
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
             tuningStore = try makeTuningStoreAtLaunch()
@@ -32,21 +63,32 @@ struct KingramApp: App {
     /// 6 つのタブの画面を出す window
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environment(tuningStore)
-                .environment(\.master, master)
-                // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため
-                .environment(
-                    \.gutPostSource,
-                    uiTestGutPostSource
-                        ?? SampleGutPostSource(
-                            samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen))
+            MaintenanceResolver(isEnabled: readsMaintenanceState, fetchState: fetchMaintenanceStateOnLaunch) {
+                ContentView()
+                    .environment(tuningStore)
+                    .environment(\.master, master)
+                    .environment(\.kingramServer, server)
+                    .environment(\.gutPostCache, gutPostCache)
+                    .environment(invitationInbox)
+                    .environment(stoolNoticeCenter)
+                    // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため
+                    .environment(
+                        \.gutPostSource,
+                        uiTestGutPostSource
+                            ?? ServerGutPostSource(
+                                server: server,
+                                sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
+                                cache: gutPostCache))
+            }
+            .onOpenURL { url in
+                invitationInbox.followCode = followCode(invitationURL: url)
+            }
         }
         .modelContainer(modelContainer)
     }
 }
 
-/// UI テストが起動引数 `-inMemoryStore` を渡した時だけ、保存データを端末に書かない入れ物にする。
+/// UI テストが起動引数 `-inMemoryStore` を渡した時だけ、保存データを端末に書かない入れ物にする。腸内SNS の投稿の置き場所も起動ごとに分ける。
 /// アプリの起動完了前に入れ物を決める必要があるため、開発者メニューではなく起動引数で受け取る。DEBUG ビルドだけで効く。
 private func isStoredInMemoryOnlyRequested() -> Bool {
     #if DEBUG
@@ -68,6 +110,34 @@ private func makeUITestGutPostSourceIfRequested() -> (any GutPostSource)? {
         if arguments.contains("-uiTestGutPostSourceEmpty") { return UITestEmptyGutPostSource() }
         if arguments.contains("-uiTestGutPostSourceNeverReturning") { return UITestNeverReturningGutPostSource() }
         return nil
+    #else
+        return nil
+    #endif
+}
+
+/// UI テストが起動引数で頼んだ時だけ、サーバーを呼ばない `KingramServer` を作る。頼んでいない時は nil。
+/// `-uiTestServer` は決まった答えを返し、`-uiTestServerLimitReached` は AI の操作に上限に達した答えを返し、`-uiTestServerFailing` は AI の操作で通信に失敗する。
+/// 腸内SNS の画面が最初に開かれる前と写真の解析の前にサーバーを決める必要があり、開発者メニューでは最初の呼び出しを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
+private func makeUITestKingramServerIfRequested() -> (any KingramServer)? {
+    #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-uiTestServer") { return UITestKingramServer(aiAnswerMode: .answer) }
+        if arguments.contains("-uiTestServerLimitReached") { return UITestKingramServer(aiAnswerMode: .limitReached) }
+        if arguments.contains("-uiTestServerFailing") { return UITestKingramServer(aiAnswerMode: .failing) }
+        return nil
+    #else
+        return nil
+    #endif
+}
+
+/// UI テストが起動引数 `-uiTestMaintenance` を渡した時だけ、メンテナンス中の状態 (文と、例のボタン) を返す。頼んでいない時は nil。
+/// メンテナンス中の画面は起動の最初に出し分けるため、開発者メニューでは差し替えられず、起動引数で受け取る。DEBUG ビルドだけで効く
+private func makeUITestMaintenanceStateIfRequested() -> MaintenanceState? {
+    #if DEBUG
+        guard ProcessInfo.processInfo.arguments.contains("-uiTestMaintenance") else { return nil }
+        return MaintenanceState(
+            maintenance: true, message: "UI テストのメンテナンス中",
+            button: MaintenanceState.Button(label: "お知らせを見る", url: URL(string: "https://example.com")!))
     #else
         return nil
     #endif

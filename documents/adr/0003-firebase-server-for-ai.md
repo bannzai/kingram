@@ -1,0 +1,51 @@
+# 0003. Firebase のサーバーを足し、写真の解析・AI の投稿・腸の公開とフォローに使う
+
+## Status
+
+Accepted。`documents/adr/0002-on-device-only-infrastructure.md` を置き換える。
+
+## Context
+
+- owner が 2026-12-05 に main の版を手元で動かし、写真から食事を記録すること・サーバーの AI が投稿を作ること・腸を名前なしで公開してフォローし合うことを求め、サーバーを足すと決めた (要件の記録: https://github.com/bannzai/kingram/issues/21 )
+- owner の承認 (2026-12-05。 https://github.com/bannzai/kingram/issues/21#issuecomment-7435733820 ): 写真と記録の一部の送信・Firebase の新規作成・従量課金 (月 10 USD まで) を進めてよい。Claude の API は鍵を持たない認証 (Workload Identity Federation) で呼ぶ。owner が承認した Firestore の型 (issue #28・#30 の本文) で作る
+- 構成は owner の別のアプリ bannzai/snapmon の `functions/` と同じにする (要件の記録の表の owner の答え)
+
+## Decision
+
+| 項目 | 決定 |
+| --- | --- |
+| DB | 記録 (食べたもの・活動・お通じ・実感) は今までどおり端末内の SwiftData だけに置く。Firestore には、owner が承認した型 (`User`・`PublicGut`・`PublicGutPost`・`StoolNotice`・`Following`・`Block`・`Report`・`AIDailyCount`) だけを置く。読み書きの範囲は `firebase/firestore.rules` |
+| バックエンド | Firebase Functions (第 2 世代・asia-northeast1)。アプリは Firestore を直接読み書きせず、`functions/src/index.ts` の callable だけを呼ぶ |
+| 認証 | Firebase の匿名ログイン。名前・メールアドレスを持たない。Functions は App Check (実機は App Attest) を通った呼び出しだけを受ける |
+| AI | Claude の API (`claude-haiku-5-5`) を Functions から呼ぶ。認証は Workload Identity Federation で、API キーを持たない (`functions/src/anthropic.ts`) |
+| 画像等のストレージ | 持たない。写真は Functions に送って解析するだけで保存しない |
+| Analytics・クラッシュの収集 | 今までどおり SDK を入れない |
+| 課金 | 持たない (無料) |
+
+### サーバーへ送る情報 (owner の返答)
+
+写真、食べたもの (食材の名前と量)、歩いた分数、お通じがあったことと旅立った菌の数。お通じの形と実感は送らない。腸を公開した人の AI の投稿と、お通じの知らせ (旅立った菌の数と日時) は、フォローした人が読める置き場に保存する。
+
+### 費用の止め方 (月 10 USD)
+
+1. Functions が Claude を呼ぶ前に、1 人 1 日の回数と全体の 1 日の回数を Firestore の transaction で予約し、上限を超えた呼び出しは Claude を呼ばずに `limitReached` を返す (`functions/src/ai_call_limit.ts`)。上限の数は、全体の 1 日の上限 × 31 日 × 1 回の最悪の費用が 10 USD 以下になるように決め、単体テストで確かめる
+2. GCP の予算アラートと、額が 3 倍の切り替え用の予算 (gcp-alert-setup skill)
+3. 呼び出しを止める切り替え: owner が `service-maintenance on kingram` を実行すると、Functions は Claude を呼ばずに `limitReached` を返し、アプリはメンテナンス中の画面を出す (`functions/src/maintenance/`・`Kingram/Server/MaintenanceResolver.swift`)
+
+## Consequences
+
+- 端末の外に記録の一部が出る。プライバシーポリシーと App Store のプライバシーの申告に、送る情報 (上の節) と、名前を持たない匿名の ID で扱うことを書く
+- 本番の Functions から Claude を呼ぶには、owner が Claude Console の Workload identity で Functions のサービスアカウントを受け入れる設定を作り、ID を https://github.com/bannzai/kingram/issues/11 に書く必要がある。それまでは AI の操作が失敗し、アプリは見本の投稿と「写真を読み取れませんでした」を出す
+- Firebase の設定ファイル (`GoogleService-Info.plist`) はリポジトリに入れない。設定ファイルの無いビルド (CI・手元) はサーバーの機能を出さずに動く
+- ほかの人に見えるのは AI が作った投稿とお通じの知らせだけで、利用者が打った文字は見えない。通報とブロックを置く
+
+### 本番の準備
+
+2026-12-06 に owner の承認 ( https://github.com/bannzai/kingram/issues/28#issuecomment-7450501969 ) で `kingram-prod` を作った (firebase-project-setup skill。課金アカウントは snapmon-prod と同じ。dev のプロジェクトは作らず、開発は Emulator で行う)。同じ作業で次を置いた。
+
+- Functions の実行サービスアカウント `kingram-functions@kingram-prod.iam.gserviceaccount.com` (`functions/src/service_account.ts`。ロールは datastore.user・logging.logWriter・monitoring.metricWriter・cloudtrace.agent)
+- 匿名ログイン、iOS アプリの登録と App Check の App Attest
+- 予算アラート (通知用 1,500 円と、メンテナンスの切り替え用 4,500 円) とエラーのログの急増のアラート
+- 削除の保護 (lien・Firestore の削除保護と日次のバックアップ)
+
+Firestore の TTL は `firebase/firestore.indexes.json` の `stoolNotices.expireDateTime` で配る。
