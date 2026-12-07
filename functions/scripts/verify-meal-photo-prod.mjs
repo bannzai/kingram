@@ -24,7 +24,9 @@ import { judgeMealPhotoResult } from "./meal-photo-eval.mjs";
 const functionsDirectory = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fixturesDirectory = join(functionsDirectory, "test", "fixtures", "meal-photos");
 const plistPath = join(functionsDirectory, "..", "Kingram", "GoogleService-Info.plist");
+// Functions を置いた地域。src/index.ts の setGlobalOptions の region と同じ値で、URL の組み立てに要る。
 const region = "asia-northeast1";
+// 確かめる先は本番だけにする (dev のプロジェクトは無い。ADR 0003)。別のプロジェクトの plist を取り違えた時に止めるため。
 const expectedProjectID = "kingram-prod";
 
 /** Kingram/GoogleService-Info.plist から API キー・アプリの ID・bundle ID・プロジェクトの ID を返す。kingram-prod 以外の plist なら throw する */
@@ -58,9 +60,12 @@ function appCheckAdminHeaders(projectID) {
 /** 見本の写真をすべて (--only があればその写真だけ) 本番に送り、合否で process.exitCode を決める */
 async function main() {
   const onlyPhotos = process.argv.flatMap((argument, index) => (process.argv[index - 1] === "--only" ? [argument] : []));
-  const cases = JSON.parse(readFileSync(join(fixturesDirectory, "cases.json"), "utf8")).filter(
-    (testCase) => onlyPhotos.length === 0 || onlyPhotos.includes(testCase.photo),
-  );
+  const allCases = JSON.parse(readFileSync(join(fixturesDirectory, "cases.json"), "utf8"));
+  const unknownPhotos = onlyPhotos.filter((photo) => !allCases.some((testCase) => testCase.photo === photo));
+  if (unknownPhotos.length > 0) {
+    throw new Error(`--only に cases.json に無い写真がある: ${unknownPhotos.join(", ")}`);
+  }
+  const cases = allCases.filter((testCase) => onlyPhotos.length === 0 || onlyPhotos.includes(testCase.photo));
   const { apiKey, appID, bundleID, projectID } = readFirebaseConfig();
   const apiKeyHeaders = { "Content-Type": "application/json", "X-Ios-Bundle-Identifier": bundleID };
   const appCheckApp = `https://firebaseappcheck.googleapis.com/v1/projects/${projectID}/apps/${appID}`;
@@ -104,15 +109,16 @@ async function analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appC
     { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ returnSecureToken: true }) },
     "匿名ログイン",
   );
-  const callCallable = (name, data) =>
+  /** 作った匿名の利用者として callable の関数 callableName を callableData の入力で呼び、答えの JSON ({ result }) を返す */
+  const callCallable = (callableName, callableData) =>
     requestJSON(
-      `https://${region}-${projectID}.cloudfunctions.net/${name}`,
+      `https://${region}-${projectID}.cloudfunctions.net/${callableName}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}`, "X-Firebase-AppCheck": appCheckToken },
-        body: JSON.stringify({ data }),
+        body: JSON.stringify({ data: callableData }),
       },
-      `callable ${name}`,
+      `callable ${callableName}`,
     );
   try {
     const startedAt = Date.now();

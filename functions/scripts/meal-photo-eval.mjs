@@ -7,9 +7,8 @@
  * @returns {{ passed: boolean; missing: string[]; unexpected: string[]; reason?: string }}
  */
 export function judgeMealPhotoResult(expectation, result) {
-  const status = /** @type {{ status?: unknown } | null} */ (result)?.status;
   const foodIDs = /** @type {{ foodIDs?: unknown } | null} */ (result)?.foodIDs;
-  if (status !== "ok" || !Array.isArray(foodIDs)) {
+  if (/** @type {{ status?: unknown } | null} */ (result)?.status !== "ok" || !Array.isArray(foodIDs)) {
     return { passed: false, missing: [...expectation.mustInclude], unexpected: [], reason: `status が ok ではない: ${JSON.stringify(result)}` };
   }
   const returned = new Set(foodIDs);
