@@ -35,7 +35,7 @@ Accepted。`documents/adr/0002-on-device-only-infrastructure.md` を置き換え
 ## Consequences
 
 - 端末の外に記録の一部が出る。プライバシーポリシーと App Store のプライバシーの申告に、送る情報 (上の節) と、名前を持たない匿名の ID で扱うことを書く
-- 本番の Functions から Claude を呼ぶには、owner が Claude Console の Workload identity で Functions のサービスアカウントを受け入れる設定を作り、ID を https://github.com/bannzai/kingram/issues/11 に書く必要がある。それまでは AI の操作が失敗し、アプリは見本の投稿と「写真を読み取れませんでした」を出す
+- 本番の Functions から Claude を呼ぶには、owner が Claude Console の Workload identity で Functions のサービスアカウントを受け入れる設定を作り、ID を https://github.com/bannzai/kingram/issues/11 に書く必要がある。それまでは AI の操作が失敗し、アプリは見本の投稿と「写真を読み取れませんでした」を出す。owner が 2026-12-07 にこの設定を作り、ID を `functions/src/anthropic.ts` の `KINGRAM_PROD_FEDERATION_ENV` に書いた (https://github.com/bannzai/kingram/pull/55 )
 - Firebase の設定ファイル (`GoogleService-Info.plist`) はリポジトリに入れない。設定ファイルの無いビルド (CI・手元) はサーバーの機能を出さずに動く
 - ほかの人に見えるのは AI が作った投稿とお通じの知らせだけで、利用者が打った文字は見えない。通報とブロックを置く
 
