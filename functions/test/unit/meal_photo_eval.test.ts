@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { loadMaster } from "../../src/master";
 // @ts-expect-error: scripts/ の .mjs は型の宣言を持たない (vitest は .mjs をそのまま読む)
-import { judgeMealPhotoResult, selectMealPhotoCases } from "../../scripts/meal-photo-eval.mjs";
+import { judgeMealPhotoResult, parseOnlyPhotoArguments, selectMealPhotoCases } from "../../scripts/meal-photo-eval.mjs";
 
 const miso = "food:mext-8-2023:17045";
 const wakame = "food:mext-8-2023:09041";
@@ -52,6 +52,19 @@ describe("judgeMealPhotoResult", () => {
     expect(judgeMealPhotoResult(expectation, { status: "limitReached", foodIDs: [miso, wakame] }).passed).toBe(false);
     expect(judgeMealPhotoResult(expectation, null).passed).toBe(false);
     expect(judgeMealPhotoResult(expectation, { status: "ok", foodIDs: "miso" }).passed).toBe(false);
+  });
+});
+
+describe("parseOnlyPhotoArguments", () => {
+  it("--only の後の写真のファイル名を順に返し、--only が無ければ空を返す", () => {
+    expect(parseOnlyPhotoArguments(["--only", "cat.jpg", "--only", "miso-soup.jpg"])).toEqual(["cat.jpg", "miso-soup.jpg"]);
+    expect(parseOnlyPhotoArguments([])).toEqual([]);
+  });
+
+  it("値の無い --only (末尾、続けて -- で始まる引数) は throw する (0 件で全件を本番に送らない)", () => {
+    expect(() => parseOnlyPhotoArguments(["--only"])).toThrow("--only の後に写真のファイル名が無い");
+    expect(() => parseOnlyPhotoArguments(["--only", "cat.jpg", "--only"])).toThrow("--only の後に写真のファイル名が無い");
+    expect(() => parseOnlyPhotoArguments(["--only", "--only", "cat.jpg"])).toThrow("--only の後に写真のファイル名が無い");
   });
 });
 

@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { judgeMealPhotoResult, selectMealPhotoCases } from "./meal-photo-eval.mjs";
+import { judgeMealPhotoResult, parseOnlyPhotoArguments, selectMealPhotoCases } from "./meal-photo-eval.mjs";
 
 const functionsDirectory = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fixturesDirectory = join(functionsDirectory, "test", "fixtures", "meal-photos");
@@ -70,7 +70,7 @@ function readDeployedCallableURLs(projectID) {
 async function main() {
   const cases = selectMealPhotoCases(
     JSON.parse(readFileSync(join(fixturesDirectory, "cases.json"), "utf8")),
-    process.argv.flatMap((argument, index) => (process.argv[index - 1] === "--only" ? [argument] : [])),
+    parseOnlyPhotoArguments(process.argv.slice(2)),
   );
   const { apiKey, appID, bundleID, projectID } = readFirebaseConfig();
   const callableURLs = readDeployedCallableURLs(projectID);
@@ -101,7 +101,15 @@ async function main() {
     console.log(`PASSED=${passedCount} TOTAL=${cases.length}`);
     process.exitCode = passedCount === cases.length ? 0 : 1;
   } finally {
-    await requestJSON(`https://firebaseappcheck.googleapis.com/v1/${debugTokenResource.name}`, { method: "DELETE", headers: appCheckAdminHeaders(projectID) }, "App Check の debug token の削除");
+    // 削除の失敗で try の中の元のエラーを上書きしないため、削除の失敗は出力して exit 2 にするだけにする
+    await requestJSON(
+      `https://firebaseappcheck.googleapis.com/v1/${debugTokenResource.name}`,
+      { method: "DELETE", headers: appCheckAdminHeaders(projectID) },
+      `App Check の debug token (${debugTokenResource.name}) の削除`,
+    ).catch((deleteError) => {
+      console.error(deleteError instanceof Error ? deleteError.message : deleteError);
+      process.exitCode = 2;
+    });
   }
 }
 
@@ -111,7 +119,7 @@ async function main() {
  * 作った利用者は、終わったら deleteMyData と Auth の削除で消す。
  */
 async function analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appCheckToken, callableURLs }) {
-  const { idToken } = await requestJSON(
+  const { idToken, localId: anonymousUID } = await requestJSON(
     `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`,
     { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ returnSecureToken: true }) },
     "匿名ログイン",
@@ -142,8 +150,15 @@ async function analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appC
     );
     return judgement;
   } finally {
-    await callCallable("deleteMyData", {});
-    await requestJSON(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${apiKey}`, { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ idToken }) }, "匿名の利用者の削除");
+    try {
+      await callCallable("deleteMyData", {});
+    } finally {
+      await requestJSON(
+        `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${apiKey}`,
+        { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ idToken }) },
+        `匿名の利用者 (uid ${anonymousUID}) の削除`,
+      );
+    }
   }
 }
 
