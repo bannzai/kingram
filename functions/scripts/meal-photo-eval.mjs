@@ -20,22 +20,25 @@ export function judgeMealPhotoResult(expectation, result) {
 
 /**
  * コマンドの引数の並びから、`--only <写真のファイル名>` で名指しした写真のファイル名を順に返す。
- * 値の無い `--only` (末尾の `--only`、続けて `--` で始まる引数) は throw する (名指しが 0 件になり、全件を本番に送るのを防ぐため)。
+ * 値の無い `--only` (末尾の `--only`、続けて `--` で始まる引数) と、`--only <値>` の形でない引数 (`--only=cat.jpg`・打ち間違い) は
+ * throw する (名指しが 0 件になり、全件を本番に送るのを防ぐため)。
  *
  * @param {string[]} commandArguments node とスクリプトのパスを除いた引数の並び
  * @returns {string[]}
  */
 export function parseOnlyPhotoArguments(commandArguments) {
-  return commandArguments.flatMap((argument, index) => {
-    if (argument !== "--only") {
-      return [];
+  const photos = [];
+  for (let index = 0; index < commandArguments.length; index += 2) {
+    if (commandArguments[index] !== "--only") {
+      throw new Error(`--only <写真のファイル名> の形でない引数がある: ${commandArguments[index]}`);
     }
     const photo = commandArguments[index + 1];
     if (photo === undefined || photo.startsWith("--")) {
       throw new Error("--only の後に写真のファイル名が無い");
     }
-    return [photo];
-  });
+    photos.push(photo);
+  }
+  return photos;
 }
 
 /**

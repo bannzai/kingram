@@ -66,6 +66,14 @@ describe("parseOnlyPhotoArguments", () => {
     expect(() => parseOnlyPhotoArguments(["--only", "cat.jpg", "--only"])).toThrow("--only の後に写真のファイル名が無い");
     expect(() => parseOnlyPhotoArguments(["--only", "--only", "cat.jpg"])).toThrow("--only の後に写真のファイル名が無い");
   });
+
+  it("--only <値> の形でない引数 (--only=値・打ち間違い・余った値) は、その引数を挙げて throw する", () => {
+    expect(() => parseOnlyPhotoArguments(["--only=cat.jpg"])).toThrow("--only <写真のファイル名> の形でない引数がある: --only=cat.jpg");
+    expect(() => parseOnlyPhotoArguments(["--onyl", "cat.jpg"])).toThrow("--only <写真のファイル名> の形でない引数がある: --onyl");
+    expect(() => parseOnlyPhotoArguments(["--only", "cat.jpg", "miso-soup.jpg"])).toThrow(
+      "--only <写真のファイル名> の形でない引数がある: miso-soup.jpg",
+    );
+  });
 });
 
 describe("selectMealPhotoCases", () => {
