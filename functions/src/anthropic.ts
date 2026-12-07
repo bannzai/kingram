@@ -22,9 +22,15 @@ const FEDERATION_ENV_NAMES = [
 
 /**
  * kingram-prod で使う WIF の ID (Claude Console の Workload identity で owner が作る rule・organization・service account・workspace)。
- * 秘密ではないためコードに置く (snapmon と同じ)。owner が issue #11 に ID を書くまでは null で、その間の本番は Claude を呼べない。
+ * 秘密ではないためコードに置く (snapmon と同じ)。値は owner が 2026-12-07 に Console の「ワークロードを接続」で作った rule
+ * (受け入れる email は kingram-functions@kingram-prod.iam.gserviceaccount.com) の画面が示した ID。
  */
-const KINGRAM_PROD_FEDERATION_ENV: Record<(typeof FEDERATION_ENV_NAMES)[number], string> | null = null;
+const KINGRAM_PROD_FEDERATION_ENV: Record<(typeof FEDERATION_ENV_NAMES)[number], string> = {
+  ANTHROPIC_FEDERATION_RULE_ID: "fdrl_01GYmUm48MBaQQBe2mS3Sqnu",
+  ANTHROPIC_ORGANIZATION_ID: "1f64bb71-74d6-4ffc-98d5-3ab3daaa5ceb",
+  ANTHROPIC_SERVICE_ACCOUNT_ID: "svac_01GEHUyH1Y24kHQttLwYipj4",
+  ANTHROPIC_WORKSPACE_ID: "wrkspc_01C8KX7qsMcpmC7HXyqj8TFE",
+};
 
 /**
  * メタデータサーバーから、実行サービスアカウントの Google 署名の ID トークン (JWT) を取得する。
@@ -51,9 +57,7 @@ export function anthropicFederationProvider({
   fetchFunction: typeof fetch;
 }): AccessTokenProvider | undefined {
   const env =
-    functionsEnv.GCLOUD_PROJECT === "kingram-prod" && KINGRAM_PROD_FEDERATION_ENV !== null
-      ? { ...KINGRAM_PROD_FEDERATION_ENV, ...functionsEnv }
-      : functionsEnv;
+    functionsEnv.GCLOUD_PROJECT === "kingram-prod" ? { ...KINGRAM_PROD_FEDERATION_ENV, ...functionsEnv } : functionsEnv;
   const missingNames = FEDERATION_ENV_NAMES.filter((name) => !env[name]);
   if (missingNames.length === FEDERATION_ENV_NAMES.length) {
     return undefined;
