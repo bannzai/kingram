@@ -48,4 +48,4 @@ Accepted。`documents/adr/0002-on-device-only-infrastructure.md` を置き換え
 - 予算アラート (通知用 1,500 円と、メンテナンスの切り替え用 4,500 円) とエラーのログの急増のアラート
 - 削除の保護 (lien・Firestore の削除保護と日次のバックアップ)
 
-Firestore の TTL は `firebase/firestore.indexes.json` の `stoolNotices.expireDateTime` で配る。
+Firestore の TTL は `firebase/firestore.indexes.json` の `stoolNotices.expireDateTime` と `aiDailyCounts.expireDateTime` で配る。

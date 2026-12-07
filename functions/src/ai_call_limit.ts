@@ -50,6 +50,16 @@ export function jstDateString(dateTime: Date): string {
   return new Date(dateTime.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+/**
+ * `aiDailyCounts/{date}` の文書の期限の日時 (`expireDateTime`。Firestore の TTL で消える)。`date` (日本時間の `YYYY-MM-DD`) の次の日の日本時間の 0 時。
+ * 上限の判定に使うのはその日の回数だけで、その日が過ぎた後に、データを全部消した利用者の uid と回数 (`deletedUserCounts`) を残さないため。
+ * 書く時刻ではなく文書の日付から求める: 0 時をまたいで前の日の `now` のまま次の日の文書に書いても、同じ文書に同じ期限を書くため
+ */
+export function aiDailyCountExpireDateTime(date: string): Date {
+  // 15 時 (UTC): 日本時間 (UTC+9) の次の日の 0 時
+  return new Date(`${date}T15:00:00Z`);
+}
+
 /** 利用者 1 人の、その日の呼び出しの回数 (`users/{uid}` の `dailyAICall`)。 */
 export interface DailyAICall {
   /** 日本時間の日付 (`YYYY-MM-DD`) */
@@ -116,7 +126,11 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
       },
       { merge: true },
     );
-    transaction.set(dailyCountReference, { id: date, count: FieldValue.increment(1) }, { merge: true });
+    transaction.set(
+      dailyCountReference,
+      { id: date, count: FieldValue.increment(1), expireDateTime: Timestamp.fromDate(aiDailyCountExpireDateTime(date)) },
+      { merge: true },
+    );
     return true;
   });
 }
@@ -126,7 +140,8 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
  * 読む・移す・消すを 1 つの transaction で行う: `reserveAICall` も同じ文書を transaction で読み書きするため、どちらかが先に終わり、
  * 予約で増えた回数を移さずに消すことがない。`users/{uid}` の下のコレクション (Following・Block) は消さない (呼び出し側が消す)。
  * 移すのは `now` の日本時間の日付 (今日) か、それより後の日の回数だけにする: 上限の判定に使うのはその日の回数だけで、消した利用者の uid を前の日の文書に残さないため
- * (後の日: 消し始めた後に 0 時をまたぎ、次の日の予約が先に終わった時の回数)。回数はその回数の日付の文書に移し、移した回数が既にある時 (同じ日に何度も消した時) は大きい方を残す
+ * (後の日: 消し始めた後に 0 時をまたぎ、次の日の予約が先に終わった時の回数)。回数はその回数の日付の文書に移し、移した回数が既にある時 (同じ日に何度も消した時) は大きい方を残す。
+ * 移した回数は、その日が過ぎた後に文書ごと期限 (`aiDailyCountExpireDateTime`) で消える
  */
 export async function deleteUserKeepingDailyAICall({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<void> {
   const userReference = firestore.collection("users").doc(uid);
@@ -139,6 +154,7 @@ export async function deleteUserKeepingDailyAICall({ firestore, uid, now }: { fi
         dailyCountReference,
         {
           id: dailyAICall.date,
+          expireDateTime: Timestamp.fromDate(aiDailyCountExpireDateTime(dailyAICall.date)),
           deletedUserCounts: {
             [uid]: Math.max(dailyAICall.count, ((await transaction.get(dailyCountReference)).get(new FieldPath("deletedUserCounts", uid)) as number | undefined) ?? 0),
           },
