@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { loadMaster } from "../../src/master";
 // @ts-expect-error: scripts/ の .mjs は型の宣言を持たない (vitest は .mjs をそのまま読む)
-import { judgeMealPhotoResult } from "../../scripts/meal-photo-eval.mjs";
+import { judgeMealPhotoResult, selectMealPhotoCases } from "../../scripts/meal-photo-eval.mjs";
 
 const miso = "food:mext-8-2023:17045";
 const wakame = "food:mext-8-2023:09041";
@@ -52,6 +52,26 @@ describe("judgeMealPhotoResult", () => {
     expect(judgeMealPhotoResult(expectation, { status: "limitReached", foodIDs: [miso, wakame] }).passed).toBe(false);
     expect(judgeMealPhotoResult(expectation, null).passed).toBe(false);
     expect(judgeMealPhotoResult(expectation, { status: "ok", foodIDs: "miso" }).passed).toBe(false);
+  });
+});
+
+describe("selectMealPhotoCases", () => {
+  const allCases = [{ photo: "miso-soup.jpg" }, { photo: "cat.jpg" }, { photo: "natto-spaghetti.jpg" }];
+
+  it("名指しが無ければ全件を返す", () => {
+    expect(selectMealPhotoCases(allCases, [])).toEqual(allCases);
+  });
+
+  it("名指しした写真だけを cases.json の順で返す", () => {
+    expect(selectMealPhotoCases(allCases, ["natto-spaghetti.jpg", "miso-soup.jpg"])).toEqual([
+      { photo: "miso-soup.jpg" },
+      { photo: "natto-spaghetti.jpg" },
+    ]);
+  });
+
+  it("名指しに cases.json に無い写真が 1 つでもあれば、その名前を挙げて throw する (0 件で全件合格にしない)", () => {
+    expect(() => selectMealPhotoCases(allCases, ["miso-soup.jpg", "miso_soup.jpg"])).toThrow("--only に cases.json に無い写真がある: miso_soup.jpg");
+    expect(() => selectMealPhotoCases(allCases, ["no-such.jpg"])).toThrow("no-such.jpg");
   });
 });
 

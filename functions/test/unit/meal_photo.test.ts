@@ -25,6 +25,13 @@ describe("keepKnownFoodIDs", () => {
 });
 
 describe("mealPhotoClaudeRequest", () => {
+  it("指示に、似た食材へ置き換えないことと、溶けて見えない食材を写っている食材として返すことを含める (DIRECTION.md の 2026-12-08 の決定)", () => {
+    const { system } = mealPhotoClaudeRequest({ imageBase64: "AAAA", foods: TEST_MASTER.foods });
+    expect(system).toContain("見た目の似た一覧の食材に置き換えて返さないでください");
+    expect(system).toContain("写っている料理に必ず使われる食材は、写っている食材として返してください (例: みそ汁のみそ)");
+    expect(system).toContain("推測でしか言えない食材は返さないでください");
+  });
+
   it("答えの形で、食材の ID を同梱の一覧の ID だけに限る", () => {
     const request = mealPhotoClaudeRequest({ imageBase64: "AAAA", foods: TEST_MASTER.foods });
     expect(request.schema).toMatchObject({

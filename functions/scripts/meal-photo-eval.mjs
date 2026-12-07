@@ -17,3 +17,20 @@ export function judgeMealPhotoResult(expectation, result) {
   const unexpected = [...returned].filter((foodID) => !allowed.has(foodID));
   return { passed: missing.length === 0 && unexpected.length === 0, missing, unexpected };
 }
+
+/**
+ * 見本の写真の期待の並び (cases.json) から、`--only` で名指しした写真だけを返す。名指しが無ければ全件を返す。
+ * 名指しに cases.json に無い写真がある時は throw する (綴り違いで 0 件のまま全件合格と同じ結果にしないため)。
+ *
+ * @template {{ photo: string }} MealPhotoCase
+ * @param {MealPhotoCase[]} allCases cases.json の全件
+ * @param {string[]} onlyPhotos `--only` で名指しした写真のファイル名
+ * @returns {MealPhotoCase[]}
+ */
+export function selectMealPhotoCases(allCases, onlyPhotos) {
+  const unknownPhotos = onlyPhotos.filter((photo) => !allCases.some((testCase) => testCase.photo === photo));
+  if (unknownPhotos.length > 0) {
+    throw new Error(`--only に cases.json に無い写真がある: ${unknownPhotos.join(", ")}`);
+  }
+  return allCases.filter((testCase) => onlyPhotos.length === 0 || onlyPhotos.includes(testCase.photo));
+}

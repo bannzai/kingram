@@ -9,7 +9,7 @@
  *
  * 前提: macOS (plist を plutil で読む)、gcloud が kingram-prod の App Check を書ける利用者でログイン済み、
  * Kingram/GoogleService-Info.plist (gitignore 済み) がある。
- * 費用: 写真 1 枚ごとに Claude を 1 回呼ぶ。全体で 1 日 60 回の上限 (src/ai_call_limit.ts) に数えられる。
+ * 費用: 写真 1 枚ごとに Claude を 1 回呼び、全体の 1 日の上限 (src/ai_call_limit.ts) に数えられる。
  *
  * 使い方: node functions/scripts/verify-meal-photo-prod.mjs [--only <写真のファイル名>]...
  */
@@ -19,13 +19,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { judgeMealPhotoResult } from "./meal-photo-eval.mjs";
+import { judgeMealPhotoResult, selectMealPhotoCases } from "./meal-photo-eval.mjs";
 
 const functionsDirectory = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fixturesDirectory = join(functionsDirectory, "test", "fixtures", "meal-photos");
 const plistPath = join(functionsDirectory, "..", "Kingram", "GoogleService-Info.plist");
-// Functions を置いた地域。src/index.ts の setGlobalOptions の region と同じ値で、URL の組み立てに要る。
-const region = "asia-northeast1";
 // 確かめる先は本番だけにする (dev のプロジェクトは無い。ADR 0003)。別のプロジェクトの plist を取り違えた時に止めるため。
 const expectedProjectID = "kingram-prod";
 
@@ -43,6 +41,7 @@ async function requestJSON(url, init, label) {
   const response = await fetch(url, init);
   const text = await response.text();
   if (!response.ok) {
+    // 本文の先頭 500 文字: Google の API のエラーの JSON (code・message・status) が収まり、HTML の答えでも端末を埋めない長さ
     throw new Error(`${label} が ${response.status} で失敗: ${text.slice(0, 500)}`);
   }
   return text.length === 0 ? {} : JSON.parse(text);
@@ -57,16 +56,24 @@ function appCheckAdminHeaders(projectID) {
   };
 }
 
+/** 本番に出ている callable の関数の名前から、その URL への対応を返す (地域の値をこのスクリプトに写さないため、実体から読む) */
+function readDeployedCallableURLs(projectID) {
+  return new Map(
+    execFileSync("gcloud", ["functions", "list", "--project", projectID, "--format=value(name,url)"], { encoding: "utf8" })
+      .trim()
+      .split("\n")
+      .map((line) => line.split("\t")),
+  );
+}
+
 /** 見本の写真をすべて (--only があればその写真だけ) 本番に送り、合否で process.exitCode を決める */
 async function main() {
-  const onlyPhotos = process.argv.flatMap((argument, index) => (process.argv[index - 1] === "--only" ? [argument] : []));
-  const allCases = JSON.parse(readFileSync(join(fixturesDirectory, "cases.json"), "utf8"));
-  const unknownPhotos = onlyPhotos.filter((photo) => !allCases.some((testCase) => testCase.photo === photo));
-  if (unknownPhotos.length > 0) {
-    throw new Error(`--only に cases.json に無い写真がある: ${unknownPhotos.join(", ")}`);
-  }
-  const cases = allCases.filter((testCase) => onlyPhotos.length === 0 || onlyPhotos.includes(testCase.photo));
+  const cases = selectMealPhotoCases(
+    JSON.parse(readFileSync(join(fixturesDirectory, "cases.json"), "utf8")),
+    process.argv.flatMap((argument, index) => (process.argv[index - 1] === "--only" ? [argument] : [])),
+  );
   const { apiKey, appID, bundleID, projectID } = readFirebaseConfig();
+  const callableURLs = readDeployedCallableURLs(projectID);
   const apiKeyHeaders = { "Content-Type": "application/json", "X-Ios-Bundle-Identifier": bundleID };
   const appCheckApp = `https://firebaseappcheck.googleapis.com/v1/projects/${projectID}/apps/${appID}`;
 
@@ -88,7 +95,7 @@ async function main() {
     );
     const outcomes = [];
     for (const testCase of cases) {
-      outcomes.push(await analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appCheckToken, projectID }));
+      outcomes.push(await analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appCheckToken, callableURLs }));
     }
     const passedCount = outcomes.filter((outcome) => outcome.passed).length;
     console.log(`PASSED=${passedCount} TOTAL=${cases.length}`);
@@ -103,16 +110,19 @@ async function main() {
  * 写真ごとに利用者を分けるのは、1 人 1 日の呼び出しの上限 (src/ai_call_limit.ts) に見本の数が左右されないようにするため。
  * 作った利用者は、終わったら deleteMyData と Auth の削除で消す。
  */
-async function analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appCheckToken, projectID }) {
+async function analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appCheckToken, callableURLs }) {
   const { idToken } = await requestJSON(
     `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`,
     { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ returnSecureToken: true }) },
     "匿名ログイン",
   );
   /** 作った匿名の利用者として callable の関数 callableName を callableData の入力で呼び、答えの JSON ({ result }) を返す */
-  const callCallable = (callableName, callableData) =>
-    requestJSON(
-      `https://${region}-${projectID}.cloudfunctions.net/${callableName}`,
+  const callCallable = (callableName, callableData) => {
+    if (!callableURLs.has(callableName)) {
+      throw new Error(`本番に callable ${callableName} が無い`);
+    }
+    return requestJSON(
+      callableURLs.get(callableName),
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}`, "X-Firebase-AppCheck": appCheckToken },
@@ -120,6 +130,7 @@ async function analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appC
       },
       `callable ${callableName}`,
     );
+  };
   try {
     const startedAt = Date.now();
     const { result } = await callCallable("analyzeMealPhoto", {
