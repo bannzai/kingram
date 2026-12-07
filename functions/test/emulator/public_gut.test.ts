@@ -51,7 +51,10 @@ describe("reserveAICall", () => {
     const user = (await firestore.doc("users/alice").get()).data();
     expect(user).toMatchObject({ id: "alice", dailyAICall: { date: "2026-12-05", count: USER_DAILY_AI_CALL_LIMIT } });
     expect(user?.createdDateTime).toBeInstanceOf(Timestamp);
-    expect((await firestore.doc("aiDailyCounts/2026-12-05").get()).data()).toEqual({ id: "2026-12-05", count: USER_DAILY_AI_CALL_LIMIT });
+    const dailyCount = (await firestore.doc("aiDailyCounts/2026-12-05").get()).data();
+    expect(dailyCount).toEqual({ id: "2026-12-05", count: USER_DAILY_AI_CALL_LIMIT, expireDateTime: expect.any(Timestamp) });
+    // 期限は次の日の日本時間の 0 時
+    expect((dailyCount?.expireDateTime as Timestamp).toDate().toISOString()).toBe("2026-12-05T15:00:00.000Z");
   });
 
   it("その日の上限まで呼んだ利用者は、データを全部消した後も同じ日は断られる。ほかの利用者は予約できる", async () => {
@@ -116,6 +119,23 @@ describe("reserveAICall", () => {
     await firestore.doc("users/alice").set({ id: "alice", dailyAICall: { date: "2026-12-05", count: 1 } });
     await deleteMyData({ firestore, uid: "alice", now });
     expect((await firestore.doc("aiDailyCounts/2026-12-05").get()).get(new FieldPath("deletedUserCounts", "alice"))).toBe(3);
+  });
+
+  it("データを全部消して回数を移した文書には、その日の次の日の日本時間の 0 時の期限が書かれる (予約が書いていない文書でも)", async () => {
+    await firestore.doc("users/alice").set({ id: "alice", dailyAICall: { date: "2026-12-05", count: 3 } });
+    await deleteMyData({ firestore, uid: "alice", now });
+    const dailyCount = await firestore.doc("aiDailyCounts/2026-12-05").get();
+    expect(dailyCount.get(new FieldPath("deletedUserCounts", "alice"))).toBe(3);
+    expect((dailyCount.get("expireDateTime") as Timestamp).toDate().toISOString()).toBe("2026-12-05T15:00:00.000Z");
+  });
+
+  it("消し始めた後に 0 時をまたいで次の日の文書に回数を移す時は、消し始めた日ではなく次の日の期限が書かれる", async () => {
+    await firestore.doc("users/alice").set({ id: "alice", dailyAICall: { date: "2026-12-06", count: 3 } });
+    // 消し始めた時の時刻 (now) は前の日のまま
+    await deleteMyData({ firestore, uid: "alice", now });
+    const dailyCount = await firestore.doc("aiDailyCounts/2026-12-06").get();
+    expect(dailyCount.get(new FieldPath("deletedUserCounts", "alice"))).toBe(3);
+    expect((dailyCount.get("expireDateTime") as Timestamp).toDate().toISOString()).toBe("2026-12-06T15:00:00.000Z");
   });
 
   it("上限の 1 つ手前でデータを全部消した利用者は、消した後に 1 回だけ予約できる", async () => {
