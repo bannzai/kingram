@@ -49,6 +49,7 @@ describe("judgeMealPhotoResult", () => {
     expect(limitReached.passed).toBe(false);
     expect(limitReached.missing).toEqual([miso, wakame]);
     expect(limitReached.reason).toContain("limitReached");
+    expect(judgeMealPhotoResult(expectation, { status: "limitReached", foodIDs: [miso, wakame] }).passed).toBe(false);
     expect(judgeMealPhotoResult(expectation, null).passed).toBe(false);
     expect(judgeMealPhotoResult(expectation, { status: "ok", foodIDs: "miso" }).passed).toBe(false);
   });
