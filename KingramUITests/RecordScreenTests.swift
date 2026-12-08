@@ -297,7 +297,7 @@ final class RecordScreenTests: XCTestCase {
         app: XCUIApplication, identifier: String, observed: XCUIElement, condition: NSPredicate, failureMessage: String, screenshotName: String? = nil
     ) {
         let button = app.buttons[identifier]
-        // 3 回: 効かなかったタップは 1 回ずつしか観測しておらず (issue #61・#63)、2 回続けて効かない時はボタンの側の不具合として落とす
+        // 3 回: 効かなかったタップは 1 回ずつしか観測しておらず (issue #61・#63)、2 回押し直しても効かない時はボタンの側の不具合として落とす
         for attempt in 0..<3 {
             navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
             XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが出ない")
