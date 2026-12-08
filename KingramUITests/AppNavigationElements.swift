@@ -39,3 +39,22 @@ func resetTuning(app: XCUIApplication) {
     XCTAssertTrue(resetButton.waitForExistence(timeout: uiTestWaitTimeout), "既定値に戻すボタンが無い")
     resetButton.tap()
 }
+
+/// 開いている開発者メニューで「直近 7 日分の見本の記録を入れる」を押し、食べたものの件数が 0 件でなくなるまで待つ。
+/// CI の runner では、合成したタップがアプリに効かないことがある。run 48028178749 の 1 回目では、タップの後も件数が 4 種類とも 0 件のままで、
+/// 押した表示も出なかった (https://github.com/bannzai/kingram/issues/61#issuecomment-7515975225 )。
+/// 効かなかった時は同じボタンを押し直す。見本の記録は何回入れても 1 組になるため、押し直しても二重に入らない。
+/// 押した回数の上限 3 回: 効かなかったタップは 1 回だけ観測しており、2 回続けて効かない時はボタンの側の不具合として落とす
+@MainActor
+func insertSampleRecordsInDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let insertButton = app.buttons["developer_menu_insert_sample_records"]
+    XCTAssertTrue(insertButton.waitForExistence(timeout: uiTestWaitTimeout), "見本の記録を入れるボタンが無い", file: file, line: line)
+    let mealCount = app.staticTexts["developer_menu_count_meals"]
+    for _ in 0..<3 {
+        insertButton.tap()
+        if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "0 件"), object: mealCount)], timeout: uiTestWaitTimeout) == .completed {
+            return
+        }
+    }
+    XCTFail("見本の記録を入れるボタンを 3 回押しても食べたものが 0 件のまま: \(mealCount.label)", file: file, line: line)
+}

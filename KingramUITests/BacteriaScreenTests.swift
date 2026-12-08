@@ -14,9 +14,7 @@ final class BacteriaScreenTests: XCTestCase {
         let openButton = app.buttons["developer_menu_open"]
         XCTAssertTrue(openButton.waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         openButton.tap()
-        let insertButton = app.buttons["developer_menu_insert_sample_records"]
-        XCTAssertTrue(insertButton.waitForExistence(timeout: uiTestWaitTimeout), "見本の記録を入れるボタンが無い")
-        insertButton.tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
         app.buttons["developer_menu_close"].tap()
     }
 

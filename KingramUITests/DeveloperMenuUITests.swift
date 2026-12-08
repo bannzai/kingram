@@ -21,7 +21,7 @@ final class DeveloperMenuUITests: XCTestCase {
         let countIdentifiers = ["developer_menu_count_meals", "developer_menu_count_walks", "developer_menu_count_stools", "developer_menu_count_feelings"]
         XCTAssertEqual(countIdentifiers.map { app.staticTexts[$0].label }, ["0 件", "0 件", "0 件", "0 件"])
 
-        app.buttons["developer_menu_insert_sample_records"].tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
         let countsAfterFirst = countIdentifiers.map { app.staticTexts[$0].label }
         XCTAssertTrue(countsAfterFirst.allSatisfy { (leadingNumber(label: $0) ?? 0) > 0 }, "見本の記録が入っていない: \(countsAfterFirst)")
         app.buttons["developer_menu_insert_sample_records"].tap()
@@ -66,8 +66,7 @@ final class DeveloperMenuUITests: XCTestCase {
             // 記録のタブのナビゲーションバーのボタン (resetTuning と同じ理由でタブで絞る)
             navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
         }
-        XCTAssertTrue(insertButton.waitForExistence(timeout: uiTestWaitTimeout), "見本の記録を入れるボタンが無い")
-        insertButton.tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
         app.buttons["developer_menu_close"].tap()
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "閉じた後に記録の画面に戻らない")
     }
