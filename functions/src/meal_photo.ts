@@ -28,15 +28,21 @@ export function parseMealPhotoRequest(data: unknown): MealPhotoRequest {
   return { imageBase64 };
 }
 
-/** 写真に写っている食材を、同梱の食材の一覧から選ばせる依頼を作る */
+/**
+ * 写真に写っている食材を、同梱の食材の一覧から選ばせる依頼を作る。
+ * 答えは、写っている食べ物ごとの「見えたとおりの名前」と「一覧の同じ食材の ID (無ければ null)」の組の並び (`seenFoods`)。
+ * 一覧の ID だけを選ばせると、一覧に無い食べ物 (レタス等) を見た目の似た一覧の食材に置き換えて返したため
+ * (本番の見本の写真の確認で、焼き鮭の写真にアスパラガスを 4 回中 3 回返した。https://github.com/bannzai/kingram/issues/28 )、
+ * 一覧に無い食べ物にも名前を付けて null の置き場を作る。
+ */
 export function mealPhotoClaudeRequest({ imageBase64, foods }: { imageBase64: string; foods: Food[] }): ClaudeJSONRequest {
   return {
     system: [
       "あなたは食事の写真に写っている食材を見分ける係です。",
-      "写真に写っている食材を、渡された食材の一覧の中からだけ選び、その ID を返してください。",
-      "一覧に無い食材は返さないでください。一覧に無い食材 (レモン・トマト・レタス等) を、見た目の似た一覧の食材に置き換えて返さないでください。",
-      "写っているか分からない食材と、ソースや衣の中に入っているかもしれないという推測でしか言えない食材は返さないでください。",
-      "汁や料理に溶けて形が見えなくても、写っている料理に必ず使われる食材は、写っている食材として返してください (例: みそ汁のみそ)。",
+      "まず、写真に写っている食べ物を 1 つずつ、見えたとおりの名前で seenFoods に並べてください。一覧に無い食べ物 (レモン・トマト・レタス等) も並べます。",
+      "次に、それぞれの食べ物について、渡された食材の一覧に同じ食材があればその ID を foodID に入れ、無ければ null にしてください。見た目が似ているだけの別の食材の ID を入れないでください。",
+      "写っているか分からない食材と、ソースや衣の中に入っているかもしれないという推測でしか言えない食材は並べないでください。",
+      "汁や料理に溶けて形が見えなくても、写っている料理に必ず使われる食材は、写っている食材として並べてください (例: みそ汁のみそ)。",
       "食べ物が写っていない時は空の並びを返してください。",
     ].join("\n"),
     content: [
@@ -45,21 +51,40 @@ export function mealPhotoClaudeRequest({ imageBase64, foods }: { imageBase64: st
     ],
     schema: {
       type: "object",
-      properties: { foodIDs: { type: "array", items: { type: "string", enum: foods.map((food) => food.id) } } },
-      required: ["foodIDs"],
+      properties: {
+        seenFoods: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              foodID: { anyOf: [{ type: "string", enum: foods.map((food) => food.id) }, { type: "null" }] },
+            },
+            required: ["name", "foodID"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["seenFoods"],
       additionalProperties: false,
     },
   };
 }
 
-/** Claude の答えの `foodIDs` から、同梱の食材の一覧にある ID だけを、重ねずに答えの順で返す。形が違う答えは空にする */
+/** Claude の答えの `seenFoods` の `foodID` から、同梱の食材の一覧にある ID だけを、重ねずに答えの順で返す。形が違う答えは空にする */
 export function keepKnownFoodIDs({ answer, foods }: { answer: unknown; foods: Food[] }): string[] {
-  const foodIDs = (answer as { foodIDs?: unknown } | null)?.foodIDs;
-  if (!Array.isArray(foodIDs)) {
+  const seenFoods = (answer as { seenFoods?: unknown } | null)?.seenFoods;
+  if (!Array.isArray(seenFoods)) {
     return [];
   }
   const knownFoodIDs = new Set(foods.map((food) => food.id));
-  return [...new Set(foodIDs.filter((foodID): foodID is string => typeof foodID === "string" && knownFoodIDs.has(foodID)))];
+  return [
+    ...new Set(
+      seenFoods
+        .map((seenFood) => (seenFood as { foodID?: unknown } | null)?.foodID)
+        .filter((foodID): foodID is string => typeof foodID === "string" && knownFoodIDs.has(foodID)),
+    ),
+  ];
 }
 
 /**
