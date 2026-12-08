@@ -46,23 +46,30 @@ func resetTuning(app: XCUIApplication) {
     resetButton.tap()
 }
 
-/// 開いている開発者メニューを閉じるボタンで閉じ、閉じるボタンが消えるまで待つ。消えなければ、閉じるボタンがまだある時だけ押し直し、3 回押しても消えなければ落とす。
+/// 開いている開発者メニューを閉じるボタンで閉じ、閉じるボタンが消えるまで待つ。
 /// run 48092734321 では、閉じるボタンのタップの後も開発者メニューが閉じず、`LaunchTests.testDeveloperMenuOpensFromEveryTab` が落ちた。
-/// 押し直す前に閉じるボタンがあるかを見るため、遅れて閉じた後に裏の画面を押すことは無い。押した回数の上限 3 回の根拠は `tapUntilMatches` と同じ
 @MainActor
 func closeDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
     let closeButton = app.buttons["developer_menu_close"]
     XCTAssertTrue(closeButton.waitForExistence(timeout: uiTestWaitTimeout), "開発者メニューを閉じるボタンが無い", file: file, line: line)
+    tapUntilGone(button: closeButton, failureMessage: "開発者メニューを閉じるボタンを 3 回押しても閉じない", file: file, line: line)
+}
+
+/// 押すと消えるボタン (閉じるボタン・メニューの項目) `button` を押し、消えるまで待つ。消えなければ、`button` がまだある時だけ押し直し、3 回押しても消えなければ `failureMessage` で落とす。`button` がある前提。
+/// 押し直す前に `button` があるかを見るため、遅れて効いて消えた後に裏の画面を押すことは無い。押した回数の上限 3 回の根拠は `tapUntilMatches` と同じ
+@MainActor
+func tapUntilGone(button: XCUIElement, failureMessage: String, file: StaticString = #filePath, line: UInt = #line) {
+    // 3 回: tapUntilMatches と同じ根拠 (効かなかったタップは 1 回ずつしか観測していない)
     for _ in 0..<3 {
-        if !closeButton.exists {
+        if !button.exists {
             return
         }
-        closeButton.tap()
-        if closeButton.waitForNonExistence(timeout: uiTestWaitTimeout) {
+        button.tap()
+        if button.waitForNonExistence(timeout: uiTestWaitTimeout) {
             return
         }
     }
-    XCTFail("開発者メニューを閉じるボタンを 3 回押しても閉じない", file: file, line: line)
+    XCTFail(failureMessage, file: file, line: line)
 }
 
 /// `button` を押し、`observed` が `condition` (label や存在の条件) を満たすまで待つ。満たさなければ同じボタンを押し直し、3 回押しても満たさなければ `failureMessage` に今の label を添えて落とす。
