@@ -45,7 +45,8 @@ final class ServerFeatureUITests: XCTestCase {
         add(attachment)
     }
 
-    /// 記録の画面の写真の入口から「ライブラリから選ぶ」を押す (差し替えのサーバーの時は、iOS の写真の選択の画面を出さずに決まった写真を送る)
+    /// 記録の画面の写真の入口から「ライブラリから選ぶ」を押し、メニューが閉じるまで待つ (差し替えのサーバーの時は、iOS の写真の選択の画面を出さずに決まった写真を送る)。
+    /// run 48123885056 では、「ライブラリから選ぶ」のタップの後もメニューが開いたまま 17 秒残り、候補の画面に進まなかったため、メニューが閉じなければ押し直す
     @MainActor
     private func choosePhoto(app: XCUIApplication) {
         let photoButton = element(app: app, identifier: "record_add_meal_photo")
@@ -53,7 +54,7 @@ final class ServerFeatureUITests: XCTestCase {
         photoButton.tap()
         let libraryButton = app.buttons["ライブラリから選ぶ"]
         XCTAssertTrue(libraryButton.waitForExistence(timeout: timeout), "ライブラリから選ぶ が無い")
-        libraryButton.tap()
+        tapUntilGone(button: libraryButton, failureMessage: "ライブラリから選ぶ を 3 回押してもメニューが閉じない")
     }
 
     // MARK: - メンテナンス中
