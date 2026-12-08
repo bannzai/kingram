@@ -61,7 +61,8 @@ func tapUntilMatches(button: XCUIElement, observed: XCUIElement, condition: NSPr
             return
         }
     }
-    XCTFail("\(failureMessage): \(observed.label)", file: file, line: line)
+    // 無い要素の label を読むと XCTest が「要素が見つからない」の失敗を別に記録し、この文言が読みにくくなるため (未確認。代替レビューの指摘)
+    XCTFail("\(failureMessage): \(observed.exists ? observed.label : "(要素なし)")", file: file, line: line)
 }
 
 /// 開いている開発者メニューで「直近 7 日分の見本の記録を入れる」を押し、食べたものの件数が 0 件でなくなるまで待つ。
