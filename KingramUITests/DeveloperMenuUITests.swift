@@ -56,7 +56,7 @@ final class DeveloperMenuUITests: XCTestCase {
         // 失敗してもテストは止まらずここまで進むため (continueAfterFailure の既定は true)、ほかの UI テストに上書きを持ち越さない
         resetTuning(app: app)
 
-        app.buttons["developer_menu_close"].tap()
+        closeDeveloperMenu(app: app)
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "閉じた後に記録の画面に戻らない")
         XCTAssertFalse(app.buttons["developer_menu_reset_tuning"].exists, "閉じても開発者メニューが残っている")
     }
@@ -76,7 +76,7 @@ final class DeveloperMenuUITests: XCTestCase {
             navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
         }
         insertSampleRecordsInDeveloperMenu(app: app)
-        app.buttons["developer_menu_close"].tap()
+        closeDeveloperMenu(app: app)
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "閉じた後に記録の画面に戻らない")
     }
 
@@ -139,7 +139,7 @@ final class DeveloperMenuUITests: XCTestCase {
         openTab(app: app, title: "記録")
         navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
         increaseBacteriaPerFiberGramInDeveloperMenu(app: app)
-        app.buttons["developer_menu_close"].tap()
+        closeDeveloperMenu(app: app)
 
         openTab(app: app, title: "菌")
         XCTAssertTrue(total.waitForExistence(timeout: uiTestWaitTimeout), "菌の画面の合計が出ない")

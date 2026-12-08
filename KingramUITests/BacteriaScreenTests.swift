@@ -15,7 +15,7 @@ final class BacteriaScreenTests: XCTestCase {
         XCTAssertTrue(openButton.waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         openButton.tap()
         insertSampleRecordsInDeveloperMenu(app: app)
-        app.buttons["developer_menu_close"].tap()
+        closeDeveloperMenu(app: app)
     }
 
     /// 菌ごとの数の行 (識別子が `bacteria_count_` で始まる要素)。

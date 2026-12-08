@@ -46,6 +46,25 @@ func resetTuning(app: XCUIApplication) {
     resetButton.tap()
 }
 
+/// 開いている開発者メニューを閉じるボタンで閉じ、閉じるボタンが消えるまで待つ。消えなければ、閉じるボタンがまだある時だけ押し直し、3 回押しても消えなければ落とす。
+/// run 48092734321 では、閉じるボタンのタップの後も開発者メニューが閉じず、`LaunchTests.testDeveloperMenuOpensFromEveryTab` が落ちた。
+/// 押し直す前に閉じるボタンがあるかを見るため、遅れて閉じた後に裏の画面を押すことは無い。押した回数の上限 3 回の根拠は `tapUntilMatches` と同じ
+@MainActor
+func closeDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let closeButton = app.buttons["developer_menu_close"]
+    XCTAssertTrue(closeButton.waitForExistence(timeout: uiTestWaitTimeout), "開発者メニューを閉じるボタンが無い", file: file, line: line)
+    for _ in 0..<3 {
+        if !closeButton.exists {
+            return
+        }
+        closeButton.tap()
+        if closeButton.waitForNonExistence(timeout: uiTestWaitTimeout) {
+            return
+        }
+    }
+    XCTFail("開発者メニューを閉じるボタンを 3 回押しても閉じない", file: file, line: line)
+}
+
 /// `button` を押し、`observed` が `condition` (label や存在の条件) を満たすまで待つ。満たさなければ同じボタンを押し直し、3 回押しても満たさなければ `failureMessage` に今の label を添えて落とす。
 /// CI の runner では、合成したタップがアプリに効かないことがある。run 48028178749 の 1 回目では、見本の記録を入れるタップの後も件数が 4 種類とも 0 件のままで、
 /// 押した表示も出なかった (https://github.com/bannzai/kingram/issues/61#issuecomment-7515975225 )。
