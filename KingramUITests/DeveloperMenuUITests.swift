@@ -30,8 +30,7 @@ final class DeveloperMenuUITests: XCTestCase {
         let collected = app.staticTexts["developer_menu_collected_bacteria"]
         let collectedBefore = leadingNumber(label: collected.label) ?? 0
         XCTAssertGreaterThan(collectedBefore, 0, "集めた菌の数が出ていない: \(collected.label)")
-        // 1 番目のボタンが減らす、2 番目のボタンが増やす (ボタンの名前は端末の言語で変わるため、順で選ぶ)
-        app.steppers["developer_menu_tuning_bacteriaPerFiberGram"].buttons.element(boundBy: 1).tap()
+        increaseBacteriaPerFiberGramInDeveloperMenu(app: app)
         XCTAssertGreaterThan(leadingNumber(label: collected.label) ?? 0, collectedBefore, "調整値を増やしても集めた菌の数が増えない: \(collected.label)")
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
@@ -129,10 +128,7 @@ final class DeveloperMenuUITests: XCTestCase {
 
         openTab(app: app, title: "記録")
         navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
-        let stepper = app.steppers["developer_menu_tuning_bacteriaPerFiberGram"]
-        XCTAssertTrue(stepper.waitForExistence(timeout: uiTestWaitTimeout), "調整値の行が無い")
-        // 1 番目のボタンが減らす、2 番目のボタンが増やす (ボタンの名前は端末の言語で変わるため、順で選ぶ)
-        stepper.buttons.element(boundBy: 1).tap()
+        increaseBacteriaPerFiberGramInDeveloperMenu(app: app)
         app.buttons["developer_menu_close"].tap()
 
         openTab(app: app, title: "菌")

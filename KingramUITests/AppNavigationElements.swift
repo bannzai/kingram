@@ -58,3 +58,22 @@ func insertSampleRecordsInDeveloperMenu(app: XCUIApplication, file: StaticString
     }
     XCTFail("見本の記録を入れるボタンを 3 回押しても食べたものが 0 件のまま: \(mealCount.label)", file: file, line: line)
 }
+
+/// 開いている開発者メニューで、調整値「食物繊維 1 g あたりに集まる菌の数」の増やすボタンを押し、集めた菌の数が変わるまで待つ。見本の記録が入っている前提。
+/// 合成したタップが効かないことがある点と押した回数の上限 3 回は `insertSampleRecordsInDeveloperMenu` と同じ。
+/// 押し直すのは、押してから `uiTestWaitTimeout` の間に数が変わらなかった時だけ。押し直した後に前のタップが遅れて効くと 2 段増えるが、呼び出し側は「増えた」ことだけを確かめる
+@MainActor
+func increaseBacteriaPerFiberGramInDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let stepper = app.steppers["developer_menu_tuning_bacteriaPerFiberGram"]
+    XCTAssertTrue(stepper.waitForExistence(timeout: uiTestWaitTimeout), "調整値の行が無い", file: file, line: line)
+    let collected = app.staticTexts["developer_menu_collected_bacteria"]
+    let collectedBefore = collected.label
+    for _ in 0..<3 {
+        // 1 番目のボタンが減らす、2 番目のボタンが増やす (ボタンの名前は端末の言語で変わるため、順で選ぶ)
+        stepper.buttons.element(boundBy: 1).tap()
+        if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", collectedBefore), object: collected)], timeout: uiTestWaitTimeout) == .completed {
+            return
+        }
+    }
+    XCTFail("調整値を増やすボタンを 3 回押しても集めた菌の数が変わらない: \(collected.label)", file: file, line: line)
+}
