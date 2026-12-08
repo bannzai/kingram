@@ -50,7 +50,7 @@ func resetTuning(app: XCUIApplication) {
 /// CI の runner では、合成したタップがアプリに効かないことがある。run 48028178749 の 1 回目では、見本の記録を入れるタップの後も件数が 4 種類とも 0 件のままで、
 /// 押した表示も出なかった (https://github.com/bannzai/kingram/issues/61#issuecomment-7515975225 )。
 /// main の run 48040797363 では、菌のタブのタップの後にナビゲーションバーが出ずに落ちた。
-/// 押し直してよいのは、同じボタンを 2 回押しても呼び出し側が確かめる結果が変わらない操作だけ (見本の挿入・全部消す・既定値に戻すは何回押しても同じ状態になり、選んだタブをもう一度押しても同じタブのまま。調整値の増減は増えたか減ったかだけを確かめる)。
+/// 押し直してよいのは、同じボタンを 2 回押しても呼び出し側が確かめる結果が変わらない操作だけ (見本の挿入・全部消す・既定値に戻すは何回押しても同じ状態になり、選んだタブや期間をもう一度押しても同じタブ・期間のまま。調整値の増減は増えたか減ったかだけを確かめる)。
 /// 押した回数の上限 3 回: 効かなかったタップは 1 回だけ観測しており、2 回続けて効かない時はボタンの側の不具合として落とす
 @MainActor
 func tapUntilMatches(button: XCUIElement, observed: XCUIElement, condition: NSPredicate, failureMessage: String, file: StaticString = #filePath, line: UInt = #line) {
