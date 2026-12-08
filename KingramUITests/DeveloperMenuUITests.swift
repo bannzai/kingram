@@ -39,17 +39,17 @@ final class DeveloperMenuUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        tapUntilLabelMatches(
+        tapUntilMatches(
             button: app.buttons["developer_menu_reset_tuning"],
             observed: collected,
-            expectedLabel: NSPredicate(format: "label == %@", collectedLabelBefore),
+            condition: NSPredicate(format: "label == %@", collectedLabelBefore),
             failureMessage: "既定値に戻すボタンを 3 回押しても集めた菌の数が戻らない"
         )
 
-        tapUntilLabelMatches(
+        tapUntilMatches(
             button: app.buttons["developer_menu_delete_all_records"],
             observed: app.staticTexts["developer_menu_count_meals"],
-            expectedLabel: NSPredicate(format: "label == %@", "0 件"),
+            condition: NSPredicate(format: "label == %@", "0 件"),
             failureMessage: "記録を全部消すボタンを 3 回押しても食べたものが 0 件にならない"
         )
         XCTAssertEqual(countIdentifiers.map { app.staticTexts[$0].label }, ["0 件", "0 件", "0 件", "0 件"])
