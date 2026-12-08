@@ -181,7 +181,7 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertTrue(element(app: app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
         // 下で菌の札が既定の調整値の 1 匹であることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
         resetTuning(app: app)
-        app.buttons["developer_menu_close"].tap()
+        closeDeveloperMenu(app: app)
 
         // 量が空なら保存でき、範囲の外の数 (0) では保存できない (保存できる境界の両側)
         element(app: app, identifier: "record_add_meal").tap()
@@ -310,7 +310,7 @@ final class RecordScreenTests: XCTestCase {
                 attachScreenshot(app: app, name: screenshotName)
             }
             button.tap()
-            app.buttons["developer_menu_close"].tap()
+            closeDeveloperMenu(app: app)
             XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "開発者メニューを閉じた後に記録の画面に戻らない")
             // 閉じた後に確かめる: 開発者メニュー (シート) の裏の記録の画面の要素を XCUITest で読めるかは確かめていないため
             if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: condition, object: observed)], timeout: timeout) == .completed {
