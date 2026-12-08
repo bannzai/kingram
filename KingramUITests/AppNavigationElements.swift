@@ -27,10 +27,18 @@ func openTab(app: XCUIApplication, title: String, file: StaticString = #filePath
         button: button,
         observed: navigationBar(app: app, title: title),
         condition: NSPredicate(format: "exists == true"),
-        failureMessage: "タブ「\(title)」を 3 回押してもナビゲーションバーが出ない",
+        failureMessage: "タブ「\(title)」を 3 回押してもナビゲーションバーが出ない (\(tabBarStateDescription(app: app)))",
         file: file,
         line: line
     )
+}
+
+/// タブを開けなかった時に原因を見分けるための、今のタブバーと開発者メニューの状態の 1 行を返す。
+/// タップが届かずタブが切り替わらなかった時は前のタブが選ばれたままになり、開発者メニュー (シート) が閉じずに画面を覆っている時は「開いたまま」になる
+@MainActor
+func tabBarStateDescription(app: XCUIApplication) -> String {
+    let selectedTabTitles = app.tabBars.buttons.matching(NSPredicate(format: "isSelected == true")).allElementsBoundByIndex.map(\.label)
+    return "選ばれているタブ: \(selectedTabTitles.isEmpty ? "なし" : selectedTabTitles.joined(separator: "・"))、開発者メニュー: \(app.buttons["developer_menu_close"].exists ? "開いたまま" : "閉じている")"
 }
 
 /// 開発者メニューの調整値を既定値に戻し、開いていなければ開いてから戻す。
@@ -66,13 +74,14 @@ func closeDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, li
 }
 
 /// `button` を押し、`observed` が `condition` (label や存在の条件) を満たすまで待つ。満たさなければ同じボタンを押し直し、3 回押しても満たさなければ `failureMessage` に今の label を添えて落とす。
+/// `failureMessage` は落とす時に組み立てるため、落とした時点の画面の状態を文言に含められる
 /// CI の runner では、合成したタップがアプリに効かないことがある。run 48028178749 の 1 回目では、見本の記録を入れるタップの後も件数が 4 種類とも 0 件のままで、
 /// 押した表示も出なかった (https://github.com/bannzai/kingram/issues/61#issuecomment-7515975225 )。
 /// main の run 48040797363 では、菌のタブのタップの後にナビゲーションバーが出ずに落ちた。
 /// 押し直してよいのは、同じボタンを 2 回押しても呼び出し側が確かめる結果が変わらない操作だけ (見本の挿入・全部消す・既定値に戻すは何回押しても同じ状態になり、選んだタブや期間をもう一度押しても同じタブ・期間のまま。調整値の増減は増えたか減ったかだけを確かめる)。
 /// 押した回数の上限 3 回: 効かなかったタップは 1 回だけ観測しており、2 回続けて効かない時はボタンの側の不具合として落とす
 @MainActor
-func tapUntilMatches(button: XCUIElement, observed: XCUIElement, condition: NSPredicate, failureMessage: String, file: StaticString = #filePath, line: UInt = #line) {
+func tapUntilMatches(button: XCUIElement, observed: XCUIElement, condition: NSPredicate, failureMessage: @autoclosure () -> String, file: StaticString = #filePath, line: UInt = #line) {
     XCTAssertTrue(button.waitForExistence(timeout: uiTestWaitTimeout), "押すボタンが無い: \(button)", file: file, line: line)
     for _ in 0..<3 {
         button.tap()
@@ -81,7 +90,7 @@ func tapUntilMatches(button: XCUIElement, observed: XCUIElement, condition: NSPr
         }
     }
     // 無い要素の label を読むと XCTest が「要素が見つからない」の失敗を別に記録し、この文言が読みにくくなるため (未確認。代替レビューの指摘)
-    XCTFail("\(failureMessage): \(observed.exists ? observed.label : "(要素なし)")", file: file, line: line)
+    XCTFail("\(failureMessage()): \(observed.exists ? observed.label : "(要素なし)")", file: file, line: line)
 }
 
 /// 開いている開発者メニューで「直近 7 日分の見本の記録を入れる」を押し、食べたものの件数が 0 件でなくなるまで待つ。
