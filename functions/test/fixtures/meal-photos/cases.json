@@ -1,0 +1,79 @@
+[
+  {
+    "photo": "miso-soup.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Miso_Soup_001.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:17045", "food:mext-8-2023:09041", "food:mext-8-2023:04032"],
+    "mayInclude": ["food:mext-8-2023:06267"]
+  },
+  {
+    "photo": "kimchi-broccoli-chicken.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Kimchi,_broccoli,_and_chicken_on_corn,_all_served_cold_-_Massachusetts.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:06236", "food:mext-8-2023:06263"],
+    "mayInclude": ["food:mext-8-2023:11219", "food:mext-8-2023:06214", "food:mext-8-2023:06061"]
+  },
+  {
+    "photo": "grilled-salmon.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Grilled_plated_salmon_fillet.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:10134", "food:mext-8-2023:07006"],
+    "mayInclude": ["food:mext-8-2023:06267", "food:mext-8-2023:06061"]
+  },
+  {
+    "photo": "rice-bowl.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:A_bowl_of_rice.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:01088"],
+    "mayInclude": []
+  },
+  {
+    "photo": "bananas.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Bunch_of_bananas_on_sale.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:07107"],
+    "mayInclude": []
+  },
+  {
+    "photo": "blueberries.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Clean_Blueberries.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:07124"],
+    "mayInclude": []
+  },
+  {
+    "photo": "avocado.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Persea_americana_from_Canadian_supermarket.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:07006"],
+    "mayInclude": []
+  },
+  {
+    "photo": "broccoli.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Broccoli_Flower.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:06263"],
+    "mayInclude": []
+  },
+  {
+    "photo": "natto-spaghetti.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Natto_spaghetti_001.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:04046"],
+    "mayInclude": []
+  },
+  {
+    "photo": "yogurt-berries.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Granola_and_yogurt_-_Bubbles_%2B_Brunch_2018_-_Sarah_Stierch_02.jpg",
+    "license": "CC0",
+    "mustInclude": ["food:mext-8-2023:13025", "food:mext-8-2023:07124"],
+    "mayInclude": []
+  },
+  {
+    "photo": "cat.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Tabby_cat_with_blue_eyes-3336579.jpg",
+    "license": "CC0",
+    "mustInclude": [],
+    "mayInclude": []
+  }
+]
