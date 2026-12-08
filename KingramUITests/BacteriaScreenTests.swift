@@ -14,10 +14,8 @@ final class BacteriaScreenTests: XCTestCase {
         let openButton = app.buttons["developer_menu_open"]
         XCTAssertTrue(openButton.waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         openButton.tap()
-        let insertButton = app.buttons["developer_menu_insert_sample_records"]
-        XCTAssertTrue(insertButton.waitForExistence(timeout: uiTestWaitTimeout), "見本の記録を入れるボタンが無い")
-        insertButton.tap()
-        app.buttons["developer_menu_close"].tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
     }
 
     /// 菌ごとの数の行 (識別子が `bacteria_count_` で始まる要素)。
@@ -64,16 +62,14 @@ final class BacteriaScreenTests: XCTestCase {
         XCTAssertGreaterThan(todayTotal, 0)
         attachScreenshot(app: app, name: "bacteria-2-today")
 
-        app.buttons["1 週間"].tap()
-        XCTAssertEqual(
-            XCTWaiter().wait(
-                for: [
-                    XCTNSPredicateExpectation(
-                        predicate: NSPredicate { _, _ in
-                            (Int(app.descendants(matching: .any)["bacteria_total"].label.prefix { $0.isNumber }) ?? 0) > todayTotal
-                        }, object: nil)
-                ], timeout: uiTestWaitTimeout), .completed,
-            "1 週間に切り替えても合計が今日より増えない")
+        tapUntilMatches(
+            button: app.buttons["1 週間"],
+            observed: app.descendants(matching: .any)["bacteria_total"],
+            condition: NSPredicate { _, _ in
+                (Int(app.descendants(matching: .any)["bacteria_total"].label.prefix { $0.isNumber }) ?? 0) > todayTotal
+            },
+            failureMessage: "1 週間を 3 回押しても合計が今日より増えない"
+        )
         XCTAssertTrue(app.staticTexts["bacteria_departed"].label.hasPrefix("この 1 週間"), "1 週間の旅立った行が出ない")
         attachScreenshot(app: app, name: "bacteria-3-week")
     }

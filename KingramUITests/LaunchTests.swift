@@ -47,10 +47,8 @@ final class LaunchTests: XCTestCase {
         for title in tabs.map(\.title) {
             openTab(app: app, title: title)
             navigationBar(app: app, title: title).buttons["developer_menu_open"].tap()
-            let closeButton = app.buttons["developer_menu_close"]
-            XCTAssertTrue(closeButton.waitForExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」から開発者メニューが開かない")
-            closeButton.tap()
-            XCTAssertTrue(closeButton.waitForNonExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」で開発者メニューが閉じない")
+            XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」から開発者メニューが開かない")
+            closeDeveloperMenu(app: app)
         }
     }
 }

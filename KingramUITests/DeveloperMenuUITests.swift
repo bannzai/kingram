@@ -21,17 +21,17 @@ final class DeveloperMenuUITests: XCTestCase {
         let countIdentifiers = ["developer_menu_count_meals", "developer_menu_count_walks", "developer_menu_count_stools", "developer_menu_count_feelings"]
         XCTAssertEqual(countIdentifiers.map { app.staticTexts[$0].label }, ["0 件", "0 件", "0 件", "0 件"])
 
-        app.buttons["developer_menu_insert_sample_records"].tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
         let countsAfterFirst = countIdentifiers.map { app.staticTexts[$0].label }
         XCTAssertTrue(countsAfterFirst.allSatisfy { (leadingNumber(label: $0) ?? 0) > 0 }, "見本の記録が入っていない: \(countsAfterFirst)")
         app.buttons["developer_menu_insert_sample_records"].tap()
         XCTAssertEqual(countIdentifiers.map { app.staticTexts[$0].label }, countsAfterFirst, "2 回入れると件数が変わった")
 
         let collected = app.staticTexts["developer_menu_collected_bacteria"]
-        let collectedBefore = leadingNumber(label: collected.label) ?? 0
+        let collectedLabelBefore = collected.label
+        let collectedBefore = leadingNumber(label: collectedLabelBefore) ?? 0
         XCTAssertGreaterThan(collectedBefore, 0, "集めた菌の数が出ていない: \(collected.label)")
-        // 1 番目のボタンが減らす、2 番目のボタンが増やす (ボタンの名前は端末の言語で変わるため、順で選ぶ)
-        app.steppers["developer_menu_tuning_bacteriaPerFiberGram"].buttons.element(boundBy: 1).tap()
+        increaseBacteriaPerFiberGramInDeveloperMenu(app: app)
         XCTAssertGreaterThan(leadingNumber(label: collected.label) ?? 0, collectedBefore, "調整値を増やしても集めた菌の数が増えない: \(collected.label)")
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
@@ -39,15 +39,24 @@ final class DeveloperMenuUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        app.buttons["developer_menu_reset_tuning"].tap()
-        XCTAssertEqual(leadingNumber(label: collected.label) ?? 0, collectedBefore, "既定値に戻しても集めた菌の数が戻らない: \(collected.label)")
+        tapUntilMatches(
+            button: app.buttons["developer_menu_reset_tuning"],
+            observed: collected,
+            condition: NSPredicate(format: "label == %@", collectedLabelBefore),
+            failureMessage: "既定値に戻すボタンを 3 回押しても集めた菌の数が戻らない"
+        )
 
-        app.buttons["developer_menu_delete_all_records"].tap()
+        tapUntilMatches(
+            button: app.buttons["developer_menu_delete_all_records"],
+            observed: app.staticTexts["developer_menu_count_meals"],
+            condition: NSPredicate(format: "label == %@", "0 件"),
+            failureMessage: "記録を全部消すボタンを 3 回押しても食べたものが 0 件にならない"
+        )
         XCTAssertEqual(countIdentifiers.map { app.staticTexts[$0].label }, ["0 件", "0 件", "0 件", "0 件"])
         // 失敗してもテストは止まらずここまで進むため (continueAfterFailure の既定は true)、ほかの UI テストに上書きを持ち越さない
         resetTuning(app: app)
 
-        app.buttons["developer_menu_close"].tap()
+        closeDeveloperMenu(app: app)
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "閉じた後に記録の画面に戻らない")
         XCTAssertFalse(app.buttons["developer_menu_reset_tuning"].exists, "閉じても開発者メニューが残っている")
     }
@@ -66,9 +75,8 @@ final class DeveloperMenuUITests: XCTestCase {
             // 記録のタブのナビゲーションバーのボタン (resetTuning と同じ理由でタブで絞る)
             navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
         }
-        XCTAssertTrue(insertButton.waitForExistence(timeout: uiTestWaitTimeout), "見本の記録を入れるボタンが無い")
-        insertButton.tap()
-        app.buttons["developer_menu_close"].tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "閉じた後に記録の画面に戻らない")
     }
 
@@ -130,11 +138,8 @@ final class DeveloperMenuUITests: XCTestCase {
 
         openTab(app: app, title: "記録")
         navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
-        let stepper = app.steppers["developer_menu_tuning_bacteriaPerFiberGram"]
-        XCTAssertTrue(stepper.waitForExistence(timeout: uiTestWaitTimeout), "調整値の行が無い")
-        // 1 番目のボタンが減らす、2 番目のボタンが増やす (ボタンの名前は端末の言語で変わるため、順で選ぶ)
-        stepper.buttons.element(boundBy: 1).tap()
-        app.buttons["developer_menu_close"].tap()
+        increaseBacteriaPerFiberGramInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
 
         openTab(app: app, title: "菌")
         XCTAssertTrue(total.waitForExistence(timeout: uiTestWaitTimeout), "菌の画面の合計が出ない")

@@ -23,8 +23,14 @@ let uiTestWaitTimeout: TimeInterval = 20
 func openTab(app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line) {
     let button = tabBarButton(app: app, title: title)
     XCTAssertTrue(button.waitForExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」が無い", file: file, line: line)
-    button.tap()
-    XCTAssertTrue(navigationBar(app: app, title: title).waitForExistence(timeout: uiTestWaitTimeout), "タブ「\(title)」のナビゲーションバーが出ない", file: file, line: line)
+    tapUntilMatches(
+        button: button,
+        observed: navigationBar(app: app, title: title),
+        condition: NSPredicate(format: "exists == true"),
+        failureMessage: "タブ「\(title)」を 3 回押してもナビゲーションバーが出ない",
+        file: file,
+        line: line
+    )
 }
 
 /// 開発者メニューの調整値を既定値に戻し、開いていなければ開いてから戻す。
@@ -38,4 +44,73 @@ func resetTuning(app: XCUIApplication) {
     }
     XCTAssertTrue(resetButton.waitForExistence(timeout: uiTestWaitTimeout), "既定値に戻すボタンが無い")
     resetButton.tap()
+}
+
+/// 開いている開発者メニューを閉じるボタンで閉じ、閉じるボタンが消えるまで待つ。消えなければ、閉じるボタンがまだある時だけ押し直し、3 回押しても消えなければ落とす。
+/// run 48092734321 では、閉じるボタンのタップの後も開発者メニューが閉じず、`LaunchTests.testDeveloperMenuOpensFromEveryTab` が落ちた。
+/// 押し直す前に閉じるボタンがあるかを見るため、遅れて閉じた後に裏の画面を押すことは無い。押した回数の上限 3 回の根拠は `tapUntilMatches` と同じ
+@MainActor
+func closeDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let closeButton = app.buttons["developer_menu_close"]
+    XCTAssertTrue(closeButton.waitForExistence(timeout: uiTestWaitTimeout), "開発者メニューを閉じるボタンが無い", file: file, line: line)
+    for _ in 0..<3 {
+        if !closeButton.exists {
+            return
+        }
+        closeButton.tap()
+        if closeButton.waitForNonExistence(timeout: uiTestWaitTimeout) {
+            return
+        }
+    }
+    XCTFail("開発者メニューを閉じるボタンを 3 回押しても閉じない", file: file, line: line)
+}
+
+/// `button` を押し、`observed` が `condition` (label や存在の条件) を満たすまで待つ。満たさなければ同じボタンを押し直し、3 回押しても満たさなければ `failureMessage` に今の label を添えて落とす。
+/// CI の runner では、合成したタップがアプリに効かないことがある。run 48028178749 の 1 回目では、見本の記録を入れるタップの後も件数が 4 種類とも 0 件のままで、
+/// 押した表示も出なかった (https://github.com/bannzai/kingram/issues/61#issuecomment-7515975225 )。
+/// main の run 48040797363 では、菌のタブのタップの後にナビゲーションバーが出ずに落ちた。
+/// 押し直してよいのは、同じボタンを 2 回押しても呼び出し側が確かめる結果が変わらない操作だけ (見本の挿入・全部消す・既定値に戻すは何回押しても同じ状態になり、選んだタブや期間をもう一度押しても同じタブ・期間のまま。調整値の増減は増えたか減ったかだけを確かめる)。
+/// 押した回数の上限 3 回: 効かなかったタップは 1 回だけ観測しており、2 回続けて効かない時はボタンの側の不具合として落とす
+@MainActor
+func tapUntilMatches(button: XCUIElement, observed: XCUIElement, condition: NSPredicate, failureMessage: String, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertTrue(button.waitForExistence(timeout: uiTestWaitTimeout), "押すボタンが無い: \(button)", file: file, line: line)
+    for _ in 0..<3 {
+        button.tap()
+        if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: condition, object: observed)], timeout: uiTestWaitTimeout) == .completed {
+            return
+        }
+    }
+    // 無い要素の label を読むと XCTest が「要素が見つからない」の失敗を別に記録し、この文言が読みにくくなるため (未確認。代替レビューの指摘)
+    XCTFail("\(failureMessage): \(observed.exists ? observed.label : "(要素なし)")", file: file, line: line)
+}
+
+/// 開いている開発者メニューで「直近 7 日分の見本の記録を入れる」を押し、食べたものの件数が 0 件でなくなるまで待つ。
+@MainActor
+func insertSampleRecordsInDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    tapUntilMatches(
+        button: app.buttons["developer_menu_insert_sample_records"],
+        observed: app.staticTexts["developer_menu_count_meals"],
+        condition: NSPredicate(format: "label != %@", "0 件"),
+        failureMessage: "見本の記録を入れるボタンを 3 回押しても食べたものが 0 件のまま",
+        file: file,
+        line: line
+    )
+}
+
+/// 開いている開発者メニューで、調整値「食物繊維 1 g あたりに集まる菌の数」の増やすボタンを押し、集めた菌の数が変わるまで待つ。見本の記録が入っている前提。
+/// 押し直した後に前のタップが遅れて効くと 2 段増えるが、呼び出し側は「増えた」ことだけを確かめる
+@MainActor
+func increaseBacteriaPerFiberGramInDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let stepper = app.steppers["developer_menu_tuning_bacteriaPerFiberGram"]
+    XCTAssertTrue(stepper.waitForExistence(timeout: uiTestWaitTimeout), "調整値の行が無い", file: file, line: line)
+    let collected = app.staticTexts["developer_menu_collected_bacteria"]
+    tapUntilMatches(
+        // 1 番目のボタンが減らす、2 番目のボタンが増やす (ボタンの名前は端末の言語で変わるため、順で選ぶ)
+        button: stepper.buttons.element(boundBy: 1),
+        observed: collected,
+        condition: NSPredicate(format: "label != %@", collected.label),
+        failureMessage: "調整値を増やすボタンを 3 回押しても集めた菌の数が変わらない",
+        file: file,
+        line: line
+    )
 }

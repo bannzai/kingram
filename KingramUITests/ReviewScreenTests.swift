@@ -42,9 +42,8 @@ final class ReviewScreenTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         app.buttons["developer_menu_open"].tap()
-        XCTAssertTrue(app.buttons["developer_menu_insert_sample_records"].waitForExistence(timeout: uiTestWaitTimeout))
-        app.buttons["developer_menu_insert_sample_records"].tap()
-        app.buttons["developer_menu_close"].tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
 
         openTab(app: app, title: "ふりかえり")
         for index in 0..<7 {
