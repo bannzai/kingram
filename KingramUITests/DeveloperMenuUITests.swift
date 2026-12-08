@@ -28,7 +28,8 @@ final class DeveloperMenuUITests: XCTestCase {
         XCTAssertEqual(countIdentifiers.map { app.staticTexts[$0].label }, countsAfterFirst, "2 回入れると件数が変わった")
 
         let collected = app.staticTexts["developer_menu_collected_bacteria"]
-        let collectedBefore = leadingNumber(label: collected.label) ?? 0
+        let collectedLabelBefore = collected.label
+        let collectedBefore = leadingNumber(label: collectedLabelBefore) ?? 0
         XCTAssertGreaterThan(collectedBefore, 0, "集めた菌の数が出ていない: \(collected.label)")
         increaseBacteriaPerFiberGramInDeveloperMenu(app: app)
         XCTAssertGreaterThan(leadingNumber(label: collected.label) ?? 0, collectedBefore, "調整値を増やしても集めた菌の数が増えない: \(collected.label)")
@@ -38,10 +39,19 @@ final class DeveloperMenuUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        app.buttons["developer_menu_reset_tuning"].tap()
-        XCTAssertEqual(leadingNumber(label: collected.label) ?? 0, collectedBefore, "既定値に戻しても集めた菌の数が戻らない: \(collected.label)")
+        tapUntilLabelMatches(
+            button: app.buttons["developer_menu_reset_tuning"],
+            observed: collected,
+            expectedLabel: NSPredicate(format: "label == %@", collectedLabelBefore),
+            failureMessage: "既定値に戻すボタンを 3 回押しても集めた菌の数が戻らない"
+        )
 
-        app.buttons["developer_menu_delete_all_records"].tap()
+        tapUntilLabelMatches(
+            button: app.buttons["developer_menu_delete_all_records"],
+            observed: app.staticTexts["developer_menu_count_meals"],
+            expectedLabel: NSPredicate(format: "label == %@", "0 件"),
+            failureMessage: "記録を全部消すボタンを 3 回押しても食べたものが 0 件にならない"
+        )
         XCTAssertEqual(countIdentifiers.map { app.staticTexts[$0].label }, ["0 件", "0 件", "0 件", "0 件"])
         // 失敗してもテストは止まらずここまで進むため (continueAfterFailure の既定は true)、ほかの UI テストに上書きを持ち越さない
         resetTuning(app: app)
