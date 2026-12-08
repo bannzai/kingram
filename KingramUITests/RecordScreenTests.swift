@@ -333,7 +333,7 @@ final class RecordScreenTests: XCTestCase {
         tapDeveloperMenuButton(
             app: app,
             identifier: "developer_menu_delete_all_records",
-            observed: element(app, identifier: "record_feeling_\(levels[0].identifier)_\(levels[0].level)"),
+            observed: element(app: app, identifier: "record_feeling_\(levels[0].identifier)_\(levels[0].level)"),
             condition: NSPredicate(format: "isSelected == NO"),
             failureMessage: "記録を全部消しても実感の \(levels[0].identifier) で \(levels[0].level) が選ばれたまま"
         )
