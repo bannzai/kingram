@@ -301,6 +301,8 @@ final class RecordScreenTests: XCTestCase {
         app: XCUIApplication, identifier: String, observed: XCUIElement, condition: NSPredicate, failureMessage: String, screenshotName: String? = nil
     ) {
         let button = app.buttons[identifier]
+        var tapCount = 0
+        defer { recordRepeatedOperation(elementName: identifier, operationCount: tapCount) }
         // 3 回: 効かなかったタップは 1 回ずつしか観測しておらず (issue #61・#63)、2 回押し直しても効かない時はボタンの側の不具合として落とす
         for attempt in 0..<3 {
             navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
@@ -314,6 +316,7 @@ final class RecordScreenTests: XCTestCase {
                 attachScreenshot(app: app, name: screenshotName)
             }
             button.tap()
+            tapCount += 1
             closeDeveloperMenu(app: app)
             XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "開発者メニューを閉じた後に記録の画面に戻らない")
             // 閉じた後に確かめる: 開発者メニュー (シート) の裏の記録の画面の要素を XCUITest で読めるかは確かめていないため
