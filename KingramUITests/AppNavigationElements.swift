@@ -67,17 +67,47 @@ func closeDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, li
 /// 押し直す前に `button` があるかを見るため、遅れて効いて消えた後に裏の画面を押すことは無い。押した回数の上限 3 回の根拠は `tapUntilMatches` と同じ
 @MainActor
 func tapUntilGone(button: XCUIElement, failureMessage: String, file: StaticString = #filePath, line: UInt = #line) {
+    // 消えた後の要素の識別子は読めないため、押す前に読んでおく
+    let name = elementName(button)
+    var tapCount = 0
+    defer { recordRepeatedOperation(elementName: name, operationCount: tapCount) }
     // 3 回: tapUntilMatches と同じ根拠 (効かなかったタップは 1 回ずつしか観測していない)
     for _ in 0..<3 {
         if !button.exists {
             return
         }
         button.tap()
+        tapCount += 1
         if button.waitForNonExistence(timeout: uiTestWaitTimeout) {
             return
         }
     }
     XCTFail(failureMessage, file: file, line: line)
+}
+
+/// 押し直しの記録 (`recordRepeatedOperation`) に書く、`element` の識別子を返す。
+/// 標準のタブバーのボタンのように識別子を付けられない要素は、識別子の代わりに label を返す
+@MainActor
+func elementName(_ element: XCUIElement) -> String {
+    let identifier = element.identifier
+    return identifier.isEmpty ? "label: \(element.label)" : identifier
+}
+
+/// UI テストの中で同じ操作 (タップ・なぞる・引っ張る) を `operationCount` 回行った時に、その回数と操作した要素 `elementName` を
+/// テストの記録 (xcresult の activity と、その activity の添付) に残す。1 回で済んだ時は何も残さない。
+/// 押し直してテストが通った回と 1 回で通った回を、CI の結果から見分けるため (https://github.com/bannzai/kingram/issues/70 )
+@MainActor
+func recordRepeatedOperation(elementName: String, operationCount: Int) {
+    guard operationCount >= 2 else {
+        return
+    }
+    let summary = "操作のやり直し: \(elementName) を \(operationCount) 回操作した"
+    XCTContext.runActivity(named: summary) { activity in
+        let attachment = XCTAttachment(string: summary)
+        attachment.name = "repeated-operation"
+        attachment.lifetime = .keepAlways
+        activity.add(attachment)
+    }
 }
 
 /// `button` を押し、`observed` が `condition` (label や存在の条件) を満たすまで待つ。満たさなければ同じボタンを押し直し、3 回押しても満たさなければ `failureMessage` に今の label を添えて落とす。
@@ -90,8 +120,12 @@ func tapUntilGone(button: XCUIElement, failureMessage: String, file: StaticStrin
 @MainActor
 func tapUntilMatches(button: XCUIElement, observed: XCUIElement, condition: NSPredicate, failureMessage: @autoclosure () -> String, file: StaticString = #filePath, line: UInt = #line) {
     XCTAssertTrue(button.waitForExistence(timeout: uiTestWaitTimeout), "押すボタンが無い: \(button)", file: file, line: line)
+    let name = elementName(button)
+    var tapCount = 0
+    defer { recordRepeatedOperation(elementName: name, operationCount: tapCount) }
     for _ in 0..<3 {
         button.tap()
+        tapCount += 1
         if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: condition, object: observed)], timeout: uiTestWaitTimeout) == .completed {
             return
         }

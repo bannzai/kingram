@@ -42,10 +42,14 @@ final class RecordScreenTests: XCTestCase {
         let cell = app.cells.containing(.any, identifier: identifier).firstMatch
         let deleteButton = app.buttons["削除"]
         // 3 回: CI の runner でなぞる操作が一覧のスクロールと受け取られ、削除のボタンが出なかった回があった (run 47421211997) ため、ボタンが出るまでなぞり直す上限
+        var swipeCount = 0
         for _ in 0..<3 where !deleteButton.exists {
+            swipeCount += 1
             cell.swipeLeft()
             _ = deleteButton.waitForExistence(timeout: timeout / 3)
         }
+        // なぞる行 (cell) には識別子が無いため、行の中の要素の識別子で残す
+        recordRepeatedOperation(elementName: "\(identifier) の行 (左へなぞる)", operationCount: swipeCount)
         XCTAssertTrue(deleteButton.exists, "行を左へなぞっても削除のボタンが出ない")
         deleteButton.tap()
         let deadline = Date().addingTimeInterval(timeout)
