@@ -67,6 +67,9 @@ func closeDeveloperMenu(app: XCUIApplication, file: StaticString = #filePath, li
 /// 押し直す前に `button` があるかを見るため、遅れて効いて消えた後に裏の画面を押すことは無い。押した回数の上限 3 回の根拠は `tapUntilMatches` と同じ
 @MainActor
 func tapUntilGone(button: XCUIElement, failureMessage: String, file: StaticString = #filePath, line: UInt = #line) {
+    if !button.exists {
+        return
+    }
     // 消えた後の要素の識別子は読めないため、押す前に読んでおく
     let name = elementName(button)
     var tapCount = 0
