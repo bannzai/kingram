@@ -40,14 +40,18 @@ final class GutSNSTests: XCTestCase {
         // 引っ張って更新が呼ばれない実装では何回引いても 1 回目のままで、このテストは落ちる
         let scrollView = app.scrollViews.firstMatch
         let firstPost = postElement(app: app, text: "受け取り 1 回目")
+        var pullCount = 0
         // 3 回: 遅い runner で 1 回目の操作が更新を始めなかった時のやり直しの上限
         for _ in 0..<3 where firstPost.exists {
+            pullCount += 1
             scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
                 forDuration: 0.1, thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
                 withVelocity: .slow, thenHoldForDuration: 1)
             // 5 秒: 引っ張っても更新が始まらなかった時に、待ち切らずに次の回で引き直すため、uiTestWaitTimeout より短くする
             _ = firstPost.waitForNonExistence(timeout: 5)
         }
+        // 投稿の一覧の ScrollView には識別子が無いため、テストが選んだ要素の書き方で残す
+        recordRepeatedOperation(elementName: "腸内SNS の scrollViews.firstMatch (引っ張って更新)", operationCount: pullCount)
         XCTAssertFalse(firstPost.exists, "引っ張った後も 1 回目の投稿が残っている")
         // 2 回目以降の受け取りの投稿 (遅い runner で引き直した時は 3 回目・4 回目) に入れ替わっている
         XCTAssertTrue(

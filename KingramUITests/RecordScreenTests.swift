@@ -42,10 +42,14 @@ final class RecordScreenTests: XCTestCase {
         let cell = app.cells.containing(.any, identifier: identifier).firstMatch
         let deleteButton = app.buttons["削除"]
         // 3 回: CI の runner でなぞる操作が一覧のスクロールと受け取られ、削除のボタンが出なかった回があった (run 47421211997) ため、ボタンが出るまでなぞり直す上限
+        var swipeCount = 0
         for _ in 0..<3 where !deleteButton.exists {
+            swipeCount += 1
             cell.swipeLeft()
             _ = deleteButton.waitForExistence(timeout: timeout / 3)
         }
+        // なぞる行 (cell) には識別子が無いため、行の中の要素の識別子で残す
+        recordRepeatedOperation(elementName: "\(identifier) の行 (左へなぞる)", operationCount: swipeCount)
         XCTAssertTrue(deleteButton.exists, "行を左へなぞっても削除のボタンが出ない")
         deleteButton.tap()
         let deadline = Date().addingTimeInterval(timeout)
@@ -297,6 +301,8 @@ final class RecordScreenTests: XCTestCase {
         app: XCUIApplication, identifier: String, observed: XCUIElement, condition: NSPredicate, failureMessage: String, screenshotName: String? = nil
     ) {
         let button = app.buttons[identifier]
+        var tapCount = 0
+        defer { recordRepeatedOperation(elementName: identifier, operationCount: tapCount) }
         // 3 回: 効かなかったタップは 1 回ずつしか観測しておらず (issue #61・#63)、2 回押し直しても効かない時はボタンの側の不具合として落とす
         for attempt in 0..<3 {
             navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
@@ -310,6 +316,7 @@ final class RecordScreenTests: XCTestCase {
                 attachScreenshot(app: app, name: screenshotName)
             }
             button.tap()
+            tapCount += 1
             closeDeveloperMenu(app: app)
             XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "開発者メニューを閉じた後に記録の画面に戻らない")
             // 閉じた後に確かめる: 開発者メニュー (シート) の裏の記録の画面の要素を XCUITest で読めるかは確かめていないため
