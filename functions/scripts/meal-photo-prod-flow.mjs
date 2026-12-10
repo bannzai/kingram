@@ -112,7 +112,7 @@ export async function analyzeAsNewAnonymousUser({ testCase, signUpAnonymously, c
     for (const laterError of errors.slice(1)) {
       logError(errorMessage(laterError));
     }
-    throw errors[0];
+    throw errors[errors.length - 1];
   }
   return judgement;
 }
