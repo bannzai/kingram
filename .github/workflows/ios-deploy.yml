@@ -18,6 +18,7 @@ env:
   # Re-run では run_number が変わらず同じビルド番号になる。Upload to TestFlight まで進んで失敗した run は
   # Re-run せず新しく dispatch する (アップロード済みと同じ番号の再送は拒否されるため)。
   # Upload より前の step で失敗した run は、その番号がまだアップロードされていないため Re-run で復旧してよい
+  # 0 にした根拠: この workflow の前に App Store Connect へ上げたビルドが無い (アプリを 2026-12-10 に登録した)
   BUILD_NUMBER_OFFSET: 0
   PROJECT_PATH: "Kingram.xcodeproj"
   SCHEME: "Kingram"

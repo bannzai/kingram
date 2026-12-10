@@ -15,20 +15,15 @@
 - 配布用の environment `ios-deploy` は main だけが使える。ほかのブランチを `--ref` に指定した run は始まらない
 - 配布は同時に 1 本だけで、先の run が終わっていないと最初の step (Reject concurrent dispatch) で失敗する
 
-## ビルド番号
+## ビルド番号と、失敗した run のやり直し
 
-`github.run_number + BUILD_NUMBER_OFFSET`。offset は 0 (この workflow の前に上げたビルドが無いため)。
-
-## 失敗した run のやり直し
-
-- Upload to TestFlight まで進んで失敗した run は Re-run しない。原因を直して新しく起動する (Re-run はビルド番号が変わらず、上げた番号の再送として拒否される)
-- Upload より前の step で失敗した run は Re-run してよい
+ビルド番号の決め方と、失敗した run を Re-run してよい条件は、workflow の `BUILD_NUMBER_OFFSET` のコメントが正。
 
 ## 署名
 
-- 手動署名。`project.pbxproj` の Release・実機向けの `PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]` と、workflow の ExportOptions の profile 名を一致させる (`Kingram.AppStore`・`Kingram.KingramWidget.AppStore`)
+- 手動署名。`project.pbxproj` の Release・実機向けの `PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]` と、workflow の ExportOptions の `provisioningProfiles` の profile 名を一致させる
 - profile を発行し直す時は、アプリ本体と Widget の 2 枚をまとめて発行し直し、environment の secret (`IOS_PROVISIONING_PROFILE_BASE64`・`IOS_WIDGET_PROVISIONING_PROFILE_BASE64`) を両方更新する。片方だけだと次の archive が失敗する
-- App ID の Capability (App Attest・App Group `group.app.bannzai.kingram`) を変えた時も、2 枚を発行し直す
+- App ID の Capability (App Attest・App Group) を変えた時も、2 枚を発行し直す
 - チーム ID はリポジトリに書かず、environment の secret `APPLE_TEAM_ID` から読む
 
 ## Firebase の設定ファイル
