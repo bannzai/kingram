@@ -123,6 +123,7 @@ describe("runMealPhotoVerification", () => {
 /** analyzeAsNewAnonymousUser に渡す、本番の API の代わり。呼ばれた順を calls に積む */
 function anonymousUserDependencies(overrides: Record<string, unknown> = {}) {
   const calls: string[] = [];
+  const errors: string[] = [];
   const logs: string[] = [];
   const user = { idToken: "id-token", uid: "uid-1" };
   const dependencies = {
@@ -140,9 +141,10 @@ function anonymousUserDependencies(overrides: Record<string, unknown> = {}) {
     }),
     readPhotoBase64: vi.fn((photo: string) => `base64 of ${photo}`),
     log: (line: string) => logs.push(line),
+    logError: (line: string) => errors.push(line),
     ...overrides,
   };
-  return { dependencies, calls, logs, user };
+  return { dependencies, calls, errors, logs, user };
 }
 
 describe("analyzeAsNewAnonymousUser", () => {
@@ -194,6 +196,40 @@ describe("analyzeAsNewAnonymousUser", () => {
     });
 
     await expect(analyzeAsNewAnonymousUser(dependencies)).rejects.toThrow("匿名の利用者 (uid uid-1) の削除が 400 で失敗");
+  });
+
+  it("解析と deleteMyData と Auth の削除がすべて失敗したら、最初の解析のエラーで reject し、後の 2 つを出す", async () => {
+    const { dependencies, calls, errors } = anonymousUserDependencies({
+      callCallable: vi.fn(async (_user: unknown, callableName: string) => {
+        calls.push(callableName);
+        throw new Error(`callable ${callableName} が 500 で失敗`);
+      }),
+      deleteAnonymousUser: vi.fn(async () => {
+        calls.push("deleteAnonymousUser");
+        throw new Error("匿名の利用者 (uid uid-1) の削除が 400 で失敗");
+      }),
+    });
+
+    await expect(analyzeAsNewAnonymousUser(dependencies)).rejects.toThrow("callable analyzeMealPhoto が 500 で失敗");
+    expect(calls).toEqual(["signUp", "analyzeMealPhoto", "deleteMyData", "deleteAnonymousUser"]);
+    expect(errors).toEqual(["callable deleteMyData が 500 で失敗", "匿名の利用者 (uid uid-1) の削除が 400 で失敗"]);
+  });
+
+  it("deleteMyData と Auth の削除が両方失敗したら、deleteMyData のエラーで reject し、Auth の削除のエラーを出す", async () => {
+    const { dependencies, errors } = anonymousUserDependencies({
+      callCallable: vi.fn(async (_user: unknown, callableName: string) => {
+        if (callableName === "deleteMyData") {
+          throw new Error("callable deleteMyData が 500 で失敗");
+        }
+        return { result: { status: "ok", foodIDs: [miso, wakame] } };
+      }),
+      deleteAnonymousUser: vi.fn(async () => {
+        throw new Error("匿名の利用者 (uid uid-1) の削除が 400 で失敗");
+      }),
+    });
+
+    await expect(analyzeAsNewAnonymousUser(dependencies)).rejects.toThrow("callable deleteMyData が 500 で失敗");
+    expect(errors).toEqual(["匿名の利用者 (uid uid-1) の削除が 400 で失敗"]);
   });
 
   it("匿名ログインに失敗したら、写真を送らず削除も呼ばずに reject する", async () => {

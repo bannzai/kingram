@@ -93,14 +93,14 @@ async function main() {
       );
       return { debugToken, name };
     },
-    exchangeDebugToken: async ({ debugToken }) => {
-      const { token } = await requestJSON(
-        `${appCheckApp}:exchangeDebugToken?key=${apiKey}`,
-        { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ debugToken }) },
-        "App Check の debug token の交換",
-      );
-      return token;
-    },
+    exchangeDebugToken: async ({ debugToken }) =>
+      (
+        await requestJSON(
+          `${appCheckApp}:exchangeDebugToken?key=${apiKey}`,
+          { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ debugToken }) },
+          "App Check の debug token の交換",
+        )
+      ).token,
     analyzeCase: (testCase, appCheckToken) =>
       analyzeAsNewAnonymousUser({
         testCase,
@@ -134,6 +134,7 @@ async function main() {
           ),
         readPhotoBase64: (photo) => readFileSync(join(fixturesDirectory, photo)).toString("base64"),
         log: (line) => console.log(line),
+        logError: (line) => console.error(line),
       }),
     deleteDebugToken: ({ name }) =>
       requestJSON(

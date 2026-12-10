@@ -61,7 +61,7 @@ export async function runMealPhotoVerification({ cases, registerDebugToken, exch
 /**
  * 見本の写真 1 件を、新しく作った匿名の利用者として analyzeMealPhoto に送り、答えの合否を log に 1 行の JSON で出して返す。
  * 作った利用者は、成否を問わず deleteMyData → Auth の削除の順で消す。deleteMyData が失敗しても Auth の削除は行う。
- * 解析か削除のどれかが失敗した時は、最初に起きた失敗のエラーで reject する。
+ * 解析か削除のどれかが失敗した時は、最初に起きた失敗のエラーで reject し、後から起きた失敗のエラーは logError に出す。
  *
  * @template User
  * @template {{ photo: string; mustInclude: string[]; mayInclude: string[] }} MealPhotoCase
@@ -72,15 +72,18 @@ export async function runMealPhotoVerification({ cases, registerDebugToken, exch
  *   deleteAnonymousUser: (user: User) => Promise<unknown>;
  *   readPhotoBase64: (photo: string) => string;
  *   log: (line: string) => void;
+ *   logError: (line: string) => void;
  * }} dependencies 確かめる見本と、本番の API を呼ぶ処理・出力先
  * @returns {Promise<{ passed: boolean; missing: string[]; unexpected: string[]; reason?: string }>}
  */
-export async function analyzeAsNewAnonymousUser({ testCase, signUpAnonymously, callCallable, deleteAnonymousUser, readPhotoBase64, log }) {
+export async function analyzeAsNewAnonymousUser({ testCase, signUpAnonymously, callCallable, deleteAnonymousUser, readPhotoBase64, log, logError }) {
   const user = await signUpAnonymously();
+  const errors = [];
+  let judgement;
   try {
     const startedAt = Date.now();
     const { result } = await callCallable(user, "analyzeMealPhoto", { imageBase64: readPhotoBase64(testCase.photo) });
-    const judgement = judgeMealPhotoResult(testCase, result);
+    judgement = judgeMealPhotoResult(testCase, result);
     log(
       JSON.stringify({
         photo: testCase.photo,
@@ -92,12 +95,24 @@ export async function analyzeAsNewAnonymousUser({ testCase, signUpAnonymously, c
         milliseconds: Date.now() - startedAt,
       }),
     );
-    return judgement;
-  } finally {
-    try {
-      await callCallable(user, "deleteMyData", {});
-    } finally {
-      await deleteAnonymousUser(user);
-    }
+  } catch (error) {
+    errors.push(error);
   }
+  try {
+    await callCallable(user, "deleteMyData", {});
+  } catch (error) {
+    errors.push(error);
+  }
+  try {
+    await deleteAnonymousUser(user);
+  } catch (error) {
+    errors.push(error);
+  }
+  if (errors.length > 0) {
+    for (const laterError of errors.slice(1)) {
+      logError(errorMessage(laterError));
+    }
+    throw errors[0];
+  }
+  return judgement;
 }
