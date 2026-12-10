@@ -94,10 +94,7 @@ export async function analyzeAsNewAnonymousUser({ testCase, signUpAnonymously, c
     );
     return judgement;
   } finally {
-    try {
-      await callCallable(user, "deleteMyData", {});
-    } finally {
-      await deleteAnonymousUser(user);
-    }
+    await callCallable(user, "deleteMyData", {});
+    await deleteAnonymousUser(user);
   }
 }
