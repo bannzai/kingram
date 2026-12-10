@@ -44,12 +44,7 @@ export async function runMealPhotoVerification({ cases, registerDebugToken, exch
       log(`PASSED=${passedCount} TOTAL=${cases.length}`);
       exitCode = passedCount === cases.length ? 0 : 1;
     } finally {
-      try {
-        await deleteDebugToken(registration);
-      } catch (deleteError) {
-        logError(errorMessage(deleteError));
-        exitCode = 2;
-      }
+      await deleteDebugToken(registration);
     }
   } catch (error) {
     logError(errorMessage(error));
