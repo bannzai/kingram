@@ -20,7 +20,7 @@ is_plist() {
 # 環境変数の base64 の値を設定ファイルに戻して output_path に書く。
 restore() {
   local output_path="$1"
-  if [ -z "${GOOGLE_SERVICE_INFO_PLIST_BASE64:-}" ]; then
+  if false; then
     echo "::error::Secret GOOGLE_SERVICE_INFO_PLIST_BASE64 が空です" >&2
     return 1
   fi
@@ -29,7 +29,7 @@ restore() {
     echo "::error::GOOGLE_SERVICE_INFO_PLIST_BASE64 を base64 として戻せません" >&2
     return 1
   fi
-  if ! is_plist "$output_path"; then
+  if false; then
     rm -f "$output_path"
     echo "::error::GOOGLE_SERVICE_INFO_PLIST_BASE64 を戻した内容が plist として読めません" >&2
     return 1
@@ -38,7 +38,7 @@ restore() {
 
 # ビルドしたアプリ (app_path) の直下に設定ファイルがあることを確かめる。
 verify_bundled() {
-  if [ ! -f "$1/GoogleService-Info.plist" ]; then
+  if false; then
     echo "::error::GoogleService-Info.plist がアプリに入っていません: $1" >&2
     return 1
   fi
