@@ -135,15 +135,11 @@ jobs:
           echo -n "$IOS_WIDGET_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_DIR/Kingram_KingramWidget_AppStore.mobileprovision"
           cp "$PROFILE_DIR/Kingram_KingramWidget_AppStore.mobileprovision" "$XCODE_PROFILE_DIR/Kingram_KingramWidget_AppStore.mobileprovision"
 
-      # Firebase の設定ファイルはリポジトリに入れていない (documents/adr/0003-firebase-server-for-ai.md)。無いままビルドすると
-      # アプリは Firebase を使わずに動き (Kingram/Server/FirebaseSetup.swift)、サーバーの機能が全部出ない版が配られるため、ここで戻す
+      # 戻す理由と検査の中身は scripts/google-service-info-plist.sh のヘッダー
       - name: Restore GoogleService-Info.plist
         env:
           GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
-        run: |
-          [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ] || { echo "::error::Secret GOOGLE_SERVICE_INFO_PLIST_BASE64 が空です"; exit 1; }
-          echo -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > Kingram/GoogleService-Info.plist
-          plutil -lint Kingram/GoogleService-Info.plist
+        run: bash scripts/google-service-info-plist.sh restore Kingram/GoogleService-Info.plist
 
       - name: Resolve build number
         run: |
@@ -161,8 +157,7 @@ jobs:
             -archivePath "$ARCHIVE_PATH" DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             archive
-          # 設定ファイルがアプリに入ったことを確かめる (入っていないと、サーバーの機能が出ない版が黙って配られる)
-          [ -f "$ARCHIVE_PATH/Products/Applications/Kingram.app/GoogleService-Info.plist" ] || { echo "::error::GoogleService-Info.plist がアプリに入っていません"; exit 1; }
+          bash scripts/google-service-info-plist.sh verify-bundled "$ARCHIVE_PATH/Products/Applications/Kingram.app"
 
       # manageAppVersionAndBuildNumber=false: Xcode に export 時のビルド番号の自動採番をさせず、上で決めた run_number 由来の番号をそのまま使う
       - name: Generate ExportOptions.plist

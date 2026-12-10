@@ -28,4 +28,4 @@
 
 ## Firebase の設定ファイル
 
-`GoogleService-Info.plist` はリポジトリに入れていない (`documents/adr/0003-firebase-server-for-ai.md`)。workflow が environment の secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` から戻し、アプリに入ったことを archive の後に確かめる。入っていないビルドは、サーバーの機能 (写真の解析・AI の投稿・フォロー) が出ないため配らない。
+`GoogleService-Info.plist` は workflow が environment の secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` から戻し、アプリに入ったことを archive の後に確かめる。戻す理由と検査の中身は `scripts/google-service-info-plist.sh` のヘッダーが正。
