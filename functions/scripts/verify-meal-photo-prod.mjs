@@ -19,7 +19,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { judgeMealPhotoResult, parseOnlyPhotoArguments, selectMealPhotoCases } from "./meal-photo-eval.mjs";
+import { parseOnlyPhotoArguments, selectMealPhotoCases } from "./meal-photo-eval.mjs";
+import { analyzeAsNewAnonymousUser, runMealPhotoVerification } from "./meal-photo-prod-flow.mjs";
 
 const functionsDirectory = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fixturesDirectory = join(functionsDirectory, "test", "fixtures", "meal-photos");
@@ -77,89 +78,72 @@ async function main() {
   const apiKeyHeaders = { "Content-Type": "application/json", "X-Ios-Bundle-Identifier": bundleID };
   const appCheckApp = `https://firebaseappcheck.googleapis.com/v1/projects/${projectID}/apps/${appID}`;
 
-  const debugToken = randomUUID();
-  const debugTokenResource = await requestJSON(
-    `${appCheckApp}/debugTokens`,
-    {
-      method: "POST",
-      headers: appCheckAdminHeaders(projectID),
-      body: JSON.stringify({ displayName: `verify-meal-photo-prod ${new Date().toISOString()}`, token: debugToken }),
-    },
-    "App Check の debug token の登録",
-  );
-  try {
-    const { token: appCheckToken } = await requestJSON(
-      `${appCheckApp}:exchangeDebugToken?key=${apiKey}`,
-      { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ debugToken }) },
-      "App Check の debug token の交換",
-    );
-    const outcomes = [];
-    for (const testCase of cases) {
-      outcomes.push(await analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appCheckToken, callableURLs }));
-    }
-    const passedCount = outcomes.filter((outcome) => outcome.passed).length;
-    console.log(`PASSED=${passedCount} TOTAL=${cases.length}`);
-    process.exitCode = passedCount === cases.length ? 0 : 1;
-  } finally {
-    // 削除の失敗で try の中の元のエラーを上書きしないため、削除の失敗は出力して exit 2 にするだけにする
-    await requestJSON(
-      `https://firebaseappcheck.googleapis.com/v1/${debugTokenResource.name}`,
-      { method: "DELETE", headers: appCheckAdminHeaders(projectID) },
-      `App Check の debug token (${debugTokenResource.name}) の削除`,
-    ).catch((deleteError) => {
-      console.error(deleteError instanceof Error ? deleteError.message : deleteError);
-      process.exitCode = 2;
-    });
-  }
-}
-
-/**
- * 見本の写真 1 件を、新しく作った匿名の利用者として analyzeMealPhoto に送り、答えの合否を標準出力に 1 行の JSON で出して返す。
- * 写真ごとに利用者を分けるのは、1 人 1 日の呼び出しの上限 (src/ai_call_limit.ts) に見本の数が左右されないようにするため。
- * 作った利用者は、終わったら deleteMyData と Auth の削除で消す。
- */
-async function analyzeAsNewAnonymousUser({ testCase, apiKey, apiKeyHeaders, appCheckToken, callableURLs }) {
-  const { idToken, localId: anonymousUID } = await requestJSON(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`,
-    { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ returnSecureToken: true }) },
-    "匿名ログイン",
-  );
-  /** 作った匿名の利用者として callable の関数 callableName を callableData の入力で呼び、答えの JSON ({ result }) を返す */
-  const callCallable = (callableName, callableData) => {
-    if (!callableURLs.has(callableName)) {
-      throw new Error(`本番に callable ${callableName} が無い`);
-    }
-    return requestJSON(
-      callableURLs.get(callableName),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}`, "X-Firebase-AppCheck": appCheckToken },
-        body: JSON.stringify({ data: callableData }),
-      },
-      `callable ${callableName}`,
-    );
-  };
-  try {
-    const startedAt = Date.now();
-    const { result } = await callCallable("analyzeMealPhoto", {
-      imageBase64: readFileSync(join(fixturesDirectory, testCase.photo)).toString("base64"),
-    });
-    const judgement = judgeMealPhotoResult(testCase, result);
-    console.log(
-      JSON.stringify({ photo: testCase.photo, passed: judgement.passed, returned: result?.foodIDs ?? null, missing: judgement.missing, unexpected: judgement.unexpected, reason: judgement.reason, milliseconds: Date.now() - startedAt }),
-    );
-    return judgement;
-  } finally {
-    try {
-      await callCallable("deleteMyData", {});
-    } finally {
-      await requestJSON(
-        `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${apiKey}`,
-        { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ idToken }) },
-        `匿名の利用者 (uid ${anonymousUID}) の削除`,
+  process.exitCode = await runMealPhotoVerification({
+    cases,
+    registerDebugToken: async () => {
+      const debugToken = randomUUID();
+      const { name } = await requestJSON(
+        `${appCheckApp}/debugTokens`,
+        {
+          method: "POST",
+          headers: appCheckAdminHeaders(projectID),
+          body: JSON.stringify({ displayName: `verify-meal-photo-prod ${new Date().toISOString()}`, token: debugToken }),
+        },
+        "App Check の debug token の登録",
       );
-    }
-  }
+      return { debugToken, name };
+    },
+    exchangeDebugToken: async ({ debugToken }) => {
+      const { token } = await requestJSON(
+        `${appCheckApp}:exchangeDebugToken?key=${apiKey}`,
+        { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ debugToken }) },
+        "App Check の debug token の交換",
+      );
+      return token;
+    },
+    analyzeCase: (testCase, appCheckToken) =>
+      analyzeAsNewAnonymousUser({
+        testCase,
+        signUpAnonymously: async () => {
+          const { idToken, localId } = await requestJSON(
+            `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`,
+            { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ returnSecureToken: true }) },
+            "匿名ログイン",
+          );
+          return { idToken, uid: localId };
+        },
+        callCallable: ({ idToken }, callableName, callableData) => {
+          if (!callableURLs.has(callableName)) {
+            throw new Error(`本番に callable ${callableName} が無い`);
+          }
+          return requestJSON(
+            callableURLs.get(callableName),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}`, "X-Firebase-AppCheck": appCheckToken },
+              body: JSON.stringify({ data: callableData }),
+            },
+            `callable ${callableName}`,
+          );
+        },
+        deleteAnonymousUser: ({ idToken, uid }) =>
+          requestJSON(
+            `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${apiKey}`,
+            { method: "POST", headers: apiKeyHeaders, body: JSON.stringify({ idToken }) },
+            `匿名の利用者 (uid ${uid}) の削除`,
+          ),
+        readPhotoBase64: (photo) => readFileSync(join(fixturesDirectory, photo)).toString("base64"),
+        log: (line) => console.log(line),
+      }),
+    deleteDebugToken: ({ name }) =>
+      requestJSON(
+        `https://firebaseappcheck.googleapis.com/v1/${name}`,
+        { method: "DELETE", headers: appCheckAdminHeaders(projectID) },
+        `App Check の debug token (${name}) の削除`,
+      ),
+    log: (line) => console.log(line),
+    logError: (line) => console.error(line),
+  });
 }
 
 main().catch((error) => {
