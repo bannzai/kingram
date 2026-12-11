@@ -34,6 +34,8 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/test/test-select-physical-device.sh
+      - run: bash scripts/test/test-google-service-info-plist.sh
+      - run: bash scripts/test/test-mask-signing-identity.sh
 
   # Firebase Functions (functions/) のビルド・単体テストと、Emulator でのセキュリティルール・callable のテスト。
   # Xcode が要らず数分で終わるため、Linux で PR の push でも動かす。作りは bannzai/snapmon の .github/workflows/firebase-ci.yml と同じ。
