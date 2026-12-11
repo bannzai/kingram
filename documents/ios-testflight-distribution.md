@@ -13,6 +13,7 @@
 
 - 配布用の environment `ios-deploy` は main だけが使える。ほかのブランチを `--ref` に指定した run は始まらない
 - 配布は同時に 1 本だけで、先の run が終わっていないと最初の step (Reject concurrent dispatch) で失敗する
+- main へのマージが続いて後の run がこの形で失敗した時は、後のコミットは TestFlight に上がっていない。先の run が終わってから、上のコマンドで手動で起動し直す
 
 ## ビルド番号と、失敗した run のやり直し
 

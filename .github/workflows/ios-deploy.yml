@@ -123,6 +123,16 @@ jobs:
           p12-file-base64: ${{ secrets.IOS_P12_CERTIFICATE_BASE64 }}
           p12-password: ${{ secrets.IOS_P12_PASSWORD }}
 
+      # xcodebuild は署名の行に証明書の名前を出す (個人の開発者アカウントでは氏名)。public のリポジトリの run のログは誰でも読めるため、
+      # 取り込んだ証明書の名前を、後の step のログで伏せる
+      - name: Mask signing identity name
+        run: |
+          security find-identity -v -p codesigning | sed -n 's/.*"\(.*\)".*/\1/p' | while IFS= read -r identity; do
+            echo "::add-mask::$identity"
+            name="${identity#*: }"
+            echo "::add-mask::${name% (*}"
+          done
+
       # Provisioning Profile のインストール (app 本体と、あれば extension の分)
       - name: Install provisioning profiles
         env:
