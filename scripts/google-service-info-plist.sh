@@ -9,18 +9,21 @@
 #   bash scripts/google-service-info-plist.sh verify-bundled <.app のパス>
 #     ビルドしたアプリの直下に設定ファイルが入っていることを確かめる。
 # exit code: 0 = 成功 / 1 = 値が空・base64 として戻せない・plist として読めない・アプリに入っていない / 2 = 引数の誤り
-# 冪等性: restore は同じ値なら同じ内容で出力先を上書きする。失敗した時は出力先を残さない。verify-bundled は何も書かない。
+# 冪等性: restore は同じ値なら同じ内容で出力先を上書きする。失敗した時は出力先を残さない (前からあったファイルも消す)。verify-bundled は何も書かない。
 set -u
 
 # plist として読めるファイルかを確かめる。workflow (macOS) とテスト (Linux の CI) の両方で動くよう、plutil ではなく python3 の標準ライブラリで読む。
+# -I を付ける理由: python3 -c は付けないと作業ディレクトリを import の読み込み先の先頭に入れるため、
+# リポジトリの直下に置かれた plistlib.py が、secret を環境変数に持つこのプロセスで標準ライブラリより先に実行される。
 is_plist() {
-  python3 -c 'import plistlib, sys; plistlib.load(open(sys.argv[1], "rb"))' "$1" 2>/dev/null
+  python3 -I -c 'import plistlib, sys; plistlib.load(open(sys.argv[1], "rb"))' "$1" 2>/dev/null
 }
 
 # 環境変数の base64 の値を設定ファイルに戻して output_path に書く。
 restore() {
   local output_path="$1"
   if [ -z "${GOOGLE_SERVICE_INFO_PLIST_BASE64:-}" ]; then
+    rm -f "$output_path"
     echo "::error::Secret GOOGLE_SERVICE_INFO_PLIST_BASE64 が空です" >&2
     return 1
   fi
@@ -38,8 +41,9 @@ restore() {
 
 # ビルドしたアプリ (app_path) の直下に設定ファイルがあることを確かめる。
 verify_bundled() {
-  if [ ! -f "$1/GoogleService-Info.plist" ]; then
-    echo "::error::GoogleService-Info.plist がアプリに入っていません: $1" >&2
+  local app_path="$1"
+  if [ ! -f "$app_path/GoogleService-Info.plist" ]; then
+    echo "::error::GoogleService-Info.plist がアプリに入っていません: $app_path" >&2
     return 1
   fi
 }
