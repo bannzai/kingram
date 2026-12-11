@@ -46,6 +46,11 @@ run_restore "" "$work/empty.plist"
 assert "空の値は exit 1" exit_code_is "$?" 1
 assert "空の値では出力先を作らない" test ! -e "$work/empty.plist"
 
+# 空の値で、出力先に前の実行のファイルが残っている
+printf '%s' "$plist" > "$work/stale.plist"
+run_restore "" "$work/stale.plist"
+assert "空の値では前からあった出力先も消す" test ! -e "$work/stale.plist"
+
 # base64 として戻せない値
 run_restore "これは base64 ではない!" "$work/not-base64.plist"
 assert "base64 でない値は exit 1" exit_code_is "$?" 1
@@ -55,6 +60,12 @@ assert "base64 でない値では出力先を残さない" test ! -e "$work/not-
 run_restore "$(printf 'plist ではない文' | base64 | tr -d '\n')" "$work/not-plist.plist"
 assert "plist でない内容は exit 1" exit_code_is "$?" 1
 assert "plist でない内容では出力先を残さない" test ! -e "$work/not-plist.plist"
+
+# 作業ディレクトリに標準ライブラリと同じ名前のファイル (何でも plist として通す plistlib.py) があっても、それを読まない
+mkdir -p "$work/planted"
+printf 'def load(file):\n    return {}\n' > "$work/planted/plistlib.py"
+(cd "$work/planted" && run_restore "$(printf 'plist ではない文' | base64 | tr -d '\n')" "$work/planted-output.plist")
+assert "作業ディレクトリの plistlib.py があっても plist でない内容は exit 1" exit_code_is "$?" 1
 
 # アプリに設定ファイルが入っている・入っていない
 mkdir -p "$work/With.app" "$work/Without.app"
