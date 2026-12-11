@@ -10,7 +10,11 @@
 #     1 行に 1 つ `::add-mask::<値>` の形で標準出力に出す。
 # exit code: 0 = 1 つ以上出した / 1 = .p12 を読めない・伏せる名前が 1 つも取れない / 2 = 引数の誤り
 # 冪等性: 何も書き換えない。同じ .p12 には同じ行を出す。
-set -u
+# pipefail: openssl か文字の加工が途中で失敗した時に、伏せる行を出さないまま成功で終わらせない (伏せずに先へ進むと名前がログに出る)
+set -uo pipefail
+# 文字の加工をバイト単位にする。macOS の sed は、UTF-8 として読めないバイト (openssl が出す漢字の表示名) があると
+# 「illegal byte sequence」で止まる (macos-26 の runner での実測: https://github.com/bannzai/kingram/actions/runs/48768215796 )
+export LC_ALL=C
 
 if [ "$#" -ne 1 ]; then
   echo "Usage: P12_PASSWORD=<パスワード> bash scripts/mask-signing-identity.sh <.p12 のパス>" >&2
@@ -42,7 +46,7 @@ fi
 
 # 鍵と証明書の表示名 (friendlyName) も伏せる。秘密鍵の PEM はパイプの中だけを通り、sed が表示名の行だけを残す
 {
-  dump_p12 -nodes | sed -n 's/^ *friendlyName: *//p'
+  dump_p12 -nodes | sed -n 's/^ *friendlyName: *//p' &&
   printf '%s\n' "$subject_names"
 } | sed '/^$/d' | sort -u | while IFS= read -r name; do
   echo "::add-mask::$name"

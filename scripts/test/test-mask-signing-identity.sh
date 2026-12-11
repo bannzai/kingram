@@ -59,6 +59,16 @@ P12_PASSWORD=test-password bash "$script" "$work/identity-ja.p12" > "$work/masks
 assert "漢字の名前の commonName の全体を、UTF-8 のまま伏せる" has_line "$work/masks-ja.txt" "::add-mask::Apple Distribution: 山田 花子 (ABCDE12345)"
 assert "漢字の名前を、UTF-8 のまま伏せる" has_line "$work/masks-ja.txt" "::add-mask::山田 花子"
 
+# 漢字の表示名を付けた .p12 (キーチェーンの書き出しと同じ古い暗号。古い暗号で作れない openssl では今の暗号で作る)
+openssl pkcs12 -export -legacy -inkey "$work/key-ja.pem" -in "$work/cert-ja.pem" \
+  -name "山田 花子" -passout pass:test-password -out "$work/identity-ja-label.p12" 2>/dev/null \
+  || openssl pkcs12 -export -inkey "$work/key-ja.pem" -in "$work/cert-ja.pem" \
+    -name "山田 花子" -passout pass:test-password -out "$work/identity-ja-label.p12" 2>/dev/null
+P12_PASSWORD=test-password bash "$script" "$work/identity-ja-label.p12" > "$work/masks-ja-label.txt" 2>/dev/null
+assert "漢字の表示名がある .p12 は exit 0" exit_code_is "$?" 0
+assert "漢字の表示名がある .p12 でも、commonName の全体を伏せる" has_line "$work/masks-ja-label.txt" "::add-mask::Apple Distribution: 山田 花子 (ABCDE12345)"
+assert "漢字の表示名がある .p12 でも、名前を伏せる" has_line "$work/masks-ja-label.txt" "::add-mask::山田 花子"
+
 # パスワードが違う (中身を読めない)
 P12_PASSWORD=wrong-password bash "$script" "$work/identity.p12" > "$work/wrong.txt" 2>/dev/null
 assert "パスワードが違う時は exit 1" exit_code_is "$?" 1
