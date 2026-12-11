@@ -141,6 +141,7 @@ launched_at:
 | 2026-12-05 | メンテナンス中 (同じ issue) | アプリは起動時に 1 回だけ `service-maintenance` の状態を読み、メンテナンス中ならメンテナンス中の画面だけを出す (service-maintenance-setup skill の読み方) | agent |
 | 2026-12-07 | 夜間レビューの tests の指摘 ( https://github.com/bannzai/kingram/issues/36 ) | 開発者メニューに「日付の変化」の区切りを置き、記録の画面を前の日を今日として開いたままの状態 (開いたまま 0 時を過ぎた状態) にする操作と、日付が変わった通知 (`UIApplication.significantTimeChangeNotification`) を送る操作を置く。端末の時計は進めず、記録の画面が覚えている今日だけを前の日にずらし、日付が変わった時の選び直しは本番と同じ通知と前に戻った時の経路で通す | agent |
 | 2026-12-08 | 写真から記録の本番の確認 ( https://github.com/bannzai/kingram/issues/28#issuecomment-7495009838 ) | 写真の解析は見本の写真 (`functions/test/fixtures/meal-photos/`) を本番に送って確かめ、全件の合格で完了にする (owner の指示)。合格は、写真ごとに決めた「必ず返す食材」をすべて返し、「必ず返す」にも「返してもよい」にも無い食材を返さない時だけにする。汁や料理に溶けて形が見えなくても、写っている料理に必ず使われる食材 (みそ汁のみそ) は写っている食材として返す。一覧に無い食材を似た食材に置き換えない (agent が決めた。候補は利用者が外せるため、指示文と見本の期待を直せば戻せる) | agent |
+| 2026-12-11 | TestFlight への最初の配布 ( https://github.com/bannzai/kingram/pull/75 ) | アプリのアイコンは、菌の球 6 つ (色は同梱のデータの菌の色) と、いちばん大きい球の顔を、淡いクリーム色の地に置いた絵にする。アイコンが無いビルドは App Store Connect が受け付けないため、最初の配布のために置いた版で、元の絵は `documents/design/app-icon/AppIcon.svg` | agent |
 
 ## agent に任せること
 
