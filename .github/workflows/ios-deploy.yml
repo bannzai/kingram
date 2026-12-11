@@ -118,20 +118,20 @@ jobs:
           [ -n "$IOS_P12_CERTIFICATE_BASE64" ] || { echo "::error::Secret IOS_P12_CERTIFICATE_BASE64 が空です"; exit 1; }
           [ -n "$IOS_P12_PASSWORD" ] || { echo "::error::Secret IOS_P12_PASSWORD が空です"; exit 1; }
 
+      # 証明書を取り込む action と xcodebuild がログに出す証明書の名前を、取り込む前に伏せる (理由は scripts/mask-signing-identity.sh のヘッダー)
+      - name: Mask signing identity name
+        env:
+          IOS_P12_CERTIFICATE_BASE64: ${{ secrets.IOS_P12_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+        run: |
+          printf '%s' "$IOS_P12_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/mask-signing-identity.p12"
+          bash scripts/mask-signing-identity.sh "$RUNNER_TEMP/mask-signing-identity.p12"
+          rm -f "$RUNNER_TEMP/mask-signing-identity.p12"
+
       - uses: apple-actions/import-codesign-certs@5142e029c445c10ffc7149d172e540235a065466 # v7.0.0
         with:
           p12-file-base64: ${{ secrets.IOS_P12_CERTIFICATE_BASE64 }}
           p12-password: ${{ secrets.IOS_P12_PASSWORD }}
-
-      # xcodebuild は署名の行に証明書の名前を出す (個人の開発者アカウントでは氏名)。public のリポジトリの run のログは誰でも読めるため、
-      # 取り込んだ証明書の名前を、後の step のログで伏せる
-      - name: Mask signing identity name
-        run: |
-          security find-identity -v -p codesigning | sed -n 's/.*"\(.*\)".*/\1/p' | while IFS= read -r identity; do
-            echo "::add-mask::$identity"
-            name="${identity#*: }"
-            echo "::add-mask::${name% (*}"
-          done
 
       # Provisioning Profile のインストール (app 本体と、あれば extension の分)
       - name: Install provisioning profiles
