@@ -26,22 +26,25 @@ dump_p12() {
     || openssl pkcs12 -legacy -in "$p12_path" -passin env:P12_PASSWORD "$@" 2>/dev/null
 }
 
-# 伏せる値の候補を 1 行に 1 つ出す。
-list_names() {
-  # 鍵と証明書の表示名。秘密鍵の PEM はパイプの中だけを通り、sed が表示名の行だけを残す
-  dump_p12 -nodes | sed -n 's/^ *friendlyName: *//p'
-  # 証明書の commonName と organizationName (OpenSSL と LibreSSL で同じ形になる multiline の表示から取る)
-  dump_p12 -nokeys | openssl x509 -noout -subject -nameopt multiline 2>/dev/null \
+# 証明書の commonName と organizationName を 1 行に 1 つ出す。
+# -nameopt に utf8,-esc_msb を足す理由: multiline だけだと ASCII 以外の文字 (漢字の氏名等) が \E5\B1 のような表記になり、
+# ログに出る UTF-8 の名前と一致せず伏せられない。-clcerts は、.p12 に中間証明書が入っていても署名の証明書を読むため。
+list_subject_names() {
+  dump_p12 -nokeys -clcerts | openssl x509 -noout -subject -nameopt multiline,utf8,-esc_msb 2>/dev/null \
     | sed -n -e 's/^ *commonName *= *//p' -e 's/^ *organizationName *= *//p'
 }
 
-names="$(list_names | sed '/^$/d' | sort -u)"
-if [ -z "$names" ]; then
+subject_names="$(list_subject_names)"
+if [ -z "$subject_names" ]; then
   echo "::error::署名の証明書 (.p12) から、ログで伏せる名前を取れませんでした" >&2
   exit 1
 fi
 
-printf '%s\n' "$names" | while IFS= read -r name; do
+# 鍵と証明書の表示名 (friendlyName) も伏せる。秘密鍵の PEM はパイプの中だけを通り、sed が表示名の行だけを残す
+{
+  dump_p12 -nodes | sed -n 's/^ *friendlyName: *//p'
+  printf '%s\n' "$subject_names"
+} | sed '/^$/d' | sort -u | while IFS= read -r name; do
   echo "::add-mask::$name"
   printf '%s\n' "$name" | sed -n 's/^[^:]*: \(.*\) ([^(]*)$/::add-mask::\1/p'
 done
