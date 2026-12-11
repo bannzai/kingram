@@ -17,7 +17,10 @@ env:
   # 既存の最大ビルド番号を超えるよう offset を増やす。
   # Re-run では run_number が変わらず同じビルド番号になる。Upload to TestFlight まで進んで失敗した run は
   # Re-run せず新しく dispatch する (アップロード済みと同じ番号の再送は拒否されるため)。
-  # Upload より前の step で失敗した run は、その番号がまだアップロードされていないため Re-run で復旧してよい
+  # Upload より前の step で失敗した run は、その番号がまだアップロードされていないため Re-run で復旧してよい。
+  # ただし Re-run してよいのは、ほかの ios-deploy の run がすべて終わっていて (未完了の run があると Reject concurrent dispatch が止める)、
+  # かつ失敗した run より後の run がアップロードしていない時だけ。後の run がアップロード済みなら、Re-run の番号は
+  # それより小さくなり拒否されるため、新しく dispatch する
   # 0 にした根拠: この workflow の前に App Store Connect へ上げたビルドが無い (アプリを 2026-12-10 に登録した)
   BUILD_NUMBER_OFFSET: 0
   PROJECT_PATH: "Kingram.xcodeproj"
@@ -90,6 +93,8 @@ jobs:
           fi
 
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - run: xcodebuild -version
 

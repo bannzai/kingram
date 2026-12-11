@@ -7,9 +7,8 @@
 - main へのマージ (push) で自動で起動する。配布し直す時だけ手動で起動する
 
   ```sh
-  gh workflow run ios-deploy.yml --ref main
-  RUN_ID="$(gh run list --workflow ios-deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
-  gh run watch "$RUN_ID"
+  RUN_URL="$(gh workflow run ios-deploy.yml --ref main | tail -1)"
+  gh run watch "$(basename "$RUN_URL")"
   ```
 
 - 配布用の environment `ios-deploy` は main だけが使える。ほかのブランチを `--ref` に指定した run は始まらない
