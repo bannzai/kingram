@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF6E8"/>
+      <stop offset="1" stop-color="#FBE3C8"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.12"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#background)"/>
+  <!-- 菌の球。色は Kingram/Resources/Master.json の菌の colorHex から取った -->
+  <g>
+    <circle cx="512" cy="430" r="190" fill="#E0913A"/>
+    <circle cx="512" cy="430" r="190" fill="url(#shine)"/>
+    <circle cx="300" cy="610" r="130" fill="#C9577A"/>
+    <circle cx="300" cy="610" r="130" fill="url(#shine)"/>
+    <circle cx="724" cy="610" r="130" fill="#2F97A8"/>
+    <circle cx="724" cy="610" r="130" fill="url(#shine)"/>
+    <circle cx="512" cy="740" r="110" fill="#6AA84F"/>
+    <circle cx="512" cy="740" r="110" fill="url(#shine)"/>
+    <circle cx="270" cy="350" r="80" fill="#7A68C9"/>
+    <circle cx="270" cy="350" r="80" fill="url(#shine)"/>
+    <circle cx="754" cy="350" r="80" fill="#D4A017"/>
+    <circle cx="754" cy="350" r="80" fill="url(#shine)"/>
+  </g>
+  <!-- いちばん大きい菌の顔 -->
+  <circle cx="452" cy="410" r="20" fill="#3A2A1A"/>
+  <circle cx="572" cy="410" r="20" fill="#3A2A1A"/>
+  <path d="M452 480 Q512 535 572 480" fill="none" stroke="#3A2A1A" stroke-width="16" stroke-linecap="round"/>
+</svg>
