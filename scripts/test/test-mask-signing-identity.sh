@@ -49,6 +49,16 @@ assert "証明書の organizationName を伏せる" has_line "$work/masks.txt" "
 assert "鍵と証明書の表示名を伏せる" has_line "$work/masks.txt" "::add-mask::Example Key Label"
 assert "伏せる行のほかは出さない" test "$(grep -cv '^::add-mask::' "$work/masks.txt")" -eq 0
 
+# 名前に ASCII 以外の文字がある証明書 (漢字の氏名)
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -utf8 \
+  -keyout "$work/key-ja.pem" -out "$work/cert-ja.pem" \
+  -subj "/CN=Apple Distribution: 山田 花子 (ABCDE12345)/O=山田 花子/C=JP" 2>/dev/null
+openssl pkcs12 -export -inkey "$work/key-ja.pem" -in "$work/cert-ja.pem" \
+  -passout pass:test-password -out "$work/identity-ja.p12" 2>/dev/null
+P12_PASSWORD=test-password bash "$script" "$work/identity-ja.p12" > "$work/masks-ja.txt" 2>/dev/null
+assert "漢字の名前の commonName の全体を、UTF-8 のまま伏せる" has_line "$work/masks-ja.txt" "::add-mask::Apple Distribution: 山田 花子 (ABCDE12345)"
+assert "漢字の名前を、UTF-8 のまま伏せる" has_line "$work/masks-ja.txt" "::add-mask::山田 花子"
+
 # パスワードが違う (中身を読めない)
 P12_PASSWORD=wrong-password bash "$script" "$work/identity.p12" > "$work/wrong.txt" 2>/dev/null
 assert "パスワードが違う時は exit 1" exit_code_is "$?" 1
