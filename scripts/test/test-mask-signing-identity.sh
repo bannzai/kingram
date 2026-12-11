@@ -37,7 +37,7 @@ has_line() {
 # 配布証明書と同じ形の名前 (種類: 名前 (チーム ID)) の、自己署名の証明書を入れた .p12 を作る
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
   -keyout "$work/key.pem" -out "$work/cert.pem" \
-  -subj "/CN=Apple Distribution: Hanako Example (ABCDE12345)/O=Hanako Example/C=JP" 2>/dev/null
+  -subj "/CN=Apple Distribution: Hanako Example (ABCDE12345)/O=Example Organization/C=JP" 2>/dev/null
 openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" \
   -name "Example Key Label" -passout pass:test-password -out "$work/identity.p12" 2>/dev/null
 
@@ -45,6 +45,7 @@ P12_PASSWORD=test-password bash "$script" "$work/identity.p12" > "$work/masks.tx
 assert "読める .p12 は exit 0" exit_code_is "$?" 0
 assert "証明書の commonName の全体を伏せる" has_line "$work/masks.txt" "::add-mask::Apple Distribution: Hanako Example (ABCDE12345)"
 assert "commonName から種類とチーム ID を除いた名前を伏せる" has_line "$work/masks.txt" "::add-mask::Hanako Example"
+assert "証明書の organizationName を伏せる" has_line "$work/masks.txt" "::add-mask::Example Organization"
 assert "鍵と証明書の表示名を伏せる" has_line "$work/masks.txt" "::add-mask::Example Key Label"
 assert "伏せる行のほかは出さない" test "$(grep -cv '^::add-mask::' "$work/masks.txt")" -eq 0
 
