@@ -118,10 +118,10 @@ jobs:
           [ -n "$IOS_P12_CERTIFICATE_BASE64" ] || { echo "::error::Secret IOS_P12_CERTIFICATE_BASE64 が空です"; exit 1; }
           [ -n "$IOS_P12_PASSWORD" ] || { echo "::error::Secret IOS_P12_PASSWORD が空です"; exit 1; }
 
-      # 証明書を取り込む action と xcodebuild がログに出す証明書の名前を、取り込む前に伏せる (理由は scripts/mask-signing-identity.sh のヘッダー)
       # 伏せる処理が、この runner の openssl と sed で動くことを、作り物の証明書で先に確かめる (動かなければ取り込む前に止まる)
       - run: bash scripts/test/test-mask-signing-identity.sh
 
+      # 後の step のログに出る証明書の名前を、取り込む前に伏せる (理由は scripts/mask-signing-identity.sh のヘッダー)
       - name: Mask signing identity name
         env:
           IOS_P12_CERTIFICATE_BASE64: ${{ secrets.IOS_P12_CERTIFICATE_BASE64 }}

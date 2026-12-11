@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # 配布の workflow (.github/workflows/ios-deploy.yml) が、署名の証明書 (.p12) に入っている名前を run のログで伏せるためのコマンド。
-# 個人の開発者アカウントの証明書は名前に氏名を含み、証明書をキーチェーンに取り込む action と xcodebuild がその名前をログに出す。
-# public のリポジトリの run のログは誰でも読めるため、取り込む前に GitHub Actions の `::add-mask::` で伏せる。
+# 個人の開発者アカウントの証明書は名前に氏名を含み、xcodebuild は署名の行 (Signing Identity) にその名前を出す。
+# public のリポジトリの run のログは誰でも読めるため、証明書をキーチェーンに取り込む前に GitHub Actions の `::add-mask::` で伏せ、
+# 後のどの step の出力でも名前が出ないようにする (macos-26 の runner で、作り物の証明書の名前が伏せられることを実測した:
+# https://github.com/bannzai/kingram/actions/runs/48769080845 )。
 #
 # Usage:
 #   P12_PASSWORD=<.p12 のパスワード> bash scripts/mask-signing-identity.sh <.p12 のパス>
@@ -23,7 +25,7 @@ fi
 p12_path="$1"
 
 # .p12 の中身を PEM と属性の文で標準出力に出す (追加の引数で鍵・証明書を絞る)。
-# -legacy を付けて試し直す理由: macOS のキーチェーンが書き出す .p12 の暗号は、OpenSSL 3 では -legacy を付けないと読めない。
+# -legacy を付けて試し直す理由: macOS のキーチェーンが書き出す .p12 の暗号は、OpenSSL 3 以降では -legacy を付けないと読めない。
 # LibreSSL (macOS の /usr/bin/openssl) は -legacy を知らないため、付けない形を先に試す。
 dump_p12() {
   openssl pkcs12 -in "$p12_path" -passin env:P12_PASSWORD "$@" 2>/dev/null \
