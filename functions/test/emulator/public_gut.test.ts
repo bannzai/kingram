@@ -303,12 +303,13 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect(await documentIDs("users/alice/following")).toEqual([]);
   });
 
-  it("保存した時のフォローの ID がフォローした時の ID と違う投稿と知らせは出さない (親を読んだ後に公開し直して書かれたもの)", async () => {
+  it("保存した時の公開がフォローした公開と違う投稿と知らせは、フォローの ID が同じでも出さない (親を読んだ後に公開し直して書かれたもの)", async () => {
     const followCode = await seedFollowing();
-    // 公開し直した後の世代として書かれた投稿と知らせ (親の PublicGut はまだ前の ID のまま読まれた時の状態)
+    // 公開し直して前と同じ ID を選び直した後の世代として書かれた投稿と知らせ (親の PublicGut はまだ前の公開のまま読まれた時の状態)
     await firestore.doc("publicGuts/bob/posts/p-republished").set({
       id: "p-republished",
-      followCode: "REPUBL23",
+      followCode,
+      publicationID: "republished-publication",
       authorName: "乳酸菌",
       authorBacteriumID: "b",
       text: "公開し直した後",
@@ -316,7 +317,8 @@ describe("公開・フォロー・ブロック・削除", () => {
     });
     await firestore.doc("publicGuts/bob/stoolNotices/n-republished").set({
       id: "n-republished",
-      followCode: "REPUBL23",
+      followCode,
+      publicationID: "republished-publication",
       departedCount: 9,
       noticedDateTime: Timestamp.fromDate(now),
       expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
@@ -398,10 +400,21 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect(await documentIDs("users/dave/blocks")).toEqual(["bob"]);
   });
 
-  it("ID を選べるようにする前に公開した文書 (followCodes が無い) も、今の ID でフォロー中に出て、ID を変えられる", async () => {
+  it("ID を選べるようにする前に公開した文書 (followCodes と publicationID が無い) も、今の ID でフォロー中に出て、その時に書いた投稿も出て、ID を変えられる", async () => {
     await firestore.doc("publicGuts/bob").set({ id: "bob", followCode: "ABCDEFGH", publishedDateTime: Timestamp.fromDate(now) });
-    await followGut({ firestore, uid: "alice", data: { followCode: "ABCDEFGH" }, now });
-    expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual(["ABCDEFGH"]);
+    // publicationID を足す前に書いたフォローと投稿 (publicationID を持たない)
+    await firestore.doc("users/alice/following/bob").set({ id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.fromDate(now) });
+    await firestore.doc("publicGuts/bob/posts/p-legacy").set({
+      id: "p-legacy",
+      followCode: "ABCDEFGH",
+      authorName: "乳酸菌",
+      authorBacteriumID: "b",
+      text: "前から",
+      postedDateTime: Timestamp.fromDate(now),
+    });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).posts.map((post) => post.text)).toEqual(["前から"]);
+    await followGut({ firestore, uid: "carol", data: { followCode: "ABCDEFGH" }, now });
+    expect((await fetchFollowingFeed({ firestore, uid: "carol", now })).followCodes).toEqual(["ABCDEFGH"]);
     await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } });
     expect((await firestore.doc("publicGuts/bob").get()).get("followCodes")).toEqual(["ABCDEFGH", "BOBGUT"]);
     expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual(["BOBGUT"]);
@@ -417,9 +430,26 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect(await changeFollowCode({ firestore, uid: "carol", data: { followCode: "BOBGUT" } })).toEqual({ followCode: "BOBGUT" });
   });
 
-  it("フォローの文書に、フォローした時の ID が入る", async () => {
+  it("公開し直した人が前の公開の ID を選び直しても、前の公開のフォロワーには出ない。その ID でフォローし直すと出る", async () => {
+    await seedFollowing();
+    await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } });
+    await unpublishGut({ firestore, uid: "bob" });
+    await publishGut({ firestore, uid: "bob", now });
+    await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } });
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 5 }, now, maxDepartedCount: 100 });
+    expect(await fetchFollowingFeed({ firestore, uid: "alice", now })).toEqual({ followCodes: [], posts: [], stoolNotices: [] });
+    await followGut({ firestore, uid: "alice", data: { followCode: "BOBGUT" }, now });
+    const feed = await fetchFollowingFeed({ firestore, uid: "alice", now });
+    expect(feed.followCodes).toEqual(["BOBGUT"]);
+    expect(feed.stoolNotices.map((notice) => notice.departedCount)).toEqual([5]);
+  });
+
+  it("フォローの文書に、フォローした時の ID と公開の ID が入る", async () => {
     const followCode = await seedFollowing();
-    expect((await firestore.doc("users/alice/following/bob").get()).data()).toMatchObject({ id: "bob", followCode });
+    const publicationID = (await firestore.doc("publicGuts/bob").get()).get("publicationID");
+    expect(publicationID).toEqual(expect.any(String));
+    expect((await firestore.doc("users/alice/following/bob").get()).data()).toMatchObject({ id: "bob", followCode, publicationID });
+    expect((await firestore.doc("publicGuts/bob/posts/p-new").get()).get("publicationID")).toBe(publicationID);
   });
 
   it("フォローをやめると、フォロー中に出なくなる", async () => {
