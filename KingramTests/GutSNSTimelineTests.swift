@@ -250,6 +250,20 @@ struct GutSNSTimelineTests {
 
     // MARK: - 記録の後の先読み (issue #90)
 
+    /// 同じ日のうちに依頼が変わった時は、変わった後の依頼を先読みする。
+    @Test func sameDayChangeReturnsNewRequest() {
+        #expect(
+            sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)])
+                == walkGutPostRequest(minutes: 10))
+    }
+
+    /// 日付が変わった後の最初の評価で依頼が変わって見えた時 (前の日の記録を直しただけの時を含む) は、先読みしない。
+    @Test func dayChangeReturnsNil() {
+        let nextDay = DateInterval(start: testDay.end, duration: testDay.duration)
+        #expect(sameDayChangedGutPostRequest(old: [testDay: walkGutPostRequest(minutes: 10)], new: [nextDay: emptyGutPostRequest]) == nil)
+        #expect(sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [nextDay: walkGutPostRequest(minutes: 10)]) == nil)
+    }
+
     /// 先読みの受け取りの途中に、同じ依頼で画面を開いた時の受け取りが始まっても、`source` は 1 回だけ呼ばれ、どちらも同じ投稿を受け取る。
     @Test func loadJoinsInFlightPrefetchOfSameRequest() async {
         let source = GatedGutPostSource()

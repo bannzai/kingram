@@ -29,8 +29,9 @@ struct GutPostPrefetcher: View {
         let today = dayInterval(date: .now, calendar: .current)
         Color.clear
             .onChange(
-                of: gutSNSPostRequest(meals: meals, walks: walks, stools: stools, day: today, master: master, tuning: tuningStore.tuning)
-            ) { _, request in
+                of: [today: gutSNSPostRequest(meals: meals, walks: walks, stools: stools, day: today, master: master, tuning: tuningStore.tuning)]
+            ) { old, new in
+                guard let request = sameDayChangedGutPostRequest(old: old, new: new) else { return }
                 changedRequest = request
                 changedRequestDay = today
             }
@@ -39,6 +40,15 @@ struct GutPostPrefetcher: View {
                 await timeline.prefetch(source: gutPostSource, request: changedRequest, requestDay: changedRequestDay, delay: gutPostPrefetchDelay, now: { .now })
             }
     }
+}
+
+/// 先読みの画面が見ている「日の区間をキーにしたその日の依頼」が `old` から `new` に変わった時に、先読みする依頼を返す。
+/// 2 つの日が違う時 (日付が変わった後の最初の評価) は nil を返し、比較の基準を新しい日に移すだけにする。
+/// 前の日の記録を直した時も今日の依頼は前の日の依頼と違って見えるが、今日の記録は変わっておらず、前の日の記録では受け取らないため。
+/// 日付が変わった後に一度も評価されないまま今日の最初の記録をした時も先読みしない (その時は腸内SNS の画面を開いた時に受け取る)
+func sameDayChangedGutPostRequest(old: [DateInterval: GutPostRequest], new: [DateInterval: GutPostRequest]) -> GutPostRequest? {
+    guard old.keys == new.keys else { return nil }
+    return new.values.first
 }
 
 /// 記録が変わってから先読みを始めるまで待つ長さ。2 秒: 写真から記録で選んだ食材をまとめて入れた時と、続けて記録を足した時の変化を 1 回の受け取りにまとめ、
