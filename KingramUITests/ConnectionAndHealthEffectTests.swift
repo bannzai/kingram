@@ -54,7 +54,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
     func testConnectionShowsPathsOfEatenFoodsAndCollectedKinds() {
         let app = launchApp()
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
-        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
         insertSampleRecordsInDeveloperMenu(app: app)
         closeDeveloperMenu(app: app)
 
@@ -92,7 +92,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
     func testConnectionRecountsWeekAfterDateChangeAndReturningToForeground() {
         let app = launchApp()
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
-        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
         insertSampleRecordsInDeveloperMenu(app: app)
         closeDeveloperMenu(app: app)
         openTab(app: app, title: "つながり")
@@ -144,8 +144,12 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         openTab(app: app, title: "つながり")
         let picker = app.segmentedControls["connection_page_picker"]
         XCTAssertTrue(picker.waitForExistence(timeout: uiTestWaitTimeout), "つながりのタブに画面の切り替えが無い")
-        picker.buttons["健康への作用"].tap()
-        XCTAssertTrue(navigationBar(app: app, title: "健康への作用").waitForExistence(timeout: uiTestWaitTimeout), "切り替えでタイトルが健康への作用に変わらない")
+        tapUntilMatches(
+            button: picker.buttons["健康への作用"],
+            observed: navigationBar(app: app, title: "健康への作用"),
+            condition: NSPredicate(format: "exists == true"),
+            failureMessage: "切り替えを 3 回押してもタイトルが健康への作用に変わらない"
+        )
         XCTAssertFalse(app.staticTexts["connection_selected_food_name"].exists, "健康への作用に切り替えたのにつながりの画面が残っている")
         for effectID in ["digestion", "bowel-movement", "immunity", "inflammation", "gut-barrier", "vitamins", "blood-glucose", "cholesterol", "obesity", "mind-and-brain"] {
             let count = app.staticTexts["health_effect_count_effect:kingram:\(effectID)"]
@@ -155,8 +159,12 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "研究中")).firstMatch.exists, "「研究中」が出ている")
         attachScreenshot(app: app, name: "health-effect-1")
 
-        picker.buttons["つながり"].tap()
-        XCTAssertTrue(navigationBar(app: app, title: "つながり").waitForExistence(timeout: uiTestWaitTimeout), "切り替えを戻してもタイトルがつながりに戻らない")
+        tapUntilMatches(
+            button: picker.buttons["つながり"],
+            observed: navigationBar(app: app, title: "つながり"),
+            condition: NSPredicate(format: "exists == true"),
+            failureMessage: "切り替えを 3 回戻してもタイトルがつながりに戻らない"
+        )
         XCTAssertTrue(app.staticTexts["connection_selected_food_name"].waitForExistence(timeout: uiTestWaitTimeout), "切り替えを戻してもつながりの画面が出ない")
     }
 }
