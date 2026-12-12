@@ -264,6 +264,77 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertFalse(element(app: app, identifier: "record_meal_amount_guide").exists, "目安の無いバナナの量を直す画面に目安が出ている")
     }
 
+    /// 記録の画面に「活動」の文字が無く、歩いた記録の区切りは「歩いた時間」と出る。種類の名前を入れて足すと、その名前の区切りが並び、した時間を入れると行に出る。
+    /// 足してある種類と同じ名前と、歩いた記録の区切りと同じ名前では保存できない。足した種類を消すと、区切りとその種類の記録が消える。画面のスクリーンショットを添付する。
+    @MainActor
+    func testUserAddsActivityKindAndRecordsItsMinutes() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_walk").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        XCTAssertFalse(app.staticTexts["活動"].exists, "記録の画面に「活動」の文字がある")
+        XCTAssertTrue(app.staticTexts["歩いた時間"].exists, "歩いた記録の区切りに「歩いた時間」が無い")
+
+        addCustomActivityKind(app: app, name: "水泳")
+        let addMinutes = element(app: app, identifier: "record_add_custom_activity")
+        XCTAssertTrue(addMinutes.waitForExistence(timeout: timeout), "種類を足しても、その種類の区切りが出ない")
+        XCTAssertEqual(addMinutes.label, "水泳の時間を足す")
+        addMinutes.tap()
+        let minutesField = element(app: app, identifier: "record_custom_activity_minutes_input")
+        XCTAssertTrue(minutesField.waitForExistence(timeout: timeout), "水泳の時間を入れる画面が出ない")
+        minutesField.tap()
+        minutesField.typeText("45")
+        app.buttons.matching(identifier: "record_custom_activity_save").firstMatch.tap()
+        XCTAssertTrue(element(app: app, identifier: "record_custom_activity_row").waitForExistence(timeout: timeout), "水泳の記録の行が出ない")
+        XCTAssertEqual(element(app: app, identifier: "record_custom_activity_minutes").label, "45 分")
+        attachScreenshot(app: app, name: "record-custom-activity")
+
+        // 足してある種類と同じ名前・歩いた記録の区切りと同じ名前では保存できず、違う名前なら保存できる (保存できる境界の両側)
+        element(app: app, identifier: "record_add_custom_activity_kind").tap()
+        let nameField = element(app: app, identifier: "record_custom_activity_kind_name_input")
+        XCTAssertTrue(nameField.waitForExistence(timeout: timeout), "種類を足す画面が出ない")
+        let saveButton = app.buttons.matching(identifier: "record_custom_activity_kind_save").firstMatch
+        nameField.tap()
+        nameField.typeText("水泳")
+        XCTAssertTrue(waitForEnabled(button: saveButton, isEnabled: false), "足してある種類と同じ名前で保存のボタンが押せる")
+        nameField.typeText("2")
+        XCTAssertTrue(waitForEnabled(button: saveButton, isEnabled: true), "足してある種類と違う名前で保存のボタンが押せない")
+        // 「水泳2」の 3 文字を消してから入れ直す
+        nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "歩いた時間")
+        XCTAssertTrue(waitForEnabled(button: saveButton, isEnabled: false), "歩いた記録の区切りと同じ名前で保存のボタンが押せる")
+        attachScreenshot(app: app, name: "record-custom-activity-kind-sheet")
+
+        // 足した種類を消すと、区切りとその種類の記録が消える
+        let kindRow = element(app: app, identifier: "record_custom_activity_kind_row")
+        XCTAssertTrue(kindRow.waitForExistence(timeout: timeout), "種類を足す画面に足した種類が並ばない")
+        app.cells.containing(.any, identifier: "record_custom_activity_kind_row").firstMatch.swipeLeft()
+        app.buttons["削除"].tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: kindRow)], timeout: timeout) == .completed,
+            "種類を消しても、種類を足す画面の一覧に残っている")
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(
+                for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: element(app: app, identifier: "record_custom_activity_row"))],
+                timeout: timeout) == .completed,
+            "種類を消しても、その種類の記録の行が残っている")
+        XCTAssertFalse(element(app: app, identifier: "record_add_custom_activity").exists, "種類を消しても、その種類の区切りが残っている")
+    }
+
+    /// 記録する種類を足す画面を開き、名前を入れて保存し、画面が閉じるまで待つ
+    @MainActor
+    private func addCustomActivityKind(app: XCUIApplication, name: String) {
+        element(app: app, identifier: "record_add_custom_activity_kind").tap()
+        let nameField = element(app: app, identifier: "record_custom_activity_kind_name_input")
+        XCTAssertTrue(nameField.waitForExistence(timeout: timeout), "種類を足す画面が出ない")
+        nameField.tap()
+        nameField.typeText(name)
+        app.buttons.matching(identifier: "record_custom_activity_kind_save").firstMatch.tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: nameField)], timeout: timeout) == .completed,
+            "種類を保存しても、種類を足す画面が閉じない")
+    }
+
     /// 食材を選ぶ画面で、名前で絞り込むと当たる食材だけが残る。画面のスクリーンショットを添付する。
     @MainActor
     func testFoodPickerFiltersByName() {
