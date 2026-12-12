@@ -35,6 +35,8 @@ struct RecordDayList: View {
     @Environment(TuningStore.self) private var tuningStore
     /// 写真の解析とお通じの知らせを送るサーバー。Firebase の設定の無いビルドでは nil で、写真の入口を出さない
     @Environment(\.kingramServer) private var server
+    /// アプリが前面に戻った時に、ヘルスケアの歩数と許可の状態を読み直すために見る
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 食材を選ぶ画面を出しているか
     @State private var isFoodPickerPresented = false
@@ -237,6 +239,13 @@ struct RecordDayList: View {
         }
         .task(id: selectedDay) {
             healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+        }
+        // 画面を開いたまま歩いた分と、設定の app でヘルスケアの許可を変えた分を、前面に戻った時に出す
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+            }
         }
         #if DEBUG
             .onReceive(NotificationCenter.default.publisher(for: .developerMenuShowSampleHealthSteps)) { _ in

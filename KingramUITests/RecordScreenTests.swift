@@ -282,7 +282,8 @@ final class RecordScreenTests: XCTestCase {
     }
 
     /// 歩いた時間の区切りに、ヘルスケアの歩数の行が出る。起動した直後 (歩数の読み取りを頼む前) は連携をすすめるボタンが出て、
-    /// 開発者メニューで見本の歩数 8,000 歩を出すと、行に「8,000 歩」と出る。画面のスクリーンショットを添付する。
+    /// 開発者メニューで見本の歩数 8,000 歩を出すと、行に「8,000 歩」と出る。アプリが前面に戻るとヘルスケアから読み直し、
+    /// まだ頼んでいない simulator では連携をすすめるボタンに戻る。画面のスクリーンショットを添付する。
     /// OS の許可の画面とヘルスケアからの読み取りは CI の simulator で確かめられないため、実機の確認に回している
     @MainActor
     func testHealthStepsRowRecommendsConnectingAndShowsSteps() {
@@ -306,6 +307,13 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertEqual(steps.label, "8,000 歩")
         XCTAssertFalse(element(app: app, identifier: "record_health_connect").exists, "歩数を出した後も、ヘルスケアとつなぐボタンが残っている")
         attachScreenshot(app: app, name: "record-health-steps")
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(
+            element(app: app, identifier: "record_health_connect").waitForExistence(timeout: timeout),
+            "前面に戻っても歩数を読み直さず、見本の歩数が残っている")
+        XCTAssertFalse(steps.exists, "前面に戻って読み直した後も、見本の歩数が出ている")
     }
 
     /// 記録の画面に「活動」の文字が無く、歩いた記録の区切りは「歩いた時間」と出る。種類の名前を入れて足すと、その名前の区切りが並び、した時間を入れると行に出る。
