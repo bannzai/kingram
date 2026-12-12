@@ -13,6 +13,8 @@ struct ContentView: View {
     @Environment(\.kingramServer) private var server
     /// アプリが前に出ているか。前に出るたびに、フォローしている人のお通じの知らせを確かめる
     @Environment(\.scenePhase) private var scenePhase
+    /// 腸内SNS の自分の腸のタイムライン。記録の後に腸内SNS のタブを開く前から投稿を受け取っておくため、タブの外で持つ (issue #90)
+    @State private var gutSNSTimeline = GutSNSTimeline()
 
     /// 5 つのタブ
     var body: some View {
@@ -31,6 +33,9 @@ struct ContentView: View {
             }
         }
         .tint(Palette.green)
+        .background {
+            GutPostPrefetcher(timeline: gutSNSTimeline)
+        }
         // initial: メンテナンス中かを読む間 (この画面を出す前) に開かれた招待のリンクも、出した時に腸内SNS へ移すため
         .onChange(of: invitationInbox.followCode, initial: true) { _, followCode in
             if followCode != nil {
@@ -59,13 +64,16 @@ struct ContentView: View {
         case .connection: ConnectionTabScreen()
         case .bacteria: BacteriaScreen()
         case .review: ReviewScreen()
-        case .gutSNS: GutSNSScreen()
+        case .gutSNS: GutSNSScreen(timeline: gutSNSTimeline)
         }
     }
 }
 
 #Preview {
+    // Preview は端末の保存データに触れないよう、保存しない入れ物を使う (`.claude/rules/swiftdata.md`)
     ContentView()
         .environment(InvitationInbox())
         .environment(StoolNoticeCenter(userDefaults: nil))
+        .environment(try! TuningStore())
+        .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
 }

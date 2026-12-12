@@ -1,10 +1,11 @@
 import Observation
 
-/// 腸内SNS の画面のタイムラインの読み込みの状態。画面を開くたびと、引っ張って更新するたびに `load(source:request:)` で投稿を受け取り直す。
+/// 腸内SNS の自分の腸のタイムラインの読み込みの状態。アプリの入口の画面 (`ContentView`) が 1 つだけ持ち、腸内SNS のタブを開く前から残す。
+/// 記録が変わってその日の依頼が変わった時に `prefetch(source:request:delay:)` で先に受け取っておき、画面を開くたびと引っ張って更新するたびに `load(source:request:)` で受け取り直す。
 @Observable final class GutSNSTimeline {
     /// 読み込みの段階
     enum Phase {
-        /// 画面を開いて最初の投稿を待っている
+        /// 最初の投稿を待っている
         case loading
         /// 受け取った投稿。受け取った順のまま並べる
         case loaded([GutPost])
@@ -16,8 +17,12 @@ import Observation
     private(set) var phase: Phase = .loading
     /// 最後に始めた `load(source:request:)` の番号。後から始めた受け取りの結果を、先に始めた受け取りの結果で上書きしないために使う
     private var latestLoadNumber = 0
+    /// 受け取りの途中の依頼と、その受け取り。同じ依頼の受け取りが重なった時 (記録の後の先読みの途中に画面を開いた時) に、`source` を 2 回呼ばずにこの受け取りの答えを待つ。
+    /// 受け取りは呼んだ側の取り消しで止めない (サーバーが答えた投稿は `ServerGutPostSource` が端末に置き、次に開いた時に使うため)
+    private var inFlightReceiving: (request: GutPostRequest, task: Task<[GutPost]?, Never>)?
 
     /// その日の記録 `request` をもとに `source` から投稿を受け取り直し、受け取った投稿か失敗に置き換える。
+    /// 同じ `request` の受け取りが途中の時は、`source` を呼ばずにその受け取りの答えを使う。
     /// 投稿を出している間の受け取り直しでは `loading` に戻さない (引っ張って更新する時は、iOS の更新の印が読み込み中を表すため)。
     /// 受け取りの途中で次の `load(source:request:)` が始まった時は、この呼び出しの結果を捨てる (画面を開いた時の受け取りと引っ張って更新が重なった時に、古い結果を出さないため)。
     /// `source` が nil (アプリの入口で渡していない) の時は失敗にする。
@@ -28,8 +33,29 @@ import Observation
             phase = .failed
             return
         }
-        let receivedPosts = try? await source.posts(request: request)
+        let receiving: Task<[GutPost]?, Never>
+        if let inFlightReceiving, inFlightReceiving.request == request {
+            receiving = inFlightReceiving.task
+        } else {
+            receiving = Task { try? await source.posts(request: request) }
+            inFlightReceiving = (request: request, task: receiving)
+        }
+        let receivedPosts = await receiving.value
+        if inFlightReceiving?.task == receiving {
+            inFlightReceiving = nil
+        }
         guard loadNumber == latestLoadNumber else { return }
         phase = receivedPosts.map(Phase.loaded) ?? .failed
+    }
+
+    /// `delay` 待ってから `load(source:request:)` で `request` の投稿を受け取る。記録が変わった時に、腸内SNS の画面を開く前に呼ぶ。
+    /// 待つ間に取り消された時 (続けて記録が変わり、次の先読みに置き換わった時) は受け取らない。続けて入った記録をまとめて 1 回の受け取りにするため
+    func prefetch(source: (any GutPostSource)?, request: GutPostRequest, delay: Duration) async {
+        do {
+            try await Task.sleep(for: delay)
+        } catch {
+            return
+        }
+        await load(source: source, request: request)
     }
 }

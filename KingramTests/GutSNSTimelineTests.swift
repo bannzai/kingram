@@ -6,6 +6,11 @@ import Testing
 /// 記録の無い日の依頼。タイムラインの読み込みの段階だけを確かめるテストで使う
 private let emptyGutPostRequest = GutPostRequest(meals: [], walkMinutes: 0, stool: nil)
 
+/// 歩いた分数だけが `minutes` の依頼。記録が変わって依頼が変わったことを表すために使う
+private func walkGutPostRequest(minutes: Int) -> GutPostRequest {
+    GutPostRequest(meals: [], walkMinutes: minutes, stool: nil)
+}
+
 /// 決まった投稿を返す `GutPostSource`。
 private struct FixedGutPostSource: GutPostSource {
     /// 返す投稿
@@ -167,7 +172,8 @@ struct GutSNSTimelineTests {
         let timeline = GutSNSTimeline()
         let earlierLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
         await source.waitUntilWaiting(count: 1)
-        let laterLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
+        // 同じ依頼の受け取りは重ならず 1 回にまとまるため、後の受け取りは記録が変わった後の別の依頼にする
+        let laterLoad = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10)) }
         await source.waitUntilWaiting(count: 2)
         source.finish(callIndex: 1, result: laterResult)
         await laterLoad.value
@@ -237,5 +243,76 @@ struct GutSNSTimelineTests {
         #expect(loadedPostIDs(phase: timeline.phase) == first.map(\.id))
         source.finish(callIndex: 1, result: .success([]))
         await secondLoad.value
+    }
+
+    // MARK: - 記録の後の先読み (issue #90)
+
+    /// 先読みの受け取りの途中に、同じ依頼で画面を開いた時の受け取りが始まっても、`source` は 1 回だけ呼ばれ、どちらも同じ投稿を受け取る。
+    @Test func loadJoinsInFlightPrefetchOfSameRequest() async {
+        let source = GatedGutPostSource()
+        let timeline = GutSNSTimeline()
+        let posts = [makePost(handle: "prefetched", minutesAgo: 1)]
+        let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), delay: .zero) }
+        await source.waitUntilWaiting(count: 1)
+        let open = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10)) }
+        // 画面を開いた時の受け取りが、待ちに入るまで進める
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        #expect(source.waitingCalls.count == 1)
+        source.finish(callIndex: 0, result: .success(posts))
+        await prefetch.value
+        await open.value
+        #expect(loadedPostIDs(phase: timeline.phase) == posts.map(\.id))
+    }
+
+    /// 待つ間に取り消された先読み (続けて記録が変わった時) は、`source` を呼ばず、段階も変えない。
+    @Test func prefetchCancelledWhileWaitingDoesNotCallSource() async {
+        let server = CountingKingramServer(gutPostAnswer: .posts([]))
+        let timeline = GutSNSTimeline()
+        // 60 秒: 取り消すまでに待ちが終わらない長さ
+        let prefetch = Task { await timeline.prefetch(source: serverSource(server: server), request: walkGutPostRequest(minutes: 10), delay: .seconds(60)) }
+        prefetch.cancel()
+        await prefetch.value
+        #expect(server.receivedRequests.isEmpty)
+        if case .loading = timeline.phase {} else { Issue.record("取り消した先読みで段階が変わった") }
+    }
+
+    /// 続けて記録が 3 回変わり、前の先読みを取り消しながら始めた時 (`.task(id:)` が前の task を取り消す時) は、最後の依頼で 1 回だけ呼ぶ。
+    @Test func burstOfChangesCallsSourceOnceWithLastRequest() async {
+        let server = CountingKingramServer(gutPostAnswer: .posts([]))
+        let source = serverSource(server: server)
+        let timeline = GutSNSTimeline()
+        var previous: Task<Void, Never>?
+        for minutes in [10, 20, 30] {
+            previous?.cancel()
+            // 0.2 秒: 次の変化を始めるまでに待ちが終わらない長さ
+            previous = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: minutes), delay: .milliseconds(200)) }
+        }
+        await previous?.value
+        #expect(server.receivedRequests == [walkGutPostRequest(minutes: 30)])
+    }
+
+    /// 記録が 3 回変わり、そのたびに先読みが終わってから腸内SNS の画面を開いて引っ張って更新しても、サーバーの呼び出しは記録の 3 回だけで、
+    /// 画面を開いた時と更新した時はその日に受け取った投稿を使って呼ばない。画面を開いた時には先読みの投稿が出ている。
+    @Test func serverCallsDoNotExceedChangedRecords() async {
+        let posts = [makePost(handle: "server", minutesAgo: 1)]
+        let server = CountingKingramServer(gutPostAnswer: .posts(posts))
+        let source = serverSource(server: server)
+        let timeline = GutSNSTimeline()
+        for minutes in [10, 20, 30] {
+            await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: minutes), delay: .zero)
+        }
+        #expect(loadedPostIDs(phase: timeline.phase) == posts.map(\.id))
+        await timeline.load(source: source, request: walkGutPostRequest(minutes: 30))
+        await timeline.load(source: source, request: walkGutPostRequest(minutes: 30))
+        #expect(server.receivedRequests == [10, 20, 30].map { walkGutPostRequest(minutes: $0) })
+    }
+
+    /// `server` に頼み、テストごとに別のファイルに投稿を置く `ServerGutPostSource`
+    private func serverSource(server: CountingKingramServer) -> ServerGutPostSource {
+        ServerGutPostSource(
+            server: server, sampleSource: SampleGutPostSource(samplePosts: [], postsPerOpen: 0),
+            cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "GutSNSTimelineTests-\(UUID().uuidString).json")))
     }
 }
