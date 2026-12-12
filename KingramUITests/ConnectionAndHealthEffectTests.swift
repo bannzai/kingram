@@ -156,7 +156,9 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
             XCTAssertTrue(count.exists, "\(effectID) に数が出ていない")
             XCTAssertEqual(count.label, "0 匹")
         }
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "研究中")).firstMatch.exists, "「研究中」が出ている")
+        // matching で要素そのもののラベルを見る。containing は条件に合う子孫を持つ要素を探すため、子孫の無い Text では「研究中」が出ていても当たらない
+        // (https://developer.apple.com/documentation/xcuiautomation/xcuielementquery/containing(_:) )
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "研究中")).firstMatch.exists, "「研究中」が出ている")
         attachScreenshot(app: app, name: "health-effect-1")
 
         tapUntilMatches(
