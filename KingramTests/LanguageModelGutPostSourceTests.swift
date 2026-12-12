@@ -51,7 +51,7 @@ struct LanguageModelGutPostSourceTests {
         LanguageModelGutPostSource(writer: writer, bacteria: bacteria, samplePosts: samplePosts, now: { [now] in now })
     }
 
-    /// 配るビルド (開発者メニューが無い) は、保存してある値を見ずにサーバーで作る。配るビルドの動きが変わらないことを確かめる
+    /// App Store で配るビルド (開発者メニューが無い) は、保存してある値を見ずにサーバーで作る。App Store で配るビルドの動きが変わらないことを確かめる
     @Test func buildWithoutDeveloperMenuAlwaysUsesServer() {
         for savedRawValue in [nil, "server", "privateCloudCompute", "unknown"] {
             #expect(selectedGutPostModel(savedRawValue: savedRawValue, hasDeveloperMenu: false) == .server)
