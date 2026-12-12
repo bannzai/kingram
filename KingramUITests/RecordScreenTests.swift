@@ -284,7 +284,7 @@ final class RecordScreenTests: XCTestCase {
     /// 歩いた時間の区切りに、ヘルスケアの歩数の行が出る。起動した直後 (歩数の読み取りを頼む前) は連携をすすめるボタンが出て、
     /// 開発者メニューで見本の歩数 8,000 歩を出すと、行に「8,000 歩」と出る。アプリが前面に戻るとヘルスケアから読み直し、
     /// まだ頼んでいない simulator では連携をすすめるボタンに戻る。画面のスクリーンショットを添付する。
-    /// OS の許可の画面とヘルスケアからの読み取りは CI の simulator で確かめられないため、実機の確認に回している
+    /// 許可した後の読み直しは `testConnectingHealthReadsStepsAfterAllowing`、ヘルスケアにある歩数の読み取りは `testStepsInHealthAreReadForSelectedDay` が確かめる
     @MainActor
     func testHealthStepsRowRecommendsConnectingAndShowsSteps() {
         let app = XCUIApplication()
@@ -337,6 +337,44 @@ final class RecordScreenTests: XCTestCase {
         attachScreenshot(app: app, name: "record-health-allowed-no-steps")
         // 後のテストに許可を持ち越さない
         app.resetAuthorizationStatus(for: .health)
+    }
+
+    /// ヘルスケアに歩数がある日を選ぶと、その日の歩数の合計を読んで「8,000 歩」と出し、歩数が無い日 (今日) に切り替えると歩数が無い日の文に変わる。
+    /// 開発者メニューからヘルスケアの前の日に見本の歩数 8,000 歩を書き (OS の許可の画面で書き込みと読み取りを許可する)、記録の画面で前の日と今日を切り替えて確かめる。
+    /// 画面のスクリーンショットを添付する
+    @MainActor
+    func testStepsInHealthAreReadForSelectedDay() {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_walk").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが開かない")
+        let writeSteps = app.buttons["developer_menu_write_sample_health_steps"]
+        XCTAssertTrue(swipeUpUntilExists(app: app, target: writeSteps), "開発者メニューにヘルスケアへ見本の歩数を書くボタンが無い")
+        writeSteps.tap()
+        allowHealthAccess(app: app)
+        XCTAssertTrue(
+            element(app: app, identifier: "developer_menu_sample_health_steps_written").waitForExistence(timeout: timeout),
+            "ヘルスケアの前の日に見本の歩数を書けない")
+        closeDeveloperMenu(app: app)
+
+        element(app: app, identifier: "record_previous_day").tap()
+        XCTAssertTrue(healthStepsText(app: app, label: "8,000 歩").waitForExistence(timeout: timeout), "ヘルスケアに歩数がある前の日を選んでも、その日の歩数が出ない")
+        attachScreenshot(app: app, name: "record-health-steps-from-health")
+        element(app: app, identifier: "record_next_day").tap()
+        XCTAssertTrue(
+            healthStepsText(app: app, label: "ヘルスケアにこの日の歩数がありません").waitForExistence(timeout: timeout),
+            "歩数が無い今日に切り替えても、前の日の歩数が残っている")
+        // 後のテストに許可を持ち越さない
+        app.resetAuthorizationStatus(for: .health)
+    }
+
+    /// 歩数の行の文のうち、文字が `label` のもの。日を切り替えた直後に前の日の行の文を拾わないよう、文字で絞る
+    @MainActor
+    private func healthStepsText(app: XCUIApplication, label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "record_health_steps").matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
     /// OS のヘルスケアの許可の画面で、すべての項目をオンにして許可する。許可の画面の文言は OS が simulator の言語で出すため、英語と日本語の両方で探す

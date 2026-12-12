@@ -73,3 +73,23 @@ func requestHealthStepsAuthorization() async {
     }
     try? await kingramHealthStore.requestAuthorization(toShare: [], read: [stepCountType])
 }
+
+#if DEBUG
+    /// 開発者メニューから、ヘルスケアの `interval` の日に見本の歩数 `steps` を 1 件書く。歩数がある日の読み取り (`readHealthStepsState`) を CI の simulator で確かめるために使う。
+    /// 歩数の書き込みと読み取りを頼み (初めて頼む時は OS が許可の画面を出す)、このアプリが前に `interval` の間に書いた歩数を消してから書くため、何回呼んでも `interval` の間にこのアプリが書いた歩数は 1 件になる。
+    /// 頼めなかった時・消せなかった時・書けなかった時はそのエラーを投げる
+    func writeSampleHealthSteps(steps: Double, interval: DateInterval) async throws {
+        try await kingramHealthStore.requestAuthorization(toShare: [stepCountType], read: [stepCountType])
+        _ = try await kingramHealthStore.deleteObjects(
+            of: stepCountType,
+            predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [
+                HKQuery.predicateForObjects(from: HKSource.default()),
+                HKQuery.predicateForSamples(withStart: interval.start, end: interval.end),
+            ]))
+        // 日の始まりの 1 時間後から 2 時間後まで: 日の境目に掛かる歩数が前後の日の読み取りに入らないようにするため
+        try await kingramHealthStore.save(
+            HKQuantitySample(
+                type: stepCountType, quantity: HKQuantity(unit: .count(), doubleValue: steps),
+                start: interval.start.addingTimeInterval(60 * 60), end: interval.start.addingTimeInterval(2 * 60 * 60)))
+    }
+#endif
