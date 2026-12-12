@@ -113,7 +113,7 @@ struct ConnectionScreen: View {
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Color.secondary)
                 }
-                Text(eatenFoodCount > 0 ? "押すと 今週食べたものから菌までの道筋が光ります" : "食べたものを記録すると ここに菌が集まります")
+                Text(eatenFoodCount > 0 ? "押すと 今週食べたものからの道筋が光ります" : "食べたものを記録すると ここに菌が集まります")
                     .font(.system(size: 11))
                     .foregroundStyle(Color.secondary)
             }
