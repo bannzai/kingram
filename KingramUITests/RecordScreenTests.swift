@@ -202,11 +202,16 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertEqual(element(app: app, identifier: "record_meal_fiber").label, "5.7 g")
         XCTAssertEqual(element(app: app, identifier: "record_walk_minutes").label, "30 分")
         XCTAssertEqual(element(app: app, identifier: "record_stool_form").label, "バナナ")
-        assertFeeling(app: app, levels: feelingLevels)
+        // 行の数は、実感を探して一覧を上へなぞる前に数える (なぞった後は画面の外へ出た上の行が読み込まれず、0 行と数えられる。run 48967380631)
         for identifier in ["record_meal_row", "record_walk_row", "record_stool_row"] {
             XCTAssertEqual(count(app: app, identifier: identifier), 1, "起動し直した後の \(identifier) が 1 行でない")
         }
+        assertFeeling(app: app, levels: feelingLevels)
 
+        // 実感を探して上へなぞった後は上の行が読み込まれていないため、一覧の先頭まで戻してから消す。4 回の根拠は `swipeUpUntilExists` と同じ
+        for _ in 0..<4 where !element(app: app, identifier: "record_meal_row").exists {
+            app.swipeDown()
+        }
         deleteAllRows(app: app)
     }
 
