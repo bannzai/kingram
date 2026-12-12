@@ -47,11 +47,25 @@ func tabBarStateDescription(app: XCUIApplication) -> String {
 func resetTuning(app: XCUIApplication) {
     let resetButton = app.buttons["developer_menu_reset_tuning"]
     if !resetButton.exists {
-        // 記録のタブのナビゲーションバーのボタン。ほかのタブを開いた後は、タブごとのナビゲーションバーに同じ識別子のボタンが並ぶため、タブで絞る
-        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
     }
     XCTAssertTrue(resetButton.waitForExistence(timeout: uiTestWaitTimeout), "既定値に戻すボタンが無い")
     resetButton.tap()
+}
+
+/// タイトルが `navigationBarTitle` のナビゲーションバーの右のボタンで開発者メニューを開き、閉じるボタンが出るまで待つ。出なければ押し直す。
+/// ほかのタブを開いた後は、タブごとのナビゲーションバーに同じ識別子のボタンが並ぶため、ナビゲーションバーのタイトルで絞る。
+/// main の run 48937067437 では、開くボタンの中央へのタップが送られ、XCUITest が割り込みの要素を見つけていないのに、20 秒たっても開発者メニューが出なかった (https://github.com/bannzai/kingram/issues/96 )
+@MainActor
+func openDeveloperMenu(app: XCUIApplication, navigationBarTitle: String, file: StaticString = #filePath, line: UInt = #line) {
+    tapUntilMatches(
+        button: navigationBar(app: app, title: navigationBarTitle).buttons["developer_menu_open"],
+        observed: app.buttons["developer_menu_close"],
+        condition: NSPredicate(format: "exists == true"),
+        failureMessage: "開発者メニューを開くボタンを 3 回押しても開発者メニューが出ない (\(tabBarStateDescription(app: app)))",
+        file: file,
+        line: line
+    )
 }
 
 /// 開いている開発者メニューを閉じるボタンで閉じ、閉じるボタンが消えるまで待つ。
@@ -118,7 +132,8 @@ func recordRepeatedOperation(elementName: String, operationCount: Int) {
 /// CI の runner では、合成したタップがアプリに効かないことがある。run 48028178749 の 1 回目では、見本の記録を入れるタップの後も件数が 4 種類とも 0 件のままで、
 /// 押した表示も出なかった (https://github.com/bannzai/kingram/issues/61#issuecomment-7515975225 )。
 /// main の run 48040797363 では、菌のタブのタップの後にナビゲーションバーが出ずに落ちた。
-/// 押し直してよいのは、同じボタンを 2 回押しても呼び出し側が確かめる結果が変わらない操作だけ (見本の挿入・全部消す・既定値に戻すは何回押しても同じ状態になり、選んだタブや期間をもう一度押しても同じタブ・期間のまま。調整値の増減は増えたか減ったかだけを確かめる)。
+/// main の run 48937067437 の開発者メニューを開くボタンと、run 48941461793 の 1 回目のつながりのタブの上の切り替えでも、割り込みの要素が無いのに、中央へのタップの後に画面が変わらなかった (https://github.com/bannzai/kingram/issues/96 )。
+/// 押し直してよいのは、同じボタンを 2 回押しても呼び出し側が確かめる結果が変わらない操作だけ (見本の挿入・全部消す・既定値に戻すは何回押しても同じ状態になり、選んだタブや期間・画面の切り替えをもう一度押しても同じタブ・期間・画面のまま。開発者メニューは開いた後に押し直さない。調整値の増減は増えたか減ったかだけを確かめる)。
 /// 押した回数の上限 3 回: 効かなかったタップは 1 回だけ観測しており、2 回続けて効かない時はボタンの側の不具合として落とす
 @MainActor
 func tapUntilMatches(button: XCUIElement, observed: XCUIElement, condition: NSPredicate, failureMessage: @autoclosure () -> String, file: StaticString = #filePath, line: UInt = #line) {
