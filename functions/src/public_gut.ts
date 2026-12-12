@@ -106,13 +106,19 @@ function publicationFollowCodes(publicGut: DocumentSnapshot): string[] {
 /**
  * `Following`・`PublicGutPost`・`StoolNotice` の文書 `document` が、`publicGut` の今の公開に向けたものかを返す。
  * 公開ごとの ID (`publicationID`) で比べる: 公開し直した人が前の公開のフォローの ID を選び直しても (`changeFollowCode`)、前の公開のフォロワー・投稿・知らせを今の公開のものにしないため。
- * `publicationID` を足す前に公開した `PublicGut` (持たない) は、文書のフォローの ID が今の公開の ID のどれかかで比べる (その公開の間は ID を選び直す前の乱数の ID だけのため、前の公開の ID と重ならない)
+ * `publicationID` を足す前に公開した `PublicGut` (持たない) は、文書のフォローの ID が今の公開の ID のどれかで、`Following` (`followedDateTime` を持つ) は今の公開の後にフォローしたものかで比べる
+ * (その公開のまま前の公開の ID を選び直すと、前の公開のフォロワーとフォローの ID が一致するため、公開した日時より前のフォローを外す)
  */
 function belongsToPublication({ document, publicGut }: { document: DocumentSnapshot; publicGut: DocumentSnapshot }): boolean {
   const publicationID = publicGut.get("publicationID") as string | undefined;
-  return publicationID === undefined
-    ? publicationFollowCodes(publicGut).includes(document.get("followCode") as string)
-    : document.get("publicationID") === publicationID;
+  if (publicationID !== undefined) {
+    return document.get("publicationID") === publicationID;
+  }
+  const followedDateTime = document.get("followedDateTime") as Timestamp | undefined;
+  return (
+    publicationFollowCodes(publicGut).includes(document.get("followCode") as string) &&
+    (followedDateTime === undefined || followedDateTime.toMillis() >= (publicGut.get("publishedDateTime") as Timestamp).toMillis())
+  );
 }
 
 /** フォローの ID `followCode` を今の ID か前の ID に持つ `PublicGut` を返す。無ければ undefined。ID は公開した人の間で重ならないため (`changeFollowCode`) 多くて 1 つ */
@@ -335,7 +341,7 @@ export async function followGut({ firestore, uid, data, now }: { firestore: Fire
     if (block.exists) {
       throw new HttpsError("invalid-argument", "You cannot follow a gut you blocked");
     }
-    if (current.get("followCode") !== followCode || (current.get("publicationID") ?? null) !== publicationID) {
+    if (!current.exists || !belongsToPublication({ document: current, publicGut: followedPublicGut }) || current.get("followCode") !== followCode) {
       transaction.set(reference, { id: followedUID, followCode, publicationID, followedDateTime: Timestamp.fromDate(now) });
     }
   });

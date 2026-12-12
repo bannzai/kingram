@@ -190,7 +190,7 @@ describe("公開の投稿の保存", () => {
       authorBacteriumID: "bacterium:test:bifido",
       text: "ごぼう きた",
     });
-    expect(Object.keys(posts[0]).sort()).toEqual(["authorBacteriumID", "authorName", "followCode", "id", "postedDateTime", "text"]);
+    expect(Object.keys(posts[0]).sort()).toEqual(["authorBacteriumID", "authorName", "followCode", "id", "postedDateTime", "publicationID", "text"]);
     // 保存した時の公開のフォローの ID (公開し直した後の世代の投稿を前のフォロワーに出さないため)
     expect(posts[0].followCode).toBe((await firestore.doc("publicGuts/alice").get()).get("followCode"));
   });
@@ -214,7 +214,7 @@ describe("お通じの知らせ", () => {
     await noticeStool({ firestore, uid: "alice", data: { departedCount: 4, bristolScale: 6 }, now, maxDepartedCount: 100 });
     const notices = (await firestore.collection("publicGuts/alice/stoolNotices").get()).docs.map((document) => document.data());
     expect(notices).toHaveLength(1);
-    expect(Object.keys(notices[0]).sort()).toEqual(["departedCount", "expireDateTime", "followCode", "id", "noticedDateTime"]);
+    expect(Object.keys(notices[0]).sort()).toEqual(["departedCount", "expireDateTime", "followCode", "id", "noticedDateTime", "publicationID"]);
     expect(notices[0].followCode).toBe((await firestore.doc("publicGuts/alice").get()).get("followCode"));
     expect(notices[0].departedCount).toBe(4);
     expect((notices[0].expireDateTime as Timestamp).toMillis() - now.getTime()).toBe(STOOL_NOTICE_LIFETIME_MS);
@@ -441,6 +441,19 @@ describe("公開・フォロー・ブロック・削除", () => {
     await followGut({ firestore, uid: "alice", data: { followCode: "BOBGUT" }, now });
     const feed = await fetchFollowingFeed({ firestore, uid: "alice", now });
     expect(feed.followCodes).toEqual(["BOBGUT"]);
+    expect(feed.stoolNotices.map((notice) => notice.departedCount)).toEqual([5]);
+  });
+
+  it("publicationID を足す前の公開で、公開し直した後に前の公開の ID を選び直しても、前の公開のフォロワーには出ない。その ID でフォローし直すと出る", async () => {
+    // 前の公開 (ABCDEFGH) の時に alice がフォローし、bob は公開し直して BCDEFGHJ になっていた (どちらも publicationID を足す前)
+    await firestore.doc("users/alice/following/bob").set({ id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.fromDate(new Date(now.getTime() - 60 * 60 * 1000)) });
+    await firestore.doc("publicGuts/bob").set({ id: "bob", followCode: "BCDEFGHJ", publishedDateTime: Timestamp.fromDate(now) });
+    await changeFollowCode({ firestore, uid: "bob", data: { followCode: "ABCDEFGH" } });
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 5 }, now, maxDepartedCount: 100 });
+    expect(await fetchFollowingFeed({ firestore, uid: "alice", now })).toEqual({ followCodes: [], posts: [], stoolNotices: [] });
+    await followGut({ firestore, uid: "alice", data: { followCode: "ABCDEFGH" }, now });
+    const feed = await fetchFollowingFeed({ firestore, uid: "alice", now });
+    expect(feed.followCodes).toEqual(["ABCDEFGH"]);
     expect(feed.stoolNotices.map((notice) => notice.departedCount)).toEqual([5]);
   });
 
