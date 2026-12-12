@@ -133,12 +133,24 @@ final class RecordScreenTests: XCTestCase {
         }
     }
 
+    /// `target` が画面の一覧に読み込まれるまで上へなぞり、読み込まれたかを返す。
+    /// 一覧 (List) は画面の外の行を読み込まないため、歩いた時間の区切りにヘルスケアの歩数の行が入って一覧が伸びた後は、
+    /// 起動した直後の画面に下の区切り (実感) と開発者メニューの下の項目が無い (run 48956437137)
+    @MainActor
+    private func swipeUpUntilExists(app: XCUIApplication, target: XCUIElement) -> Bool {
+        // 4 回: 記録の画面と開発者メニューの一覧は、どちらも画面 3 枚分より短いため
+        for _ in 0..<4 where !target.exists {
+            app.swipeUp()
+        }
+        return target.exists
+    }
+
     /// 実感の各段階の行で、`levels` の段階が選ばれていて、その 1 つ上の段階は選ばれていないことを確かめる
     @MainActor
     private func assertFeeling(app: XCUIApplication, levels: [(identifier: String, level: Int)], file: StaticString = #filePath, line: UInt = #line) {
         for (identifier, level) in levels {
             let selected = element(app: app, identifier: "record_feeling_\(identifier)_\(level)")
-            XCTAssertTrue(selected.waitForExistence(timeout: timeout), "実感の \(identifier) の丸が無い", file: file, line: line)
+            XCTAssertTrue(selected.waitForExistence(timeout: timeout) || swipeUpUntilExists(app: app, target: selected), "実感の \(identifier) の丸が無い", file: file, line: line)
             XCTAssertTrue(selected.isSelected, "実感の \(identifier) で \(level) が選ばれていない", file: file, line: line)
             if level < 5 {
                 XCTAssertFalse(element(app: app, identifier: "record_feeling_\(identifier)_\(level + 1)").isSelected, "実感の \(identifier) で \(level + 1) が選ばれている", file: file, line: line)
@@ -280,7 +292,8 @@ final class RecordScreenTests: XCTestCase {
 
         navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
         let showSteps = app.buttons["developer_menu_show_sample_health_steps"]
-        XCTAssertTrue(showSteps.waitForExistence(timeout: timeout), "開発者メニューに見本の歩数を出すボタンが無い")
+        XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが開かない")
+        XCTAssertTrue(swipeUpUntilExists(app: app, target: showSteps), "開発者メニューに見本の歩数を出すボタンが無い")
         showSteps.tap()
         closeDeveloperMenu(app: app)
         let steps = element(app: app, identifier: "record_health_steps")
