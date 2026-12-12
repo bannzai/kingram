@@ -200,7 +200,7 @@ final class RecordScreenTests: XCTestCase {
 
     /// 食材を選ぶと、量を入れずに記録が 1 件増えて食材を選ぶ画面が閉じ、行には食材の名前だけが出て、食物繊維の量は出ず、関わる菌の札は出る。
     /// 行を押すと量を直す画面が開き、目安のある食材 (ごぼう) では目安が出る。0 g では保存のボタンが押せず空に戻すと押せて、量を入れて保存すると行に量と食物繊維の量が出る。
-    /// 量を入れても保存せずに閉じると量は変わらない。目安の無い食材 (バナナ) の量を直す画面には目安が出ない。画面のスクリーンショットを添付する。
+    /// 量を入れても保存せずに閉じると量は変わらず、量のある記録を開き直すと入力欄は保存した量で始まる。目安の無い食材 (バナナ) の量を直す画面には目安が出ない。画面のスクリーンショットを添付する。
     @MainActor
     func testSelectingFoodRecordsMealWithoutGramsAndGramsCanBeEditedLater() {
         let app = XCUIApplication()
@@ -253,6 +253,9 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertEqual(fiber.label, "5.7 g")
         XCTAssertTrue(row.staticTexts["ごぼう 100 g"].exists, "量を入れて保存しても行に量が出ない")
         XCTAssertEqual(count(app: app, identifier: "record_meal_row"), 1, "量を直すと食べたものの行が増えた")
+        // 量のある記録を開き直すと、入力欄は保存した量で始まる
+        XCTAssertEqual(openMealAmountSheet(app: app).value as? String, "100", "量のある記録の入力欄が保存した量で始まらない")
+        app.buttons["閉じる"].tap()
 
         // 目安の無い食材は、量を直す画面に目安を出さない
         deleteFirstRow(app: app, identifier: "record_meal_row")
