@@ -195,6 +195,23 @@ struct RecordCalculationTests {
         #expect(!canSaveMeal(isSaved: true, gramsText: ""))
     }
 
+    /// 量の目安は、1 つ分の重さから廃棄率の分を除いた食べる部分の重さを整数の g に四捨五入して出す。廃棄率が 0 の食材には括弧の説明を付けない。
+    @Test func amountGuideTextShowsEdibleGrams() {
+        // ごぼう: 180 g × (100 - 10) % = 162 g
+        #expect(amountGuideText(guide: FoodAmountGuide(unit: "1 本", grossGrams: 180, refusePercent: 10)) == "目安: 1 本で約 162 g (皮や根元など食べない部分を除いた重さ)")
+        // にんじん: 135 g × 90 % = 121.5 g → 四捨五入で 122 g (端数の 0.5 を切り上げる境界)
+        #expect(amountGuideText(guide: FoodAmountGuide(unit: "1 本", grossGrams: 135, refusePercent: 10)) == "目安: 1 本で約 122 g (皮や根元など食べない部分を除いた重さ)")
+        // 木綿豆腐: 廃棄率 0 % では 1 つ分の重さのままで、括弧の説明を付けない
+        #expect(amountGuideText(guide: FoodAmountGuide(unit: "1 丁", grossGrams: 300, refusePercent: 0)) == "目安: 1 丁で約 300 g")
+    }
+
+    /// 量を直す画面の入力欄は、量のある記録では画面に出す量の文字、量の無い記録では空で始まる。
+    @Test func mealGramsInputTextStartsFromSavedGrams() {
+        #expect(mealGramsInputText(grams: 100) == "100")
+        #expect(mealGramsInputText(grams: 12.5) == "12.5")
+        #expect(mealGramsInputText(grams: nil) == "")
+    }
+
     /// 歩いた時間の保存は、まだ保存していない画面で、読める分の数の時だけその数を返す。一度保存した画面では、正しい分の数でも nil。
     @Test func walkMinutesToSaveOnlyOncePerSheet() {
         #expect(walkMinutesToSave(isSaved: false, text: "30") == 30)
