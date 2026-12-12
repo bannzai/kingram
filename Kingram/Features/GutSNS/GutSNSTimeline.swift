@@ -1,7 +1,8 @@
+import Foundation
 import Observation
 
 /// 腸内SNS の自分の腸のタイムラインの読み込みの状態。アプリの入口の画面 (`ContentView`) が 1 つだけ持ち、腸内SNS のタブを開く前から残す。
-/// 記録が変わってその日の依頼が変わった時に `prefetch(source:request:delay:)` で先に受け取っておき、画面を開くたびと引っ張って更新するたびに `load(source:request:)` で受け取り直す。
+/// 記録が変わってその日の依頼が変わった時に `prefetch(source:request:requestDay:delay:now:)` で先に受け取っておき、画面を開くたびと引っ張って更新するたびに `load(source:request:)` で受け取り直す。
 @Observable final class GutSNSTimeline {
     /// 読み込みの段階
     enum Phase {
@@ -49,13 +50,17 @@ import Observation
     }
 
     /// `delay` 待ってから `load(source:request:)` で `request` の投稿を受け取る。記録が変わった時に、腸内SNS の画面を開く前に呼ぶ。
-    /// 待つ間に取り消された時 (続けて記録が変わり、次の先読みに置き換わった時) は受け取らない。続けて入った記録をまとめて 1 回の受け取りにするため
-    func prefetch(source: (any GutPostSource)?, request: GutPostRequest, delay: Duration) async {
+    /// `requestDay` は `request` を作った日の区間。
+    /// 待つ間に取り消された時 (続けて記録が変わり、次の先読みに置き換わった時) は受け取らない。続けて入った記録をまとめて 1 回の受け取りにするため。
+    /// 待った後の今 (`now()`) が `requestDay` の外の時 (待つ間に日付が変わった時) も受け取らない。`source` は呼んだ時の日の投稿として受け取って端末に置くため、前の日の記録を次の日の投稿にしないため
+    func prefetch(source: (any GutPostSource)?, request: GutPostRequest, requestDay: DateInterval, delay: Duration, now: () -> Date) async {
         do {
             try await Task.sleep(for: delay)
         } catch {
             return
         }
+        let nowAfterDelay = now()
+        guard requestDay.start <= nowAfterDelay, nowAfterDelay < requestDay.end else { return }
         await load(source: source, request: request)
     }
 }

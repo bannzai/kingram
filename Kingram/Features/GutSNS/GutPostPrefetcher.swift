@@ -21,20 +21,24 @@ struct GutPostPrefetcher: View {
     @Query private var stools: [StoolRecord]
     /// アプリを開いた後に変わった依頼。変わるまでは nil で、受け取らない
     @State private var changedRequest: GutPostRequest?
+    /// `changedRequest` を作った日の区間
+    @State private var changedRequestDay: DateInterval?
 
     /// 見た目は無く、依頼が変わるたびに受け取りを始める。続けて変わった時は前の受け取りの待ちを取り消す (`.task(id:)` が前の task を取り消す)
     var body: some View {
+        let today = dayInterval(date: .now, calendar: .current)
         Color.clear
             .onChange(
                 of: gutPostRequest(
-                    meals: meals, walks: walks, stools: stools, interval: dayInterval(date: .now, calendar: .current), master: master ?? recordScreenMaster,
+                    meals: meals, walks: walks, stools: stools, interval: today, master: master ?? recordScreenMaster,
                     tuning: tuningStore.tuning)
             ) { _, request in
                 changedRequest = request
+                changedRequestDay = today
             }
             .task(id: changedRequest) {
-                guard let changedRequest else { return }
-                await timeline.prefetch(source: gutPostSource, request: changedRequest, delay: gutPostPrefetchDelay)
+                guard let changedRequest, let changedRequestDay else { return }
+                await timeline.prefetch(source: gutPostSource, request: changedRequest, requestDay: changedRequestDay, delay: gutPostPrefetchDelay, now: { .now })
             }
     }
 }

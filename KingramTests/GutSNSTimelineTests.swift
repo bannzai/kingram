@@ -11,6 +11,9 @@ private func walkGutPostRequest(minutes: Int) -> GutPostRequest {
     GutPostRequest(meals: [], walkMinutes: minutes, stool: nil)
 }
 
+/// 先読みの依頼を作った日。2026-12-12 の 0 時 (UTC) から 1 日。日付の変わり目の前後を確かめるため、決まった日にする
+private let testDay = DateInterval(start: Date(timeIntervalSince1970: 1_797_033_600), duration: 24 * 60 * 60)
+
 /// 決まった投稿を返す `GutPostSource`。
 private struct FixedGutPostSource: GutPostSource {
     /// 返す投稿
@@ -252,7 +255,7 @@ struct GutSNSTimelineTests {
         let source = GatedGutPostSource()
         let timeline = GutSNSTimeline()
         let posts = [makePost(handle: "prefetched", minutesAgo: 1)]
-        let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), delay: .zero) }
+        let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .zero, now: { testDay.start }) }
         await source.waitUntilWaiting(count: 1)
         let open = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10)) }
         // 画面を開いた時の受け取りが、待ちに入るまで進める
@@ -271,7 +274,7 @@ struct GutSNSTimelineTests {
         let server = CountingKingramServer(gutPostAnswer: .posts([]))
         let timeline = GutSNSTimeline()
         // 60 秒: 取り消すまでに待ちが終わらない長さ
-        let prefetch = Task { await timeline.prefetch(source: serverSource(server: server), request: walkGutPostRequest(minutes: 10), delay: .seconds(60)) }
+        let prefetch = Task { await timeline.prefetch(source: serverSource(server: server), request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .seconds(60), now: { testDay.start }) }
         prefetch.cancel()
         await prefetch.value
         #expect(server.receivedRequests.isEmpty)
@@ -287,7 +290,7 @@ struct GutSNSTimelineTests {
         for minutes in [10, 20, 30] {
             previous?.cancel()
             // 0.2 秒: 次の変化を始めるまでに待ちが終わらない長さ
-            previous = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: minutes), delay: .milliseconds(200)) }
+            previous = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: minutes), requestDay: testDay, delay: .milliseconds(200), now: { testDay.start }) }
         }
         await previous?.value
         #expect(server.receivedRequests == [walkGutPostRequest(minutes: 30)])
@@ -301,12 +304,27 @@ struct GutSNSTimelineTests {
         let source = serverSource(server: server)
         let timeline = GutSNSTimeline()
         for minutes in [10, 20, 30] {
-            await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: minutes), delay: .zero)
+            await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: minutes), requestDay: testDay, delay: .zero, now: { testDay.start })
         }
         #expect(loadedPostIDs(phase: timeline.phase) == posts.map(\.id))
         await timeline.load(source: source, request: walkGutPostRequest(minutes: 30))
         await timeline.load(source: source, request: walkGutPostRequest(minutes: 30))
         #expect(server.receivedRequests == [10, 20, 30].map { walkGutPostRequest(minutes: $0) })
+    }
+
+    /// 待った後の今が依頼を作った日の外 (日付が変わった後) の時は、前の日の記録を次の日の投稿にしないため `source` を呼ばず、段階も変えない。
+    /// 日の終わりちょうどと日の始まりの 1 秒前は日の外として呼ばず、日の終わりの 1 秒前と日の始まりちょうどは同じ日として呼ぶ。
+    @Test(arguments: [(-1.0, true), (0.0, false), (1.0, false), (-testDay.duration, true), (-testDay.duration - 1, false)])
+    func prefetchSkipsWhenDayChangedWhileWaiting(secondsFromDayEnd: TimeInterval, expectsCall: Bool) async {
+        let server = CountingKingramServer(gutPostAnswer: .posts([]))
+        let timeline = GutSNSTimeline()
+        await timeline.prefetch(
+            source: serverSource(server: server), request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .zero,
+            now: { testDay.end.addingTimeInterval(secondsFromDayEnd) })
+        #expect(server.receivedRequests == (expectsCall ? [walkGutPostRequest(minutes: 10)] : []))
+        if !expectsCall {
+            if case .loading = timeline.phase {} else { Issue.record("日付が変わった後の先読みで段階が変わった") }
+        }
     }
 
     /// `server` に頼み、テストごとに別のファイルに投稿を置く `ServerGutPostSource`
