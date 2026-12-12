@@ -49,3 +49,20 @@ func updateMealGrams(
     try save(context)
     reloadWidgets()
 }
+
+/// 利用者が足した活動の種類 `kind` と、その種類の記録を全部消して保存する。保存に失敗した時は投げる。
+/// Widget は利用者が足した種類の記録を読まないため、描き直しは頼まない。
+// save の既定値 ModelContext.save: 端末へ書くため (SwiftData は保存を失敗させる入れ物を作れないため、テストは投げる関数を渡す)
+func deleteCustomActivityKind(
+    kind: CustomActivityKind,
+    context: ModelContext,
+    save: @MainActor (ModelContext) throws -> Void = { try $0.save() }
+) throws {
+    // #Predicate の中では @Model の値のプロパティを読めないため、ローカルの値で条件を作る
+    let kindID = kind.id
+    for record in try context.fetch(FetchDescriptor<CustomActivityRecord>(predicate: #Predicate { $0.kindID == kindID })) {
+        context.delete(record)
+    }
+    context.delete(kind)
+    try save(context)
+}

@@ -58,15 +58,31 @@ func canSaveMeal(isSaved: Bool, gramsText: String) -> Bool {
     !isSaved && isMealGramsInputSavable(text: gramsText)
 }
 
-/// 歩いた時間の保存のボタンで記録として入れる分の数を返す。一度保存した画面 (`isSaved` が true) と、`parseMinutes(text:)` が読めない入力では nil (入れない)。
-func walkMinutesToSave(isSaved: Bool, text: String) -> Int? {
+/// 活動の時間 (歩いた時間と、利用者が足した種類の時間) の保存のボタンで記録として入れる分の数を返す。一度保存した画面 (`isSaved` が true) と、`parseMinutes(text:)` が読めない入力では nil (入れない)。
+func activityMinutesToSave(isSaved: Bool, text: String) -> Int? {
     isSaved ? nil : parseMinutes(text: text)
+}
+
+/// 記録の画面の、歩いた記録の区切りの名前。利用者が足す種類にこの名前を付けると区切りの見分けがつかないため、`customActivityKindNameToSave` も読む
+let walkActivityTitle = "歩いた時間"
+
+/// 利用者が足す活動の種類の名前の上限 (文字)。20 文字: 記録の画面の区切りの見出し (13pt の文字) に、幅 375pt の iPhone で右の「＋」と並べて 1 行に収まる長さ
+private let customActivityKindNameUpperBound = 20
+
+/// 活動の種類を足す画面の保存のボタンで、種類として足す名前 (前後の空白を除いた名前) を返す。
+/// 一度保存した画面 (`isSaved` が true)・空・上限 (20 文字) より長い名前・足してある種類 (`existingNames`) か歩いた記録の区切りと同じ名前では nil (足さない)。
+func customActivityKindNameToSave(isSaved: Bool, text: String, existingNames: [String]) -> String? {
+    let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !isSaved, !name.isEmpty, name.count <= customActivityKindNameUpperBound, name != walkActivityTitle, !existingNames.contains(name) else {
+        return nil
+    }
+    return name
 }
 
 /// 歩いた時間の上限 (分)。1 日に歩ける時間は 1 日の長さを超えないため。AI の投稿の依頼で送る 1 日の合計の上限にも使う (`gutPostRequest`)
 let walkMinutesUpperBound = 24 * 60
 
-/// 歩いた時間の入力を分の数にする。整数でない・0 以下・1 日の分数 (1440) を超える時は nil。
+/// 活動の時間の入力を分の数にする。整数でない・0 以下・1 日の分数 (1440) を超える時は nil。
 func parseMinutes(text: String) -> Int? {
     guard let minutes = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)), (1...walkMinutesUpperBound).contains(minutes) else {
         return nil
