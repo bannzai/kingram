@@ -83,7 +83,7 @@ final class GutSNSTests: XCTestCase {
 
     /// 記録してその日に AI へ送る内容が変わると、腸内SNS のタブを開く前に投稿を受け取っておく (issue #90)。
     /// 何回目の受け取りかを本文に書く `GutPostSource` (起動引数 `-uiTestGutPostSource`) で、記録の後の先読みが 1 回目で、タブを開いた直後に
-    /// 読み込みの表示を挟まずにその投稿が出ており、開いた時の受け取り直しが 2 回目になることを確かめる。先読みが呼ばれない実装では、開いた直後は読み込みの表示が出て落ちる
+    /// 読み込みの表示を挟まず、開いた時の受け取り直しが 2 回目になることを確かめる。先読みが呼ばれない実装では、開いた直後は読み込みの表示が出て落ちる
     @MainActor
     func testRecordingPrefetchesPostsBeforeOpeningTab() {
         let app = XCUIApplication()
@@ -98,8 +98,7 @@ final class GutSNSTests: XCTestCase {
         openTab(app: app, title: "腸内SNS")
         // 開いた直後 (待たずに) 読み込みの表示を挟まず、先読みした投稿が出ている
         XCTAssertFalse(app.descendants(matching: .any)["gut_sns_loading"].exists, "記録の後に開いたのに読み込みの表示が出ている")
-        XCTAssertTrue(postElement(app: app, text: "受け取り 1 回目").exists, "記録の後に開いた時に先読みした投稿が出ていない")
-        // 開いた時の受け取り直しが 2 回目になる
+        // 開いた時の受け取り直しが 2 回目になる (1 回目は記録の後の先読み。開いた時の受け取り直しはすぐ返るため、1 回目の投稿は確かめる前に入れ替わっていることがある)
         XCTAssertTrue(
             postElement(app: app, text: "受け取り 2 回目").waitForExistence(timeout: uiTestWaitTimeout), "開いた時の受け取り直しの投稿に入れ替わらない")
     }
