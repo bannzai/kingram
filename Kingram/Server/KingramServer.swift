@@ -11,6 +11,8 @@ protocol KingramServer {
     func fetchMyPublicGut() async throws -> MyPublicGut
     /// 自分の腸を公開し、フォローの ID を返す (`publishGut`)
     func publishGut() async throws -> MyPublicGut
+    /// 公開中の自分の腸のフォローの ID を `followCode` に変え、変えた後の状態を返す (`changeFollowCode`。issue #90)
+    func changeFollowCode(followCode: String) async throws -> MyPublicGut
     /// 自分の腸の公開をやめる (`unpublishGut`)
     func unpublishGut() async throws
     /// 公開中なら、お通じの知らせを足す (`noticeStool`)。送るのは旅立った菌の数だけ
@@ -183,10 +185,14 @@ enum KingramServerError: Error, Equatable {
     case notFound
     /// 入れた値が正しくない (`invalid-argument`。自分の ID・形の違う ID)
     case invalidArgument
+    /// 選んだフォローの ID をほかの人が使っている (`already-exists`)
+    case alreadyExists
+    /// 1 回の公開で持てるフォローの ID の数を使い切った (`resource-exhausted`)
+    case resourceExhausted
 }
 
 /// Functions の callable が投げたエラーを、画面の出し分けに使う形に読み替える。`functionsErrorDomain` (Firebase の Functions の SDK のエラーの domain) の
-/// `not-found` (5)・`invalid-argument` (3) は `KingramServerError` にし、それ以外はそのまま返す。番号は gRPC の status の番号で、SDK の FunctionsErrorCode と同じ
+/// `not-found` (5)・`invalid-argument` (3)・`already-exists` (6)・`resource-exhausted` (8) は `KingramServerError` にし、それ以外はそのまま返す。番号は gRPC の status の番号で、SDK の FunctionsErrorCode と同じ
 nonisolated func kingramServerError(error: NSError, functionsErrorDomain: String) -> any Error {
     guard error.domain == functionsErrorDomain else { return error }
     switch error.code {
@@ -194,8 +200,17 @@ nonisolated func kingramServerError(error: NSError, functionsErrorDomain: String
     case 5: return KingramServerError.notFound
     // 3: gRPC の INVALID_ARGUMENT
     case 3: return KingramServerError.invalidArgument
+    // 6: gRPC の ALREADY_EXISTS
+    case 6: return KingramServerError.alreadyExists
+    // 8: gRPC の RESOURCE_EXHAUSTED
+    case 8: return KingramServerError.resourceExhausted
     default: return error
     }
+}
+
+/// `followCode` がフォローの ID の形 (英大文字と数字の 4〜12 文字) か。Functions の `normalizeFollowCode` と同じ形で、送る前に押せるかを決めるためだけに使う (受け付けるかはサーバーが決める)
+func isFollowCodeShape(followCode: String) -> Bool {
+    (4...12).contains(followCode.count) && followCode.allSatisfy { ("A"..."Z").contains($0) || ("0"..."9").contains($0) }
 }
 
 /// 招待のリンクの URL を作る (`kingram://follow?code=<フォローの ID>`)。URL スキームは Kingram-Info.plist に登録する

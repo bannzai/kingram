@@ -5,9 +5,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GLOBAL_DAILY_AI_CALL_LIMIT, USER_DAILY_AI_CALL_LIMIT, reserveAICall } from "../../src/ai_call_limit";
 import { generateGutPosts } from "../../src/gut_posts";
 import {
+  MAX_FOLLOW_CODES_PER_PUBLICATION,
   STOOL_NOTICE_LIFETIME_MS,
   blockGut,
+  changeFollowCode,
   deleteMyData,
+  fetchMyPublicGut,
   fetchFollowingFeed,
   followGut,
   noticeStool,
@@ -322,6 +325,96 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect(feed.followCodes).toEqual([followCode]);
     expect(feed.posts.map((post) => post.text)).toEqual(["新しい", "古い"]);
     expect(feed.stoolNotices.map((notice) => notice.departedCount)).toEqual([2]);
+  });
+
+  it("公開中なら、空いている ID に変えられ、自分の公開の状態とフォロー中の答えが新しい ID になる。同じ ID に変えるのは冪等", async () => {
+    await seedFollowing();
+    expect(await changeFollowCode({ firestore, uid: "bob", data: { followCode: "bobgut" } })).toEqual({ followCode: "BOBGUT" });
+    expect(await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } })).toEqual({ followCode: "BOBGUT" });
+    expect(await fetchMyPublicGut({ firestore, uid: "bob" })).toEqual({ followCode: "BOBGUT" });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual(["BOBGUT"]);
+  });
+
+  it("ほかの人の今の ID と、ほかの人が同じ公開の間に前に使っていた ID は選べない (already-exists)。自分の前の ID には戻せる", async () => {
+    const bobFirstFollowCode = await seedFollowing();
+    await publishGut({ firestore, uid: "carol", now });
+    await changeFollowCode({ firestore, uid: "carol", data: { followCode: "CAROL" } });
+    await expect(changeFollowCode({ firestore, uid: "bob", data: { followCode: "carol" } })).rejects.toMatchObject({ code: "already-exists" });
+    await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } });
+    await expect(changeFollowCode({ firestore, uid: "carol", data: { followCode: bobFirstFollowCode } })).rejects.toMatchObject({ code: "already-exists" });
+    expect(await changeFollowCode({ firestore, uid: "bob", data: { followCode: bobFirstFollowCode } })).toEqual({ followCode: bobFirstFollowCode });
+    expect(await fetchMyPublicGut({ firestore, uid: "carol" })).toEqual({ followCode: "CAROL" });
+  });
+
+  it("同じ ID を 2 人が同時に選ぶと、片方だけが得る", async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    await publishGut({ firestore, uid: "carol", now });
+    const results = await Promise.allSettled(["bob", "carol"].map((uid) => changeFollowCode({ firestore, uid, data: { followCode: "SAMEID" } })));
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "rejected").map((result) => (result as PromiseRejectedResult).reason)).toEqual([
+      expect.objectContaining({ code: "already-exists" }),
+    ]);
+    expect((await firestore.collection("publicGuts").where("followCode", "==", "SAMEID").get()).size).toBe(1);
+  });
+
+  it("公開していなければ failed-precondition、ID の形でなければ invalid-argument", async () => {
+    await expect(changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } })).rejects.toMatchObject({ code: "failed-precondition" });
+    await publishGut({ firestore, uid: "bob", now });
+    await expect(changeFollowCode({ firestore, uid: "bob", data: { followCode: "AB-CD" } })).rejects.toMatchObject({ code: "invalid-argument" });
+  });
+
+  it(`1 回の公開で持てる ID は ${MAX_FOLLOW_CODES_PER_PUBLICATION} 個までで、超えると resource-exhausted。今までの ID に戻すのは数えない。公開し直すと数え直す`, async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    // 乱数の最初の ID と合わせて上限ちょうどになるまで選ぶ
+    for (let index = 1; index < MAX_FOLLOW_CODES_PER_PUBLICATION; index++) {
+      await changeFollowCode({ firestore, uid: "bob", data: { followCode: `BOB${index}X` } });
+    }
+    await expect(changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBOVER" } })).rejects.toMatchObject({ code: "resource-exhausted" });
+    expect(await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOB1X" } })).toEqual({ followCode: "BOB1X" });
+    await unpublishGut({ firestore, uid: "bob" });
+    await publishGut({ firestore, uid: "bob", now });
+    expect(await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBOVER" } })).toEqual({ followCode: "BOBOVER" });
+  });
+
+  it("ID を変えた後も、前の ID でフォローした人のフォロー中に出続け、前の ID で保存した投稿と知らせも出る。前の ID でもフォロー・フォローをやめる・ブロック・通報ができる", async () => {
+    const previousFollowCode = await seedFollowing();
+    await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } });
+    const feed = await fetchFollowingFeed({ firestore, uid: "alice", now });
+    expect(feed.followCodes).toEqual(["BOBGUT"]);
+    expect(feed.posts.map((post) => [post.text, post.followCode])).toEqual([
+      ["新しい", "BOBGUT"],
+      ["古い", "BOBGUT"],
+    ]);
+    expect(feed.stoolNotices.map((notice) => notice.departedCount)).toEqual([2]);
+
+    // 前の ID (前の招待のリンク) でフォローすると、今の ID でフォローした状態になる
+    await followGut({ firestore, uid: "dave", data: { followCode: previousFollowCode }, now });
+    expect((await firestore.doc("users/dave/following/bob").get()).get("followCode")).toBe("BOBGUT");
+    await reportGut({ firestore, uid: "dave", data: { followCode: previousFollowCode, postID: null }, now });
+    expect((await firestore.collection("reports").get()).docs.map((document) => document.get("reportedUID"))).toEqual(["bob"]);
+    await unfollowGut({ firestore, uid: "alice", data: { followCode: previousFollowCode } });
+    expect(await documentIDs("users/alice/following")).toEqual([]);
+    await blockGut({ firestore, uid: "dave", data: { followCode: previousFollowCode }, now });
+    expect(await documentIDs("users/dave/blocks")).toEqual(["bob"]);
+  });
+
+  it("ID を選べるようにする前に公開した文書 (followCodes が無い) も、今の ID でフォロー中に出て、ID を変えられる", async () => {
+    await firestore.doc("publicGuts/bob").set({ id: "bob", followCode: "ABCDEFGH", publishedDateTime: Timestamp.fromDate(now) });
+    await followGut({ firestore, uid: "alice", data: { followCode: "ABCDEFGH" }, now });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual(["ABCDEFGH"]);
+    await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } });
+    expect((await firestore.doc("publicGuts/bob").get()).get("followCodes")).toEqual(["ABCDEFGH", "BOBGUT"]);
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual(["BOBGUT"]);
+  });
+
+  it("ID を変えた後に公開し直すと、前の公開の ID でフォローした人には出ず、前の公開の ID はほかの人が選べる", async () => {
+    await seedFollowing();
+    await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } });
+    await unpublishGut({ firestore, uid: "bob" });
+    await publishGut({ firestore, uid: "bob", now });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).followCodes).toEqual([]);
+    await publishGut({ firestore, uid: "carol", now });
+    expect(await changeFollowCode({ firestore, uid: "carol", data: { followCode: "BOBGUT" } })).toEqual({ followCode: "BOBGUT" });
   });
 
   it("フォローの文書に、フォローした時の ID が入る", async () => {

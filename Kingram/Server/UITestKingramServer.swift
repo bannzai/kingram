@@ -34,6 +34,8 @@
         private let aiAnswerMode: AIAnswerMode
         /// 自分の腸を公開しているか
         private var isPublished = false
+        /// 公開中の自分のフォローの ID。公開した時は `myFollowCode` で、ID を変えると変わる
+        private var currentFollowCode = UITestKingramServer.myFollowCode
         /// フォローしているか
         private var isFollowingFriend = false
         /// ブロックしているか
@@ -83,13 +85,21 @@
                 fetchMyPublicGutFailureCount -= 1
                 throw Failure()
             }
-            return MyPublicGut(followCode: isPublished ? Self.myFollowCode : nil)
+            return MyPublicGut(followCode: isPublished ? currentFollowCode : nil)
         }
 
         /// 公開して、自分のフォローの ID を返す
         func publishGut() async throws -> MyPublicGut {
             isPublished = true
-            return MyPublicGut(followCode: Self.myFollowCode)
+            currentFollowCode = Self.myFollowCode
+            return MyPublicGut(followCode: currentFollowCode)
+        }
+
+        /// フォローできる人の ID は使われているとして断り、ほかの ID は大文字にそろえて今の ID にする
+        func changeFollowCode(followCode: String) async throws -> MyPublicGut {
+            guard followCode.uppercased() != Self.friendFollowCode else { throw KingramServerError.alreadyExists }
+            currentFollowCode = followCode.uppercased()
+            return MyPublicGut(followCode: currentFollowCode)
         }
 
         /// 公開をやめる
