@@ -12,6 +12,18 @@ struct Food: Codable, Identifiable {
     var role: FoodRole?
     /// 2 段目への線
     var nutrientIDs: [Nutrient.ID]
+    /// 1 つ分の量の目安。出どころを確かめられた食材だけが持ち、ほかは nil (`Kingram/Resources/README.md` の「資料で確かめたこと」)
+    var amountGuide: FoodAmountGuide?
+}
+
+/// 食材 1 つ分 (1 本・1 個など) の量の目安。食べたものの量を直す画面に出す。
+struct FoodAmountGuide: Codable {
+    /// 1 つ分の数え方 (例: "1 本")
+    var unit: String
+    /// 1 つ分の重さ (g)。皮や根元など食べない部分を含む (出どころの表の値のまま)
+    var grossGrams: Double
+    /// 食べない部分の割合 (%)。日本食品標準成分表 (八訂) 増補 2023 年の、その食材の食品番号の廃棄率
+    var refusePercent: Double
 }
 
 /// 食材に付ける印。

@@ -186,7 +186,7 @@ struct RecordCalculationTests {
         #expect(parseMinutes(text: "") == nil)
     }
 
-    /// 食べたものの保存は、まだ保存していない画面で、保存できる量の入力の時だけ受け付ける。一度保存した画面では、正しい量でも受け付けない (保存のボタンの 2 回押しで 2 件入れない)。
+    /// 量を直す画面の保存は、まだ保存していない画面で、保存できる量の入力の時だけ受け付ける。一度保存した画面では、正しい量でも受け付けない (保存のボタンの 2 回押しで 2 回書き換えない)。
     @Test func canSaveMealOnlyOncePerSheet() {
         #expect(canSaveMeal(isSaved: false, gramsText: "100"))
         #expect(canSaveMeal(isSaved: false, gramsText: ""))
@@ -195,12 +195,39 @@ struct RecordCalculationTests {
         #expect(!canSaveMeal(isSaved: true, gramsText: ""))
     }
 
-    /// 歩いた時間の保存は、まだ保存していない画面で、読める分の数の時だけその数を返す。一度保存した画面では、正しい分の数でも nil。
-    @Test func walkMinutesToSaveOnlyOncePerSheet() {
-        #expect(walkMinutesToSave(isSaved: false, text: "30") == 30)
-        #expect(walkMinutesToSave(isSaved: false, text: "0") == nil)
-        #expect(walkMinutesToSave(isSaved: true, text: "30") == nil)
-        #expect(walkMinutesToSave(isSaved: true, text: "1440") == nil)
+    /// 量の目安は、1 つ分の重さから廃棄率の分を除いた食べる部分の重さを整数の g に四捨五入して出す。廃棄率が 0 の食材には括弧の説明を付けない。
+    @Test func amountGuideTextShowsEdibleGrams() {
+        // ごぼう: 180 g × (100 - 10) % = 162 g
+        #expect(amountGuideText(guide: FoodAmountGuide(unit: "1 本", grossGrams: 180, refusePercent: 10)) == "目安: 1 本で約 162 g (皮や根元など食べない部分を除いた重さ)")
+        // にんじん: 135 g × 90 % = 121.5 g → 四捨五入で 122 g (端数の 0.5 を切り上げる境界)
+        #expect(amountGuideText(guide: FoodAmountGuide(unit: "1 本", grossGrams: 135, refusePercent: 10)) == "目安: 1 本で約 122 g (皮や根元など食べない部分を除いた重さ)")
+        // 木綿豆腐: 廃棄率 0 % では 1 つ分の重さのままで、括弧の説明を付けない
+        #expect(amountGuideText(guide: FoodAmountGuide(unit: "1 丁", grossGrams: 300, refusePercent: 0)) == "目安: 1 丁で約 300 g")
+    }
+
+    /// 量を直す画面の入力欄は、量のある記録では保存した量を丸めずに表す文字、量の無い記録では空で始まる。
+    /// 小数 2 桁の量 (12.34 g) と 0.1 g 未満の量 (0.04 g) も、何も変えずに保存すると同じ量に戻る (画面に出す `gramsText` の小数 1 桁に丸めると 12.3 g に変わり、0.04 g は "0.0" で保存できなくなる)。
+    @Test func mealGramsInputTextStartsFromSavedGrams() {
+        #expect(mealGramsInputText(grams: 100) == "100")
+        #expect(mealGramsInputText(grams: 12.5) == "12.5")
+        #expect(mealGramsInputText(grams: nil) == "")
+        for grams in [12.34, 0.04, 100, 12.5] {
+            #expect(parseGrams(text: mealGramsInputText(grams: grams)) == grams, "\(grams) g の入力欄を読み直すと同じ量にならない")
+        }
+    }
+
+    /// 食材を選ぶ画面は、まだ選んでいない時だけ押した食材を記録する。一度選んだ画面では、閉じる動きの間にほかの行を押されても記録しない。
+    @Test func canSelectFoodOnlyOncePerSheet() {
+        #expect(canSelectFood(isSelected: false))
+        #expect(!canSelectFood(isSelected: true))
+    }
+
+    /// 活動の時間の保存は、まだ保存していない画面で、読める分の数の時だけその数を返す。一度保存した画面では、正しい分の数でも nil。
+    @Test func activityMinutesToSaveOnlyOncePerSheet() {
+        #expect(activityMinutesToSave(isSaved: false, text: "30") == 30)
+        #expect(activityMinutesToSave(isSaved: false, text: "0") == nil)
+        #expect(activityMinutesToSave(isSaved: true, text: "30") == nil)
+        #expect(activityMinutesToSave(isSaved: true, text: "1440") == nil)
     }
 
     /// 量は整数なら小数を付けず、端数があれば小数 1 桁で出す。

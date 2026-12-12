@@ -53,25 +53,58 @@ func isMealGramsInputSavable(text: String) -> Bool {
     text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parseGrams(text: text) != nil
 }
 
-/// 食べたものの保存のボタンで、今の入力を記録として入れてよいかを返す。一度保存した画面 (`isSaved` が true) では、閉じる動きの間にもう一度押されても入れない (同じ記録を 2 件入れないため)。
+/// 量を直す画面の保存のボタンで、今の入力で量を書き換えてよいかを返す。一度保存した画面 (`isSaved` が true) では、閉じる動きの間にもう一度押されても書き換えない (量を 2 回書き換えて Widget に 2 回描き直しを頼まないため)。
 func canSaveMeal(isSaved: Bool, gramsText: String) -> Bool {
     !isSaved && isMealGramsInputSavable(text: gramsText)
 }
 
-/// 歩いた時間の保存のボタンで記録として入れる分の数を返す。一度保存した画面 (`isSaved` が true) と、`parseMinutes(text:)` が読めない入力では nil (入れない)。
-func walkMinutesToSave(isSaved: Bool, text: String) -> Int? {
+/// 活動の時間 (歩いた時間と、利用者が足した種類の時間) の保存のボタンで記録として入れる分の数を返す。一度保存した画面 (`isSaved` が true) と、`parseMinutes(text:)` が読めない入力では nil (入れない)。
+func activityMinutesToSave(isSaved: Bool, text: String) -> Int? {
     isSaved ? nil : parseMinutes(text: text)
+}
+
+/// 記録の画面の、歩いた記録の区切りの名前。利用者が足す種類にこの名前を付けると区切りの見分けがつかないため、`customActivityKindNameToSave` も読む
+let walkActivityTitle = "歩いた時間"
+
+/// 利用者が足す活動の種類の名前の上限 (文字)。20 文字: 記録の画面の区切りの見出し (13pt の文字) に、幅 375pt の iPhone で右の「＋」と並べて 1 行に収まる長さ
+private let customActivityKindNameUpperBound = 20
+
+/// 活動の種類を足す画面の保存のボタンで、種類として足す名前 (前後の空白を除いた名前) を返す。
+/// 一度保存した画面 (`isSaved` が true)・空・上限 (20 文字) より長い名前・足してある種類 (`existingNames`) か歩いた記録の区切りと同じ名前では nil (足さない)。
+func customActivityKindNameToSave(isSaved: Bool, text: String, existingNames: [String]) -> String? {
+    let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !isSaved, !name.isEmpty, name.count <= customActivityKindNameUpperBound, name != walkActivityTitle, !existingNames.contains(name) else {
+        return nil
+    }
+    return name
 }
 
 /// 歩いた時間の上限 (分)。1 日に歩ける時間は 1 日の長さを超えないため。AI の投稿の依頼で送る 1 日の合計の上限にも使う (`gutPostRequest`)
 let walkMinutesUpperBound = 24 * 60
 
-/// 歩いた時間の入力を分の数にする。整数でない・0 以下・1 日の分数 (1440) を超える時は nil。
+/// 活動の時間の入力を分の数にする。整数でない・0 以下・1 日の分数 (1440) を超える時は nil。
 func parseMinutes(text: String) -> Int? {
     guard let minutes = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)), (1...walkMinutesUpperBound).contains(minutes) else {
         return nil
     }
     return minutes
+}
+
+/// 食材 1 つ分の量の目安を、量を直す画面に出す文字にする (例: 「目安: 1 本で約 162 g (皮や根元など食べない部分を除いた重さ)」)。
+/// 重さは、出どころの表の 1 つ分の重さから成分表の廃棄率の分を除いた、食べる部分の重さ (入れる量は食べた量のため) を、整数の g に四捨五入する。廃棄率が 0 の食材には括弧の説明を付けない。
+func amountGuideText(guide: FoodAmountGuide) -> String {
+    let text = "目安: \(guide.unit)で約 \(String(format: "%.0f", (guide.grossGrams * (100 - guide.refusePercent) / 100).rounded())) g"
+    return guide.refusePercent > 0 ? text + " (皮や根元など食べない部分を除いた重さ)" : text
+}
+
+/// 量を直す画面の入力欄に最初に入れておく文字。保存した量を丸めずに表し、`parseGrams(text:)` で読み直すと同じ量に戻る。整数の量は小数点を付けない。量を入れていない記録は空にする。
+func mealGramsInputText(grams: Double?) -> String {
+    grams.map { $0 == $0.rounded() ? String(format: "%.0f", $0) : "\($0)" } ?? ""
+}
+
+/// 食材を選ぶ画面で、押した食材を記録として入れてよいかを返す。一度選んだ画面 (`isSelected` が true) では、閉じる動きの間にほかの行を押されても入れない (同じ画面から記録を 2 件入れないため)。
+func canSelectFood(isSelected: Bool) -> Bool {
+    !isSelected
 }
 
 /// 食べた量 (g) を画面に出す文字にする。整数なら小数を付けず、端数があれば小数 1 桁にする。

@@ -8,7 +8,12 @@
       "nutrientIDs": [
         "nutrient:kingram:inulin",
         "nutrient:kingram:insoluble-fiber"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 本",
+        "grossGrams": 180,
+        "refusePercent": 10
+      }
     },
     {
       "id": "food:mext-8-2023:06153",
@@ -17,7 +22,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:inulin"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 個",
+        "grossGrams": 200,
+        "refusePercent": 6
+      }
     },
     {
       "id": "food:mext-8-2023:06223",
@@ -26,7 +36,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:inulin"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 片",
+        "grossGrams": 10,
+        "refusePercent": 9
+      }
     },
     {
       "id": "food:mext-8-2023:06007",
@@ -35,7 +50,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:inulin"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 束",
+        "grossGrams": 150,
+        "refusePercent": 20
+      }
     },
     {
       "id": "food:mext-8-2023:07107",
@@ -120,7 +140,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "茶碗 1 杯",
+        "grossGrams": 150,
+        "refusePercent": 0
+      }
     },
     {
       "id": "food:mext-8-2023:01085",
@@ -148,7 +173,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 株",
+        "grossGrams": 160,
+        "refusePercent": 35
+      }
     },
     {
       "id": "food:mext-8-2023:06061",
@@ -166,7 +196,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:pectin"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 本",
+        "grossGrams": 135,
+        "refusePercent": 10
+      }
     },
     {
       "id": "food:mext-8-2023:06267",
@@ -175,7 +210,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 わ",
+        "grossGrams": 200,
+        "refusePercent": 10
+      }
     },
     {
       "id": "food:mext-8-2023:06032",
@@ -193,7 +233,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 節",
+        "grossGrams": 200,
+        "refusePercent": 20
+      }
     },
     {
       "id": "food:mext-8-2023:06136",
@@ -248,7 +293,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:beta-glucan"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 袋",
+        "grossGrams": 100,
+        "refusePercent": 15
+      }
     },
     {
       "id": "food:mext-8-2023:08028",
@@ -257,7 +307,12 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:beta-glucan"
-      ]
+      ],
+      "amountGuide": {
+        "unit": "1 パック",
+        "grossGrams": 90,
+        "refusePercent": 10
+      }
     },
     {
       "id": "food:mext-8-2023:09041",
@@ -344,7 +399,12 @@
       "id": "food:mext-8-2023:04032",
       "name": "木綿豆腐",
       "fiberGramsPer100g": 1.1,
-      "nutrientIDs": []
+      "nutrientIDs": [],
+      "amountGuide": {
+        "unit": "1 丁",
+        "grossGrams": 300,
+        "refusePercent": 0
+      }
     },
     {
       "id": "food:mext-8-2023:12004",
@@ -356,7 +416,12 @@
       "id": "food:mext-8-2023:11219",
       "name": "鶏むね肉",
       "fiberGramsPer100g": 0.0,
-      "nutrientIDs": []
+      "nutrientIDs": [],
+      "amountGuide": {
+        "unit": "1 枚",
+        "grossGrams": 280,
+        "refusePercent": 0
+      }
     },
     {
       "id": "food:mext-8-2023:10134",

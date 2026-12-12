@@ -72,9 +72,10 @@ final class RecordScreenTests: XCTestCase {
         }
     }
 
-    /// 食材を名前で絞り込んで選び、量を入れて保存する
+    /// 食材を名前で絞り込んで選ぶ。選ぶと量を入れずに記録され、食材を選ぶ画面が閉じることを確かめる
     @MainActor
-    private func addMeal(app: XCUIApplication, query: String, foodID: String, grams: String) {
+    private func selectFood(app: XCUIApplication, query: String, foodID: String) {
+        let mealRowCountBefore = count(app: app, identifier: "record_meal_row")
         element(app: app, identifier: "record_add_meal").tap()
         let searchField = app.searchFields.firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
@@ -83,8 +84,30 @@ final class RecordScreenTests: XCTestCase {
         let food = element(app: app, identifier: "record_food_\(foodID)")
         XCTAssertTrue(food.waitForExistence(timeout: timeout), "絞り込んだ一覧に \(foodID) が無い")
         food.tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: searchField)], timeout: timeout) == .completed,
+            "食材を選んでも食材を選ぶ画面が閉じない")
+        XCTAssertTrue(
+            XCTWaiter().wait(
+                for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", mealRowCountBefore + 1), object: app.descendants(matching: .any).matching(identifier: "record_meal_row"))],
+                timeout: timeout) == .completed,
+            "食材を選んでも食べたものの行が 1 行だけ増えない: \(count(app: app, identifier: "record_meal_row")) 行")
+    }
+
+    /// 最初の食べたものの行を押して量を直す画面を開き、量の入力欄が出るまで待って返す
+    @MainActor
+    private func openMealAmountSheet(app: XCUIApplication) -> XCUIElement {
+        element(app: app, identifier: "record_meal_row").tap()
         let gramsField = element(app: app, identifier: "record_meal_grams")
-        XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
+        XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "食べたものの行を押しても量を入れる画面が出ない")
+        return gramsField
+    }
+
+    /// 食材を選んで記録し、その行を押して量を入れて保存する
+    @MainActor
+    private func addMeal(app: XCUIApplication, query: String, foodID: String, grams: String) {
+        selectFood(app: app, query: query, foodID: foodID)
+        let gramsField = openMealAmountSheet(app: app)
         gramsField.tap()
         gramsField.typeText(grams)
         XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が \(grams) のまま保存のボタンが押せない")
@@ -175,10 +198,11 @@ final class RecordScreenTests: XCTestCase {
         deleteAllRows(app: app)
     }
 
-    /// 食材を選んで量を空のまま保存すると、その日の一覧に食材の名前だけの行が出て、食物繊維の量は出ず、関わる菌の札は出る。
-    /// 数でない量を入れた時は保存のボタンが押せない。画面のスクリーンショットを添付する。
+    /// 食材を選ぶと、量を入れずに記録が 1 件増えて食材を選ぶ画面が閉じ、行には食材の名前だけが出て、食物繊維の量は出ず、関わる菌の札は出る。
+    /// 行を押すと量を直す画面が開き、目安のある食材 (ごぼう) では目安が出る。0 g では保存のボタンが押せず空に戻すと押せて、量を入れて保存すると行に量と食物繊維の量が出る。
+    /// 量を入れても保存せずに閉じると量は変わらず、量のある記録を開き直すと入力欄は保存した量で始まる。目安の無い食材 (バナナ) の量を直す画面には目安が出ない。画面のスクリーンショットを添付する。
     @MainActor
-    func testMealWithoutGramsCanBeSaved() {
+    func testSelectingFoodRecordsMealWithoutGramsAndGramsCanBeEditedLater() {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
@@ -187,38 +211,164 @@ final class RecordScreenTests: XCTestCase {
         resetTuning(app: app)
         closeDeveloperMenu(app: app)
 
-        // 量が空なら保存でき、範囲の外の数 (0) では保存できない (保存できる境界の両側)
-        element(app: app, identifier: "record_add_meal").tap()
-        let searchField = app.searchFields.firstMatch
-        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
-        searchField.tap()
-        searchField.typeText("ごぼう")
-        element(app: app, identifier: "record_food_food:mext-8-2023:06084").tap()
-        let gramsField = element(app: app, identifier: "record_meal_grams")
-        XCTAssertTrue(gramsField.waitForExistence(timeout: timeout), "量を入れる画面が出ない")
-        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が空のまま保存のボタンが押せない")
-        gramsField.tap()
-        gramsField.typeText("0")
-        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: false), "量が 0 なのに保存のボタンが押せる")
-        // 入れた 0 を消して空に戻すと、また保存できる
-        gramsField.typeText(XCUIKeyboardKey.delete.rawValue)
-        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量を空に戻しても保存のボタンが押せない")
-        mealSaveButton(app: app).tap()
-
+        selectFood(app: app, query: "ごぼう", foodID: "food:mext-8-2023:06084")
         // ごぼうは 4 つの菌につながる (同梱のデータの線: イヌリン → 2 つ、不溶性食物繊維 → 2 つ)
         let row = element(app: app, identifier: "record_meal_row")
-        XCTAssertTrue(row.waitForExistence(timeout: timeout), "量の無い食べたものの行が出ない")
         XCTAssertTrue(row.staticTexts["ごぼう"].exists, "行に食材の名前だけの文字が無い")
         XCTAssertFalse(element(app: app, identifier: "record_meal_fiber").exists, "量の無い食べたものに食物繊維の量が出ている")
         XCTAssertEqual(count(app: app, identifier: "record_meal_bacterium"), 4)
         // 既定の調整値では関わる菌 1 種類ごとに 1 匹
         XCTAssertTrue(
             element(app: app, identifier: "record_meal_bacterium").label.hasSuffix(" 1 匹"), "量の無い食べたものの菌の札が 1 匹でない: \(element(app: app, identifier: "record_meal_bacterium").label)")
+        attachScreenshot(app: app, name: "record-meal-without-grams")
 
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "record-meal-without-grams"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        let gramsField = openMealAmountSheet(app: app)
+        // ごぼうの目安: 出どころの表の 1 本 180 g から成分表の廃棄率 10 % を除いた 162 g
+        let guide = element(app: app, identifier: "record_meal_amount_guide")
+        XCTAssertTrue(guide.waitForExistence(timeout: timeout), "ごぼうの量を直す画面に目安が出ない")
+        XCTAssertEqual(guide.label, "目安: 1 本で約 162 g (皮や根元など食べない部分を除いた重さ)")
+        attachScreenshot(app: app, name: "record-meal-amount-guide")
+        // 範囲の外の数 (0) では保存できず、消して空に戻すとまた保存できる (保存できる境界の両側)
+        // 量を入れても、保存せずに閉じると記録の量は変わらない
+        gramsField.tap()
+        gramsField.typeText("50")
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: gramsField)], timeout: timeout) == .completed,
+            "閉じるを押しても量を入れる画面が閉じない")
+        XCTAssertFalse(element(app: app, identifier: "record_meal_fiber").exists, "保存せずに閉じたのに食物繊維の量が出ている")
+        XCTAssertTrue(row.staticTexts["ごぼう"].exists, "保存せずに閉じたのに行の文字が変わった")
+        _ = openMealAmountSheet(app: app)
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が空のまま保存のボタンが押せない")
+        gramsField.tap()
+        gramsField.typeText("0")
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: false), "量が 0 なのに保存のボタンが押せる")
+        gramsField.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量を空に戻しても保存のボタンが押せない")
+        gramsField.typeText("100")
+        mealSaveButton(app: app).tap()
+        // ごぼう (100 g あたり食物繊維 5.7 g) を 100 g → 食物繊維 5.7 g
+        let fiber = element(app: app, identifier: "record_meal_fiber")
+        XCTAssertTrue(fiber.waitForExistence(timeout: timeout), "量を入れて保存しても食物繊維の量が出ない")
+        XCTAssertEqual(fiber.label, "5.7 g")
+        XCTAssertTrue(row.staticTexts["ごぼう 100 g"].exists, "量を入れて保存しても行に量が出ない")
+        XCTAssertEqual(count(app: app, identifier: "record_meal_row"), 1, "量を直すと食べたものの行が増えた")
+        // 量のある記録を開き直すと、入力欄は保存した量で始まる
+        XCTAssertEqual(openMealAmountSheet(app: app).value as? String, "100", "量のある記録の入力欄が保存した量で始まらない")
+        app.buttons["閉じる"].tap()
+
+        // 目安の無い食材は、量を直す画面に目安を出さない
+        deleteFirstRow(app: app, identifier: "record_meal_row")
+        selectFood(app: app, query: "バナナ", foodID: "food:mext-8-2023:07107")
+        _ = openMealAmountSheet(app: app)
+        XCTAssertFalse(element(app: app, identifier: "record_meal_amount_guide").exists, "目安の無いバナナの量を直す画面に目安が出ている")
+    }
+
+    /// 記録の画面に「活動」の文字が無く、歩いた記録の区切りは「歩いた時間」と出る。種類の名前を入れて足すと、その名前の区切りが並び、した時間を入れると行に出る。
+    /// 足してある種類と同じ名前と、歩いた記録の区切りと同じ名前では保存できない。足した種類を消すと、区切りとその種類の記録が消える。画面のスクリーンショットを添付する。
+    @MainActor
+    func testUserAddsActivityKindAndRecordsItsMinutes() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_walk").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        XCTAssertFalse(app.staticTexts["活動"].exists, "記録の画面に「活動」の文字がある")
+        XCTAssertTrue(app.staticTexts["歩いた時間"].exists, "歩いた記録の区切りに「歩いた時間」が無い")
+
+        addCustomActivityKind(app: app, name: "水泳")
+        let addMinutes = element(app: app, identifier: "record_add_custom_activity")
+        XCTAssertTrue(addMinutes.waitForExistence(timeout: timeout), "種類を足しても、その種類の区切りが出ない")
+        XCTAssertEqual(addMinutes.label, "水泳の時間を足す")
+        addMinutes.tap()
+        let minutesField = element(app: app, identifier: "record_custom_activity_minutes_input")
+        XCTAssertTrue(minutesField.waitForExistence(timeout: timeout), "水泳の時間を入れる画面が出ない")
+        minutesField.tap()
+        minutesField.typeText("45")
+        app.buttons.matching(identifier: "record_custom_activity_save").firstMatch.tap()
+        XCTAssertTrue(element(app: app, identifier: "record_custom_activity_row").waitForExistence(timeout: timeout), "水泳の記録の行が出ない")
+        XCTAssertEqual(element(app: app, identifier: "record_custom_activity_minutes").label, "45 分")
+        attachScreenshot(app: app, name: "record-custom-activity")
+
+        // 足してある種類と同じ名前・歩いた記録の区切りと同じ名前では保存できず、違う名前なら保存できる (保存できる境界の両側)
+        element(app: app, identifier: "record_add_custom_activity_kind").tap()
+        let nameField = element(app: app, identifier: "record_custom_activity_kind_name_input")
+        XCTAssertTrue(nameField.waitForExistence(timeout: timeout), "種類を足す画面が出ない")
+        let saveButton = app.buttons.matching(identifier: "record_custom_activity_kind_save").firstMatch
+        nameField.tap()
+        nameField.typeText("水泳")
+        XCTAssertTrue(waitForEnabled(button: saveButton, isEnabled: false), "足してある種類と同じ名前で保存のボタンが押せる")
+        nameField.typeText("2")
+        XCTAssertTrue(waitForEnabled(button: saveButton, isEnabled: true), "足してある種類と違う名前で保存のボタンが押せない")
+        // 「水泳2」の 3 文字を消してから入れ直す
+        nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "歩いた時間")
+        XCTAssertTrue(waitForEnabled(button: saveButton, isEnabled: false), "歩いた記録の区切りと同じ名前で保存のボタンが押せる")
+        attachScreenshot(app: app, name: "record-custom-activity-kind-sheet")
+
+        // 足した種類を消すと、区切りとその種類の記録が消える
+        XCTAssertTrue(element(app: app, identifier: "record_custom_activity_kind_row").waitForExistence(timeout: timeout), "種類を足す画面に足した種類が並ばない")
+        deleteFirstRow(app: app, identifier: "record_custom_activity_kind_row")
+        XCTAssertEqual(count(app: app, identifier: "record_custom_activity_kind_row"), 0, "種類を消しても、種類を足す画面の一覧に残っている")
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(
+                for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: element(app: app, identifier: "record_custom_activity_row"))],
+                timeout: timeout) == .completed,
+            "種類を消しても、その種類の記録の行が残っている")
+        XCTAssertFalse(element(app: app, identifier: "record_add_custom_activity").exists, "種類を消しても、その種類の区切りが残っている")
+    }
+
+    /// 足した種類の区切りは足した順に並ぶ。足した種類の記録の行を 1 件左へなぞって消すと、その行だけが消え、種類の区切りとほかの種類の記録は残る。
+    @MainActor
+    func testCustomActivityKindsAreOrderedAndOneRecordCanBeDeleted() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_custom_activity_kind").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        addCustomActivityKind(app: app, name: "水泳")
+        addCustomActivityKind(app: app, name: "ヨガ")
+        let addMinutesButtons = app.descendants(matching: .any).matching(identifier: "record_add_custom_activity")
+        XCTAssertEqual(addMinutesButtons.count, 2, "足した 2 つの種類の区切りが並ばない")
+        XCTAssertEqual(addMinutesButtons.element(boundBy: 0).label, "水泳の時間を足す", "先に足した種類が上に並ばない")
+        XCTAssertEqual(addMinutesButtons.element(boundBy: 1).label, "ヨガの時間を足す", "後に足した種類が下に並ばない")
+        XCTAssertLessThan(addMinutesButtons.element(boundBy: 0).frame.minY, addMinutesButtons.element(boundBy: 1).frame.minY, "先に足した種類の区切りが画面の上にない")
+
+        addCustomActivityMinutes(app: app, kindIndex: 0, minutes: "30")
+        addCustomActivityMinutes(app: app, kindIndex: 1, minutes: "20")
+        XCTAssertEqual(count(app: app, identifier: "record_custom_activity_row"), 2, "2 つの種類の記録の行が並ばない")
+
+        // 上の行 (水泳の 30 分) を消す
+        deleteFirstRow(app: app, identifier: "record_custom_activity_row")
+        XCTAssertEqual(count(app: app, identifier: "record_custom_activity_row"), 1)
+        XCTAssertEqual(element(app: app, identifier: "record_custom_activity_minutes").label, "20 分", "消していないヨガの記録が残らない")
+        XCTAssertEqual(addMinutesButtons.count, 2, "記録の行を消すと、種類の区切りまで消える")
+    }
+
+    /// `kindIndex` 番目 (上から、0 始まり) の種類の区切りの「＋」から時間を入れて保存し、入力の画面が閉じるまで待つ
+    @MainActor
+    private func addCustomActivityMinutes(app: XCUIApplication, kindIndex: Int, minutes: String) {
+        app.descendants(matching: .any).matching(identifier: "record_add_custom_activity").element(boundBy: kindIndex).tap()
+        let minutesField = element(app: app, identifier: "record_custom_activity_minutes_input")
+        XCTAssertTrue(minutesField.waitForExistence(timeout: timeout), "時間を入れる画面が出ない")
+        minutesField.tap()
+        minutesField.typeText(minutes)
+        app.buttons.matching(identifier: "record_custom_activity_save").firstMatch.tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: minutesField)], timeout: timeout) == .completed,
+            "時間を保存しても、入力の画面が閉じない")
+    }
+
+    /// 記録する種類を足す画面を開き、名前を入れて保存し、画面が閉じるまで待つ
+    @MainActor
+    private func addCustomActivityKind(app: XCUIApplication, name: String) {
+        element(app: app, identifier: "record_add_custom_activity_kind").tap()
+        let nameField = element(app: app, identifier: "record_custom_activity_kind_name_input")
+        XCTAssertTrue(nameField.waitForExistence(timeout: timeout), "種類を足す画面が出ない")
+        nameField.tap()
+        nameField.typeText(name)
+        app.buttons.matching(identifier: "record_custom_activity_kind_save").firstMatch.tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: nameField)], timeout: timeout) == .completed,
+            "種類を保存しても、種類を足す画面が閉じない")
     }
 
     /// 食材を選ぶ画面で、名前で絞り込むと当たる食材だけが残る。画面のスクリーンショットを添付する。

@@ -5,8 +5,8 @@ import SwiftUI
 /// 記録の保存に失敗した時に書き出すログ
 private let recordLogger = Logger(subsystem: "com.bannzai.kingram", category: "record")
 
-/// 1 日分の記録の一覧。食べたもの・活動・お通じ・実感の 4 つの区切りに、その日の記録を並べ、入れる操作を置く。
-/// 食べたもの・活動・お通じの行は左へなぞると消せる。
+/// 1 日分の記録の一覧。食べたもの・歩いた時間・利用者が足した活動の種類ごと・お通じ・実感の区切りに、その日の記録を並べ、入れる操作を置く。
+/// 活動の区切りの見出しには「活動」ではなく種類の名前を出す。食べたもの・活動・お通じの行は左へなぞると消せる。食べたものの行を押すと量を直す画面を出す。
 struct RecordDayList: View {
     /// 並べる日 (その日の 0 時)
     let selectedDay: Date
@@ -19,6 +19,10 @@ struct RecordDayList: View {
     @Query private var meals: [MealRecord]
     /// その日の歩いた記録 (歩いた日時の順)
     @Query private var walks: [WalkRecord]
+    /// 利用者が足した活動の種類 (足した順)
+    @Query(sort: \CustomActivityKind.createdDateTime) private var customActivityKinds: [CustomActivityKind]
+    /// その日の、利用者が足した種類の記録 (した日時の順)
+    @Query private var customActivityRecords: [CustomActivityRecord]
     /// その日のお通じ (あった日時の順)
     @Query private var stools: [StoolRecord]
     /// その日の実感。1 日 1 件
@@ -33,8 +37,14 @@ struct RecordDayList: View {
 
     /// 食材を選ぶ画面を出しているか
     @State private var isFoodPickerPresented = false
+    /// 量を直す画面を出している食べたもの。出していない時は nil
+    @State private var editingMeal: MealRecord?
     /// 歩いた時間を入れる画面を出しているか
     @State private var isWalkInputPresented = false
+    /// した時間を入れる画面を出している、利用者が足した種類。出していない時は nil
+    @State private var inputCustomActivityKind: CustomActivityKind?
+    /// 活動の種類を足す画面を出しているか
+    @State private var isCustomActivityKindSheetPresented = false
 
     /// `selectedDay` の日の記録を読む一覧を作る。@Query の条件を日ごとに変えるため init で作る
     init(selectedDay: Date, master: Master) {
@@ -45,6 +55,7 @@ struct RecordDayList: View {
         let end = interval.end
         _meals = Query(filter: #Predicate<MealRecord> { $0.eatenDateTime >= start && $0.eatenDateTime < end }, sort: \.eatenDateTime)
         _walks = Query(filter: #Predicate<WalkRecord> { $0.walkedDateTime >= start && $0.walkedDateTime < end }, sort: \.walkedDateTime)
+        _customActivityRecords = Query(filter: #Predicate<CustomActivityRecord> { $0.doneDateTime >= start && $0.doneDateTime < end }, sort: \.doneDateTime)
         _stools = Query(filter: #Predicate<StoolRecord> { $0.passedDateTime >= start && $0.passedDateTime < end }, sort: \.passedDateTime)
         let selectedFeltDate = feltDate(dateTime: selectedDay, timeZone: .current)
         self.selectedFeltDate = selectedFeltDate
@@ -57,7 +68,12 @@ struct RecordDayList: View {
         List {
             Section {
                 ForEach(meals) { meal in
+                    // Button で包んだ時に行の中の要素 (食物繊維の量・菌の札) の識別子を UI テストから読めるかを確かめていないため、要素の組み立てを変えずに押す操作だけを足す
                     MealRow(meal: meal, master: master, tuning: tuningStore.tuning)
+                        .contentShape(Rectangle())
+                        .onTapGesture { editingMeal = meal }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { editingMeal = meal }
                         .swipeActions { deleteButton(record: meal) }
                 }
             } header: {
@@ -92,7 +108,38 @@ struct RecordDayList: View {
                     .swipeActions { deleteButton(record: walk) }
                 }
             } header: {
-                sectionHeader(title: "活動", addLabel: "歩いた時間を足す", addIdentifier: "record_add_walk") { isWalkInputPresented = true }
+                sectionHeader(title: walkActivityTitle, addLabel: "歩いた時間を足す", addIdentifier: "record_add_walk") { isWalkInputPresented = true }
+            }
+            ForEach(customActivityKinds) { kind in
+                Section {
+                    ForEach(customActivityRecords.filter { $0.kindID == kind.id }) { record in
+                        HStack {
+                            Text(kind.name)
+                                .font(.system(size: 15, weight: .semibold))
+                            Spacer()
+                            Text("\(record.minutes) 分")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Color.secondary)
+                                .accessibilityIdentifier("record_custom_activity_minutes")
+                        }
+                        .foregroundStyle(Color.primary)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("record_custom_activity_row")
+                        .swipeActions { deleteButton(record: record) }
+                    }
+                } header: {
+                    sectionHeader(title: kind.name, addLabel: "\(kind.name)の時間を足す", addIdentifier: "record_add_custom_activity") { inputCustomActivityKind = kind }
+                }
+            }
+            Section {
+                Button {
+                    isCustomActivityKindSheetPresented = true
+                } label: {
+                    Label("記録する種類を足す", systemImage: "plus")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Palette.green)
+                }
+                .accessibilityIdentifier("record_add_custom_activity_kind")
             }
             Section {
                 StoolFormPicker { form in
@@ -137,15 +184,44 @@ struct RecordDayList: View {
         .scrollContentBackground(.hidden)
         .environment(\.locale, Locale(identifier: "ja_JP"))
         .sheet(isPresented: $isFoodPickerPresented) {
-            FoodPickerSheet(master: master) { food, grams in
-                insertAndSave(record: MealRecord(eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: food.id, grams: grams))
+            FoodPickerSheet(master: master) { food in
+                insertAndSave(record: MealRecord(eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: food.id, grams: nil))
                 isFoodPickerPresented = false
             }
         }
+        .sheet(item: $editingMeal) { meal in
+            MealAmountSheet(meal: meal, master: master) { grams in
+                do {
+                    try updateMealGrams(meal: meal, grams: grams, context: modelContext)
+                } catch {
+                    recordLogger.error("記録を保存できない: \(error)")
+                }
+                editingMeal = nil
+            }
+        }
         .sheet(isPresented: $isWalkInputPresented) {
-            WalkInputSheet { minutes in
+            ActivityMinutesInputSheet(title: walkActivityTitle, identifierPrefix: "record_walk") { minutes in
                 insertAndSave(record: WalkRecord(walkedDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), minutes: minutes))
                 isWalkInputPresented = false
+            }
+        }
+        .sheet(item: $inputCustomActivityKind) { kind in
+            ActivityMinutesInputSheet(title: "\(kind.name)の時間", identifierPrefix: "record_custom_activity") { minutes in
+                insertAndSave(
+                    record: CustomActivityRecord(kindID: kind.id, doneDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), minutes: minutes))
+                inputCustomActivityKind = nil
+            }
+        }
+        .sheet(isPresented: $isCustomActivityKindSheetPresented) {
+            CustomActivityKindSheet(kinds: customActivityKinds) { name in
+                insertAndSave(record: CustomActivityKind(name: name, createdDateTime: .now))
+                isCustomActivityKindSheetPresented = false
+            } onDelete: { kind in
+                do {
+                    try deleteCustomActivityKind(kind: kind, context: modelContext)
+                } catch {
+                    recordLogger.error("記録を保存できない: \(error)")
+                }
             }
         }
     }

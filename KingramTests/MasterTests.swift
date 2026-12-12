@@ -111,4 +111,27 @@ struct MasterTests {
         #expect(burdock.fiberGramsPer100g == 5.7)
         #expect(burdock.role == .grow)
     }
+
+    /// 量の目安は、資料で確かめた 13 品目だけが持つ (確かめられない食材には目安を出さない。issue #89)。
+    /// 1 つ分の重さは 0 g より大きく、廃棄率は 0 % 以上 100 % 未満で、数え方は空でない。
+    @Test func amountGuidesAreOnlyOnCheckedFoodsAndInRange() {
+        #expect(
+            Set(master.foods.filter { $0.amountGuide != nil }.map(\.id))
+                == Set(
+                    ["06084", "06153", "06223", "06007", "06214", "06263", "06267", "06317", "08001", "08028", "04032", "01088", "11219"].map { "food:mext-8-2023:\($0)" }))
+        for food in master.foods {
+            guard let guide = food.amountGuide else { continue }
+            #expect(guide.grossGrams > 0, "\(food.id) の 1 つ分の重さが 0 g 以下")
+            #expect((0..<100).contains(guide.refusePercent), "\(food.id) の廃棄率が 0 % 以上 100 % 未満でない")
+            #expect(!guide.unit.trimmingCharacters(in: .whitespaces).isEmpty, "\(food.id) の数え方が空")
+        }
+    }
+
+    /// ごぼうの目安は、出どころの表の 1 本 180 g と、成分表の ごぼう 根 生 (06084) の廃棄率 10 % で入っている。
+    @Test func burdockAmountGuideHasTheValuesFromTheSources() throws {
+        let guide = try #require(master.foods.first { $0.id == "food:mext-8-2023:06084" }?.amountGuide)
+        #expect(guide.unit == "1 本")
+        #expect(guide.grossGrams == 180)
+        #expect(guide.refusePercent == 10)
+    }
 }
