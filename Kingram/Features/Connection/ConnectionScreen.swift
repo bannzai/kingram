@@ -1,6 +1,19 @@
 import SwiftData
 import SwiftUI
 
+/// つながりの画面が光らせる道筋の起点を返す。
+/// 利用者が選んだ起点 `selection` があればそれを返す。ただし今週食べたもの `weekEatenFoodIDs` が空の時の `.eaten` (今週食べたものを選んだ後に週が変わった・記録を消した時) は、
+/// 押せないカードを選択済みのまま何も光らせないことになるため、選んでいない時と同じに扱う。
+/// 選んでいない時は、今週食べたものがあれば `.eaten`、無ければ同梱のデータの先頭の食材 `firstFoodID` を返す。食材が 1 つも無ければ nil
+func shownConnectionSelection(
+    selection: ConnectionScreen.Selection?, weekEatenFoodIDs: Set<Food.ID>, firstFoodID: Food.ID?
+) -> ConnectionScreen.Selection? {
+    if let selection, !(selection == .eaten && weekEatenFoodIDs.isEmpty) {
+        return selection
+    }
+    return weekEatenFoodIDs.isEmpty ? firstFoodID.map { .food($0) } : .eaten
+}
+
 /// つながりの画面。食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の 5 段を上から並べて線でつなぎ、
 /// 選んだ食材 (または今週食べた食材の全て) から線をたどって届く要素と線だけを光らせ、ほかの要素を薄くする。
 /// 上に、今週集めた菌の種類の数と、今週食べたものからたどる切り替えを出す。段の中は画面の幅で折り返し、5 段が画面に収まらない時は縦にスクロールする。
@@ -33,7 +46,7 @@ struct ConnectionScreen: View {
     var body: some View {
         let interval = oneWeekInterval(now: now, calendar: .current)
         let weekEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
-        let shownSelection: Selection? = selection ?? (weekEatenFoodIDs.isEmpty ? master.foods.first.map { Selection.food($0.id) } : Selection.eaten)
+        let shownSelection = shownConnectionSelection(selection: selection, weekEatenFoodIDs: weekEatenFoodIDs, firstFoodID: master.foods.first?.id)
         let shownFoodIDs: Set<Food.ID> = switch shownSelection {
         case let .food(foodID): [foodID]
         case .eaten: weekEatenFoodIDs

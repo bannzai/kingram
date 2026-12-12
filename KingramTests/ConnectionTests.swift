@@ -162,3 +162,25 @@ struct ConnectionTests {
             ) == ["f1", "f-removed"])
     }
 }
+
+/// つながりの画面が光らせる起点の選び方のテスト。
+struct ShownConnectionSelectionTests {
+    /// 選んでいない時は、今週食べたものがあれば今週食べたもの、無ければ先頭の食材
+    @Test func defaultsToEatenOrFirstFood() {
+        #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: ["f1"], firstFoodID: "f0") == .eaten)
+        #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: [], firstFoodID: "f0") == .food("f0"))
+        #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: [], firstFoodID: nil) == nil)
+    }
+
+    /// 今週食べたものを選んだ後に今週食べたものが空になった時は、選んでいない時と同じく先頭の食材に戻る。空でなければ選んだまま
+    @Test func eatenSelectionFallsBackWhenWeekBecomesEmpty() {
+        #expect(shownConnectionSelection(selection: .eaten, weekEatenFoodIDs: [], firstFoodID: "f0") == .food("f0"))
+        #expect(shownConnectionSelection(selection: .eaten, weekEatenFoodIDs: ["f1"], firstFoodID: "f0") == .eaten)
+    }
+
+    /// 食材を選んでいる時は、今週食べたものの有無にかかわらずその食材
+    @Test func foodSelectionIsKept() {
+        #expect(shownConnectionSelection(selection: .food("f2"), weekEatenFoodIDs: [], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selection: .food("f2"), weekEatenFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
+    }
+}
