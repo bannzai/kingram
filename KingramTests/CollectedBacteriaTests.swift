@@ -34,9 +34,9 @@ struct CollectedBacteriaTests {
             Metabolite(id: "m3", name: "代謝物 3", effectIDs: ["e-removed", "e3"]),
         ],
         effects: [
-            Effect(id: "e1", name: "作用 1", summary: "", isUnderStudy: false),
-            Effect(id: "e2", name: "作用 2", summary: "", isUnderStudy: false),
-            Effect(id: "e3", name: "作用 3", summary: "", isUnderStudy: true),
+            Effect(id: "e1", name: "作用 1", summary: ""),
+            Effect(id: "e2", name: "作用 2", summary: ""),
+            Effect(id: "e3", name: "作用 3", summary: ""),
         ]
     )
 
