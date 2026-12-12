@@ -157,9 +157,8 @@ struct GutSNSScreen: View {
         case .mine:
             await timeline.load(
                 source: gutPostSource,
-                request: gutPostRequest(
-                    meals: meals, walks: walks, stools: stools, interval: dayInterval(date: .now, calendar: .current), master: master ?? recordScreenMaster,
-                    tuning: tuningStore.tuning))
+                request: gutSNSPostRequest(
+                    meals: meals, walks: walks, stools: stools, day: dayInterval(date: .now, calendar: .current), master: master, tuning: tuningStore.tuning))
         case .following:
             if let server {
                 await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)

@@ -258,7 +258,8 @@ struct GutSNSTimelineTests {
         let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .zero, now: { testDay.start }) }
         await source.waitUntilWaiting(count: 1)
         let open = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10)) }
-        // 画面を開いた時の受け取りが、待ちに入るまで進める
+        // 画面を開いた時の受け取りが、待ちに入るまで進める。20 回: load の中で待ちに入るまでの中断は task の開始と `receiving.value` の 2 つで、
+        // 並んで動くほかの task に順番を譲っても足りる回数として、2 の 10 倍にした
         for _ in 0..<20 {
             await Task.yield()
         }
@@ -267,6 +268,25 @@ struct GutSNSTimelineTests {
         await prefetch.value
         await open.value
         #expect(loadedPostIDs(phase: timeline.phase) == posts.map(\.id))
+    }
+
+    /// 先読みの受け取りの途中に同じ依頼で画面を開き、その受け取りが失敗した時は、`source` を 1 回だけ呼び、どちらも失敗の段階にする
+    /// (合流した側が受け取り直さずに失敗を出す。引っ張って更新すれば受け取り直せる)
+    @Test func loadJoinedToFailingPrefetchShowsFailure() async {
+        let source = GatedGutPostSource()
+        let timeline = GutSNSTimeline()
+        let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .zero, now: { testDay.start }) }
+        await source.waitUntilWaiting(count: 1)
+        let open = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10)) }
+        // 20 回: loadJoinsInFlightPrefetchOfSameRequest と同じ
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        #expect(source.waitingCalls.count == 1)
+        source.finish(callIndex: 0, result: .failure(FailingGutPostSource.Failure()))
+        await prefetch.value
+        await open.value
+        #expect(isFailed(phase: timeline.phase))
     }
 
     /// 待つ間に取り消された先読み (続けて記録が変わった時) は、`source` を呼ばず、段階も変えない。

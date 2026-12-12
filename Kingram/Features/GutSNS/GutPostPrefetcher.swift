@@ -29,9 +29,7 @@ struct GutPostPrefetcher: View {
         let today = dayInterval(date: .now, calendar: .current)
         Color.clear
             .onChange(
-                of: gutPostRequest(
-                    meals: meals, walks: walks, stools: stools, interval: today, master: master ?? recordScreenMaster,
-                    tuning: tuningStore.tuning)
+                of: gutSNSPostRequest(meals: meals, walks: walks, stools: stools, day: today, master: master, tuning: tuningStore.tuning)
             ) { _, request in
                 changedRequest = request
                 changedRequestDay = today

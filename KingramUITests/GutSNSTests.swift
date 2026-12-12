@@ -96,11 +96,28 @@ final class GutSNSTests: XCTestCase {
         // 4 秒: 先読みの待ち (2 秒) の後に、先読みの受け取りが終わるまでの余裕
         sleep(4)
         openTab(app: app, title: "腸内SNS")
-        // 開いた直後 (待たずに) 読み込みの表示を挟まず、先読みした投稿が出ている
+        // 画面が出るのを待ってから (投稿は待たずに) 読み込みの表示が無いことを見る。画面が出る前に見ると、先読みが無くても通るため
+        XCTAssertTrue(navigationBar(app: app, title: "腸内SNS").waitForExistence(timeout: uiTestWaitTimeout), "腸内SNS の画面が出ない")
         XCTAssertFalse(app.descendants(matching: .any)["gut_sns_loading"].exists, "記録の後に開いたのに読み込みの表示が出ている")
         // 開いた時の受け取り直しが 2 回目になる (1 回目は記録の後の先読み。開いた時の受け取り直しはすぐ返るため、1 回目の投稿は確かめる前に入れ替わっていることがある)
         XCTAssertTrue(
             postElement(app: app, text: "受け取り 2 回目").waitForExistence(timeout: uiTestWaitTimeout), "開いた時の受け取り直しの投稿に入れ替わらない")
+    }
+
+    /// アプリを開いただけで何も記録しなければ、腸内SNS のタブを開く前に投稿を受け取らない (issue #90)。
+    /// 何回目の受け取りかを本文に書く `GutPostSource` で、先読みの待ち (2 秒) を過ぎてから開いた時の受け取りが 1 回目になることを確かめる。
+    /// アプリを開いた時の依頼でも先読みする実装では、開いた時の受け取りが 2 回目になって落ちる
+    @MainActor
+    func testOpeningAppWithoutRecordingDoesNotPrefetch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
+        app.launch()
+        XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: uiTestWaitTimeout), "記録の画面が出ない")
+        // 4 秒: testRecordingPrefetchesPostsBeforeOpeningTab と同じ。先読みがあれば受け取りが終わっている長さ
+        sleep(4)
+        openTab(app: app, title: "腸内SNS")
+        XCTAssertTrue(
+            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: uiTestWaitTimeout), "開いた時の受け取りが 1 回目でない (アプリを開いただけで先読みした)")
     }
 
     /// 本文に `text` を含む投稿の行。投稿の行は中の文字を 1 つの要素にまとめて読み上げるため、行の label で探す
