@@ -174,9 +174,15 @@ struct LanguageModelGutPostSourceTests {
         }
     }
 
-    /// Xcode 27 より前の SDK でビルドしたビルド (CI と配布) では、Private Cloud Compute のモデルを作らない
-    @Test func privateCloudComputeWriterIsNilBeforeSwift64() {
-        #if !compiler(>=6.4)
+    /// Private Cloud Compute のモデルは、Xcode 27 (Swift 6.4 以降) でビルドし iOS 27 以降で動いている時だけ作り、それ以外では作らない
+    @Test func privateCloudComputeWriterExistsOnlyWithSwift64AndIOS27() {
+        #if compiler(>=6.4)
+            if #available(iOS 27.0, *) {
+                #expect(makePrivateCloudComputeGutPostWriter() != nil)
+            } else {
+                #expect(makePrivateCloudComputeGutPostWriter() == nil)
+            }
+        #else
             #expect(makePrivateCloudComputeGutPostWriter() == nil)
         #endif
     }

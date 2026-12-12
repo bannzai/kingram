@@ -1,10 +1,10 @@
-#if DEBUG
+#if DEVELOPER_MENU
     import SwiftData
     import SwiftUI
     import UIKit
 
     extension View {
-        /// ナビゲーションバーの右に開発者メニューを開くボタンを足す。NavigationStack の中の画面に付ける。DEBUG ビルドだけにある。
+        /// ナビゲーションバーの右に開発者メニューを開くボタンを足す。NavigationStack の中の画面に付ける。開発者メニューのあるビルド (`DEVELOPER_MENU`) だけにある。
         func developerMenuToolbar() -> some View {
             modifier(DeveloperMenuToolbar())
         }

@@ -91,7 +91,7 @@ struct ConnectionScreen: View {
         .onChange(of: scenePhase) { _, phase in
             now = weekReferenceDateAfterScenePhaseChange(current: now, scenePhase: phase, now: .now)
         }
-        #if DEBUG
+        #if DEVELOPER_MENU
             // 開発者メニューの「つながりの画面を 1 週間前に開いたままにする」: 開いたまま日をまたいだ状態を作り、日付が変わった時と前に戻った時の数え直しを画面から確かめるため
             .onReceive(NotificationCenter.default.publisher(for: .developerMenuKeepConnectionScreenOnPreviousWeek)) { _ in
                 if let previousWeek = Calendar.current.date(byAdding: .day, value: -7, to: .now) {

@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEVELOPER_MENU
     import Foundation
 
     /// 開発者メニューで変えられる調整値 1 つ。`Tuning` のプロパティごとに 1 つある。
