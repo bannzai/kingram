@@ -6,6 +6,12 @@
 # claude -p (Claude Code の CLI)。記録の文は llm_usage.py が stdin から読んで claude -p に渡す。本番の callable は 1 人 1 日の回数の上限に数えられ、腸を公開しているアカウントでは投稿が保存されるため使わない
 set -euo pipefail
 
+# 呼び出しごとの usage を記録する共通ヘルパー。リポジトリの外 (castle の skill) にあるため、無い Mac では 1 回目の前に止める
+if [ ! -f ~/.claude/skills/_shared/scripts/llm_usage.py ]; then
+  echo "~/.claude/skills/_shared/scripts/llm_usage.py が無い (呼び出しごとの usage を記録する共通ヘルパー)" >&2
+  exit 1
+fi
+
 out_dir=$(cd "$1" && pwd)
 runs=$2
 # 利用者の CLAUDE.md・hook・設定を読ませない (本番のサーバーと同じく、渡した指示の文だけで答えさせるため)。

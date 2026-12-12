@@ -46,12 +46,13 @@ nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPos
         "書き方は見本の投稿に合わせてください。句読点はなるべく使わず、改行と空白で区切ってください。",
         "次のことは書かないでください: 病名、宿主の体への効果の断定、病気の予防や体調の改善の断定、腸の状態を測ったように見える言い方、アドバイス。",
         "菌の一覧 (ID と名前):\n" + bacteria.map { "\($0.id) \($0.name)" }.joined(separator: "\n"),
-        "見本の投稿:\n" + String(
-            decoding: try encoder.encode(
-                samplePosts.compactMap { post in
-                    post.author.bacteriumID.map { GutPostDraft(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
-                }),
-            as: UTF8.self),
+        "見本の投稿:\n"
+            + String(
+                decoding: try encoder.encode(
+                    samplePosts.compactMap { post in
+                        post.author.bacteriumID.map { GutPostDraft(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
+                    }),
+                as: UTF8.self),
     ].joined(separator: "\n")
 }
 
@@ -67,7 +68,8 @@ nonisolated func gutPostPrompt(request: GutPostRequest) throws -> String {
 /// 日時は答えの順に `now` から 1 分ずつ前にする (タイムラインを答えの順のまま新しい順に並べるため)。ID は `makeID` で作る
 nonisolated func allowedGutPosts(drafts: [GutPostDraft], bacteria: [Bacterium], now: Date, makeID: () -> UUID = { UUID() }) -> [GutPost] {
     let knownBacteriumIDs = Set(bacteria.map(\.id))
-    return drafts
+    return
+        drafts
         .filter { draft in
             // 名前の 40 文字と @ の後ろの 30 文字は keepAllowedGutPosts と同じ上限 (見本の一番長いものの倍より長い)。
             // 長さは JavaScript の String.length と同じく UTF-16 の単位で数える (絵文字を含む投稿で 2 つの道の判定を揃えるため)
@@ -76,7 +78,9 @@ nonisolated func allowedGutPosts(drafts: [GutPostDraft], bacteria: [Bacterium], 
                 && knownBacteriumIDs.contains(draft.authorBacteriumID)
                 && !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 && draft.text.utf16.count <= maxGutPostTextLength
-                && !forbiddenGutPostWords.contains { draft.text.contains($0) || draft.authorName.contains($0) }
+                // 禁止する語は gut_posts.ts の includes と同じく UTF-16 の並びで探す。String.contains は文字 (書記素) の単位で比べるため、
+                // 「病」の後ろに異体字セレクタ (U+FE0F) が付いた本文を見逃す (2026-12-13 に Xcode 27 の Swift と Node で実測)
+                && !forbiddenGutPostWords.contains { draft.text.utf16.contains($0.utf16) || draft.authorName.utf16.contains($0.utf16) }
         }
         .prefix(maxGeneratedGutPosts)
         .enumerated()

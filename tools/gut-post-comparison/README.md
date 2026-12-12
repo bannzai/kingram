@@ -8,6 +8,7 @@ PCC は GitHub Actions の macOS の runner (仮想マシン) では動かない
 ## 前提
 
 - PCC の entitlement (`com.apple.developer.private-cloud-compute`) を Capability で有効にした App ID の、macOS の開発用 provisioning profile と、その profile に入っている Apple Development の証明書 (動かす Mac の Keychain にあるもの)。署名の無い実行ファイルは `ModelManagerError Code=1046` で、profile の無い ad hoc の署名で entitlement を付けると起動の時に止められる (issue #98 の実測)
+- Claude の道 (`run-claude.sh`) は、`claude` の CLI と、呼び出しごとの usage を記録する `~/.claude/skills/_shared/scripts/llm_usage.py` (bannzai/castle の skill の共通ヘルパー) を使う
 - 2026-12-12 の実行では、kingram の App ID で Capability を有効にしていないため、Capability を有効にしてある bannzai/poppo の App ID (`com.bannzai.poppo`) の macOS の開発用 profile (名前 `kingram issue-98 PCC probe (macOS dev)`) を作って使った
 
 ## 動かし方

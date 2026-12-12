@@ -127,18 +127,21 @@ struct LanguageModelGutPostSourceTests {
         #expect(
             allowedGutPosts(
                 drafts: [
-            GutPostDraft(authorName: valid.authorName, authorHandle: valid.authorHandle, authorBacteriumID: "bacterium:genus:unknown", text: valid.text),
-            validDraft(text: "便秘ぎみ"),
-            GutPostDraft(authorName: "ビフィズス菌@ダイエット中", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
-            GutPostDraft(authorName: "", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
-            GutPostDraft(authorName: String(repeating: "菌", count: 41), authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
-            GutPostDraft(authorName: valid.authorName, authorHandle: "Bifido", authorBacteriumID: valid.authorBacteriumID, text: valid.text),
-            GutPostDraft(authorName: valid.authorName, authorHandle: String(repeating: "a", count: 31), authorBacteriumID: valid.authorBacteriumID, text: valid.text),
-            GutPostDraft(authorName: valid.authorName, authorHandle: "", authorBacteriumID: valid.authorBacteriumID, text: valid.text),
-            validDraft(text: " \n "),
-            validDraft(text: String(repeating: "あ", count: 141)),
-            // 絵文字 1 つは UTF-16 で 2 つに数える (gut_posts.ts の String.length と同じ)。139 + 2 = 141 で上限を超える
-            validDraft(text: String(repeating: "あ", count: 139) + "🦠"),
+                    GutPostDraft(authorName: valid.authorName, authorHandle: valid.authorHandle, authorBacteriumID: "bacterium:genus:unknown", text: valid.text),
+                    validDraft(text: "便秘ぎみ"),
+                    // 禁止する語の後ろに異体字セレクタ (U+FE0F) が付いても、サーバーの includes と同じく捨てる
+                    validDraft(text: "病\u{FE0F}の話"),
+                    GutPostDraft(authorName: "ビフィズス菌@病\u{FE0F}", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
+                    GutPostDraft(authorName: "ビフィズス菌@ダイエット中", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
+                    GutPostDraft(authorName: "", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
+                    GutPostDraft(authorName: String(repeating: "菌", count: 41), authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
+                    GutPostDraft(authorName: valid.authorName, authorHandle: "Bifido", authorBacteriumID: valid.authorBacteriumID, text: valid.text),
+                    GutPostDraft(authorName: valid.authorName, authorHandle: String(repeating: "a", count: 31), authorBacteriumID: valid.authorBacteriumID, text: valid.text),
+                    GutPostDraft(authorName: valid.authorName, authorHandle: "", authorBacteriumID: valid.authorBacteriumID, text: valid.text),
+                    validDraft(text: " \n "),
+                    validDraft(text: String(repeating: "あ", count: 141)),
+                    // 絵文字 1 つは UTF-16 で 2 つに数える (gut_posts.ts の String.length と同じ)。139 + 2 = 141 で上限を超える
+                    validDraft(text: String(repeating: "あ", count: 139) + "🦠"),
                 ] + kept,
                 bacteria: bacteria,
                 now: now
