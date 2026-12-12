@@ -339,6 +339,29 @@ final class RecordScreenTests: XCTestCase {
         app.resetAuthorizationStatus(for: .health)
     }
 
+    /// 「ヘルスケアとつなぐ」を押して OS の許可の画面で許可しなかった時も、連携をすすめるボタンが消え、歩数が無い日の文が出る。
+    /// アプリは許可されたかを知れず、許可されていない時は歩数が無いように見えるため (`HealthStepsState` のコメントの Apple の文書)
+    @MainActor
+    func testDenyingHealthShowsNoStepsText() {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let connect = element(app: app, identifier: "record_health_connect")
+        XCTAssertTrue(connect.waitForExistence(timeout: timeout), "読み取りを頼む前に、ヘルスケアとつなぐボタンが無い")
+        connect.tap()
+        let dontAllow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow", "許可しない"])).firstMatch
+        XCTAssertTrue(dontAllow.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面に許可しないボタンが無い")
+        dontAllow.tap()
+        XCTAssertTrue(
+            healthStepsText(app: app, label: "ヘルスケアにこの日の歩数がありません").waitForExistence(timeout: timeout),
+            "許可しなかった後に、歩数が無い日の文が出ない")
+        XCTAssertFalse(connect.exists, "許可しなかった後も、ヘルスケアとつなぐボタンが残っている")
+        attachScreenshot(app: app, name: "record-health-denied")
+        // 後のテストに許可の状態を持ち越さない
+        app.resetAuthorizationStatus(for: .health)
+    }
+
     /// ヘルスケアに歩数がある日を選ぶと、その日の歩数の合計を読んで「8,000 歩」と出し、歩数が無い日 (今日) に切り替えると歩数が無い日の文に変わる。
     /// 開発者メニューからヘルスケアの前の日に見本の歩数 8,000 歩を書き (OS の許可の画面で書き込みと読み取りを許可する)、記録の画面で前の日と今日を切り替えて確かめる。
     /// 画面のスクリーンショットを添付する
