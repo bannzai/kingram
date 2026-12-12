@@ -1,22 +1,29 @@
 import SwiftUI
 
-/// 食べたものを足す画面。食材を名前で絞り込んで選び、量 (g) を入れるか空のまま保存する。
+/// 食べたものを足す画面。食材を名前で絞り込んで選ぶと、量を入れずにその食材を記録する (量は記録の行を押して後から直す。issue #89)。
 struct FoodPickerSheet: View {
     /// 食材の一覧を引く同梱のデータ
     let master: Master
-    /// 保存を押した時に、選んだ食材と量 (g) を渡す。量を入れずに保存した時の量は nil
-    let onSave: (Food, Double?) -> Void
+    /// 食材を選んだ時に、その食材を渡す。呼ぶのは 1 つの画面で 1 回だけ
+    let onSelect: (Food) -> Void
 
     /// 食材の名前の絞り込みの文字
     @State private var query = ""
+    /// 食材を選んだか。画面が閉じる動きの間にほかの行を押して、記録を 2 件入れないために持つ
+    @State private var isSelected = false
     /// 足さずに閉じる時に、この画面を閉じる
     @Environment(\.dismiss) private var dismiss
 
-    /// 食材の一覧と、選んだ食材の量の入力
+    /// 食材の一覧
     var body: some View {
         NavigationStack {
             List(matchingFoods(query: query, foods: master.foods)) { food in
-                NavigationLink(value: food.id) {
+                Button {
+                    if !isSelected {
+                        isSelected = true
+                        onSelect(food)
+                    }
+                } label: {
                     HStack {
                         Text(food.name)
                             .foregroundStyle(Color.primary)
@@ -25,17 +32,13 @@ struct FoodPickerSheet: View {
                             FoodRoleTag(role: role)
                         }
                     }
+                    .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("record_food_\(food.id)")
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "食材の名前")
             .navigationTitle("食材を選ぶ")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: Food.ID.self) { foodID in
-                if let food = master.foods.first(where: { $0.id == foodID }) {
-                    MealAmountForm(food: food, onSave: onSave)
-                }
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("閉じる") { dismiss() }
@@ -46,60 +49,86 @@ struct FoodPickerSheet: View {
     }
 }
 
-/// 選んだ食材の量 (g) を入れる画面。空のままか、`parseGrams(text:)` が読める数を入れると保存できる。
-struct MealAmountForm: View {
-    /// 選んだ食材
-    let food: Food
-    /// 保存を押した時に、食材と量 (g) を渡す。量を入れずに保存した時の量は nil
-    let onSave: (Food, Double?) -> Void
+/// 記録した食べたものの量 (g) を直す画面。空のままか、`parseGrams(text:)` が読める数を入れると保存できる。目安のある食材では 1 つ分の量の目安を出す。
+struct MealAmountSheet: View {
+    /// 量を直す食べたもの
+    let meal: MealRecord
+    /// 食材の名前・印・目安を引く同梱のデータ
+    let master: Master
+    /// 保存を押した時に、入れた量 (g) を渡す。量を空にして保存した時は nil
+    let onSave: (Double?) -> Void
 
     /// 入れている量の文字
-    @State private var gramsInput = ""
-    /// 保存を押したか。画面が閉じる動きの間にもう一度押して、同じ記録を 2 件入れないために持つ
+    @State private var gramsInput: String
+    /// 保存を押したか。画面が閉じる動きの間にもう一度押して、2 回書き換えないために持つ
     @State private var isSaved = false
     /// 量の入力欄に文字を入れられる状態か
     @FocusState private var isGramsFocused: Bool
+    /// 直さずに閉じる時に、この画面を閉じる
+    @Environment(\.dismiss) private var dismiss
 
-    /// 量の入力欄と、入れた量に含まれる食物繊維の量
+    /// 入力欄に今の量を入れて作る
+    init(meal: MealRecord, master: Master, onSave: @escaping (Double?) -> Void) {
+        self.meal = meal
+        self.master = master
+        self.onSave = onSave
+        _gramsInput = State(initialValue: mealGramsInputText(grams: meal.grams))
+    }
+
+    /// 量の入力欄と、目安と、入れた量に含まれる食物繊維の量
     var body: some View {
-        Form {
-            Section {
-                HStack {
-                    TextField("量", text: $gramsInput)
-                        .keyboardType(.decimalPad)
-                        .focused($isGramsFocused)
-                        .accessibilityIdentifier("record_meal_grams")
-                    Text("g")
-                        .foregroundStyle(Color.secondary)
-                }
-            } header: {
-                HStack {
-                    Text(food.name)
-                    if let role = food.role {
-                        FoodRoleTag(role: role)
+        let food = master.foods.first { $0.id == meal.foodID }
+        NavigationStack {
+            Form {
+                Section {
+                    HStack {
+                        TextField("量", text: $gramsInput)
+                            .keyboardType(.decimalPad)
+                            .focused($isGramsFocused)
+                            .accessibilityIdentifier("record_meal_grams")
+                        Text("g")
+                            .foregroundStyle(Color.secondary)
+                    }
+                } header: {
+                    HStack {
+                        // 同梱のデータから外した食材の記録は、名前を引けないため ID を出す
+                        Text(food?.name ?? meal.foodID)
+                        if let role = food?.role {
+                            FoodRoleTag(role: role)
+                        }
+                    }
+                    .textCase(nil)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let guide = food?.amountGuide {
+                            Text(amountGuideText(guide: guide))
+                                .accessibilityIdentifier("record_meal_amount_guide")
+                        }
+                        if let food, let grams = parseGrams(text: gramsInput) {
+                            Text("食物繊維 \(String(format: "%.1f", fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: grams))) g")
+                        }
                     }
                 }
-                .textCase(nil)
-            } footer: {
-                if let grams = parseGrams(text: gramsInput) {
-                    Text("食物繊維 \(String(format: "%.1f", fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: grams))) g")
-                }
             }
-        }
-        .navigationTitle("量を入れる")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("保存") {
-                    if canSaveMeal(isSaved: isSaved, gramsText: gramsInput) {
-                        isSaved = true
-                        onSave(food, parseGrams(text: gramsInput))
+            .navigationTitle("量を入れる")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        if canSaveMeal(isSaved: isSaved, gramsText: gramsInput) {
+                            isSaved = true
+                            onSave(parseGrams(text: gramsInput))
+                        }
                     }
+                    .disabled(!canSaveMeal(isSaved: isSaved, gramsText: gramsInput))
+                    .accessibilityIdentifier("record_meal_save")
                 }
-                .disabled(!canSaveMeal(isSaved: isSaved, gramsText: gramsInput))
-                .accessibilityIdentifier("record_meal_save")
             }
+            .onAppear { isGramsFocused = true }
         }
-        .onAppear { isGramsFocused = true }
+        .tint(Palette.green)
     }
 }

@@ -74,6 +74,18 @@ func parseMinutes(text: String) -> Int? {
     return minutes
 }
 
+/// 食材 1 つ分の量の目安を、量を直す画面に出す文字にする (例: 「目安: 1 本で約 162 g (皮や根元など食べない部分を除いた重さ)」)。
+/// 重さは、出どころの表の 1 つ分の重さから成分表の廃棄率の分を除いた、食べる部分の重さ (入れる量は食べた量のため) を、整数の g に四捨五入する。廃棄率が 0 の食材には括弧の説明を付けない。
+func amountGuideText(guide: FoodAmountGuide) -> String {
+    let text = "目安: \(guide.unit)で約 \(String(format: "%.0f", (guide.grossGrams * (100 - guide.refusePercent) / 100).rounded())) g"
+    return guide.refusePercent > 0 ? text + " (皮や根元など食べない部分を除いた重さ)" : text
+}
+
+/// 量を直す画面の入力欄に最初に入れておく文字。量を入れていない記録は空にする。
+func mealGramsInputText(grams: Double?) -> String {
+    grams.map { gramsText(grams: $0) } ?? ""
+}
+
 /// 食べた量 (g) を画面に出す文字にする。整数なら小数を付けず、端数があれば小数 1 桁にする。
 func gramsText(grams: Double) -> String {
     grams == grams.rounded() ? String(format: "%.0f", grams) : String(format: "%.1f", grams)
