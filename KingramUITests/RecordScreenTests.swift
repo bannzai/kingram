@@ -291,42 +291,6 @@ final class RecordScreenTests: XCTestCase {
         add(attachment)
     }
 
-    /// 記録の画面から開発者メニューを開き、`identifier` のボタンが押せる所までなぞって押して閉じ、記録の画面の `observed` が `condition` を満たすまで待つ。
-    /// 満たさなければ開発者メニューを開き直して同じボタンを押し直し、3 回押しても満たさなければ `failureMessage` に `observed` の今の label を添えて落とす。
-    /// CI の runner では、合成したタップがアプリに効かないことがある。run 48070880709 では「日付が変わった通知を送る」のタップが効かず、日付が前の日のまま落ちた (https://github.com/bannzai/kingram/issues/63 )。
-    /// 押し直してよいのは、2 回押しても `condition` の結果が変わらないボタンだけ (前の日に開いたままにするは今の時刻から前の日を求め、日付が変わった通知は 2 回目に何も変えず、記録を全部消すは何回押しても 0 件になる)。
-    /// `screenshotName` があれば、1 回目に押す前の開発者メニューをその名前で残す
-    @MainActor
-    private func tapDeveloperMenuButton(
-        app: XCUIApplication, identifier: String, observed: XCUIElement, condition: NSPredicate, failureMessage: String, screenshotName: String? = nil
-    ) {
-        let button = app.buttons[identifier]
-        var tapCount = 0
-        defer { recordRepeatedOperation(elementName: identifier, operationCount: tapCount) }
-        // 3 回: 効かなかったタップは 1 回ずつしか観測しておらず (issue #61・#63)、2 回押し直しても効かない時はボタンの側の不具合として落とす
-        for attempt in 0..<3 {
-            navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
-            XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが出ない")
-            // 6 回: 調整値の 12 行の下にある操作まで、画面 2 枚分あまりをなぞる上限
-            for _ in 0..<6 where !(button.exists && button.isHittable) {
-                app.swipeUp()
-            }
-            XCTAssertTrue(button.exists && button.isHittable, "開発者メニューに \(identifier) が無い")
-            if let screenshotName, attempt == 0 {
-                attachScreenshot(app: app, name: screenshotName)
-            }
-            button.tap()
-            tapCount += 1
-            closeDeveloperMenu(app: app)
-            XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "開発者メニューを閉じた後に記録の画面に戻らない")
-            // 閉じた後に確かめる: 開発者メニュー (シート) の裏の記録の画面の要素を XCUITest で読めるかは確かめていないため
-            if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: condition, object: observed)], timeout: timeout) == .completed {
-                return
-            }
-        }
-        XCTFail("\(failureMessage) (\(identifier) を 3 回押した): \(observed.label)")
-    }
-
     /// 実感を選んで保存した後に、開発者メニューで記録を全部消すと、実感の丸の選択も消える (保存データと画面の選択がずれない)。
     @MainActor
     func testFeelingFormFollowsDeletedRecords() {
@@ -339,6 +303,7 @@ final class RecordScreenTests: XCTestCase {
 
         tapDeveloperMenuButton(
             app: app,
+            screenTitle: "記録",
             identifier: "developer_menu_delete_all_records",
             observed: element(app: app, identifier: "record_feeling_\(levels[0].identifier)_\(levels[0].level)"),
             condition: NSPredicate(format: "isSelected == NO"),
@@ -365,16 +330,18 @@ final class RecordScreenTests: XCTestCase {
 
         tapDeveloperMenuButton(
             app: app,
+            screenTitle: "記録",
             identifier: "developer_menu_keep_record_screen_on_previous_day",
             observed: dateLabel,
             condition: NSPredicate(format: "label != %@", today),
             failureMessage: "開発者メニューで前の日に開いたままにしても日付が今日のまま",
-            screenshotName: "developer-menu-date-change"
+            beforeFirstTap: { self.attachScreenshot(app: app, name: "developer-menu-date-change") }
         )
         attachScreenshot(app: app, name: "record-kept-on-previous-day")
 
         tapDeveloperMenuButton(
             app: app,
+            screenTitle: "記録",
             identifier: "developer_menu_post_significant_time_change",
             observed: dateLabel,
             condition: NSPredicate(format: "label == %@", today),
@@ -397,6 +364,7 @@ final class RecordScreenTests: XCTestCase {
 
         tapDeveloperMenuButton(
             app: app,
+            screenTitle: "記録",
             identifier: "developer_menu_keep_record_screen_on_previous_day",
             observed: dateLabel,
             condition: NSPredicate(format: "label != %@", today),

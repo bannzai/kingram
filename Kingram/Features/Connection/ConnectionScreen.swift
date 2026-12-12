@@ -90,6 +90,14 @@ struct ConnectionScreen: View {
         .onChange(of: scenePhase) { _, phase in
             now = weekReferenceDateAfterScenePhaseChange(current: now, scenePhase: phase, now: .now)
         }
+        #if DEBUG
+            // 開発者メニューの「つながりの画面を 1 週間前に開いたままにする」: 開いたまま日をまたいだ状態を作り、日付が変わった時と前に戻った時の数え直しを画面から確かめるため
+            .onReceive(NotificationCenter.default.publisher(for: .developerMenuKeepConnectionScreenOnPreviousWeek)) { _ in
+                if let previousWeek = Calendar.current.date(byAdding: .day, value: -7, to: .now) {
+                    now = previousWeek
+                }
+            }
+        #endif
     }
 
     /// 今週集めた菌の種類の数 `collectedKindCount` を、同梱のデータの菌の種類の数と並べて出すカード。押すと、今週食べた `eatenFoodCount` 品の食材の全てからたどる道筋を光らせる。

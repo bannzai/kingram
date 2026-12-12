@@ -85,6 +85,56 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertTrue(selectedFoodName.label.hasPrefix("今週食べたもの"), "カードを押しても今週食べたものからたどる状態に戻らない: \(selectedFoodName.label)")
     }
 
+    /// 1 週間前を「今週」として開いたままのつながりの画面 (開いたまま日をまたいだ状態) は、日付が変わった通知が届いた時と、アプリが前に戻った時に、
+    /// 今日を末尾にした 1 週間で今週食べたものを数え直す。見本の 1 週間 (今日から 6 日前まで) は 1 週間前の週 (13 日前から 7 日前まで) に入らず、
+    /// その間は今週食べたものからたどれないため先頭の食材 (ごぼう) を出し、数え直すと今週食べたものからたどる状態に戻る
+    @MainActor
+    func testConnectionRecountsWeekAfterDateChangeAndReturningToForeground() {
+        let app = launchApp()
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
+        openTab(app: app, title: "つながり")
+        let selectedFoodName = app.staticTexts["connection_selected_food_name"]
+        XCTAssertTrue(selectedFoodName.waitForExistence(timeout: uiTestWaitTimeout))
+        app.buttons["connection_collected_bacteria"].tap()
+        XCTAssertEqual(selectedFoodName.label, "今週食べたもの 19 品")
+
+        tapDeveloperMenuButton(
+            app: app,
+            screenTitle: "つながり",
+            identifier: "developer_menu_keep_connection_screen_on_previous_week",
+            observed: selectedFoodName,
+            condition: NSPredicate(format: "label == %@", "ごぼう"),
+            failureMessage: "開発者メニューで 1 週間前に開いたままにしても、今週食べたものが無い時の先頭の食材にならない"
+        )
+        tapDeveloperMenuButton(
+            app: app,
+            screenTitle: "つながり",
+            identifier: "developer_menu_post_significant_time_change",
+            observed: selectedFoodName,
+            condition: NSPredicate(format: "label == %@", "今週食べたもの 19 品"),
+            failureMessage: "日付が変わった通知が届いても今週を数え直さない"
+        )
+
+        tapDeveloperMenuButton(
+            app: app,
+            screenTitle: "つながり",
+            identifier: "developer_menu_keep_connection_screen_on_previous_week",
+            observed: selectedFoodName,
+            condition: NSPredicate(format: "label == %@", "ごぼう"),
+            failureMessage: "開発者メニューで 1 週間前に開いたままにしても、今週食べたものが無い時の先頭の食材にならない"
+        )
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(
+            XCTWaiter().wait(
+                for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "今週食べたもの 19 品"), object: selectedFoodName)], timeout: uiTestWaitTimeout)
+                == .completed,
+            "前に戻っても今週を数え直さない: \(selectedFoodName.label)")
+    }
+
     /// 健康への作用の画面は、つながりのタブの上の切り替えで開き、タイトルが「健康への作用」に変わる。
     /// 10 領域の全てに数を出し、「研究中」の印はどこにも出ない。切り替えを戻すとつながりの画面に戻る。
     @MainActor
