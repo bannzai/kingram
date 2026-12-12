@@ -97,6 +97,11 @@ try FileManager.default.createDirectory(atPath: outDirectory, withIntermediateDi
 
 switch mode {
 case "pcc":
+    // 1...0 は作れず実行時に落ちるため、1 以上の整数でなければ使い方の誤りとして終える
+    guard let attempts = Int(arguments[2]), attempts >= 1 else {
+        FileHandle.standardError.write(Data("pcc <runs> の runs は 1 以上の整数にする\n".utf8))
+        exit(2)
+    }
     // 2 つの道へ同じ文を渡すため、指示の文と記録の文をファイルにも書く (run-claude.sh が Claude の道に渡す)
     try gutPostInstructions(bacteria: bacteria, samplePosts: samplePosts).write(toFile: "\(outDirectory)/instructions.txt", atomically: true, encoding: .utf8)
     for comparisonRequest in requests {
@@ -108,7 +113,7 @@ case "pcc":
     }
     var runs: [ComparisonRun] = []
     for comparisonRequest in requests {
-        for attempt in 1...(Int(arguments[2]) ?? 1) {
+        for attempt in 1...attempts {
             let start = Date()
             do {
                 let drafts = try await writer.drafts(

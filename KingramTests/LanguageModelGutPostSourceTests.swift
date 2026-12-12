@@ -116,7 +116,14 @@ struct LanguageModelGutPostSourceTests {
     /// 書き手の菌が一覧に無い・禁止する語を含む・名前や本文が空か長すぎる・@ の後ろの形が違う下書きは捨て、ちょうど上限の長さは残す
     @Test func dropsDraftsThatBreakRules() {
         let valid = validDraft()
-        let kept = [valid, validDraft(text: String(repeating: "あ", count: 140))]
+        // 上限ちょうど (本文 140 文字・名前 40 文字・handle 30 文字) と handle の下限 1 文字は残す
+        let kept = [
+            valid,
+            validDraft(text: String(repeating: "あ", count: 140)),
+            GutPostDraft(authorName: String(repeating: "菌", count: 40), authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: "名前 40 文字"),
+            GutPostDraft(authorName: valid.authorName, authorHandle: String(repeating: "a", count: 30), authorBacteriumID: valid.authorBacteriumID, text: "handle 30 文字"),
+            GutPostDraft(authorName: valid.authorName, authorHandle: "a", authorBacteriumID: valid.authorBacteriumID, text: "handle 1 文字"),
+        ]
         #expect(
             allowedGutPosts(
                 drafts: [
