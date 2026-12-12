@@ -1,31 +1,68 @@
+import SwiftData
 import SwiftUI
 
 /// つながりの画面。食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の 5 段を上から並べて線でつなぎ、
-/// 選んだ食材から線をたどって届く要素と線だけを光らせる。段の中は画面の幅で折り返し、5 段が画面に収まらない時は縦にスクロールする。
+/// 選んだ食材 (または今週食べた食材の全て) から線をたどって届く要素と線だけを光らせ、ほかの要素を薄くする。
+/// 上に、今週集めた菌の種類の数と、今週食べたものからたどる切り替えを出す。段の中は画面の幅で折り返し、5 段が画面に収まらない時は縦にスクロールする。
 struct ConnectionScreen: View {
+    /// 光らせる道筋の起点。
+    enum Selection: Equatable {
+        /// 食材 1 つ
+        case food(Food.ID)
+        /// 今週 (`oneWeekInterval(now:calendar:)`) 食べた食材の全て
+        case eaten
+    }
+
     /// 5 段に並べる同梱のデータ
     var master: Master = .bundled
-    /// 選んでいる食材。まだ選んでいない時は nil で、同梱のデータの先頭の食材を選んでいるものとして出す (見本が先頭のごぼうを選んだ状態のため)
-    @State private var selectedFoodID: Food.ID?
+    /// 集めた菌の数の計算に使う調整値
+    @Environment(TuningStore.self) private var tuningStore
+    /// 端末に保存した食べたもの
+    @Query private var meals: [MealRecord]
+    /// 端末に保存したお通じ (集めた菌の種類を菌の画面の 1 週間と同じ数にするため、旅立った菌を引く)
+    @Query private var stools: [StoolRecord]
+    /// 利用者が選んだ道筋の起点。まだ選んでいない時は nil で、今週食べたものがあれば今週食べたものを、無ければ同梱のデータの先頭の食材を選んでいるものとして出す
+    /// (自分が食べたものの道筋を開いてすぐ見せるため。記録が無い時は見本が先頭のごぼうを選んだ状態のため)
+    @State private var selection: Selection?
+    /// 「今週」の末尾の日を決める時刻。画面を開いたまま日をまたいだ時と、アプリが前に戻った時に今の時刻へ更新する (健康への作用の画面と同じ)
+    @State private var now: Date = .now
+    /// アプリが前にあるか。前に戻った時に `now` を更新するために見る
+    @Environment(\.scenePhase) private var scenePhase
 
-    /// 選んでいる食材の名前、5 段のつながり、選んでいる食材の食物繊維の量。画面の名前はつながりのタブのナビゲーションバー (`ConnectionTabScreen`) が出す
+    /// 今週集めた菌のカード、選んでいる起点の名前、5 段のつながり、選んでいる食材の食物繊維の量。画面の名前はつながりのタブのナビゲーションバー (`ConnectionTabScreen`) が出す
     var body: some View {
-        let selectedFood = master.foods.first { $0.id == selectedFoodID } ?? master.foods.first
+        let interval = oneWeekInterval(now: now, calendar: .current)
+        let weekEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
+        let shownSelection: Selection? = selection ?? (weekEatenFoodIDs.isEmpty ? master.foods.first.map { Selection.food($0.id) } : Selection.eaten)
+        let shownFoodIDs: Set<Food.ID> = switch shownSelection {
+        case let .food(foodID): [foodID]
+        case .eaten: weekEatenFoodIDs
+        case nil: []
+        }
+        let selectedFood: Food? = if case let .food(foodID) = shownSelection { master.foods.first { $0.id == foodID } } else { nil }
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
+                collectedCard(
+                    collectedKindCount: bacteriumCountRows(
+                        collected: collectedBacteria(meals: meals, stools: stools, interval: interval, master: master, tuning: tuningStore.tuning),
+                        master: master
+                    ).count,
+                    eatenFoodCount: weekEatenFoodIDs.count,
+                    isSelected: shownSelection == .eaten
+                )
                 HStack(alignment: .firstTextBaseline) {
                     Text("選んでいる食材")
                         .font(.footnote)
                         .foregroundStyle(Color.secondary)
                     Spacer()
                     // 同梱のデータに食材が 1 つも無い時は、選んでいる食材が無いため名前を出さない
-                    Text(selectedFood?.name ?? "")
+                    Text(shownSelection == .eaten ? "今週食べたもの \(weekEatenFoodIDs.count) 品" : selectedFood?.name ?? "")
                         .font(.footnote.bold())
                         .foregroundStyle(Color.primary)
                         .accessibilityIdentifier("connection_selected_food_name")
                 }
                 .padding(.horizontal, 4)
-                chain(litNodeIDs: selectedFood.map { reachableConnectionNodeIDs(foodID: $0.id, master: master) } ?? [], shownFoodID: selectedFood?.id)
+                chain(litNodeIDs: reachableConnectionNodeIDs(foodIDs: shownFoodIDs, master: master), shownFoodIDs: shownFoodIDs)
                 if let selectedFood {
                     fiberCard(food: selectedFood)
                 }
@@ -34,22 +71,67 @@ struct ConnectionScreen: View {
             .padding(.bottom, 16)
         }
         .background(Color(.systemGroupedBackground))
+        // 日付が変わった時 (0 時を過ぎた時・時計やタイムゾーンを変えた時) に iOS が送る通知
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = .now
+        }
+        .onChange(of: scenePhase) { _, phase in
+            now = weekReferenceDateAfterScenePhaseChange(current: now, scenePhase: phase, now: .now)
+        }
     }
 
-    /// 5 段の要素と段の間の線。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせる。
-    /// 食材の段は、選んでいる食材 `shownFoodID` (まだ選んでいない時は先頭の食材) から出る線だけを描く (41 品目の線がほかの食材の上に重なって道筋が読めなくなるため)。
-    private func chain(litNodeIDs: Set<String>, shownFoodID: Food.ID?) -> some View {
+    /// 今週集めた菌の種類の数 `collectedKindCount` を、同梱のデータの菌の種類の数と並べて出すカード。押すと、今週食べた `eatenFoodCount` 品の食材の全てからたどる道筋を光らせる。
+    /// 今週食べたものが無い時は押せず、記録すると集まることを出す。`isSelected` の時は、今週食べたものからたどっていることが分かるよう枠を緑にする。
+    /// 数える菌は菌の画面の 1 週間の一覧 (`bacteriumCountRows`) と同じにする (2 つの画面で数が食い違わないため)。
+    private func collectedCard(collectedKindCount: Int, eatenFoodCount: Int, isSelected: Bool) -> some View {
+        Button {
+            selection = .eaten
+        } label: {
+            // 文字の大きさ・余白・角丸は食物繊維のカード (`fiberCard`) にそろえた
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("今週集めた菌")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.primary)
+                    Spacer()
+                    Text("\(collectedKindCount)")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(Palette.green)
+                    Text("/ \(master.bacteria.count) 種類")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Color.secondary)
+                }
+                Text(eatenFoodCount > 0 ? "押すと 今週食べたものから菌までの道筋が光ります" : "食べたものを記録すると ここに菌が集まります")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+            // 2: 食材の要素の枠 (1) より太くし、カードが選ばれていることを枠だけで見分けられるようにした
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(isSelected ? Palette.green : Color.clear, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .disabled(eatenFoodCount == 0)
+        .accessibilityLabel(Text("今週集めた菌 \(collectedKindCount) / \(master.bacteria.count) 種類"))
+        .accessibilityIdentifier("connection_collected_bacteria")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// 5 段の要素と段の間の線。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせ、ほかの要素を薄くする。
+    /// 食材の段は、たどっている食材 `shownFoodIDs` から出る線だけを描く (41 品目の線がほかの食材の上に重なって道筋が読めなくなるため)。
+    private func chain(litNodeIDs: Set<String>, shownFoodIDs: Set<Food.ID>) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             tier(label: "食材", color: Palette.green) {
                 ForEach(master.foods) { food in
                     Button {
-                        self.selectedFoodID = food.id
+                        self.selection = .food(food.id)
                     } label: {
                         node(id: food.id, name: food.name, color: Palette.green, isLit: litNodeIDs.contains(food.id))
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("connection_food_\(food.id)")
-                    .accessibilityAddTraits(food.id == shownFoodID ? .isSelected : [])
+                    .accessibilityAddTraits(shownFoodIDs == [food.id] ? .isSelected : [])
                 }
             }
             tier(label: "栄養素", color: Palette.connectionNutrient) {
@@ -71,7 +153,7 @@ struct ConnectionScreen: View {
             GeometryReader { proxy in
                 let frames = anchors.mapValues { proxy[$0] }
                 Canvas { context, _ in
-                    for line in connectionLinesInDrawingOrder(master: master, shownFoodID: shownFoodID, litNodeIDs: litNodeIDs) {
+                    for line in connectionLinesInDrawingOrder(master: master, shownFoodIDs: shownFoodIDs, litNodeIDs: litNodeIDs) {
                         guard let from = frames[line.from], let to = frames[line.to] else {
                             continue
                         }
@@ -104,7 +186,7 @@ struct ConnectionScreen: View {
         }
     }
 
-    /// 段の要素 1 つ。光っている時は段の色で塗り、光っていない時は白地に薄い枠で出す。線を描くために位置を `ConnectionNodeBoundsKey` で渡す。
+    /// 段の要素 1 つ。光っている時は段の色で塗り、光っていない時は白地に薄い枠で、全体を薄くして出す。線を描くために位置を `ConnectionNodeBoundsKey` で渡す。
     private func node(id: String, name: String, color: Color, isLit: Bool) -> some View {
         // 文字の大きさと要素の高さは見本の `renderChain` (文字 10.5px・高さ 22px の角丸) に合わせ、左右の余白は 4 の刻みに寄せた
         Text(name)
@@ -115,9 +197,12 @@ struct ConnectionScreen: View {
             .frame(height: 22)
             .background(Capsule().fill(isLit ? color : Color(.secondarySystemGroupedBackground)))
             .overlay(Capsule().stroke(isLit ? color : Palette.connectionDimmed))
+            // 0.35: 光っている要素と見分けがつかないという owner の指摘 (issue #90) に対し、光っている要素だけが目立ち、
+            // 薄い要素も名前が読めて押せると分かる濃さとして選んだ (CI の UI テストのスクリーンショット connection-1-burdock で読めることを見た)
+            .opacity(isLit ? 1 : 0.35)
             .anchorPreference(key: ConnectionNodeBoundsKey.self, value: .bounds) { [id: $0] }
             .accessibilityIdentifier("connection_node_\(id)")
-            .accessibilityValue(isLit ? "光っている" : "")
+            .accessibilityValue(isLit ? "光っている" : "薄い")
     }
 
     /// 選んでいる食材の可食部 100 g あたりの食物繊維の量のカード。
@@ -216,5 +301,8 @@ nonisolated func flowLayoutFrames(sizes: [CGSize], width: CGFloat, spacing: CGFl
 }
 
 #Preview {
+    // Preview は端末の保存データに触れないよう、保存しない入れ物を使う (`.claude/rules/swiftdata.md`)
     ConnectionScreen()
+        .environment(try! TuningStore())
+        .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
 }
