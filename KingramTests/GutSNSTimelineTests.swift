@@ -335,7 +335,7 @@ struct GutSNSTimelineTests {
     /// 待った後の今が依頼を作った日の外 (日付が変わった後) の時は、前の日の記録を次の日の投稿にしないため `source` を呼ばず、段階も変えない。
     /// 日の終わりちょうどと日の始まりの 1 秒前は日の外として呼ばず、日の終わりの 1 秒前と日の始まりちょうどは同じ日として呼ぶ。
     // 日の始まりは testDay の長さ (24 時間) を書く。testDay は既定の actor (MainActor) の値で、@Test の引数からは読めないため
-    @Test(arguments: [(-1.0, true), (0.0, false), (1.0, false), (-24 * 60 * 60, true), (-24 * 60 * 60 - 1, false)])
+    @Test(arguments: [(-1.0, true), (0.0, false), (1.0, false), (-24.0 * 60 * 60, true), (-24.0 * 60 * 60 - 1, false)])
     func prefetchSkipsWhenDayChangedWhileWaiting(secondsFromDayEnd: TimeInterval, expectsCall: Bool) async {
         let server = CountingKingramServer(gutPostAnswer: .posts([]))
         let timeline = GutSNSTimeline()
