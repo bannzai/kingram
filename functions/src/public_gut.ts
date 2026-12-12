@@ -106,8 +106,9 @@ function publicationFollowCodes(publicGut: DocumentSnapshot): string[] {
 /**
  * `Following`・`PublicGutPost`・`StoolNotice` の文書 `document` が、`publicGut` の今の公開に向けたものかを返す。
  * 公開ごとの ID (`publicationID`) で比べる: 公開し直した人が前の公開のフォローの ID を選び直しても (`changeFollowCode`)、前の公開のフォロワー・投稿・知らせを今の公開のものにしないため。
- * `publicationID` を足す前に公開した `PublicGut` (持たない) は、文書のフォローの ID が今の公開の ID のどれかで、`Following` (`followedDateTime` を持つ) は今の公開の後にフォローしたものかで比べる
- * (その公開のまま前の公開の ID を選び直すと、前の公開のフォロワーとフォローの ID が一致するため、公開した日時より前のフォローを外す)
+ * `publicationID` を足す前に公開した `PublicGut` (持たない) は、文書も `publicationID` を持たず、文書のフォローの ID が今の公開の ID のどれかで、`Following` (`followedDateTime` を持つ) は今の公開の後にフォローしたものかで比べる
+ * (その公開のまま前の公開の ID を選び直すと、前の公開のフォロワーとフォローの ID が一致するため、公開した日時より前のフォローを外す。
+ * 親を読んだ後に公開し直して同じ ID を選ぶと、新しい公開の投稿と知らせが `publicationID` 付きで書かれるため、`publicationID` を持つ文書は外す)
  */
 function belongsToPublication({ document, publicGut }: { document: DocumentSnapshot; publicGut: DocumentSnapshot }): boolean {
   const publicationID = publicGut.get("publicationID") as string | undefined;
@@ -116,6 +117,7 @@ function belongsToPublication({ document, publicGut }: { document: DocumentSnaps
   }
   const followedDateTime = document.get("followedDateTime") as Timestamp | undefined;
   return (
+    (document.get("publicationID") ?? null) === null &&
     publicationFollowCodes(publicGut).includes(document.get("followCode") as string) &&
     (followedDateTime === undefined || followedDateTime.toMillis() >= (publicGut.get("publishedDateTime") as Timestamp).toMillis())
   );

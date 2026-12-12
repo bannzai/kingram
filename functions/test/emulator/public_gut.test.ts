@@ -412,6 +412,16 @@ describe("公開・フォロー・ブロック・削除", () => {
       text: "前から",
       postedDateTime: Timestamp.fromDate(now),
     });
+    // 親を読んだ後に公開し直して同じ ID を選んだ時に、新しい公開として書かれた投稿は出ない
+    await firestore.doc("publicGuts/bob/posts/p-next-publication").set({
+      id: "p-next-publication",
+      followCode: "ABCDEFGH",
+      publicationID: "next-publication",
+      authorName: "乳酸菌",
+      authorBacteriumID: "b",
+      text: "次の公開",
+      postedDateTime: Timestamp.fromDate(now),
+    });
     // 前の公開の ID で書かれた投稿 (親を読んだ後に公開し直した時に残りうるもの) は出ない
     await firestore.doc("publicGuts/bob/posts/p-previous").set({
       id: "p-previous",
