@@ -53,7 +53,7 @@ func isMealGramsInputSavable(text: String) -> Bool {
     text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parseGrams(text: text) != nil
 }
 
-/// 食べたものの保存のボタンで、今の入力を記録として入れてよいかを返す。一度保存した画面 (`isSaved` が true) では、閉じる動きの間にもう一度押されても入れない (同じ記録を 2 件入れないため)。
+/// 量を直す画面の保存のボタンで、今の入力で量を書き換えてよいかを返す。一度保存した画面 (`isSaved` が true) では、閉じる動きの間にもう一度押されても書き換えない (量を 2 回書き換えて Widget に 2 回描き直しを頼まないため)。
 func canSaveMeal(isSaved: Bool, gramsText: String) -> Bool {
     !isSaved && isMealGramsInputSavable(text: gramsText)
 }
@@ -81,9 +81,14 @@ func amountGuideText(guide: FoodAmountGuide) -> String {
     return guide.refusePercent > 0 ? text + " (皮や根元など食べない部分を除いた重さ)" : text
 }
 
-/// 量を直す画面の入力欄に最初に入れておく文字。量を入れていない記録は空にする。
+/// 量を直す画面の入力欄に最初に入れておく文字。保存した量を丸めずに表し、`parseGrams(text:)` で読み直すと同じ量に戻る。整数の量は小数点を付けない。量を入れていない記録は空にする。
 func mealGramsInputText(grams: Double?) -> String {
-    grams.map { gramsText(grams: $0) } ?? ""
+    grams.map { $0 == $0.rounded() ? String(format: "%.0f", $0) : "\($0)" } ?? ""
+}
+
+/// 食材を選ぶ画面で、押した食材を記録として入れてよいかを返す。一度選んだ画面 (`isSelected` が true) では、閉じる動きの間にほかの行を押されても入れない (同じ画面から記録を 2 件入れないため)。
+func canSelectFood(isSelected: Bool) -> Bool {
+    !isSelected
 }
 
 /// 食べた量 (g) を画面に出す文字にする。整数なら小数を付けず、端数があれば小数 1 桁にする。

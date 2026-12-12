@@ -19,7 +19,7 @@ struct FoodPickerSheet: View {
         NavigationStack {
             List(matchingFoods(query: query, foods: master.foods)) { food in
                 Button {
-                    if !isSelected {
+                    if canSelectFood(isSelected: isSelected) {
                         isSelected = true
                         onSelect(food)
                     }

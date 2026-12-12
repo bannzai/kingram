@@ -200,7 +200,7 @@ final class RecordScreenTests: XCTestCase {
 
     /// 食材を選ぶと、量を入れずに記録が 1 件増えて食材を選ぶ画面が閉じ、行には食材の名前だけが出て、食物繊維の量は出ず、関わる菌の札は出る。
     /// 行を押すと量を直す画面が開き、目安のある食材 (ごぼう) では目安が出る。0 g では保存のボタンが押せず空に戻すと押せて、量を入れて保存すると行に量と食物繊維の量が出る。
-    /// 目安の無い食材 (バナナ) の量を直す画面には目安が出ない。画面のスクリーンショットを添付する。
+    /// 量を入れても保存せずに閉じると量は変わらない。目安の無い食材 (バナナ) の量を直す画面には目安が出ない。画面のスクリーンショットを添付する。
     @MainActor
     func testSelectingFoodRecordsMealWithoutGramsAndGramsCanBeEditedLater() {
         let app = XCUIApplication()
@@ -229,6 +229,16 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertEqual(guide.label, "目安: 1 本で約 162 g (皮や根元など食べない部分を除いた重さ)")
         attachScreenshot(app: app, name: "record-meal-amount-guide")
         // 範囲の外の数 (0) では保存できず、消して空に戻すとまた保存できる (保存できる境界の両側)
+        // 量を入れても、保存せずに閉じると記録の量は変わらない
+        gramsField.tap()
+        gramsField.typeText("50")
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: gramsField)], timeout: timeout) == .completed,
+            "閉じるを押しても量を入れる画面が閉じない")
+        XCTAssertFalse(element(app: app, identifier: "record_meal_fiber").exists, "保存せずに閉じたのに食物繊維の量が出ている")
+        XCTAssertTrue(row.staticTexts["ごぼう"].exists, "保存せずに閉じたのに行の文字が変わった")
+        _ = openMealAmountSheet(app: app)
         XCTAssertTrue(waitForEnabled(button: mealSaveButton(app: app), isEnabled: true), "量が空のまま保存のボタンが押せない")
         gramsField.tap()
         gramsField.typeText("0")
