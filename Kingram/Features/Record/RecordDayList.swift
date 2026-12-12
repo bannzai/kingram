@@ -1,3 +1,4 @@
+import HealthKit
 import OSLog
 import SwiftData
 import SwiftUI
@@ -239,7 +240,8 @@ struct RecordDayList: View {
         }
         #if DEBUG
             .onReceive(NotificationCenter.default.publisher(for: .developerMenuShowSampleHealthSteps)) { _ in
-                healthSteps = .requested(steps: developerMenuSampleHealthSteps)
+                healthSteps = healthStepsState(
+                    isHealthDataAvailable: true, requestStatus: .unnecessary, steps: developerMenuSampleHealthSteps)
             }
         #endif
     }

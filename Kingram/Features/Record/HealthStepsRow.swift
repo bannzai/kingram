@@ -4,7 +4,8 @@ import SwiftUI
     extension Notification.Name {
         /// 開発者メニューから記録の画面へ、ヘルスケアの歩数の行に見本の歩数を出すよう頼む通知。
         /// CI の simulator のヘルスケアには歩数が無く、許可の画面も OS が出すため、歩数を出した行を UI テストと画像で確かめる時に使う。
-        /// 差し替えるのは行の状態 (頼んだ後・歩数) だけで、ヘルスケアからの読み取り (`readHealthStepsState`) は通らない
+        /// 状態は本番と同じ `healthStepsState` で決め、差し替えるのはその入力 (使える端末・頼んだ後・歩数) だけにする。
+        /// ヘルスケアへの問い合わせ (`readHealthStepsState` の許可の状態と歩数の読み取り) は通らない
         static let developerMenuShowSampleHealthSteps = Notification.Name("developerMenuShowSampleHealthSteps")
     }
 
