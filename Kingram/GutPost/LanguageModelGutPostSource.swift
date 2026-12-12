@@ -1,8 +1,9 @@
 import Foundation
 
 /// 言語モデルが書いた投稿 1 件。モデルの答えの形 (`functions/src/gut_posts.ts` の schema の posts の 1 件と同じ 4 項目) で、
-/// `allowedGutPosts(drafts:bacteria:now:makeID:)` が残してよいものだけを `GutPost` にする
-nonisolated struct GutPostDraft: Equatable, Sendable {
+/// `allowedGutPosts(drafts:bacteria:now:makeID:)` が残してよいものだけを `GutPost` にする。
+/// 指示の文に入れる見本の投稿 (gutPostClaudeRequest の samplePosts の 1 件) も同じ 4 項目の形なので、この型で JSON にする
+nonisolated struct GutPostDraft: Codable, Equatable, Sendable {
     /// 投稿した菌の名前 (例: ビフィズス菌@意識高い系)
     var authorName: String
     /// @ の後ろ
@@ -31,18 +32,6 @@ nonisolated let forbiddenGutPostWords = [
     "痩せ", "やせ", "ダイエット", "デトックス", "免疫力", "健康に", "便秘", "下痢",
 ]
 
-/// 見本の投稿 1 件を、モデルに渡す JSON の形 (`functions/src/gut_posts.ts` の gutPostClaudeRequest の samplePosts の 1 件) で書くための型
-private nonisolated struct GutPostInstructionSample: Encodable {
-    /// 投稿者の名前
-    var authorName: String
-    /// @ の後ろ
-    var authorHandle: String
-    /// 同梱の菌の ID
-    var authorBacteriumID: String
-    /// 本文
-    var text: String
-}
-
 /// 投稿を書かせる指示の文を返す。`functions/src/gut_posts.ts` の gutPostClaudeRequest の system と同じ文で、菌の一覧は `bacteria`、
 /// 見本は `samplePosts` のうち菌の投稿 (bacteriumID のあるもの) を使う。2 つの道を同じ指示で比べるため、文を変える時は gut_posts.ts も同じに変える
 nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPost]) throws -> String {
@@ -60,7 +49,7 @@ nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPos
         "見本の投稿:\n" + String(
             decoding: try encoder.encode(
                 samplePosts.compactMap { post in
-                    post.author.bacteriumID.map { GutPostInstructionSample(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
+                    post.author.bacteriumID.map { GutPostDraft(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
                 }),
             as: UTF8.self),
     ].joined(separator: "\n")

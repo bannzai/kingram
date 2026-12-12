@@ -2,7 +2,7 @@ import Foundation
 
 // 同じ見本の記録から、Private Cloud Compute (PCC) の道で菌の投稿を作り、結果を JSON に書く比べるための実行 (issue #98)。
 // アプリの投稿を作る処理 (Kingram/GutPost/LanguageModelGutPostSource.swift の指示の文・記録の文・残す判定) をそのまま一緒にコンパイルして使う。
-// Claude の道 (run.sh が claude -p で呼ぶ) の答えにも、`filter` で同じ残す判定を当てる。
+// Claude の道 (run-claude.sh が claude -p で呼ぶ) の答えにも、`filter` で同じ残す判定を当てる。
 // 使い方は tools/gut-post-comparison/README.md
 
 /// 見本の記録 1 件 (requests.json の 1 件)
@@ -24,25 +24,13 @@ struct ComparisonRun: Encodable {
     /// かかった秒
     var seconds: Double
     /// モデルが返した下書き (失敗した時は空)
-    var drafts: [ComparisonDraft]
+    var drafts: [GutPostDraft]
     /// 残す判定を通った投稿の本文の数
     var keptCount: Int
     /// 残す判定で捨てた下書きの本文
     var droppedTexts: [String]
     /// 失敗の文 (成功した時は nil)
     var error: String?
-}
-
-/// 下書き 1 件を JSON に書く形 (GutPostDraft は Encodable にしていないため、実行の記録のためだけに置く)
-struct ComparisonDraft: Codable {
-    /// 投稿した菌の名前
-    var authorName: String
-    /// @ の後ろ
-    var authorHandle: String
-    /// 同梱の菌の ID
-    var authorBacteriumID: String
-    /// 本文
-    var text: String
 }
 
 /// `path` の JSON を `type` に起こす
@@ -83,14 +71,15 @@ struct ClaudeAnswer: Decodable {
     /// かかった秒
     var seconds: Double
     /// 答えの下書き (失敗した時は nil)
-    var drafts: [ComparisonDraft]?
+    var drafts: [GutPostDraft]?
     /// 失敗の文 (成功した時は nil)
     var error: String?
 }
 
 /// コマンドの引数 (使い方は README.md)
 let arguments = CommandLine.arguments
-guard arguments.count >= 6 else {
+// プログラム名と 6 つの引数 (モード・モードの引数・3 つの JSON・出力先) で 7 個
+guard arguments.count >= 7 else {
     FileHandle.standardError.write(Data("usage: gut-post-comparison (pcc <runs> | filter <claude-answers.json>) <Master.json> <SampleGutPosts.json> <requests.json> <out-dir>\n".utf8))
     exit(2)
 }
@@ -108,7 +97,7 @@ try FileManager.default.createDirectory(atPath: outDirectory, withIntermediateDi
 
 switch mode {
 case "pcc":
-    // 2 つの道へ同じ文を渡すため、指示の文と記録の文をファイルにも書く (run.sh が Claude の道に渡す)
+    // 2 つの道へ同じ文を渡すため、指示の文と記録の文をファイルにも書く (run-claude.sh が Claude の道に渡す)
     try gutPostInstructions(bacteria: bacteria, samplePosts: samplePosts).write(toFile: "\(outDirectory)/instructions.txt", atomically: true, encoding: .utf8)
     for comparisonRequest in requests {
         try gutPostPrompt(request: comparisonRequest.request).write(toFile: "\(outDirectory)/prompt-\(comparisonRequest.id).txt", atomically: true, encoding: .utf8)
@@ -128,7 +117,7 @@ case "pcc":
                 runs.append(
                     ComparisonRun(
                         requestID: comparisonRequest.id, attempt: attempt, seconds: Date().timeIntervalSince(start),
-                        drafts: drafts.map { ComparisonDraft(authorName: $0.authorName, authorHandle: $0.authorHandle, authorBacteriumID: $0.authorBacteriumID, text: $0.text) },
+                        drafts: drafts,
                         keptCount: result.keptCount, droppedTexts: result.droppedTexts, error: nil))
             } catch {
                 runs.append(
@@ -141,11 +130,9 @@ case "pcc":
     }
     try writeJSONFile(value: runs, path: "\(outDirectory)/pcc-runs.json")
 case "filter":
-    // Claude の道の答え (run.sh が書いた、実行ごとの下書きか失敗の文) に、同じ残す判定を当てる
+    // Claude の道の答え (run-claude.sh が書いた、実行ごとの下書きか失敗の文) に、同じ残す判定を当てる
     let runs = try decodeJSONFile(type: [ClaudeAnswer].self, path: arguments[2]).map { answer in
-        let result = judge(
-            drafts: (answer.drafts ?? []).map { GutPostDraft(authorName: $0.authorName, authorHandle: $0.authorHandle, authorBacteriumID: $0.authorBacteriumID, text: $0.text) },
-            bacteria: bacteria)
+        let result = judge(drafts: answer.drafts ?? [], bacteria: bacteria)
         return ComparisonRun(
             requestID: answer.requestID, attempt: answer.attempt, seconds: answer.seconds, drafts: answer.drafts ?? [], keptCount: result.keptCount,
             droppedTexts: result.droppedTexts, error: answer.error)
