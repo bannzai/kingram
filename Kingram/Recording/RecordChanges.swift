@@ -34,3 +34,18 @@ func deleteRecord(
     try save(context)
     reloadWidgets()
 }
+
+/// 食べたもの 1 件の量を `grams` (量を空にした時は nil) に書き換えて保存し、保存できたら Widget に描き直しを頼む。保存に失敗した時は投げ、描き直しは頼まない。
+// reloadWidgets の既定値 reloadKingramWidgets: 画面から呼ぶ時は本物の Widget に頼むため (テストは呼ばれたかを数える関数を渡す)
+// save の既定値 ModelContext.save: 端末へ書くため (SwiftData は保存を失敗させる入れ物を作れないため、テストは投げる関数を渡す)
+func updateMealGrams(
+    meal: MealRecord,
+    grams: Double?,
+    context: ModelContext,
+    save: @MainActor (ModelContext) throws -> Void = { try $0.save() },
+    reloadWidgets: @MainActor () -> Void = reloadKingramWidgets
+) throws {
+    meal.grams = grams
+    try save(context)
+    reloadWidgets()
+}

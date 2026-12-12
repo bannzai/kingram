@@ -218,6 +218,22 @@ struct KingramWidgetTests {
         #expect(!container.mainContext.hasChanges)
     }
 
+    /// 食べたものの量を直した時は、量を書き換えて保存してから Widget に描き直しを頼む。量を空にした時は量の無い記録に戻す。
+    @Test func updatingMealGramsSavesAndRequestsWidgetReload() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        let meal = MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: nil)
+        container.mainContext.insert(meal)
+        try container.mainContext.save()
+        var reloadCount = 0
+        try updateMealGrams(meal: meal, grams: 162, context: container.mainContext, reloadWidgets: { reloadCount += 1 })
+        #expect(reloadCount == 1)
+        #expect(try container.mainContext.fetch(FetchDescriptor<MealRecord>()).map(\.grams) == [162])
+        #expect(!container.mainContext.hasChanges)
+        try updateMealGrams(meal: meal, grams: nil, context: container.mainContext, reloadWidgets: { reloadCount += 1 })
+        #expect(reloadCount == 2)
+        #expect(try container.mainContext.fetch(FetchDescriptor<MealRecord>()).map(\.grams) == [nil])
+    }
+
     /// 保存で投げる失敗
     struct SaveFailure: Error, Equatable {}
 
@@ -244,6 +260,20 @@ struct KingramWidgetTests {
         var reloadCount = 0
         #expect(throws: SaveFailure()) {
             try deleteRecord(record: meal, context: container.mainContext, save: { _ in throw SaveFailure() }, reloadWidgets: { reloadCount += 1 })
+        }
+        #expect(reloadCount == 0)
+    }
+
+    /// 保存に失敗した時は投げ、描き直しを頼まない (食べたものの量を直した時)。
+    @Test func failedMealGramsUpdateDoesNotRequestWidgetReload() throws {
+        // 入れ物はテストの終わりまで持つ (上のテストと同じ理由)
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        let meal = MealRecord(eatenDateTime: now, foodID: "food:mext-8-2023:06084", grams: nil)
+        container.mainContext.insert(meal)
+        try container.mainContext.save()
+        var reloadCount = 0
+        #expect(throws: SaveFailure()) {
+            try updateMealGrams(meal: meal, grams: 100, context: container.mainContext, save: { _ in throw SaveFailure() }, reloadWidgets: { reloadCount += 1 })
         }
         #expect(reloadCount == 0)
     }
