@@ -1,6 +1,6 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 
-import { type Firestore, Timestamp } from "firebase-admin/firestore";
+import { type DocumentSnapshot, type Firestore, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import { deleteUserKeepingDailyAICall } from "./ai_call_limit";
@@ -12,11 +12,26 @@ import type { GeneratedGutPost } from "./gut_posts";
 /** お通じの知らせの寿命 (ミリ秒)。24 時間: 「寿命を短くする」(owner の決定) の長さとして agent が決めた (issue #30)。期限を過ぎた知らせは Firestore の TTL が消す */
 export const STOOL_NOTICE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
-/** フォローの ID に使う文字。紛らわしい文字 (0・O・1・I・L) を除いた英大文字と数字。手で入れる時に打ち間違えにくくするため */
+/** 公開した時に乱数で作るフォローの ID に使う文字。紛らわしい文字 (0・O・1・I・L) を除いた英大文字と数字。手で入れる時に打ち間違えにくくするため (利用者が選ぶ ID は FOLLOW_CODE_PATTERN) */
 const FOLLOW_CODE_CHARACTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-/** フォローの ID の長さ。8 文字: 31 種類の文字で約 8.5 × 10^11 通りあり、公開する人の数に対して重なりにくく、手で入れられる長さ */
+/** 乱数で作るフォローの ID の長さ。8 文字: 31 種類の文字で約 8.5 × 10^11 通りあり、公開する人の数に対して重なりにくく、手で入れられる長さ */
 export const FOLLOW_CODE_LENGTH = 8;
+
+/**
+ * フォローの ID として受け付ける形 (大文字にそろえた後)。英大文字と数字の 4〜12 文字。
+ * 利用者が自分で選ぶ ID (issue #90) と、乱数で作った 8 文字の ID (FOLLOW_CODE_CHARACTERS) の両方が入る。
+ * 4 文字: 短い名前を選べる下限で、36^4 ≒ 170 万通りあり総当たりで全部を押さえられない長さ。12 文字: 手で入れて打ち間違えにくい上限。
+ * 記号・小文字・かなを入れないのは、ほかの人に見える文字を狭くするため (documents/DIRECTION.md「決めたこと」)。
+ * 小文字を区別しないのは、TestFlight のビルド 1.0 (2) が入力を大文字にしてから送るため
+ */
+const FOLLOW_CODE_PATTERN = /^[A-Z0-9]{4,12}$/;
+
+/**
+ * 1 回の公開の間に持てるフォローの ID の数 (今の ID と、前に使っていた ID の合計)。10: 選び直しを試すには足り、
+ * 1 人で多くの ID を押さえて、ほかの人が選べる ID を減らせない数。超えた時は公開し直すと数え直す
+ */
+export const MAX_FOLLOW_CODES_PER_PUBLICATION = 10;
 
 /** フォロー中のタイムラインに、フォローした人 1 人あたり読む投稿の数の上限。30: 1 日に作る投稿 (多くて 8 件) の数日分 */
 const FOLLOWING_POSTS_PER_GUT = 30;
@@ -60,7 +75,7 @@ export interface FollowingFeed {
   stoolNotices: FollowingStoolNotice[];
 }
 
-/** 自分の腸の公開の状態 (callable `fetchMyPublicGut`・`publishGut` の答え)。 */
+/** 自分の腸の公開の状態 (callable `fetchMyPublicGut`・`publishGut`・`changeFollowCode` の答え)。 */
 export interface MyPublicGut {
   /** 公開していればフォローの ID、していなければ null */
   followCode: string | null;
@@ -71,22 +86,62 @@ export function createFollowCode(): string {
   return Array.from({ length: FOLLOW_CODE_LENGTH }, () => FOLLOW_CODE_CHARACTERS[randomInt(FOLLOW_CODE_CHARACTERS.length)]).join("");
 }
 
-/** 入れられたフォローの ID を、空白を除いて大文字にそろえる。ID の形でなければ HttpsError("invalid-argument") を投げる */
+/** 入れられたフォローの ID を、空白を除いて大文字にそろえる。ID の形 (FOLLOW_CODE_PATTERN) でなければ HttpsError("invalid-argument") を投げる */
 export function normalizeFollowCode(value: unknown): string {
   const followCode = typeof value === "string" ? value.replace(/\s/g, "").toUpperCase() : "";
-  if (followCode.length !== FOLLOW_CODE_LENGTH || [...followCode].some((character) => !FOLLOW_CODE_CHARACTERS.includes(character))) {
+  if (!FOLLOW_CODE_PATTERN.test(followCode)) {
     throw new HttpsError("invalid-argument", "followCode is not a valid follow code");
   }
   return followCode;
 }
 
-/** フォローの ID から、公開中の人の uid を返す。見つからなければ HttpsError("not-found") を投げる */
-async function findPublicGutUID({ firestore, followCode }: { firestore: Firestore; followCode: string }): Promise<string> {
-  const snapshot = await firestore.collection("publicGuts").where("followCode", "==", followCode).limit(1).get();
-  if (snapshot.empty) {
+/**
+ * `PublicGut` が今の公開の間に使った全部のフォローの ID (今の ID を含む)。ID を選べるようにする前に書いた文書 (`followCodes` を持たない) は今の ID だけ。
+ * 公開し直すと文書ごと作り直すため、前の公開の ID は入らない
+ */
+function publicationFollowCodes(publicGut: DocumentSnapshot): string[] {
+  return (publicGut.get("followCodes") as string[] | undefined) ?? [publicGut.get("followCode") as string];
+}
+
+/**
+ * `Following`・`PublicGutPost`・`StoolNotice` の文書 `document` が、`publicGut` の今の公開に向けたものかを返す。
+ * 公開ごとの ID (`publicationID`) で比べる: 公開し直した人が前の公開のフォローの ID を選び直しても (`changeFollowCode`)、前の公開のフォロワー・投稿・知らせを今の公開のものにしないため。
+ * `publicationID` を足す前に公開した `PublicGut` (持たない) は、文書も `publicationID` を持たず、文書のフォローの ID が今の公開の ID のどれかで、
+ * `Following` と `StoolNotice` は書いた日時 (フォローした日時・知らせた日時) が今の公開の日時以後かで比べる
+ * (その公開のまま前の公開の ID を選び直すと、前の公開のフォロワーと、前の公開をやめた時に消し残った知らせのフォローの ID が一致するため、公開した日時より前の文書を外す。
+ * 親を読んだ後に公開し直して同じ ID を選ぶと、新しい公開の投稿と知らせが `publicationID` 付きで書かれるため、`publicationID` を持つ文書は外す)。
+ * `PublicGutPost` は日時で比べない: 投稿した日時は AI が作ったその日のタイムラインの時刻で、公開した後に保存した投稿も公開した日時より前の時刻を持つため。
+ * そのため前からの公開のまま前の公開の ID を選び直すと、前の公開をやめた時に消し残った投稿は出る (`unpublishGut` が消し切れなかった時だけ)
+ */
+function belongsToPublication({ document, publicGut }: { document: DocumentSnapshot; publicGut: DocumentSnapshot }): boolean {
+  const publicationID = publicGut.get("publicationID") as string | undefined;
+  if (publicationID !== undefined) {
+    return document.get("publicationID") === publicationID;
+  }
+  const writtenDateTime = (document.get("followedDateTime") ?? document.get("noticedDateTime")) as Timestamp | undefined;
+  return (
+    (document.get("publicationID") ?? null) === null &&
+    publicationFollowCodes(publicGut).includes(document.get("followCode") as string) &&
+    (writtenDateTime === undefined || writtenDateTime.toMillis() >= (publicGut.get("publishedDateTime") as Timestamp).toMillis())
+  );
+}
+
+/** フォローの ID `followCode` を今の ID か前の ID に持つ `PublicGut` を返す。無ければ undefined。ID は公開した人の間で重ならないため (`changeFollowCode`) 多くて 1 つ */
+async function findPublicGut({ firestore, followCode }: { firestore: Firestore; followCode: string }): Promise<DocumentSnapshot | undefined> {
+  const [current, previous] = await Promise.all([
+    firestore.collection("publicGuts").where("followCode", "==", followCode).limit(1).get(),
+    firestore.collection("publicGuts").where("followCodes", "array-contains", followCode).limit(1).get(),
+  ]);
+  return current.docs[0] ?? previous.docs[0];
+}
+
+/** `findPublicGut` の `PublicGut`。無ければ HttpsError("not-found") を投げる */
+async function requirePublicGut({ firestore, followCode }: { firestore: Firestore; followCode: string }): Promise<DocumentSnapshot> {
+  const publicGut = await findPublicGut({ firestore, followCode });
+  if (publicGut === undefined) {
     throw new HttpsError("not-found", "No public gut has this follow code");
   }
-  return snapshot.docs[0].id;
+  return publicGut;
 }
 
 /** 自分の腸の公開の状態を返す。 */
@@ -103,17 +158,18 @@ export async function publishGut({ firestore, uid, now }: { firestore: Firestore
   for (let attempt = 0; attempt < 3; attempt++) {
     const followCode = createFollowCode();
     const published = await firestore.runTransaction(async (transaction) => {
-      const [current, sameCode] = await Promise.all([
+      const [current, sameCode, samePreviousCode] = await Promise.all([
         transaction.get(reference),
         transaction.get(firestore.collection("publicGuts").where("followCode", "==", followCode).limit(1)),
+        transaction.get(firestore.collection("publicGuts").where("followCodes", "array-contains", followCode).limit(1)),
       ]);
       if (current.exists) {
         return current.get("followCode") as string;
       }
-      if (!sameCode.empty) {
+      if (!sameCode.empty || !samePreviousCode.empty) {
         return null;
       }
-      transaction.set(reference, { id: uid, followCode, publishedDateTime: Timestamp.fromDate(now) });
+      transaction.set(reference, { id: uid, publicationID: randomUUID(), followCode, followCodes: [followCode], publishedDateTime: Timestamp.fromDate(now) });
       return followCode;
     });
     if (published !== null) {
@@ -121,6 +177,38 @@ export async function publishGut({ firestore, uid, now }: { firestore: Firestore
     }
   }
   throw new HttpsError("aborted", "Could not create a unique follow code");
+}
+
+/**
+ * 公開中の自分の腸のフォローの ID を、利用者が選んだ `data.followCode` に変え、変えた後の状態を返す (issue #90)。今と同じ ID なら何も変えない (冪等)。
+ * 前の ID は同じ公開の間は自分のものとして残す (`followCodes`): 前の ID の招待のリンクとフォローを同じ腸に届け続け、ほかの人に前の ID を使わせないため。
+ * 公開し直すと前の ID は手放す (文書ごと作り直す)。
+ * ID の形でなければ invalid-argument、公開していなければ failed-precondition、ほかの人が今か前に使っている ID なら already-exists、
+ * 1 回の公開で持てる ID の数 (MAX_FOLLOW_CODES_PER_PUBLICATION) を超えるなら resource-exhausted を投げる。
+ * 重なりの確かめと書き込みを 1 つの transaction で行い、同じ ID を同時に選んだ 2 人の片方だけが得る
+ */
+export async function changeFollowCode({ firestore, uid, data }: { firestore: Firestore; uid: string; data: unknown }): Promise<MyPublicGut> {
+  const followCode = normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode);
+  const reference = firestore.collection("publicGuts").doc(uid);
+  return firestore.runTransaction(async (transaction) => {
+    const [current, sameCode, samePreviousCode] = await Promise.all([
+      transaction.get(reference),
+      transaction.get(firestore.collection("publicGuts").where("followCode", "==", followCode).limit(1)),
+      transaction.get(firestore.collection("publicGuts").where("followCodes", "array-contains", followCode).limit(1)),
+    ]);
+    if (!current.exists) {
+      throw new HttpsError("failed-precondition", "Your gut is not published");
+    }
+    if ([...sameCode.docs, ...samePreviousCode.docs].some((document) => document.id !== uid)) {
+      throw new HttpsError("already-exists", "This follow code is used by another gut");
+    }
+    const followCodes = publicationFollowCodes(current);
+    if (!followCodes.includes(followCode) && followCodes.length >= MAX_FOLLOW_CODES_PER_PUBLICATION) {
+      throw new HttpsError("resource-exhausted", "Too many follow codes in this publication");
+    }
+    transaction.update(reference, { followCode, followCodes: followCodes.includes(followCode) ? followCodes : [...followCodes, followCode] });
+    return { followCode };
+  });
 }
 
 /**
@@ -182,6 +270,8 @@ export async function savePublishedGutPosts({
       transaction.set(publicGutReference.collection("posts").doc(post.id), {
         id: post.id,
         followCode: publicGut.get("followCode") as string,
+        // publicationID を足す前の公開は null (belongsToPublication はフォローの ID で比べる)
+        publicationID: (publicGut.get("publicationID") as string | undefined) ?? null,
         authorName: post.authorName,
         authorBacteriumID: post.authorBacteriumID,
         text: post.text,
@@ -223,6 +313,8 @@ export async function noticeStool({
     transaction.set(noticeReference, {
       id: noticeReference.id,
       followCode: publicGut.get("followCode") as string,
+      // publicationID を足す前の公開は null (belongsToPublication はフォローの ID で比べる)
+      publicationID: (publicGut.get("publicationID") as string | undefined) ?? null,
       departedCount,
       noticedDateTime: Timestamp.fromDate(now),
       expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
@@ -232,13 +324,18 @@ export async function noticeStool({
 
 /**
  * フォローの ID の人をフォローする。自分の腸はフォローできない (HttpsError("invalid-argument"))。フォロー済みなら日時を変えない (冪等)。
- * `Following` にフォローした時のフォローの ID も置く: 相手が公開をやめて `PublicGut` が消えた後でも、その ID でフォローをやめられるようにするためと、
- * 公開し直した人を前のフォロワーに見せないため (`fetchFollowingFeed`)。公開し直した人を新しい ID でフォローし直した時は、ID と日時を新しくする。
+ * `Following` にフォローした時の相手の今のフォローの ID も置く: 相手が公開をやめて `PublicGut` が消えた後でも、その ID でフォローをやめられるようにするため。
+ * フォローした公開の ID (`publicationID`) も置く: 公開し直した人を前のフォロワーに見せないため (`fetchFollowingFeed`)。公開し直した人をフォローし直した時は、ID と日時を新しくする。
+ * 相手が ID を選び直した後は、前の ID でもフォローできる (`changeFollowCode`)。
  * ブロックした人はフォローできない (HttpsError("invalid-argument"))
  */
 export async function followGut({ firestore, uid, data, now }: { firestore: Firestore; uid: string; data: unknown; now: Date }): Promise<void> {
-  const followCode = normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode);
-  const followedUID = await findPublicGutUID({ firestore, followCode });
+  const followedPublicGut = await requirePublicGut({ firestore, followCode: normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode) });
+  const followedUID = followedPublicGut.id;
+  // 前の ID (前の招待のリンク) でフォローした時も、今の ID を置く (フォロー中の画面に今の ID を出すため)
+  const followCode = followedPublicGut.get("followCode") as string;
+  // publicationID を足す前の公開は null (belongsToPublication はフォローの ID で比べる)
+  const publicationID = (followedPublicGut.get("publicationID") as string | undefined) ?? null;
   if (followedUID === uid) {
     throw new HttpsError("invalid-argument", "You cannot follow your own gut");
   }
@@ -249,25 +346,25 @@ export async function followGut({ firestore, uid, data, now }: { firestore: Fire
     if (block.exists) {
       throw new HttpsError("invalid-argument", "You cannot follow a gut you blocked");
     }
-    if (current.get("followCode") !== followCode) {
-      transaction.set(reference, { id: followedUID, followCode, followedDateTime: Timestamp.fromDate(now) });
+    if (!current.exists || !belongsToPublication({ document: current, publicGut: followedPublicGut }) || current.get("followCode") !== followCode) {
+      transaction.set(reference, { id: followedUID, followCode, publicationID, followedDateTime: Timestamp.fromDate(now) });
     }
   });
 }
 
 /**
- * フォローの ID の人のフォローをやめる。今その ID で公開している人へのフォローと、その ID でフォローした `Following` (相手が公開をやめた後も残る) の両方を消す。
+ * フォローの ID の人のフォローをやめる。今その ID (同じ公開の間に前に使っていた ID を含む) で公開している人へのフォローと、その ID でフォローした `Following` (相手が公開をやめた後も残る) の両方を消す。
  * フォローしていなくても成功する (冪等)
  */
 export async function unfollowGut({ firestore, uid, data }: { firestore: Firestore; uid: string; data: unknown }): Promise<void> {
   const followCode = normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode);
   const followingCollection = firestore.collection("users").doc(uid).collection("following");
-  const [publicGutSnapshot, followingSnapshot] = await Promise.all([
-    firestore.collection("publicGuts").where("followCode", "==", followCode).limit(1).get(),
+  const [publicGut, followingSnapshot] = await Promise.all([
+    findPublicGut({ firestore, followCode }),
     followingCollection.where("followCode", "==", followCode).get(),
   ]);
   const batch = firestore.batch();
-  for (const document of [...publicGutSnapshot.docs, ...followingSnapshot.docs]) {
+  for (const document of [...(publicGut === undefined ? [] : [publicGut]), ...followingSnapshot.docs]) {
     batch.delete(followingCollection.doc(document.id));
   }
   await batch.commit();
@@ -275,7 +372,7 @@ export async function unfollowGut({ firestore, uid, data }: { firestore: Firesto
 
 /** フォローの ID の人をブロックする (`Block`)。フォローしていればフォローもやめる。ブロック済みなら日時を変えない (冪等) */
 export async function blockGut({ firestore, uid, data, now }: { firestore: Firestore; uid: string; data: unknown; now: Date }): Promise<void> {
-  const blockedUID = await findPublicGutUID({ firestore, followCode: normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode) });
+  const blockedUID = (await requirePublicGut({ firestore, followCode: normalizeFollowCode((data as { followCode?: unknown } | null)?.followCode) })).id;
   if (blockedUID === uid) {
     throw new HttpsError("invalid-argument", "You cannot block your own gut");
   }
@@ -292,7 +389,7 @@ export async function blockGut({ firestore, uid, data, now }: { firestore: Fires
 /** フォローの ID の人か、その人の投稿を通報する (`Report` を 1 件足す)。投稿の ID は、その人の公開の投稿にある時だけ受け付ける */
 export async function reportGut({ firestore, uid, data, now }: { firestore: Firestore; uid: string; data: unknown; now: Date }): Promise<void> {
   const request = (data ?? {}) as { followCode?: unknown; postID?: unknown };
-  const reportedUID = await findPublicGutUID({ firestore, followCode: normalizeFollowCode(request.followCode) });
+  const reportedUID = (await requirePublicGut({ firestore, followCode: normalizeFollowCode(request.followCode) })).id;
   const postID = request.postID ?? null;
   if (postID !== null) {
     if (typeof postID !== "string" || postID.length === 0 || postID.includes("/")) {
@@ -314,10 +411,10 @@ export async function reportGut({ firestore, uid, data, now }: { firestore: Fire
 
 /**
  * フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない。
- * 公開し直した人 (`Following` のフォローの ID と今の `PublicGut` のフォローの ID が違う人) はフォローしていないものとして扱う
- * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)。
- * 投稿と知らせも、保存した時のフォローの ID (`followCode`) がフォローした時の ID と同じものだけを入れる: 親と下の文書を別々に読むため、
- * 親を読んだ後・下を読む前に公開し直して書かれた投稿と知らせを、前のフォロワーに見せないため
+ * 公開し直した人 (`Following` が今の公開に向けたものでない人。`belongsToPublication`) はフォローしていないものとして扱う
+ * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)。同じ公開の間に ID を選び直した人は、前の ID でフォローした人にも出す。
+ * 投稿と知らせも、今の公開に向けて保存したものだけを入れる: 親と下の文書を別々に読むため、
+ * 親を読んだ後・下を読む前に公開し直して書かれた投稿と知らせを、前のフォロワーに見せないため。答えのフォローの ID は今の ID にする
  */
 export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<FollowingFeed> {
   const userReference = firestore.collection("users").doc(uid);
@@ -326,29 +423,24 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
     userReference.collection("blocks").get(),
   ]);
   const blockedUIDs = new Set(blocksSnapshot.docs.map((document) => document.id));
-  const followedFollowCodes = new Map(followingSnapshot.docs.map((document) => [document.id, document.get("followCode") as string]));
-  const followedUIDs = [...followedFollowCodes.keys()].filter((followedUID) => !blockedUIDs.has(followedUID));
   const published = (
     await Promise.all(
-    followedUIDs.map(async (followedUID) => {
-      const publicGutReference = firestore.collection("publicGuts").doc(followedUID);
+    followingSnapshot.docs.filter((following) => !blockedUIDs.has(following.id)).map(async (following) => {
+      const publicGutReference = firestore.collection("publicGuts").doc(following.id);
       const [publicGutSnapshot, postsSnapshot, noticesSnapshot] = await Promise.all([
         publicGutReference.get(),
         publicGutReference.collection("posts").orderBy("postedDateTime", "desc").limit(FOLLOWING_POSTS_PER_GUT).get(),
         publicGutReference.collection("stoolNotices").where("expireDateTime", ">", Timestamp.fromDate(now)).get(),
       ]);
-      return { publicGutSnapshot, postsSnapshot, noticesSnapshot };
+      return { publicGutSnapshot, postsSnapshot, noticesSnapshot, following };
     }),
     )
-  ).filter(
-    ({ publicGutSnapshot }) =>
-      publicGutSnapshot.exists && publicGutSnapshot.get("followCode") === followedFollowCodes.get(publicGutSnapshot.id),
-  );
+  ).filter(({ publicGutSnapshot, following }) => publicGutSnapshot.exists && belongsToPublication({ document: following, publicGut: publicGutSnapshot }));
   return {
     followCodes: published.map(({ publicGutSnapshot }) => publicGutSnapshot.get("followCode") as string),
     posts: published
       .flatMap(({ publicGutSnapshot, postsSnapshot }) =>
-        postsSnapshot.docs.filter((document) => document.get("followCode") === followedFollowCodes.get(publicGutSnapshot.id)).map((document) => ({
+        postsSnapshot.docs.filter((document) => belongsToPublication({ document, publicGut: publicGutSnapshot })).map((document) => ({
           id: document.id,
           followCode: publicGutSnapshot.get("followCode") as string,
           authorName: document.get("authorName") as string,
@@ -361,7 +453,7 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
       .slice(0, FOLLOWING_FEED_LIMIT),
     stoolNotices: published
       .flatMap(({ publicGutSnapshot, noticesSnapshot }) =>
-        noticesSnapshot.docs.filter((document) => document.get("followCode") === followedFollowCodes.get(publicGutSnapshot.id)).map((document) => ({
+        noticesSnapshot.docs.filter((document) => belongsToPublication({ document, publicGut: publicGutSnapshot })).map((document) => ({
           id: document.id,
           departedCount: document.get("departedCount") as number,
           noticedDateTime: (document.get("noticedDateTime") as Timestamp).toDate().toISOString(),
