@@ -1,3 +1,4 @@
+import HealthKit
 import OSLog
 import SwiftData
 import SwiftUI
@@ -6,7 +7,7 @@ import SwiftUI
 private let recordLogger = Logger(subsystem: "com.bannzai.kingram", category: "record")
 
 /// 1 日分の記録の一覧。食べたもの・歩いた時間・利用者が足した活動の種類ごと・お通じ・実感の区切りに、その日の記録を並べ、入れる操作を置く。
-/// 活動の区切りの見出しには「活動」ではなく種類の名前を出す。食べたもの・活動・お通じの行は左へなぞると消せる。食べたものの行を押すと量を直す画面を出す。
+/// 活動の区切りの見出しには「活動」ではなく種類の名前を出し、歩いた時間の区切りにはヘルスケアの歩数の行を置く。食べたもの・活動・お通じの行は左へなぞると消せる。食べたものの行を押すと量を直す画面を出す。
 struct RecordDayList: View {
     /// 並べる日 (その日の 0 時)
     let selectedDay: Date
@@ -34,6 +35,8 @@ struct RecordDayList: View {
     @Environment(TuningStore.self) private var tuningStore
     /// 写真の解析とお通じの知らせを送るサーバー。Firebase の設定の無いビルドでは nil で、写真の入口を出さない
     @Environment(\.kingramServer) private var server
+    /// アプリが前面に戻った時に、ヘルスケアの歩数と許可の状態を読み直すために見る
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 食材を選ぶ画面を出しているか
     @State private var isFoodPickerPresented = false
@@ -45,6 +48,8 @@ struct RecordDayList: View {
     @State private var inputCustomActivityKind: CustomActivityKind?
     /// 活動の種類を足す画面を出しているか
     @State private var isCustomActivityKindSheetPresented = false
+    /// ヘルスケアの歩数の行の状態。ヘルスケアから読むまでは、使えない時と同じに行を出さない
+    @State private var healthSteps = HealthStepsState.unavailable
 
     /// `selectedDay` の日の記録を読む一覧を作る。@Query の条件を日ごとに変えるため init で作る
     init(selectedDay: Date, master: Master) {
@@ -106,6 +111,14 @@ struct RecordDayList: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("record_walk_row")
                     .swipeActions { deleteButton(record: walk) }
+                }
+                if healthSteps != .unavailable {
+                    HealthStepsRow(state: healthSteps) {
+                        Task {
+                            await requestHealthStepsAuthorization()
+                            healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+                        }
+                    }
                 }
             } header: {
                 sectionHeader(title: walkActivityTitle, addLabel: "歩いた時間を足す", addIdentifier: "record_add_walk") { isWalkInputPresented = true }
@@ -224,6 +237,22 @@ struct RecordDayList: View {
                 }
             }
         }
+        .task(id: selectedDay) {
+            healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+        }
+        // 画面を開いたまま歩いた分と、設定の app でヘルスケアの許可を変えた分を、前面に戻った時に出す
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+            }
+        }
+        #if DEBUG
+            .onReceive(NotificationCenter.default.publisher(for: .developerMenuShowSampleHealthSteps)) { _ in
+                healthSteps = healthStepsState(
+                    isHealthDataAvailable: true, requestStatus: .unnecessary, steps: developerMenuSampleHealthSteps)
+            }
+        #endif
     }
 
     /// 区切りの見出し

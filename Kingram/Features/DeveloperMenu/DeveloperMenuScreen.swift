@@ -91,6 +91,8 @@
         @State private var master = try? loadBundledJSON(type: Master.self, resource: "Master")
         /// 直前の操作が失敗した理由。失敗していなければ nil
         @State private var errorMessage: String?
+        /// ヘルスケアの前の日に見本の歩数を書き終えたか。UI テストが書き終わりを待つために出す
+        @State private var isSampleHealthStepsWritten = false
 
         /// 記録・集めた菌・調整値の 3 つの区切り
         var body: some View {
@@ -150,6 +152,32 @@
                             NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
                         }
                         .accessibilityIdentifier("developer_menu_post_significant_time_change")
+                    }
+                    // 日付の変化の後に置く: 上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
+                    Section("ヘルスケア") {
+                        Button("記録の画面に見本の歩数を出す") {
+                            NotificationCenter.default.post(name: .developerMenuShowSampleHealthSteps, object: nil)
+                        }
+                        .accessibilityIdentifier("developer_menu_show_sample_health_steps")
+                        Button("ヘルスケアの前の日に見本の歩数を書く") {
+                            Task {
+                                do {
+                                    // 今日の 0 時の 1 秒前: その時刻が入る日が前の日のため
+                                    try await writeSampleHealthSteps(
+                                        steps: developerMenuSampleHealthSteps,
+                                        interval: dayInterval(date: Calendar.current.startOfDay(for: .now).addingTimeInterval(-1), calendar: .current))
+                                    isSampleHealthStepsWritten = true
+                                } catch {
+                                    errorMessage = "失敗: \(error)"
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("developer_menu_write_sample_health_steps")
+                        if isSampleHealthStepsWritten {
+                            Text("前の日に見本の歩数を書いた")
+                                .foregroundStyle(Palette.green)
+                                .accessibilityIdentifier("developer_menu_sample_health_steps_written")
+                        }
                     }
                     // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("Widget の経過") {

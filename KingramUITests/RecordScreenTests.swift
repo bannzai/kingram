@@ -133,12 +133,24 @@ final class RecordScreenTests: XCTestCase {
         }
     }
 
+    /// `target` が画面の一覧に読み込まれるまで上へなぞり、読み込まれたかを返す。
+    /// 一覧 (List) は画面の外の行を読み込まないため、歩いた時間の区切りにヘルスケアの歩数の行が入って一覧が伸びた後は、
+    /// 起動した直後の画面に下の区切り (実感) と開発者メニューの下の項目が無い (run 48956437137)
+    @MainActor
+    private func swipeUpUntilExists(app: XCUIApplication, target: XCUIElement) -> Bool {
+        // 4 回: 記録の画面と開発者メニューの一覧は、どちらも画面 3 枚分より短いため
+        for _ in 0..<4 where !target.exists {
+            app.swipeUp()
+        }
+        return target.exists
+    }
+
     /// 実感の各段階の行で、`levels` の段階が選ばれていて、その 1 つ上の段階は選ばれていないことを確かめる
     @MainActor
     private func assertFeeling(app: XCUIApplication, levels: [(identifier: String, level: Int)], file: StaticString = #filePath, line: UInt = #line) {
         for (identifier, level) in levels {
             let selected = element(app: app, identifier: "record_feeling_\(identifier)_\(level)")
-            XCTAssertTrue(selected.waitForExistence(timeout: timeout), "実感の \(identifier) の丸が無い", file: file, line: line)
+            XCTAssertTrue(selected.waitForExistence(timeout: timeout) || swipeUpUntilExists(app: app, target: selected), "実感の \(identifier) の丸が無い", file: file, line: line)
             XCTAssertTrue(selected.isSelected, "実感の \(identifier) で \(level) が選ばれていない", file: file, line: line)
             if level < 5 {
                 XCTAssertFalse(element(app: app, identifier: "record_feeling_\(identifier)_\(level + 1)").isSelected, "実感の \(identifier) で \(level + 1) が選ばれている", file: file, line: line)
@@ -190,11 +202,16 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertEqual(element(app: app, identifier: "record_meal_fiber").label, "5.7 g")
         XCTAssertEqual(element(app: app, identifier: "record_walk_minutes").label, "30 分")
         XCTAssertEqual(element(app: app, identifier: "record_stool_form").label, "バナナ")
-        assertFeeling(app: app, levels: feelingLevels)
+        // 行の数は、実感を探して一覧を上へなぞる前に数える (なぞった後は画面の外へ出た上の行が読み込まれず、0 行と数えられる。run 48967380631)
         for identifier in ["record_meal_row", "record_walk_row", "record_stool_row"] {
             XCTAssertEqual(count(app: app, identifier: identifier), 1, "起動し直した後の \(identifier) が 1 行でない")
         }
+        assertFeeling(app: app, levels: feelingLevels)
 
+        // 実感を探して上へなぞった後は上の行が読み込まれていないため、一覧の先頭まで戻してから消す。4 回の根拠は `swipeUpUntilExists` と同じ
+        for _ in 0..<4 where !element(app: app, identifier: "record_meal_row").exists {
+            app.swipeDown()
+        }
         deleteAllRows(app: app)
     }
 
@@ -262,6 +279,141 @@ final class RecordScreenTests: XCTestCase {
         selectFood(app: app, query: "バナナ", foodID: "food:mext-8-2023:07107")
         _ = openMealAmountSheet(app: app)
         XCTAssertFalse(element(app: app, identifier: "record_meal_amount_guide").exists, "目安の無いバナナの量を直す画面に目安が出ている")
+    }
+
+    /// 歩いた時間の区切りに、ヘルスケアの歩数の行が出る。起動した直後 (歩数の読み取りを頼む前) は連携をすすめるボタンが出て、
+    /// 開発者メニューで見本の歩数 8,000 歩を出すと、行に「8,000 歩」と出る。アプリが前面に戻るとヘルスケアから読み直し、
+    /// まだ頼んでいない simulator では連携をすすめるボタンに戻る。画面のスクリーンショットを添付する。
+    /// 許可した後の読み直しは `testConnectingHealthReadsStepsAfterAllowing`、ヘルスケアにある歩数の読み取りは `testStepsInHealthAreReadForSelectedDay` が確かめる
+    @MainActor
+    func testHealthStepsRowRecommendsConnectingAndShowsSteps() {
+        let app = XCUIApplication()
+        // ほかのテストで許可したヘルスケアの読み取りを、頼む前に戻す
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_walk").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        XCTAssertTrue(element(app: app, identifier: "record_health_steps_row").waitForExistence(timeout: timeout), "歩いた時間の区切りに歩数の行が無い")
+        XCTAssertTrue(element(app: app, identifier: "record_health_connect").exists, "読み取りを頼む前に、ヘルスケアとつなぐボタンが無い")
+        XCTAssertFalse(element(app: app, identifier: "record_health_steps").exists, "読み取りを頼む前に歩数が出ている")
+        attachScreenshot(app: app, name: "record-health-connect")
+
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        let showSteps = app.buttons["developer_menu_show_sample_health_steps"]
+        XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが開かない")
+        XCTAssertTrue(swipeUpUntilExists(app: app, target: showSteps), "開発者メニューに見本の歩数を出すボタンが無い")
+        showSteps.tap()
+        closeDeveloperMenu(app: app)
+        let steps = element(app: app, identifier: "record_health_steps")
+        XCTAssertTrue(steps.waitForExistence(timeout: timeout), "見本の歩数を出しても歩数が出ない")
+        XCTAssertEqual(steps.label, "8,000 歩")
+        XCTAssertFalse(element(app: app, identifier: "record_health_connect").exists, "歩数を出した後も、ヘルスケアとつなぐボタンが残っている")
+        attachScreenshot(app: app, name: "record-health-steps")
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(
+            element(app: app, identifier: "record_health_connect").waitForExistence(timeout: timeout),
+            "前面に戻っても歩数を読み直さず、見本の歩数が残っている")
+        XCTAssertFalse(steps.exists, "前面に戻って読み直した後も、見本の歩数が出ている")
+    }
+
+    /// 「ヘルスケアとつなぐ」を押すと OS のヘルスケアの許可の画面が出て、許可すると連携をすすめるボタンが消え、その日の歩数を読み直す。
+    /// CI の simulator のヘルスケアには歩数が無いため、歩数が無い日の文が出る。画面のスクリーンショットを添付する
+    @MainActor
+    func testConnectingHealthReadsStepsAfterAllowing() {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let connect = element(app: app, identifier: "record_health_connect")
+        XCTAssertTrue(connect.waitForExistence(timeout: timeout), "読み取りを頼む前に、ヘルスケアとつなぐボタンが無い")
+        connect.tap()
+        allowHealthAccess(app: app)
+        let steps = element(app: app, identifier: "record_health_steps")
+        XCTAssertTrue(steps.waitForExistence(timeout: timeout), "許可した後に歩数の行の文が出ない")
+        XCTAssertEqual(steps.label, "ヘルスケアにこの日の歩数がありません")
+        XCTAssertFalse(connect.exists, "許可した後も、ヘルスケアとつなぐボタンが残っている")
+        attachScreenshot(app: app, name: "record-health-allowed-no-steps")
+        // 後のテストに許可を持ち越さない
+        app.resetAuthorizationStatus(for: .health)
+    }
+
+    /// 「ヘルスケアとつなぐ」を押して OS の許可の画面で許可しなかった時も、連携をすすめるボタンが消え、歩数が無い日の文が出る。
+    /// アプリは許可されたかを知れず、許可されていない時は歩数が無いように見えるため (`HealthStepsState` のコメントの Apple の文書)
+    @MainActor
+    func testDenyingHealthShowsNoStepsText() {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let connect = element(app: app, identifier: "record_health_connect")
+        XCTAssertTrue(connect.waitForExistence(timeout: timeout), "読み取りを頼む前に、ヘルスケアとつなぐボタンが無い")
+        connect.tap()
+        let dontAllow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow", "許可しない"])).firstMatch
+        XCTAssertTrue(dontAllow.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面に許可しないボタンが無い")
+        dontAllow.tap()
+        // 許可しないと、OS が「後でヘルスケアの app でオンにできる」の確認を出す (CI の録画で確かめた)
+        let ok = app.buttons.matching(NSPredicate(format: "label == %@", "OK")).firstMatch
+        XCTAssertTrue(ok.waitForExistence(timeout: timeout), "許可しなかった後の OS の確認が出ない")
+        ok.tap()
+        XCTAssertTrue(
+            healthStepsText(app: app, label: "ヘルスケアにこの日の歩数がありません").waitForExistence(timeout: timeout),
+            "許可しなかった後に、歩数が無い日の文が出ない")
+        XCTAssertFalse(connect.exists, "許可しなかった後も、ヘルスケアとつなぐボタンが残っている")
+        attachScreenshot(app: app, name: "record-health-denied")
+        // 後のテストに許可の状態を持ち越さない
+        app.resetAuthorizationStatus(for: .health)
+    }
+
+    /// ヘルスケアに歩数がある日を選ぶと、その日の歩数の合計を読んで「8,000 歩」と出し、歩数が無い日 (今日) に切り替えると歩数が無い日の文に変わる。
+    /// 開発者メニューからヘルスケアの前の日に見本の歩数 8,000 歩を書き (OS の許可の画面で書き込みと読み取りを許可する)、記録の画面で前の日と今日を切り替えて確かめる。
+    /// 画面のスクリーンショットを添付する
+    @MainActor
+    func testStepsInHealthAreReadForSelectedDay() {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_walk").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        XCTAssertTrue(app.buttons["developer_menu_close"].waitForExistence(timeout: timeout), "開発者メニューが開かない")
+        let writeSteps = app.buttons["developer_menu_write_sample_health_steps"]
+        XCTAssertTrue(swipeUpUntilExists(app: app, target: writeSteps), "開発者メニューにヘルスケアへ見本の歩数を書くボタンが無い")
+        writeSteps.tap()
+        allowHealthAccess(app: app)
+        XCTAssertTrue(
+            element(app: app, identifier: "developer_menu_sample_health_steps_written").waitForExistence(timeout: timeout),
+            "ヘルスケアの前の日に見本の歩数を書けない")
+        closeDeveloperMenu(app: app)
+
+        element(app: app, identifier: "record_previous_day").tap()
+        XCTAssertTrue(healthStepsText(app: app, label: "8,000 歩").waitForExistence(timeout: timeout), "ヘルスケアに歩数がある前の日を選んでも、その日の歩数が出ない")
+        attachScreenshot(app: app, name: "record-health-steps-from-health")
+        element(app: app, identifier: "record_next_day").tap()
+        XCTAssertTrue(
+            healthStepsText(app: app, label: "ヘルスケアにこの日の歩数がありません").waitForExistence(timeout: timeout),
+            "歩数が無い今日に切り替えても、前の日の歩数が残っている")
+        // 後のテストに許可を持ち越さない
+        app.resetAuthorizationStatus(for: .health)
+    }
+
+    /// 歩数の行の文のうち、文字が `label` のもの。日を切り替えた直後に前の日の行の文を拾わないよう、文字で絞る
+    @MainActor
+    private func healthStepsText(app: XCUIApplication, label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "record_health_steps").matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// OS のヘルスケアの許可の画面で、すべての項目をオンにして許可する。許可の画面の文言は OS が simulator の言語で出すため、英語と日本語の両方で探す
+    @MainActor
+    private func allowHealthAccess(app: XCUIApplication) {
+        let turnOnAll = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Turn On All", "すべてオンにする"])).firstMatch
+        XCTAssertTrue(turnOnAll.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面が出ない")
+        attachScreenshot(app: app, name: "record-health-permission-sheet")
+        turnOnAll.tap()
+        let allow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "許可"])).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面に許可のボタンが無い")
+        allow.tap()
     }
 
     /// 記録の画面に「活動」の文字が無く、歩いた記録の区切りは「歩いた時間」と出る。種類の名前を入れて足すと、その名前の区切りが並び、した時間を入れると行に出る。
