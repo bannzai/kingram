@@ -6,7 +6,7 @@ import SwiftUI
 private let recordLogger = Logger(subsystem: "com.bannzai.kingram", category: "record")
 
 /// 1 日分の記録の一覧。食べたもの・活動・お通じ・実感の 4 つの区切りに、その日の記録を並べ、入れる操作を置く。
-/// 食べたもの・活動・お通じの行は左へなぞると消せる。
+/// 食べたもの・活動・お通じの行は左へなぞると消せる。食べたものの行を押すと量を直す画面を出す。
 struct RecordDayList: View {
     /// 並べる日 (その日の 0 時)
     let selectedDay: Date
@@ -33,6 +33,8 @@ struct RecordDayList: View {
 
     /// 食材を選ぶ画面を出しているか
     @State private var isFoodPickerPresented = false
+    /// 量を直す画面を出している食べたもの。出していない時は nil
+    @State private var editingMeal: MealRecord?
     /// 歩いた時間を入れる画面を出しているか
     @State private var isWalkInputPresented = false
 
@@ -57,7 +59,12 @@ struct RecordDayList: View {
         List {
             Section {
                 ForEach(meals) { meal in
+                    // Button で包んだ時に行の中の要素 (食物繊維の量・菌の札) の識別子を UI テストから読めるかを確かめていないため、要素の組み立てを変えずに押す操作だけを足す
                     MealRow(meal: meal, master: master, tuning: tuningStore.tuning)
+                        .contentShape(Rectangle())
+                        .onTapGesture { editingMeal = meal }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { editingMeal = meal }
                         .swipeActions { deleteButton(record: meal) }
                 }
             } header: {
@@ -137,9 +144,19 @@ struct RecordDayList: View {
         .scrollContentBackground(.hidden)
         .environment(\.locale, Locale(identifier: "ja_JP"))
         .sheet(isPresented: $isFoodPickerPresented) {
-            FoodPickerSheet(master: master) { food, grams in
-                insertAndSave(record: MealRecord(eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: food.id, grams: grams))
+            FoodPickerSheet(master: master) { food in
+                insertAndSave(record: MealRecord(eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: food.id, grams: nil))
                 isFoodPickerPresented = false
+            }
+        }
+        .sheet(item: $editingMeal) { meal in
+            MealAmountSheet(meal: meal, master: master) { grams in
+                do {
+                    try updateMealGrams(meal: meal, grams: grams, context: modelContext)
+                } catch {
+                    recordLogger.error("記録を保存できない: \(error)")
+                }
+                editingMeal = nil
             }
         }
         .sheet(isPresented: $isWalkInputPresented) {
