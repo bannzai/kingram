@@ -49,3 +49,12 @@ Accepted。`documents/adr/0002-on-device-only-infrastructure.md` を置き換え
 - 削除の保護 (lien・Firestore の削除保護と日次のバックアップ)
 
 Firestore の TTL は `firebase/firestore.indexes.json` の `stoolNotices.expireDateTime` と `aiDailyCounts.expireDateTime` で配る。
+
+### 開発用のビルドで投稿を Private Cloud Compute でも作る (2026-12-12 に追記)
+
+owner の依頼 ( https://github.com/bannzai/kingram/issues/98 ) で、開発者メニューのあるビルド (DEBUG) だけ、自分の腸の投稿を作るモデルに Private Cloud Compute (Apple のサーバーで動く Apple のモデル。Foundation Models の `PrivateCloudComputeLanguageModel`) を選べるようにした (`Kingram/GutPost/GutPostModel.swift`)。選ぶと、サーバーへ送っているのと同じ記録の一部 (上の「サーバーへ送る情報」のうち写真を除くもの) が、端末から Apple のサーバーへ送られる。
+
+- 配るビルド (Release) は今までどおり Claude の道だけで作り、保存してある選択を読まない。配るビルドでどちらを使うかは、2 つの道の投稿を比べた報告 (issue #98 のコメント) を見て owner が決める。配るビルドに入れる時に、プライバシーポリシーと App Store の申告を直す
+- Private Cloud Compute の型は Xcode 27 (Swift 6.4 以降) の SDK にしかない。CI と配布は Xcode 26 でビルドするため、その版のビルドではこの選択肢は「使えない」と出るだけになる
+- 呼ぶには `com.apple.developer.private-cloud-compute` の entitlement を持つ署名が要る。kingram の App ID (`app.bannzai.kingram`) では Capability を有効にしておらず、`Kingram/Kingram.entitlements` にも足していない (足すと配布の profile 2 枚の発行し直しが要る。`documents/ios-testflight-distribution.md`)
+- 腸を公開した人の投稿 (フォローした人に見える投稿) は、今までどおりサーバーが Claude で作ったものだけを保存する
