@@ -14,6 +14,7 @@ import { loadMaster } from "./master";
 import { analyzeMealPhoto as analyzeMealPhotoWith } from "./meal_photo";
 import {
   blockGut as blockGutWith,
+  changeFollowCode as changeFollowCodeWith,
   deleteMyData as deleteMyDataWith,
   fetchFollowingFeed as fetchFollowingFeedWith,
   fetchMyPublicGut as fetchMyPublicGutWith,
@@ -85,6 +86,9 @@ export const fetchMyPublicGut = onCall(callableOptions, (request) => fetchMyPubl
 
 /** 自分の腸を公開し、フォローの ID を返す (issue #30) */
 export const publishGut = onCall(callableOptions, (request) => publishGutWith({ firestore, uid: requireUID(request), now: new Date() }));
+
+/** 公開中の自分の腸のフォローの ID を、利用者が選んだ ID に変える (issue #90) */
+export const changeFollowCode = onCall(callableOptions, (request) => changeFollowCodeWith({ firestore, uid: requireUID(request), data: request.data }));
 
 /** 自分の腸の公開をやめ、公開の投稿と知らせを消す (issue #30) */
 export const unpublishGut = onCall(callableOptions, async (request) => {

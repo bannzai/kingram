@@ -223,6 +223,49 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["公開の状態を読めませんでした もう一度お試しください"].exists, "読み直して読めた後も、読めなかったことが残っている")
     }
 
+    /// 公開した後に、フォローの ID を自分で選んだ ID に変えられる (issue #90)。ほかの人が使っている ID は使われていることが、変えられる回数を使い切った時は使い切ったことが出て、変わらない。
+    /// 選び直す欄とボタンは公開した後だけ出る
+    @MainActor
+    func testChangeFollowCodeAfterPublishing() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app: app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let publishButton = app.buttons.matching(identifier: "gut_sharing_publish").firstMatch
+        XCTAssertTrue(publishButton.waitForExistence(timeout: timeout), "公開のボタンが無い")
+        XCTAssertFalse(element(app: app, identifier: "gut_sharing_my_follow_code_input").exists, "公開する前に ID を選ぶ欄が出ている")
+        publishButton.tap()
+        let myFollowCode = element(app: app, identifier: "gut_sharing_my_follow_code")
+        XCTAssertTrue(myFollowCode.waitForExistence(timeout: timeout), "公開した後のフォローの ID が出ない")
+
+        let input = element(app: app, identifier: "gut_sharing_my_follow_code_input")
+        let changeButton = app.buttons.matching(identifier: "gut_sharing_change_follow_code").firstMatch
+        input.tap()
+        input.typeText("ab")
+        XCTAssertFalse(changeButton.isEnabled, "2 文字で ID を変えるボタンが押せる")
+        input.typeText("c")
+        XCTAssertFalse(changeButton.isEnabled, "3 文字で ID を変えるボタンが押せる")
+        input.typeText("d")
+        XCTAssertTrue(changeButton.isEnabled, "4 文字で ID を変えるボタンが押せない")
+        changeButton.tap()
+        XCTAssertTrue(app.staticTexts["ID を変えました"].waitForExistence(timeout: timeout), "ID を変えられない")
+        XCTAssertTrue(myFollowCode.label.hasSuffix("ABCD"), "フォローの ID が ABCD でない: \(myFollowCode.label)")
+        attachScreenshot(app: app, name: "gut-sharing-changed-follow-code")
+
+        input.tap()
+        input.typeText("frnd2345")
+        changeButton.tap()
+        XCTAssertTrue(app.staticTexts["その ID はほかの人が使っています"].waitForExistence(timeout: timeout), "使われている ID の案内が出ない")
+        XCTAssertTrue(myFollowCode.label.hasSuffix("ABCD"), "フォローの ID が ABCD でない: \(myFollowCode.label)")
+
+        input.tap()
+        input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "frnd2345".count) + "full2345")
+        changeButton.tap()
+        XCTAssertTrue(app.staticTexts["ID を変えられる回数を使い切りました 公開し直すと また変えられます"].waitForExistence(timeout: timeout), "変えられる回数を使い切った案内が出ない")
+        XCTAssertTrue(myFollowCode.label.hasSuffix("ABCD"), "フォローの ID が ABCD でない: \(myFollowCode.label)")
+    }
+
     /// 公開している腸に無い ID を入れると、見つからないことが出て、フォローしない。
     @MainActor
     func testFollowUnknownIDShowsNotFound() {

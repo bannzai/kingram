@@ -37,6 +37,8 @@ final class CountingKingramServer: KingramServer {
     /// 使わない
     func publishGut() async throws -> MyPublicGut { throw Failure() }
     /// 使わない
+    func changeFollowCode(followCode: String) async throws -> MyPublicGut { throw Failure() }
+    /// 使わない
     func unpublishGut() async throws { throw Failure() }
     /// 使わない
     func noticeStool(departedCount: Int) async throws { throw Failure() }
@@ -80,6 +82,8 @@ final class GatedFollowingFeedServer: KingramServer {
     func fetchMyPublicGut() async throws -> MyPublicGut { throw Failure() }
     /// 使わない
     func publishGut() async throws -> MyPublicGut { throw Failure() }
+    /// 使わない
+    func changeFollowCode(followCode: String) async throws -> MyPublicGut { throw Failure() }
     /// 使わない
     func unpublishGut() async throws { throw Failure() }
     /// 使わない
@@ -420,6 +424,16 @@ struct ServerFeatureTests {
         #expect(followCode(invitationURL: url) == "ABCD2345")
         #expect(followCode(invitationURL: try #require(URL(string: "kingram://other?code=ABCD2345"))) == nil)
         #expect(followCode(invitationURL: try #require(URL(string: "https://follow?code=ABCD2345"))) == nil)
+    }
+
+    /// 選ぶフォローの ID は、英大文字と数字の 4〜12 文字なら押せる (乱数の ID に使わない 0・O・1・I・L も入る)。
+    /// 3 文字・13 文字・記号・小文字・全角の英字・かな・英大文字か数字に結合文字が付いた文字 (キーキャップの 1️⃣・B̈) は押せない (小文字は画面が大文字にそろえてから確かめる)
+    @Test(arguments: [
+        ("ABCD", true), ("ABCDEFGHJKMN", true), ("OLIVE1", true), ("2026", true), ("ABC", false), ("ABCDEFGHJKMNP", false), ("AB-CD", false), ("abcd", false), ("ＡＢＣＤ", false), ("きんぐらむ", false),
+        ("", false), ("1\u{FE0F}\u{20E3}234", false), ("B\u{0308}CDE", false), ("1234", true), ("BCDE", true),
+    ])
+    func followCodeShape(followCode: String, isShape: Bool) {
+        #expect(isFollowCodeShape(followCode: followCode) == isShape)
     }
 
     // MARK: - メンテナンス中
@@ -765,11 +779,15 @@ nonisolated func stubMaintenanceSession() -> URLSession {
 /// サーバーとの通信の読み方 (Functions のエラーの読み替え・メンテナンス中の状態の取得) のテスト。共有の応答を使うため順に走らせる
 @Suite(.serialized)
 struct ServerCommunicationTests {
-    /// Functions の not-found・invalid-argument は画面の出し分けの形に読み替え、ほかの番号とほかの domain はそのまま返す
+    /// Functions の not-found・invalid-argument・already-exists・resource-exhausted は画面の出し分けの形に読み替え、ほかの番号とほかの domain はそのまま返す
     @Test func functionsErrorsAreMappedForScreens() {
         let domain = "com.firebase.functions"
         #expect(kingramServerError(error: NSError(domain: domain, code: 5), functionsErrorDomain: domain) as? KingramServerError == .notFound)
         #expect(kingramServerError(error: NSError(domain: domain, code: 3), functionsErrorDomain: domain) as? KingramServerError == .invalidArgument)
+        #expect(kingramServerError(error: NSError(domain: domain, code: 6), functionsErrorDomain: domain) as? KingramServerError == .alreadyExists)
+        #expect(kingramServerError(error: NSError(domain: domain, code: 8), functionsErrorDomain: domain) as? KingramServerError == .resourceExhausted)
+        // 9: failed-precondition (公開していない) は画面の出し分けに使わないため読み替えない
+        #expect(kingramServerError(error: NSError(domain: domain, code: 9), functionsErrorDomain: domain) as? KingramServerError == nil)
         #expect(kingramServerError(error: NSError(domain: domain, code: 14), functionsErrorDomain: domain) as? KingramServerError == nil)
         #expect((kingramServerError(error: NSError(domain: domain, code: 14), functionsErrorDomain: domain) as NSError).code == 14)
         #expect(kingramServerError(error: NSError(domain: "other", code: 5), functionsErrorDomain: domain) as? KingramServerError == nil)

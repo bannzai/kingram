@@ -1,7 +1,7 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 // firebase emulators:exec (package.json の test:emulator) の中で実行する。
@@ -100,6 +100,10 @@ describe("PublicGut・PublicGutPost・StoolNotice", () => {
       await assertFails(setDoc(doc(testEnvironment.authenticatedContext("bob").firestore(), path), { id: "x" }));
     });
   }
+
+  it("本人 (bob) も、自分の公開の文書のフォローの ID を直接は書き換えられない (重なりの確かめは changeFollowCode だけが行う。issue #90)", async () => {
+    await assertFails(updateDoc(doc(testEnvironment.authenticatedContext("bob").firestore(), "publicGuts/bob"), { followCode: "MYNAME" }));
+  });
 
   it("publicGuts の一覧は、ログインしていても読めない", async () => {
     await assertFails(getDocs(collection(testEnvironment.authenticatedContext("alice").firestore(), "publicGuts")));

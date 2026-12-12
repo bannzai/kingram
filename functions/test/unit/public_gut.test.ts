@@ -20,8 +20,20 @@ describe("normalizeFollowCode", () => {
     expect(normalizeFollowCode(followCode)).toBe(followCode);
   });
 
-  it("長さが違う・使わない文字を含む・文字列でない入力は invalid-argument", () => {
-    for (const value of ["ABCDEFG", "ABCDEFGHJ", "ABCDEFG0", "ABCDEFGO", "ABCDEFG1", "ABCDEFGI", "ABCDEFGL", "ABCD-EFG", 12345678, null]) {
+  it("自分で選ぶ ID として、英大文字と数字の 4〜12 文字は通る (乱数の ID に使わない 0・O・1・I・L も入れられる)。小文字は大文字にそろえる", () => {
+    for (const [value, expected] of [
+      ["ABCD", "ABCD"],
+      ["ABCDEFGHJKMN", "ABCDEFGHJKMN"],
+      ["kin0", "KIN0"],
+      ["OLIVE1", "OLIVE1"],
+      ["2026GUT", "2026GUT"],
+    ]) {
+      expect(normalizeFollowCode(value), value).toBe(expected);
+    }
+  });
+
+  it("3 文字以下・13 文字以上・記号・かな・空白だけ・文字列でない入力は invalid-argument", () => {
+    for (const value of ["ABC", "ABCDEFGHJKMNP", "ABCD-EFG", "ABCD_EFG", "ABCD.EFG", "きんぐらむ", "ＡＢＣＤ", "   ", "", 12345678, null]) {
       expect(() => normalizeFollowCode(value), String(value)).toThrow(expect.objectContaining({ code: "invalid-argument" }));
     }
   });
