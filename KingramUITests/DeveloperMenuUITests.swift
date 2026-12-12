@@ -72,8 +72,7 @@ final class DeveloperMenuUITests: XCTestCase {
     private func insertSampleRecords(app: XCUIApplication) {
         let insertButton = app.buttons["developer_menu_insert_sample_records"]
         if !insertButton.exists {
-            // 記録のタブのナビゲーションバーのボタン (resetTuning と同じ理由でタブで絞る)
-            navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+            openDeveloperMenu(app: app, navigationBarTitle: "記録")
         }
         insertSampleRecordsInDeveloperMenu(app: app)
         closeDeveloperMenu(app: app)
@@ -137,7 +136,7 @@ final class DeveloperMenuUITests: XCTestCase {
         XCTAssertGreaterThan(totalBefore, 0, "見本を入れても菌の画面の合計が 0: \(total.label)")
 
         openTab(app: app, title: "記録")
-        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
         increaseBacteriaPerFiberGramInDeveloperMenu(app: app)
         closeDeveloperMenu(app: app)
 

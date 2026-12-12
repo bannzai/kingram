@@ -41,7 +41,7 @@ final class ReviewScreenTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
-        app.buttons["developer_menu_open"].tap()
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
         insertSampleRecordsInDeveloperMenu(app: app)
         closeDeveloperMenu(app: app)
 

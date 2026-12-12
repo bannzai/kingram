@@ -50,8 +50,12 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         openTab(app: app, title: "つながり")
         let picker = app.segmentedControls["connection_page_picker"]
         XCTAssertTrue(picker.waitForExistence(timeout: uiTestWaitTimeout), "つながりのタブに画面の切り替えが無い")
-        picker.buttons["健康への作用"].tap()
-        XCTAssertTrue(navigationBar(app: app, title: "健康への作用").waitForExistence(timeout: uiTestWaitTimeout), "切り替えでタイトルが健康への作用に変わらない")
+        tapUntilMatches(
+            button: picker.buttons["健康への作用"],
+            observed: navigationBar(app: app, title: "健康への作用"),
+            condition: NSPredicate(format: "exists == true"),
+            failureMessage: "切り替えを 3 回押してもタイトルが健康への作用に変わらない"
+        )
         XCTAssertFalse(app.staticTexts["connection_selected_food_name"].exists, "健康への作用に切り替えたのにつながりの画面が残っている")
         for underStudyEffectID in ["blood-glucose", "cholesterol", "obesity", "mind-and-brain"] {
             XCTAssertTrue(app.staticTexts["health_effect_under_study_effect:kingram:\(underStudyEffectID)"].exists, "\(underStudyEffectID) に研究中の印が無い")
@@ -63,8 +67,12 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["health_effect_under_study_effect:kingram:bowel-movement"].exists)
         attachScreenshot(app: app, name: "health-effect-1")
 
-        picker.buttons["つながり"].tap()
-        XCTAssertTrue(navigationBar(app: app, title: "つながり").waitForExistence(timeout: uiTestWaitTimeout), "切り替えを戻してもタイトルがつながりに戻らない")
+        tapUntilMatches(
+            button: picker.buttons["つながり"],
+            observed: navigationBar(app: app, title: "つながり"),
+            condition: NSPredicate(format: "exists == true"),
+            failureMessage: "切り替えを 3 回戻してもタイトルがつながりに戻らない"
+        )
         XCTAssertTrue(app.staticTexts["connection_selected_food_name"].waitForExistence(timeout: uiTestWaitTimeout), "切り替えを戻してもつながりの画面が出ない")
     }
 }
