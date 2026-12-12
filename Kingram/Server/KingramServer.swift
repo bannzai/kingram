@@ -209,8 +209,9 @@ nonisolated func kingramServerError(error: NSError, functionsErrorDomain: String
 }
 
 /// `followCode` がフォローの ID の形 (英大文字と数字の 4〜12 文字) か。Functions の `normalizeFollowCode` と同じ形で、送る前に押せるかを決めるためだけに使う (受け付けるかはサーバーが決める)
+/// 文字 (Character) ではなく Unicode のスカラー値で数えて比べる: Character の範囲の比較は、英大文字か数字に結合文字が付いた 1 文字 (キーキャップの 1️⃣・B̈) も範囲に入れるため
 func isFollowCodeShape(followCode: String) -> Bool {
-    (4...12).contains(followCode.count) && followCode.allSatisfy { ("A"..."Z").contains($0) || ("0"..."9").contains($0) }
+    (4...12).contains(followCode.unicodeScalars.count) && followCode.unicodeScalars.allSatisfy { ("A"..."Z").contains($0) || ("0"..."9").contains($0) }
 }
 
 /// 招待のリンクの URL を作る (`kingram://follow?code=<フォローの ID>`)。URL スキームは Kingram-Info.plist に登録する

@@ -427,8 +427,11 @@ struct ServerFeatureTests {
     }
 
     /// 選ぶフォローの ID は、英大文字と数字の 4〜12 文字なら押せる (乱数の ID に使わない 0・O・1・I・L も入る)。
-    /// 3 文字・13 文字・記号・小文字・全角の英字・かなは押せない (小文字は画面が大文字にそろえてから確かめる)
-    @Test(arguments: [("ABCD", true), ("ABCDEFGHJKMN", true), ("OLIVE1", true), ("2026", true), ("ABC", false), ("ABCDEFGHJKMNP", false), ("AB-CD", false), ("abcd", false), ("ＡＢＣＤ", false), ("きんぐらむ", false), ("", false)])
+    /// 3 文字・13 文字・記号・小文字・全角の英字・かな・英大文字か数字に結合文字が付いた文字 (キーキャップの 1️⃣・B̈) は押せない (小文字は画面が大文字にそろえてから確かめる)
+    @Test(arguments: [
+        ("ABCD", true), ("ABCDEFGHJKMN", true), ("OLIVE1", true), ("2026", true), ("ABC", false), ("ABCDEFGHJKMNP", false), ("AB-CD", false), ("abcd", false), ("ＡＢＣＤ", false), ("きんぐらむ", false),
+        ("", false), ("1\u{FE0F}\u{20E3}234", false), ("B\u{0308}CDE", false), ("1234", true), ("BCDE", true),
+    ])
     func followCodeShape(followCode: String, isShape: Bool) {
         #expect(isFollowCodeShape(followCode: followCode) == isShape)
     }

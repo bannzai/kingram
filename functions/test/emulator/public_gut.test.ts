@@ -412,6 +412,15 @@ describe("公開・フォロー・ブロック・削除", () => {
       text: "前から",
       postedDateTime: Timestamp.fromDate(now),
     });
+    // 前の公開の ID で書かれた投稿 (親を読んだ後に公開し直した時に残りうるもの) は出ない
+    await firestore.doc("publicGuts/bob/posts/p-previous").set({
+      id: "p-previous",
+      followCode: "ZYXWVUTS",
+      authorName: "乳酸菌",
+      authorBacteriumID: "b",
+      text: "前の公開",
+      postedDateTime: Timestamp.fromDate(now),
+    });
     expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).posts.map((post) => post.text)).toEqual(["前から"]);
     await followGut({ firestore, uid: "carol", data: { followCode: "ABCDEFGH" }, now });
     expect((await fetchFollowingFeed({ firestore, uid: "carol", now })).followCodes).toEqual(["ABCDEFGH"]);
@@ -455,6 +464,17 @@ describe("公開・フォロー・ブロック・削除", () => {
     const feed = await fetchFollowingFeed({ firestore, uid: "alice", now });
     expect(feed.followCodes).toEqual(["ABCDEFGH"]);
     expect(feed.stoolNotices.map((notice) => notice.departedCount)).toEqual([5]);
+  });
+
+  it("フォロー済みでもう一度フォローしても日時は変わらず、相手が ID を変えた後にフォローし直すと今の ID になる", async () => {
+    await seedFollowing();
+    const followedDateTime = (await firestore.doc("users/alice/following/bob").get()).get("followedDateTime") as Timestamp;
+    const { followCode } = await publishGut({ firestore, uid: "bob", now });
+    await followGut({ firestore, uid: "alice", data: { followCode }, now: new Date(now.getTime() + 60 * 1000) });
+    expect(((await firestore.doc("users/alice/following/bob").get()).get("followedDateTime") as Timestamp).isEqual(followedDateTime)).toBe(true);
+    await changeFollowCode({ firestore, uid: "bob", data: { followCode: "BOBGUT" } });
+    await followGut({ firestore, uid: "alice", data: { followCode: "BOBGUT" }, now: new Date(now.getTime() + 60 * 1000) });
+    expect((await firestore.doc("users/alice/following/bob").get()).get("followCode")).toBe("BOBGUT");
   });
 
   it("フォローの文書に、フォローした時の ID と公開の ID が入る", async () => {
