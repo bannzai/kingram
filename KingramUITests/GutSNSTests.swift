@@ -91,9 +91,9 @@ final class GutSNSTests: XCTestCase {
     /// `launchArgument` の `GutPostSource` で腸内SNS のタブを開き、`identifier` の表示が出て、投稿の行が無いことを確かめる。
     /// 段階ごとの表示を取り違えていないことを、ほかの段階の表示が出ていないことでも確かめる
     @MainActor
-    private func assertOnlyPhaseShown(launchArgument: String, identifier: String) {
+    private func assertOnlyPhaseShown(launchArguments: [String], identifier: String) {
         let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore", launchArgument]
+        app.launchArguments = ["-inMemoryStore"] + launchArguments
         app.launch()
         openTab(app: app, title: "腸内SNS")
         // 画面を開いた時の受け取りが終わり、段階の表示が出るまでの余裕
@@ -108,18 +108,27 @@ final class GutSNSTests: XCTestCase {
     /// 投稿を受け取れない時は、失敗の表示 (読み込めなかったことと、引っ張ると読み込み直す案内) が出る。
     @MainActor
     func testFailureShowsFailureMessage() {
-        assertOnlyPhaseShown(launchArgument: "-uiTestGutPostSourceFailing", identifier: "gut_sns_failed")
+        assertOnlyPhaseShown(launchArguments: ["-uiTestGutPostSourceFailing"], identifier: "gut_sns_failed")
     }
 
     /// 0 件の投稿を受け取った時は、失敗ではなく投稿が無いことの表示が出る。
     @MainActor
     func testEmptyShowsEmptyMessage() {
-        assertOnlyPhaseShown(launchArgument: "-uiTestGutPostSourceEmpty", identifier: "gut_sns_empty")
+        assertOnlyPhaseShown(launchArguments: ["-uiTestGutPostSourceEmpty"], identifier: "gut_sns_empty")
     }
 
     /// 最初の受け取りを待っている間は、読み込み中の表示が出る。
     @MainActor
     func testLoadingShowsProgress() {
-        assertOnlyPhaseShown(launchArgument: "-uiTestGutPostSourceNeverReturning", identifier: "gut_sns_loading")
+        assertOnlyPhaseShown(launchArguments: ["-uiTestGutPostSourceNeverReturning"], identifier: "gut_sns_loading")
+    }
+
+    /// 開発者メニューで Private Cloud Compute を選んだ状態では、サーバーの道ではなく端末のモデルの道で投稿を受け取る。
+    /// CI のビルド (Xcode 26) では Private Cloud Compute の型が無くモデルを作れないため、見本の投稿で埋めずに失敗の表示が出る。
+    /// 選んだ状態は UserDefaults の起動引数 (`-<キー> <値>`) で渡す。この渡し方はその起動の間だけ効いて保存されず、
+    /// 開発者メニューで選び直すと端末に選択が残ってほかのテストが Private Cloud Compute の道で動くため
+    @MainActor
+    func testPrivateCloudComputeSelectionUsesLanguageModelPath() {
+        assertOnlyPhaseShown(launchArguments: ["-selectedGutPostModel", "privateCloudCompute"], identifier: "gut_sns_failed")
     }
 }

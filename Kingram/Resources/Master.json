@@ -664,62 +664,52 @@
     {
       "id": "effect:kingram:digestion",
       "name": "消化・吸収",
-      "summary": "菌が食物繊維を分解して 体が使える形にする",
-      "isUnderStudy": false
+      "summary": "菌が食物繊維を分解して 体が使える形にする"
     },
     {
       "id": "effect:kingram:bowel-movement",
       "name": "排便",
-      "summary": "菌がつくる酸が 腸の動きや便のかたさに関わる",
-      "isUnderStudy": false
+      "summary": "菌がつくる酸が 腸の動きや便のかたさに関わる"
     },
     {
       "id": "effect:kingram:immunity",
       "name": "免疫",
-      "summary": "菌と免疫の細胞がやりとりしている",
-      "isUnderStudy": false
+      "summary": "菌と免疫の細胞がやりとりしている"
     },
     {
       "id": "effect:kingram:inflammation",
       "name": "炎症",
-      "summary": "菌がつくる酪酸と 炎症の仕組みとの関わり",
-      "isUnderStudy": false
+      "summary": "菌がつくる酪酸と 炎症の仕組みとの関わり"
     },
     {
       "id": "effect:kingram:gut-barrier",
       "name": "腸壁",
-      "summary": "酪酸は 腸の壁の細胞のエネルギー源になる",
-      "isUnderStudy": false
+      "summary": "酪酸は 腸の壁の細胞のエネルギー源になる"
     },
     {
       "id": "effect:kingram:vitamins",
       "name": "ビタミン",
-      "summary": "菌はビタミンK や 一部のビタミンB群をつくる",
-      "isUnderStudy": false
+      "summary": "菌はビタミンK や 一部のビタミンB群をつくる"
     },
     {
       "id": "effect:kingram:blood-glucose",
       "name": "血糖値",
-      "summary": "糖の代謝との関わりが調べられている",
-      "isUnderStudy": true
+      "summary": "糖の代謝との関わりが調べられている"
     },
     {
       "id": "effect:kingram:cholesterol",
       "name": "コレステロール",
-      "summary": "脂質の代謝との関わりが調べられている",
-      "isUnderStudy": true
+      "summary": "脂質の代謝との関わりが調べられている"
     },
     {
       "id": "effect:kingram:obesity",
       "name": "肥満",
-      "summary": "エネルギーの代謝との関わりが調べられている",
-      "isUnderStudy": true
+      "summary": "エネルギーの代謝との関わりが調べられている"
     },
     {
       "id": "effect:kingram:mind-and-brain",
       "name": "精神・脳",
-      "summary": "腸と脳のやりとりが調べられている",
-      "isUnderStudy": true
+      "summary": "腸と脳のやりとりが調べられている"
     }
   ]
 }

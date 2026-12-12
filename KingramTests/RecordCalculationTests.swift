@@ -21,7 +21,8 @@ struct RecordCalculationTests {
         wiggleSecondsUpperBound: 6.5,
         gutPostsPerOpen: 12,
         widgetDrawnBacteriaLimit: 60,
-        widgetBacteriumScale: 2
+        widgetBacteriumScale: 2,
+        connectionDimmedNodeOpacity: 0.35
     )
     /// 日付の計算に使う暦。実行する端末の時間帯で結果が変わらないように東京に固定する
     let calendar: Calendar = {

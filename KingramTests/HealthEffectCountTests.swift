@@ -43,39 +43,27 @@ struct HealthEffectCountTests {
         #expect(interval.duration == 7 * 24 * 60 * 60 - 60 * 60)
     }
 
-    /// 研究中でない領域
-    let studiedEffect = Effect(id: "e1", name: "作用 1", summary: "", isUnderStudy: false)
-    /// 研究中の領域
-    let underStudyEffect = Effect(id: "e2", name: "作用 2", summary: "", isUnderStudy: true)
+    /// 数を出す領域
+    let effect = Effect(id: "e1", name: "作用 1", summary: "")
 
-    /// 研究中の領域は、関わる菌を集めていても数を出さない。
-    @Test func underStudyEffectShowsNoCount() {
-        #expect(displayedBacteriaCount(effect: underStudyEffect, bacteriaCountsByEffect: ["e2": 12]) == nil)
-        #expect(displayedBacteriaCount(effect: underStudyEffect, bacteriaCountsByEffect: [:]) == nil)
-    }
-
-    /// 研究中でない領域は、端数を四捨五入した数を出す。
+    /// 端数を四捨五入した数を出す。
     @Test(arguments: [(2.4, 2), (2.5, 3), (0.49, 0), (110.0, 110)])
-    func studiedEffectShowsRoundedCount(count: Double, expected: Int) {
-        #expect(displayedBacteriaCount(effect: studiedEffect, bacteriaCountsByEffect: ["e1": count]) == expected)
+    func effectShowsRoundedCount(count: Double, expected: Int) {
+        #expect(displayedBacteriaCount(effect: effect, bacteriaCountsByEffect: ["e1": count]) == expected)
     }
 
-    /// 研究中でない領域で関わる菌がいない時 (キーが無い時を含む) は 0 匹を出す。
-    @Test func studiedEffectWithoutBacteriaShowsZero() {
-        #expect(displayedBacteriaCount(effect: studiedEffect, bacteriaCountsByEffect: ["e1": 0]) == 0)
-        #expect(displayedBacteriaCount(effect: studiedEffect, bacteriaCountsByEffect: ["e2": 5]) == 0)
+    /// 関わる菌がいない時 (キーが無い時を含む) は 0 匹を出す。
+    @Test func effectWithoutBacteriaShowsZero() {
+        #expect(displayedBacteriaCount(effect: effect, bacteriaCountsByEffect: ["e1": 0]) == 0)
+        #expect(displayedBacteriaCount(effect: effect, bacteriaCountsByEffect: ["e2": 5]) == 0)
     }
 
-    /// 同梱のデータの 10 領域のうち、研究中の 4 領域 (血糖値・コレステロール・肥満・精神・脳) は数を出さず、残りの 6 領域は数を出す。
-    @Test func bundledUnderStudyEffectsShowNoCount() throws {
+    /// 同梱のデータの 10 領域の全て (前に数を出していなかった血糖値・コレステロール・肥満・精神・脳 を含む) に、集めた数を出す。
+    @Test func bundledEffectsAllShowCount() throws {
         let master = try loadBundledJSON(type: Master.self, resource: "Master")
         let counts = Dictionary(uniqueKeysWithValues: master.effects.map { ($0.id, 10.0) })
         #expect(master.effects.count == 10)
-        #expect(
-            Set(master.effects.filter { displayedBacteriaCount(effect: $0, bacteriaCountsByEffect: counts) == nil }.map(\.name))
-                == ["血糖値", "コレステロール", "肥満", "精神・脳"]
-        )
-        #expect(master.effects.compactMap { displayedBacteriaCount(effect: $0, bacteriaCountsByEffect: counts) } == Array(repeating: 10, count: 6))
+        #expect(master.effects.map { displayedBacteriaCount(effect: $0, bacteriaCountsByEffect: counts) } == Array(repeating: 10, count: 10))
     }
 
     /// アプリが前に戻った時は、今週の末尾の日を決める時刻を今の時刻に更新する (後ろにいた間に日をまたいでも今日の週になる)。

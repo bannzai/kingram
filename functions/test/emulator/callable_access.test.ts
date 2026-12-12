@@ -60,6 +60,7 @@ const callableNames = [
   "generateGutPosts",
   "fetchMyPublicGut",
   "publishGut",
+  "changeFollowCode",
   "unpublishGut",
   "noticeStool",
   "followGut",

@@ -8,6 +8,4 @@ struct Effect: Codable, Identifiable {
     var name: String
     /// 菌の一般的な働きの紹介。利用者本人への効果としては書かない
     var summary: String
-    /// 研究が進んでいるが結論が出ていない領域。画面では数を出さず「研究中」の印だけを出す
-    var isUnderStudy: Bool
 }

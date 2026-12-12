@@ -83,10 +83,9 @@ struct MasterTests {
         }
     }
 
-    /// 健康への作用は 10 領域で、血糖値・コレステロール・肥満・精神と脳 の 4 領域だけに「研究中」の印が付く。
-    @Test func tenEffectsWithFourUnderStudy() {
+    /// 健康への作用は 10 領域。
+    @Test func tenEffects() {
         #expect(master.effects.count == 10)
-        #expect(Set(master.effects.filter(\.isUnderStudy).map(\.id)) == ["effect:kingram:blood-glucose", "effect:kingram:cholesterol", "effect:kingram:obesity", "effect:kingram:mind-and-brain"])
     }
 
     /// どの領域にも、代謝物からの線が 1 本以上ある (関わる菌が数えられない領域を作らない)。
