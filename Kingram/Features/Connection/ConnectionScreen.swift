@@ -62,7 +62,7 @@ struct ConnectionScreen: View {
                         .accessibilityIdentifier("connection_selected_food_name")
                 }
                 .padding(.horizontal, 4)
-                chain(litNodeIDs: reachableConnectionNodeIDs(foodIDs: shownFoodIDs, master: master), shownFoodIDs: shownFoodIDs)
+                chain(litNodeIDs: reachableConnectionNodeIDs(foodIDs: shownFoodIDs, master: master), shownFoodIDs: shownFoodIDs, selectedFoodID: selectedFood?.id)
                 if let selectedFood {
                     fiberCard(food: selectedFood)
                 }
@@ -120,7 +120,8 @@ struct ConnectionScreen: View {
 
     /// 5 段の要素と段の間の線。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせ、ほかの要素を薄くする。
     /// 食材の段は、たどっている食材 `shownFoodIDs` から出る線だけを描く (41 品目の線がほかの食材の上に重なって道筋が読めなくなるため)。
-    private func chain(litNodeIDs: Set<String>, shownFoodIDs: Set<Food.ID>) -> some View {
+    /// 選択済みと読み上げるのは、食材を 1 つ選んでいる時のその食材 `selectedFoodID` だけにする (今週食べたものをたどっている時は、上のカードが選択済み)。
+    private func chain(litNodeIDs: Set<String>, shownFoodIDs: Set<Food.ID>, selectedFoodID: Food.ID?) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             tier(label: "食材", color: Palette.green) {
                 ForEach(master.foods) { food in
@@ -131,7 +132,7 @@ struct ConnectionScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("connection_food_\(food.id)")
-                    .accessibilityAddTraits(shownFoodIDs == [food.id] ? .isSelected : [])
+                    .accessibilityAddTraits(selectedFoodID == food.id ? .isSelected : [])
                 }
             }
             tier(label: "栄養素", color: Palette.connectionNutrient) {
