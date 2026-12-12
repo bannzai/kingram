@@ -6,6 +6,14 @@ import Testing
 /// 記録の無い日の依頼。タイムラインの読み込みの段階だけを確かめるテストで使う
 private let emptyGutPostRequest = GutPostRequest(meals: [], walkMinutes: 0, stool: nil)
 
+/// 歩いた分数だけが `minutes` の依頼。記録が変わって依頼が変わったことを表すために使う
+private func walkGutPostRequest(minutes: Int) -> GutPostRequest {
+    GutPostRequest(meals: [], walkMinutes: minutes, stool: nil)
+}
+
+/// 先読みの依頼を作った日。2026-12-12 の 0 時 (UTC) から 1 日。日付の変わり目の前後を確かめるため、決まった日にする
+private let testDay = DateInterval(start: Date(timeIntervalSince1970: 1_797_033_600), duration: 24 * 60 * 60)
+
 /// 決まった投稿を返す `GutPostSource`。
 private struct FixedGutPostSource: GutPostSource {
     /// 返す投稿
@@ -167,7 +175,8 @@ struct GutSNSTimelineTests {
         let timeline = GutSNSTimeline()
         let earlierLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
         await source.waitUntilWaiting(count: 1)
-        let laterLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
+        // 同じ依頼の受け取りは重ならず 1 回にまとまるため、後の受け取りは記録が変わった後の別の依頼にする
+        let laterLoad = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10)) }
         await source.waitUntilWaiting(count: 2)
         source.finish(callIndex: 1, result: laterResult)
         await laterLoad.value
@@ -237,5 +246,135 @@ struct GutSNSTimelineTests {
         #expect(loadedPostIDs(phase: timeline.phase) == first.map(\.id))
         source.finish(callIndex: 1, result: .success([]))
         await secondLoad.value
+    }
+
+    // MARK: - 記録の後の先読み (issue #90)
+
+    /// 同じ日のうちに依頼が変わった時は、その日の区間と変わった後の依頼を先読みする。
+    @Test func sameDayChangeReturnsNewRequest() {
+        #expect(
+            sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)])
+                == [testDay: walkGutPostRequest(minutes: 10)])
+    }
+
+    /// 前の日に先読みしたのと同じ内容の依頼を今日作った時も、前の日の先読みと違う値を返す (`.task(id:)` が受け取りを始め直す)。
+    @Test func sameRequestOnNextDayDiffersFromPreviousDay() {
+        let nextDay = DateInterval(start: testDay.end, duration: testDay.duration)
+        let nextDayChange = sameDayChangedGutPostRequest(old: [nextDay: emptyGutPostRequest], new: [nextDay: walkGutPostRequest(minutes: 10)])
+        #expect(nextDayChange != nil)
+        #expect(nextDayChange != sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)]))
+    }
+
+    /// 日付が変わった後の最初の評価で依頼が変わって見えた時 (前の日の記録を直しただけの時を含む) は、先読みしない。
+    @Test func dayChangeReturnsNil() {
+        let nextDay = DateInterval(start: testDay.end, duration: testDay.duration)
+        #expect(sameDayChangedGutPostRequest(old: [testDay: walkGutPostRequest(minutes: 10)], new: [nextDay: emptyGutPostRequest]) == nil)
+        #expect(sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [nextDay: walkGutPostRequest(minutes: 10)]) == nil)
+    }
+
+    /// 先読みの受け取りの途中に、同じ依頼で画面を開いた時の受け取りが始まっても、`source` は 1 回だけ呼ばれ、どちらも同じ投稿を受け取る。
+    @Test func loadJoinsInFlightPrefetchOfSameRequest() async {
+        let source = GatedGutPostSource()
+        let timeline = GutSNSTimeline()
+        let posts = [makePost(handle: "prefetched", minutesAgo: 1)]
+        let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .zero, now: { testDay.start }) }
+        await source.waitUntilWaiting(count: 1)
+        let open = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10)) }
+        // 画面を開いた時の受け取りが、待ちに入るまで進める。20 回: load の中で待ちに入るまでの中断は task の開始と `receiving.value` の 2 つで、
+        // 並んで動くほかの task に順番を譲っても足りる回数として、2 の 10 倍にした
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        #expect(source.waitingCalls.count == 1)
+        source.finish(callIndex: 0, result: .success(posts))
+        await prefetch.value
+        await open.value
+        #expect(loadedPostIDs(phase: timeline.phase) == posts.map(\.id))
+    }
+
+    /// 先読みの受け取りの途中に同じ依頼で画面を開き、その受け取りが失敗した時は、`source` を 1 回だけ呼び、どちらも失敗の段階にする
+    /// (合流した側が受け取り直さずに失敗を出す。引っ張って更新すれば受け取り直せる)
+    @Test func loadJoinedToFailingPrefetchShowsFailure() async {
+        let source = GatedGutPostSource()
+        let timeline = GutSNSTimeline()
+        let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .zero, now: { testDay.start }) }
+        await source.waitUntilWaiting(count: 1)
+        let open = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10)) }
+        // 20 回: loadJoinsInFlightPrefetchOfSameRequest と同じ
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        #expect(source.waitingCalls.count == 1)
+        source.finish(callIndex: 0, result: .failure(FailingGutPostSource.Failure()))
+        await prefetch.value
+        await open.value
+        #expect(isFailed(phase: timeline.phase))
+    }
+
+    /// 待つ間に取り消された先読み (続けて記録が変わった時) は、`source` を呼ばず、段階も変えない。
+    @Test func prefetchCancelledWhileWaitingDoesNotCallSource() async {
+        let server = CountingKingramServer(gutPostAnswer: .posts([]))
+        let timeline = GutSNSTimeline()
+        // 60 秒: 取り消すまでに待ちが終わらない長さ
+        let prefetch = Task { await timeline.prefetch(source: serverSource(server: server), request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .seconds(60), now: { testDay.start }) }
+        prefetch.cancel()
+        await prefetch.value
+        #expect(server.receivedRequests.isEmpty)
+        if case .loading = timeline.phase {} else { Issue.record("取り消した先読みで段階が変わった") }
+    }
+
+    /// 続けて記録が 3 回変わり、前の先読みを取り消しながら始めた時 (`.task(id:)` が前の task を取り消す時) は、最後の依頼で 1 回だけ呼ぶ。
+    @Test func burstOfChangesCallsSourceOnceWithLastRequest() async {
+        let server = CountingKingramServer(gutPostAnswer: .posts([]))
+        let source = serverSource(server: server)
+        let timeline = GutSNSTimeline()
+        var previous: Task<Void, Never>?
+        for minutes in [10, 20, 30] {
+            previous?.cancel()
+            // 0.2 秒: 次の変化を始めるまでに待ちが終わらない長さ
+            previous = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: minutes), requestDay: testDay, delay: .milliseconds(200), now: { testDay.start }) }
+        }
+        await previous?.value
+        #expect(server.receivedRequests == [walkGutPostRequest(minutes: 30)])
+    }
+
+    /// 記録が 3 回変わり、そのたびに先読みが終わってから腸内SNS の画面を開いて引っ張って更新しても、サーバーの呼び出しは記録の 3 回だけで、
+    /// 画面を開いた時と更新した時はその日に受け取った投稿を使って呼ばない。画面を開いた時には先読みの投稿が出ている。
+    @Test func serverCallsDoNotExceedChangedRecords() async {
+        let posts = [makePost(handle: "server", minutesAgo: 1)]
+        let server = CountingKingramServer(gutPostAnswer: .posts(posts))
+        let source = serverSource(server: server)
+        let timeline = GutSNSTimeline()
+        for minutes in [10, 20, 30] {
+            await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: minutes), requestDay: testDay, delay: .zero, now: { testDay.start })
+        }
+        #expect(loadedPostIDs(phase: timeline.phase) == posts.map(\.id))
+        await timeline.load(source: source, request: walkGutPostRequest(minutes: 30))
+        await timeline.load(source: source, request: walkGutPostRequest(minutes: 30))
+        #expect(server.receivedRequests == [10, 20, 30].map { walkGutPostRequest(minutes: $0) })
+    }
+
+    /// 待った後の今が依頼を作った日の外 (日付が変わった後) の時は、前の日の記録を次の日の投稿にしないため `source` を呼ばず、段階も変えない。
+    /// 日の終わりちょうどと日の始まりの 1 秒前は日の外として呼ばず、日の終わりの 1 秒前と日の始まりちょうどは同じ日として呼ぶ。
+    // 日の始まりは testDay の長さ (24 時間 = 86,400 秒) を書く。testDay は既定の actor (MainActor) の値で、@Test の引数からは読めないため。
+    // 式で書くと引数の配列の型の推論が CI のコンパイラの制限時間を超えたため、値をそのまま書く
+    @Test(arguments: [(-1.0, true), (0.0, false), (1.0, false), (-86_400.0, true), (-86_401.0, false)] as [(TimeInterval, Bool)])
+    func prefetchSkipsWhenDayChangedWhileWaiting(secondsFromDayEnd: TimeInterval, expectsCall: Bool) async {
+        let server = CountingKingramServer(gutPostAnswer: .posts([]))
+        let timeline = GutSNSTimeline()
+        await timeline.prefetch(
+            source: serverSource(server: server), request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .zero,
+            now: { testDay.end.addingTimeInterval(secondsFromDayEnd) })
+        #expect(server.receivedRequests == (expectsCall ? [walkGutPostRequest(minutes: 10)] : []))
+        if !expectsCall {
+            if case .loading = timeline.phase {} else { Issue.record("日付が変わった後の先読みで段階が変わった") }
+        }
+    }
+
+    /// `server` に頼み、テストごとに別のファイルに投稿を置く `ServerGutPostSource`
+    private func serverSource(server: CountingKingramServer) -> ServerGutPostSource {
+        ServerGutPostSource(
+            server: server, sampleSource: SampleGutPostSource(samplePosts: [], postsPerOpen: 0),
+            cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "GutSNSTimelineTests-\(UUID().uuidString).json")))
     }
 }

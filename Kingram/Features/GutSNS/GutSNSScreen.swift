@@ -46,8 +46,9 @@ struct GutSNSScreen: View {
 
     /// 選んでいる切り替え
     @State private var selectedFeed: GutSNSFeed = .mine
-    /// 自分の腸のタイムラインの読み込みの状態。ほかのタブへ移っても残り、タブを開くたびと引っ張るたびに受け取り直す (受け取り直す間は前に受け取った投稿を出したままにする)
-    @State private var timeline = GutSNSTimeline()
+    /// 自分の腸のタイムラインの読み込みの状態。アプリの入口の画面が持ち、記録が変わった時に先に受け取っておく (`GutPostPrefetcher`)。
+    /// タブを開くたびと引っ張るたびに受け取り直す (受け取り直す間は前に受け取った投稿を出したままにする)
+    var timeline: GutSNSTimeline
     /// フォロー中のタイムラインの読み込みの状態
     @State private var followingTimeline = FollowingTimeline()
     /// 腸の公開とフォローの画面を出しているか
@@ -156,9 +157,8 @@ struct GutSNSScreen: View {
         case .mine:
             await timeline.load(
                 source: gutPostSource,
-                request: gutPostRequest(
-                    meals: meals, walks: walks, stools: stools, interval: dayInterval(date: .now, calendar: .current), master: master ?? recordScreenMaster,
-                    tuning: tuningStore.tuning))
+                request: gutSNSPostRequest(
+                    meals: meals, walks: walks, stools: stools, day: dayInterval(date: .now, calendar: .current), master: master, tuning: tuningStore.tuning))
         case .following:
             if let server {
                 await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
@@ -297,7 +297,7 @@ struct GutSNSScreen: View {
 
 #Preview {
     NavigationStack {
-        GutSNSScreen()
+        GutSNSScreen(timeline: GutSNSTimeline())
             .environment(try! TuningStore())
             .environment(InvitationInbox())
             .environment(StoolNoticeCenter(userDefaults: nil))
