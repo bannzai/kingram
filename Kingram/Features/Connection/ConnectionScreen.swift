@@ -4,14 +4,14 @@ import SwiftUI
 /// つながりの画面が光らせる道筋の起点を返す。
 /// 利用者が選んだ起点 `selection` があればそれを返す。ただし今週食べたもの `weekEatenFoodIDs` が空の時の `.eaten` (今週食べたものを選んだ後に週が変わった・記録を消した時) は、
 /// 押せないカードを選択済みのまま何も光らせないことになるため、選んでいない時と同じに扱う。
-/// 選んでいない時は、今週食べたものがあれば `.eaten`、無ければ同梱のデータの先頭の食材 `firstFoodID` を返す。食材が 1 つも無ければ nil
+/// 選んでいない時は、今週食べたものの有無にかかわらず同梱のデータの先頭の食材 `firstFoodID` を返す (documents/DIRECTION.md「決めたこと」2026-12-05 の行)。食材が 1 つも無ければ nil
 func shownConnectionSelection(
     selection: ConnectionScreen.Selection?, weekEatenFoodIDs: Set<Food.ID>, firstFoodID: Food.ID?
 ) -> ConnectionScreen.Selection? {
     if let selection, !(selection == .eaten && weekEatenFoodIDs.isEmpty) {
         return selection
     }
-    return weekEatenFoodIDs.isEmpty ? firstFoodID.map { .food($0) } : .eaten
+    return firstFoodID.map { .food($0) }
 }
 
 /// つながりの画面。食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の 5 段を上から並べて線でつなぎ、
@@ -34,8 +34,7 @@ struct ConnectionScreen: View {
     @Query private var meals: [MealRecord]
     /// 端末に保存したお通じ (集めた菌の種類を菌の画面の 1 週間と同じ数にするため、旅立った菌を引く)
     @Query private var stools: [StoolRecord]
-    /// 利用者が選んだ道筋の起点。まだ選んでいない時は nil で、今週食べたものがあれば今週食べたものを、無ければ同梱のデータの先頭の食材を選んでいるものとして出す
-    /// (自分が食べたものの道筋を開いてすぐ見せるため。記録が無い時は見本が先頭のごぼうを選んだ状態のため)
+    /// 利用者が選んだ道筋の起点。まだ選んでいない時は nil で、同梱のデータの先頭の食材を選んでいるものとして出す (`shownConnectionSelection`)
     @State private var selection: Selection?
     /// 「今週」の末尾の日を決める時刻。画面を開いたまま日をまたいだ時と、アプリが前に戻った時に今の時刻へ更新する (健康への作用の画面と同じ)
     @State private var now: Date = .now

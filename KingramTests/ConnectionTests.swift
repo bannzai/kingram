@@ -165,9 +165,9 @@ struct ConnectionTests {
 
 /// つながりの画面が光らせる起点の選び方のテスト。
 struct ShownConnectionSelectionTests {
-    /// 選んでいない時は、今週食べたものがあれば今週食べたもの、無ければ先頭の食材
-    @Test func defaultsToEatenOrFirstFood() {
-        #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: ["f1"], firstFoodID: "f0") == .eaten)
+    /// 選んでいない時は、今週食べたものの有無にかかわらず先頭の食材
+    @Test func defaultsToFirstFood() {
+        #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: ["f1"], firstFoodID: "f0") == .food("f0"))
         #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: [], firstFoodID: "f0") == .food("f0"))
         #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: [], firstFoodID: nil) == nil)
     }

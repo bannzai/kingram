@@ -48,8 +48,8 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         attachScreenshot(app: app, name: "connection-3-natto-scrolled")
     }
 
-    /// 今週食べたものがある時、つながりの画面は今週食べたものからたどる道筋を光らせた状態で開き、今週集めた菌の種類の数を出す。
-    /// 食材を押すとその食材の道筋に変わり、カードを押すと今週食べたものの道筋に戻る。
+    /// 今週食べたものがある時も、つながりの画面は先頭の食材 (ごぼう) を選んだ状態で開き、今週集めた菌の種類の数を出す。
+    /// カードを押すと今週食べたものからたどる道筋が光り、食材はどれも選択済みと読み上げない。食材を押すとその食材だけが選択済みになり、カードを押すと今週食べたものの道筋に戻る。
     @MainActor
     func testConnectionShowsPathsOfEatenFoodsAndCollectedKinds() {
         let app = launchApp()
@@ -61,10 +61,15 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         openTab(app: app, title: "つながり")
         let selectedFoodName = app.staticTexts["connection_selected_food_name"]
         XCTAssertTrue(selectedFoodName.waitForExistence(timeout: uiTestWaitTimeout))
-        XCTAssertTrue(selectedFoodName.label.hasPrefix("今週食べたもの"), "今週食べたものがあるのに、今週食べたものからたどる状態で開かない: \(selectedFoodName.label)")
+        XCTAssertEqual(selectedFoodName.label, "ごぼう", "今週食べたものがある時も、先頭の食材を選んだ状態で開く")
         let collected = app.buttons["connection_collected_bacteria"]
         XCTAssertTrue(collected.isEnabled, "今週食べたものがあるのにカードが押せない")
+        XCTAssertFalse(collected.isSelected, "開いただけでカードが選ばれている")
+        collected.tap()
+        XCTAssertTrue(selectedFoodName.label.hasPrefix("今週食べたもの"), "カードを押しても今週食べたものからたどる状態にならない: \(selectedFoodName.label)")
         XCTAssertTrue(collected.isSelected, "今週食べたものからたどっているのにカードが選ばれていない")
+        let selectedFoods = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND isSelected == true", "connection_food_"))
+        XCTAssertEqual(selectedFoods.count, 0, "今週食べたものからたどっているのに、選択済みと読み上げる食材がある")
         XCTAssertGreaterThan(
             Int(collected.label.components(separatedBy: " / ").first?.split(separator: " ").last ?? "") ?? 0, 0, "見本の記録を入れても集めた菌が 0 種類: \(collected.label)")
         XCTAssertGreaterThan(
@@ -75,6 +80,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         app.buttons["connection_food_food:mext-8-2023:04046"].tap()
         XCTAssertEqual(selectedFoodName.label, "納豆")
         XCTAssertFalse(collected.isSelected, "食材を選んだのにカードが選ばれたまま")
+        XCTAssertEqual(selectedFoods.allElementsBoundByIndex.map(\.identifier), ["connection_food_food:mext-8-2023:04046"], "選んだ食材だけが選択済みでない")
         collected.tap()
         XCTAssertTrue(selectedFoodName.label.hasPrefix("今週食べたもの"), "カードを押しても今週食べたものからたどる状態に戻らない: \(selectedFoodName.label)")
     }
