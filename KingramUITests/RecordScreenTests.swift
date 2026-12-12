@@ -305,13 +305,9 @@ final class RecordScreenTests: XCTestCase {
         attachScreenshot(app: app, name: "record-custom-activity-kind-sheet")
 
         // 足した種類を消すと、区切りとその種類の記録が消える
-        let kindRow = element(app: app, identifier: "record_custom_activity_kind_row")
-        XCTAssertTrue(kindRow.waitForExistence(timeout: timeout), "種類を足す画面に足した種類が並ばない")
-        app.cells.containing(.any, identifier: "record_custom_activity_kind_row").firstMatch.swipeLeft()
-        app.buttons["削除"].tap()
-        XCTAssertTrue(
-            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: kindRow)], timeout: timeout) == .completed,
-            "種類を消しても、種類を足す画面の一覧に残っている")
+        XCTAssertTrue(element(app: app, identifier: "record_custom_activity_kind_row").waitForExistence(timeout: timeout), "種類を足す画面に足した種類が並ばない")
+        deleteFirstRow(app: app, identifier: "record_custom_activity_kind_row")
+        XCTAssertEqual(count(app: app, identifier: "record_custom_activity_kind_row"), 0, "種類を消しても、種類を足す画面の一覧に残っている")
         app.buttons["閉じる"].tap()
         XCTAssertTrue(
             XCTWaiter().wait(
@@ -319,6 +315,46 @@ final class RecordScreenTests: XCTestCase {
                 timeout: timeout) == .completed,
             "種類を消しても、その種類の記録の行が残っている")
         XCTAssertFalse(element(app: app, identifier: "record_add_custom_activity").exists, "種類を消しても、その種類の区切りが残っている")
+    }
+
+    /// 足した種類の区切りは足した順に並ぶ。足した種類の記録の行を 1 件左へなぞって消すと、その行だけが消え、種類の区切りとほかの種類の記録は残る。
+    @MainActor
+    func testCustomActivityKindsAreOrderedAndOneRecordCanBeDeleted() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_custom_activity_kind").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        addCustomActivityKind(app: app, name: "水泳")
+        addCustomActivityKind(app: app, name: "ヨガ")
+        let addMinutesButtons = app.descendants(matching: .any).matching(identifier: "record_add_custom_activity")
+        XCTAssertEqual(addMinutesButtons.count, 2, "足した 2 つの種類の区切りが並ばない")
+        XCTAssertEqual(addMinutesButtons.element(boundBy: 0).label, "水泳の時間を足す", "先に足した種類が上に並ばない")
+        XCTAssertEqual(addMinutesButtons.element(boundBy: 1).label, "ヨガの時間を足す", "後に足した種類が下に並ばない")
+        XCTAssertLessThan(addMinutesButtons.element(boundBy: 0).frame.minY, addMinutesButtons.element(boundBy: 1).frame.minY, "先に足した種類の区切りが画面の上にない")
+
+        addCustomActivityMinutes(app: app, kindIndex: 0, minutes: "30")
+        addCustomActivityMinutes(app: app, kindIndex: 1, minutes: "20")
+        XCTAssertEqual(count(app: app, identifier: "record_custom_activity_row"), 2, "2 つの種類の記録の行が並ばない")
+
+        // 上の行 (水泳の 30 分) を消す
+        deleteFirstRow(app: app, identifier: "record_custom_activity_row")
+        XCTAssertEqual(count(app: app, identifier: "record_custom_activity_row"), 1)
+        XCTAssertEqual(element(app: app, identifier: "record_custom_activity_minutes").label, "20 分", "消していないヨガの記録が残らない")
+        XCTAssertEqual(addMinutesButtons.count, 2, "記録の行を消すと、種類の区切りまで消える")
+    }
+
+    /// `kindIndex` 番目 (上から、0 始まり) の種類の区切りの「＋」から時間を入れて保存し、入力の画面が閉じるまで待つ
+    @MainActor
+    private func addCustomActivityMinutes(app: XCUIApplication, kindIndex: Int, minutes: String) {
+        app.descendants(matching: .any).matching(identifier: "record_add_custom_activity").element(boundBy: kindIndex).tap()
+        let minutesField = element(app: app, identifier: "record_custom_activity_minutes_input")
+        XCTAssertTrue(minutesField.waitForExistence(timeout: timeout), "時間を入れる画面が出ない")
+        minutesField.tap()
+        minutesField.typeText(minutes)
+        app.buttons.matching(identifier: "record_custom_activity_save").firstMatch.tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: minutesField)], timeout: timeout) == .completed,
+            "時間を保存しても、入力の画面が閉じない")
     }
 
     /// 記録する種類を足す画面を開き、名前を入れて保存し、画面が閉じるまで待つ
