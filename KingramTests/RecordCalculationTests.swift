@@ -222,12 +222,12 @@ struct RecordCalculationTests {
         #expect(!canSelectFood(isSelected: true))
     }
 
-    /// 歩いた時間の保存は、まだ保存していない画面で、読める分の数の時だけその数を返す。一度保存した画面では、正しい分の数でも nil。
-    @Test func walkMinutesToSaveOnlyOncePerSheet() {
-        #expect(walkMinutesToSave(isSaved: false, text: "30") == 30)
-        #expect(walkMinutesToSave(isSaved: false, text: "0") == nil)
-        #expect(walkMinutesToSave(isSaved: true, text: "30") == nil)
-        #expect(walkMinutesToSave(isSaved: true, text: "1440") == nil)
+    /// 活動の時間の保存は、まだ保存していない画面で、読める分の数の時だけその数を返す。一度保存した画面では、正しい分の数でも nil。
+    @Test func activityMinutesToSaveOnlyOncePerSheet() {
+        #expect(activityMinutesToSave(isSaved: false, text: "30") == 30)
+        #expect(activityMinutesToSave(isSaved: false, text: "0") == nil)
+        #expect(activityMinutesToSave(isSaved: true, text: "30") == nil)
+        #expect(activityMinutesToSave(isSaved: true, text: "1440") == nil)
     }
 
     /// 量は整数なら小数を付けず、端数があれば小数 1 桁で出す。

@@ -75,6 +75,8 @@
 				Master/Master.swift,
 				Master/Metabolite.swift,
 				Master/Nutrient.swift,
+				Models/CustomActivityKind.swift,
+				Models/CustomActivityRecord.swift,
 				Models/FeelingRecord.swift,
 				Models/MealRecord.swift,
 				Models/StoolForm.swift,
