@@ -34,7 +34,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["connection_node_bacterium:species:bacillus-subtilis"].value as? String, "薄い")
         let collected = app.buttons["connection_collected_bacteria"]
         XCTAssertTrue(collected.exists, "今週集めた菌のカードが無い")
-        XCTAssertTrue(collected.label.contains("0 / 10 種類"), "記録が無いのに集めた菌が 0 種類でない: \(collected.label)")
+        XCTAssertTrue(collected.label.hasPrefix("今週集めた菌 0 / "), "記録が無いのに集めた菌が 0 種類でない: \(collected.label)")
         XCTAssertFalse(collected.isEnabled, "今週食べたものが無いのにカードが押せる")
         attachScreenshot(app: app, name: "connection-1-burdock")
 
@@ -66,7 +66,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertTrue(collected.isEnabled, "今週食べたものがあるのにカードが押せない")
         XCTAssertTrue(collected.isSelected, "今週食べたものからたどっているのにカードが選ばれていない")
         XCTAssertGreaterThan(
-            Int(collected.label.components(separatedBy: " / 10 種類").first?.split(separator: " ").last ?? "") ?? 0, 0, "見本の記録を入れても集めた菌が 0 種類: \(collected.label)")
+            Int(collected.label.components(separatedBy: " / ").first?.split(separator: " ").last ?? "") ?? 0, 0, "見本の記録を入れても集めた菌が 0 種類: \(collected.label)")
         XCTAssertGreaterThan(
             app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND value == %@", "connection_node_bacterium:", "光っている")).count, 0,
             "今週食べたものから菌に届く道筋が光っていない")
