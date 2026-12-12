@@ -26,6 +26,8 @@ struct KingramApp: App {
     @State private var invitationInbox = InvitationInbox()
     /// フォローしている人のお通じの知らせを 1 回ずつ出すもの
     @State private var stoolNoticeCenter: StoolNoticeCenter
+    /// 開発者メニューで選んだ、自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil。配るビルドでは読んでも使わない (`selectedGutPostModel(savedRawValue:hasDeveloperMenu:)`)
+    @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
 
     /// 保存データの入れ物・調整値・同梱のデータ・腸内SNS の見本の投稿を用意する。用意できない時はアプリを止める
     init() {
@@ -75,16 +77,26 @@ struct KingramApp: App {
                     .environment(
                         \.gutPostSource,
                         uiTestGutPostSource
-                            ?? ServerGutPostSource(
-                                server: server,
-                                sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
-                                cache: gutPostCache))
+                            ?? gutPostSource(model: selectedGutPostModel(savedRawValue: savedGutPostModelRawValue, hasDeveloperMenu: hasGutPostModelDeveloperMenu)))
             }
             .onOpenURL { url in
                 invitationInbox.followCode = followCode(invitationURL: url)
             }
         }
         .modelContainer(modelContainer)
+    }
+
+    /// `model` で自分の腸の投稿を作る `GutPostSource` を返す。件数の調整値を読むため body から呼ぶ
+    private func gutPostSource(model: GutPostModel) -> any GutPostSource {
+        switch model {
+        case .server:
+            ServerGutPostSource(
+                server: server,
+                sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
+                cache: gutPostCache)
+        case .privateCloudCompute:
+            LanguageModelGutPostSource(writer: makePrivateCloudComputeGutPostWriter(), bacteria: master.bacteria, samplePosts: sampleGutPosts)
+        }
     }
 }
 
