@@ -83,7 +83,8 @@ final class GutSNSTests: XCTestCase {
 
     /// 記録してその日に AI へ送る内容が変わると、腸内SNS のタブを開く前に投稿を受け取っておく (issue #90)。
     /// 何回目の受け取りかを本文に書く `GutPostSource` (起動引数 `-uiTestGutPostSource`) で、記録の後の先読みが 1 回目で、タブを開いた直後に
-    /// 読み込みの表示を挟まず、開いた時の受け取り直しが 2 回目になることを確かめる。先読みが呼ばれない実装では、開いた直後は読み込みの表示が出て落ちる
+    /// 読み込みの表示を挟まず、開いた時の受け取り直しが 2 回目になることを確かめる。先読みが呼ばれない実装では、開いた時の受け取りが 1 回目になり、
+    /// 「受け取り 2 回目」が出ずに落ちる (この source はすぐ返るため、読み込みの表示の有無だけでは先読みの有無を見分けられない)
     @MainActor
     func testRecordingPrefetchesPostsBeforeOpeningTab() {
         let app = XCUIApplication()
