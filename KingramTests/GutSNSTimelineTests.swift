@@ -250,11 +250,19 @@ struct GutSNSTimelineTests {
 
     // MARK: - 記録の後の先読み (issue #90)
 
-    /// 同じ日のうちに依頼が変わった時は、変わった後の依頼を先読みする。
+    /// 同じ日のうちに依頼が変わった時は、その日の区間と変わった後の依頼を先読みする。
     @Test func sameDayChangeReturnsNewRequest() {
         #expect(
             sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)])
-                == walkGutPostRequest(minutes: 10))
+                == [testDay: walkGutPostRequest(minutes: 10)])
+    }
+
+    /// 前の日に先読みしたのと同じ内容の依頼を今日作った時も、前の日の先読みと違う値を返す (`.task(id:)` が受け取りを始め直す)。
+    @Test func sameRequestOnNextDayDiffersFromPreviousDay() {
+        let nextDay = DateInterval(start: testDay.end, duration: testDay.duration)
+        let nextDayChange = sameDayChangedGutPostRequest(old: [nextDay: emptyGutPostRequest], new: [nextDay: walkGutPostRequest(minutes: 10)])
+        #expect(nextDayChange != nil)
+        #expect(nextDayChange != sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)]))
     }
 
     /// 日付が変わった後の最初の評価で依頼が変わって見えた時 (前の日の記録を直しただけの時を含む) は、先読みしない。
