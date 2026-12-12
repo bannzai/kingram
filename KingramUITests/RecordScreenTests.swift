@@ -353,6 +353,10 @@ final class RecordScreenTests: XCTestCase {
         let dontAllow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow", "許可しない"])).firstMatch
         XCTAssertTrue(dontAllow.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面に許可しないボタンが無い")
         dontAllow.tap()
+        // 許可しないと、OS が「後でヘルスケアの app でオンにできる」の確認を出す (CI の録画で確かめた)
+        let ok = app.buttons.matching(NSPredicate(format: "label == %@", "OK")).firstMatch
+        XCTAssertTrue(ok.waitForExistence(timeout: timeout), "許可しなかった後の OS の確認が出ない")
+        ok.tap()
         XCTAssertTrue(
             healthStepsText(app: app, label: "ヘルスケアにこの日の歩数がありません").waitForExistence(timeout: timeout),
             "許可しなかった後に、歩数が無い日の文が出ない")
