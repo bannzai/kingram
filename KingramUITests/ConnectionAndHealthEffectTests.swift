@@ -55,6 +55,8 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         let app = launchApp()
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        // 菌の増え方の調整値を 0 に上書きしたままだと、集めた菌が 0 種類になり下の確認が落ちるため
+        resetTuning(app: app)
         insertSampleRecordsInDeveloperMenu(app: app)
         closeDeveloperMenu(app: app)
 

@@ -148,7 +148,7 @@ struct ConnectionScreen: View {
                     Button {
                         self.selection = .food(food.id)
                     } label: {
-                        node(id: food.id, name: food.name, color: Palette.green, isLit: litNodeIDs.contains(food.id))
+                        node(id: food.id, name: food.name, color: Palette.green, isLit: litNodeIDs.contains(food.id), dimmedOpacity: tuningStore.tuning.connectionDimmedNodeOpacity)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("connection_food_\(food.id)")
@@ -156,16 +156,16 @@ struct ConnectionScreen: View {
                 }
             }
             tier(label: "栄養素", color: Palette.connectionNutrient) {
-                ForEach(master.nutrients) { node(id: $0.id, name: $0.name, color: Palette.connectionNutrient, isLit: litNodeIDs.contains($0.id)) }
+                ForEach(master.nutrients) { node(id: $0.id, name: $0.name, color: Palette.connectionNutrient, isLit: litNodeIDs.contains($0.id), dimmedOpacity: tuningStore.tuning.connectionDimmedNodeOpacity) }
             }
             tier(label: "腸内細菌", color: Palette.connectionBacterium) {
-                ForEach(master.bacteria) { node(id: $0.id, name: $0.name, color: Palette.connectionBacterium, isLit: litNodeIDs.contains($0.id)) }
+                ForEach(master.bacteria) { node(id: $0.id, name: $0.name, color: Palette.connectionBacterium, isLit: litNodeIDs.contains($0.id), dimmedOpacity: tuningStore.tuning.connectionDimmedNodeOpacity) }
             }
             tier(label: "代謝物", color: Palette.connectionMetabolite) {
-                ForEach(master.metabolites) { node(id: $0.id, name: $0.name, color: Palette.connectionMetabolite, isLit: litNodeIDs.contains($0.id)) }
+                ForEach(master.metabolites) { node(id: $0.id, name: $0.name, color: Palette.connectionMetabolite, isLit: litNodeIDs.contains($0.id), dimmedOpacity: tuningStore.tuning.connectionDimmedNodeOpacity) }
             }
             tier(label: "健康への作用", color: Palette.connectionEffect) {
-                ForEach(master.effects) { node(id: $0.id, name: $0.name, color: Palette.connectionEffect, isLit: litNodeIDs.contains($0.id)) }
+                ForEach(master.effects) { node(id: $0.id, name: $0.name, color: Palette.connectionEffect, isLit: litNodeIDs.contains($0.id), dimmedOpacity: tuningStore.tuning.connectionDimmedNodeOpacity) }
             }
         }
         // 8: 見本の 1 段目の段の名前が、段の領域の上端から 20px 下にあるのに合わせ、上の段の名前とタイトルの間を詰めすぎないよう 4 の刻みで選んだ
@@ -207,8 +207,8 @@ struct ConnectionScreen: View {
         }
     }
 
-    /// 段の要素 1 つ。光っている時は段の色で塗り、光っていない時は白地に薄い枠で、全体を薄くして出す。線を描くために位置を `ConnectionNodeBoundsKey` で渡す。
-    private func node(id: String, name: String, color: Color, isLit: Bool) -> some View {
+    /// 段の要素 1 つ。光っている時は段の色で塗り、光っていない時は白地に薄い枠で、全体を不透明度 `dimmedOpacity` で薄くして出す。線を描くために位置を `ConnectionNodeBoundsKey` で渡す。
+    private func node(id: String, name: String, color: Color, isLit: Bool, dimmedOpacity: Double) -> some View {
         // 文字の大きさと要素の高さは見本の `renderChain` (文字 10.5px・高さ 22px の角丸) に合わせ、左右の余白は 4 の刻みに寄せた
         Text(name)
             .font(.system(size: 10.5, weight: isLit ? .bold : .regular))
@@ -218,9 +218,7 @@ struct ConnectionScreen: View {
             .frame(height: 22)
             .background(Capsule().fill(isLit ? color : Color(.secondarySystemGroupedBackground)))
             .overlay(Capsule().stroke(isLit ? color : Palette.connectionDimmed))
-            // 0.35: 光っている要素と見分けがつかないという owner の指摘 (issue #90) に対し、光っている要素だけが目立ち、
-            // 薄い要素も名前が読めて押せると分かる濃さとして選んだ (CI の UI テストのスクリーンショット connection-1-burdock で読めることを見た)
-            .opacity(isLit ? 1 : 0.35)
+            .opacity(isLit ? 1 : dimmedOpacity)
             .anchorPreference(key: ConnectionNodeBoundsKey.self, value: .bounds) { [id: $0] }
             .accessibilityIdentifier("connection_node_\(id)")
             .accessibilityValue(isLit ? "光っている" : "薄い")
