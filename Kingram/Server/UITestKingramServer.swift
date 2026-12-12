@@ -25,6 +25,8 @@
         static let myFollowCode = "MYGUT234"
         /// フォローできる人のフォローの ID
         static let friendFollowCode = "FRND2345"
+        /// 変えようとすると、1 回の公開で ID を変えられる回数を使い切ったとして断られるフォローの ID
+        static let exhaustedFollowCode = "FULL2345"
         /// フォローできる人の投稿の ID。Functions と同じく小文字の UUID の文字列
         static let friendPostID = "6f9619ff-8b86-d011-b42d-00c04fc964ff"
         /// フォローできる人の投稿の本文
@@ -95,9 +97,10 @@
             return MyPublicGut(followCode: currentFollowCode)
         }
 
-        /// フォローできる人の ID は使われているとして断り、ほかの ID は大文字にそろえて今の ID にする
+        /// フォローできる人の ID は使われているとして断り、`exhaustedFollowCode` は変えられる回数を使い切ったとして断り、ほかの ID は大文字にそろえて今の ID にする
         func changeFollowCode(followCode: String) async throws -> MyPublicGut {
             guard followCode.uppercased() != Self.friendFollowCode else { throw KingramServerError.alreadyExists }
+            guard followCode.uppercased() != Self.exhaustedFollowCode else { throw KingramServerError.resourceExhausted }
             currentFollowCode = followCode.uppercased()
             return MyPublicGut(followCode: currentFollowCode)
         }

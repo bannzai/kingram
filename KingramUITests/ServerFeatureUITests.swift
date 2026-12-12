@@ -223,7 +223,7 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["公開の状態を読めませんでした もう一度お試しください"].exists, "読み直して読めた後も、読めなかったことが残っている")
     }
 
-    /// 公開した後に、フォローの ID を自分で選んだ ID に変えられる (issue #90)。ほかの人が使っている ID は、使われていることが出て変わらない。
+    /// 公開した後に、フォローの ID を自分で選んだ ID に変えられる (issue #90)。ほかの人が使っている ID は使われていることが、変えられる回数を使い切った時は使い切ったことが出て、変わらない。
     /// 選び直す欄とボタンは公開した後だけ出る
     @MainActor
     func testChangeFollowCodeAfterPublishing() {
@@ -257,6 +257,12 @@ final class ServerFeatureUITests: XCTestCase {
         input.typeText("frnd2345")
         changeButton.tap()
         XCTAssertTrue(app.staticTexts["その ID はほかの人が使っています"].waitForExistence(timeout: timeout), "使われている ID の案内が出ない")
+        XCTAssertTrue(myFollowCode.label.hasSuffix("ABCD"), "フォローの ID が ABCD でない: \(myFollowCode.label)")
+
+        input.tap()
+        input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "frnd2345".count) + "full2345")
+        changeButton.tap()
+        XCTAssertTrue(app.staticTexts["ID を変えられる回数を使い切りました 公開し直すと また変えられます"].waitForExistence(timeout: timeout), "変えられる回数を使い切った案内が出ない")
         XCTAssertTrue(myFollowCode.label.hasSuffix("ABCD"), "フォローの ID が ABCD でない: \(myFollowCode.label)")
     }
 
