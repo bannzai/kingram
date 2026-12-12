@@ -10,5 +10,6 @@
   "wiggleSecondsUpperBound": 6.5,
   "gutPostsPerOpen": 12,
   "widgetDrawnBacteriaLimit": 60,
-  "widgetBacteriumScale": 2.0
+  "widgetBacteriumScale": 2.0,
+  "connectionDimmedNodeOpacity": 0.35
 }

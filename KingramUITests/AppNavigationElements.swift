@@ -68,6 +68,43 @@ func openDeveloperMenu(app: XCUIApplication, navigationBarTitle: String, file: S
     )
 }
 
+/// タイトルが `screenTitle` の画面から開発者メニューを開き、`identifier` のボタンが押せる所までなぞって押して閉じ、その画面の `observed` が `condition` を満たすまで待つ。
+/// 満たさなければ開発者メニューを開き直して同じボタンを押し直し、3 回押しても満たさなければ `failureMessage` に `observed` の今の label を添えて落とす。
+/// CI の runner では、合成したタップがアプリに効かないことがある。run 48070880709 では「日付が変わった通知を送る」のタップが効かず、日付が前の日のまま落ちた (https://github.com/bannzai/kingram/issues/63 )。
+/// 押し直してよいのは、2 回押しても `condition` の結果が変わらないボタンだけ (前の日・前の週に開いたままにするは今の時刻から求め、日付が変わった通知は 2 回目に何も変えず、記録を全部消すは何回押しても 0 件になる)。
+/// `beforeFirstTap` があれば、1 回目に押す前 (開発者メニューを開いてボタンまでなぞった後) に呼ぶ
+@MainActor
+func tapDeveloperMenuButton(
+    app: XCUIApplication, screenTitle: String, identifier: String, observed: XCUIElement, condition: NSPredicate, failureMessage: String,
+    beforeFirstTap: (() -> Void)? = nil, file: StaticString = #filePath, line: UInt = #line
+) {
+    let button = app.buttons[identifier]
+    var tapCount = 0
+    defer { recordRepeatedOperation(elementName: identifier, operationCount: tapCount) }
+    // 3 回: 効かなかったタップは 1 回ずつしか観測しておらず (issue #61・#63)、2 回押し直しても効かない時はボタンの側の不具合として落とす
+    for attempt in 0..<3 {
+        openDeveloperMenu(app: app, navigationBarTitle: screenTitle, file: file, line: line)
+        // 6 回: 調整値の全ての行の下にある操作まで、画面 2 枚分あまりをなぞる上限
+        for _ in 0..<6 where !(button.exists && button.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(button.exists && button.isHittable, "開発者メニューに \(identifier) が無い", file: file, line: line)
+        if attempt == 0 {
+            beforeFirstTap?()
+        }
+        button.tap()
+        tapCount += 1
+        closeDeveloperMenu(app: app, file: file, line: line)
+        XCTAssertTrue(
+            navigationBar(app: app, title: screenTitle).waitForExistence(timeout: uiTestWaitTimeout), "開発者メニューを閉じた後に「\(screenTitle)」の画面に戻らない", file: file, line: line)
+        // 閉じた後に確かめる: 開発者メニュー (シート) の裏の画面の要素を XCUITest で読めるかは確かめていないため
+        if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: condition, object: observed)], timeout: uiTestWaitTimeout) == .completed {
+            return
+        }
+    }
+    XCTFail("\(failureMessage) (\(identifier) を 3 回押した): \(observed.label)", file: file, line: line)
+}
+
 /// 開いている開発者メニューを閉じるボタンで閉じ、閉じるボタンが消えるまで待つ。
 /// run 48092734321 では、閉じるボタンのタップの後も開発者メニューが閉じず、`LaunchTests.testDeveloperMenuOpensFromEveryTab` が落ちた。
 @MainActor
