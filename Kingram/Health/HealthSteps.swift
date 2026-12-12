@@ -1,0 +1,75 @@
+import Foundation
+import HealthKit
+
+/// 記録の画面の、ヘルスケアの歩数の行の状態。
+/// アプリは利用者が歩数の読み取りを許可したかを知れず、許可されていない時は歩数が無いように見える
+/// (Apple の文書「your app cannot determine whether or not a user has granted permission to read data. If you are not given permission, it simply appears as if there is no data of the requested type in the HealthKit store.」
+/// https://developer.apple.com/documentation/healthkit/hkhealthstore/authorizationstatus(for:) )。そのため、読み取りを頼んだかどうかだけで分ける
+enum HealthStepsState: Equatable {
+    /// この端末ではヘルスケアを使えないか、読み取りを頼んだかを確かめられない。行を出さない
+    case unavailable
+    /// まだ歩数の読み取りを頼んでいない。連携をすすめる
+    case notRequested
+    /// 歩数の読み取りを頼んだ後。`steps` はその日の歩数の合計で、ヘルスケアにその日の歩数が無い時 (読み取りを許可していない時を含む) は nil
+    case requested(steps: Double?)
+}
+
+/// ヘルスケアを使えるか (`isHealthDataAvailable`)、歩数の読み取りを頼んだか (`requestStatus`)、その日の歩数の合計 (`steps`) から、歩数の行の状態を返す。
+/// `requestStatus` が `.unknown` (頼んだかを確かめられない) の時は、連携をすすめても頼めるか分からないため、使えない時と同じに行を出さない
+func healthStepsState(isHealthDataAvailable: Bool, requestStatus: HKAuthorizationRequestStatus, steps: Double?) -> HealthStepsState {
+    guard isHealthDataAvailable else {
+        return .unavailable
+    }
+    switch requestStatus {
+    case .shouldRequest:
+        return .notRequested
+    case .unnecessary:
+        return .requested(steps: steps)
+    case .unknown:
+        return .unavailable
+    @unknown default:
+        return .unavailable
+    }
+}
+
+/// 歩数の行の右に出す文字。歩数が無い日は「0 歩」と出さず、ヘルスケアに無いことを書く (読み取りを許可していないのか歩いていないのかを見分けられないため)
+func healthStepsText(steps: Double?) -> String {
+    guard let steps else {
+        return "ヘルスケアにこの日の歩数がありません"
+    }
+    return "\(Int(steps.rounded()).formatted(.number.locale(Locale(identifier: "ja_JP")))) 歩"
+}
+
+/// アプリで 1 つだけ使うヘルスケアの入れ物。Apple の文書が「You need only a single HealthKit store per app.」としているため
+/// (https://developer.apple.com/documentation/healthkit/setting-up-healthkit )。ヘルスケアを使えると確かめた後に初めて読む
+private let kingramHealthStore = HKHealthStore()
+
+/// ヘルスケアの「歩数」の種類
+private let stepCountType = HKQuantityType(.stepCount)
+
+/// ヘルスケアの歩数を `interval` の間だけ読み、歩数の行の状態を返す。ヘルスケアには書かない。
+/// 読み取りを頼んでいない時は歩数を読まない。歩数を読めなかった時 (その日の歩数が無い時を含む) は歩数を nil にする
+func readHealthStepsState(interval: DateInterval) async -> HealthStepsState {
+    guard HKHealthStore.isHealthDataAvailable() else {
+        return healthStepsState(isHealthDataAvailable: false, requestStatus: .unknown, steps: nil)
+    }
+    let requestStatus = (try? await kingramHealthStore.statusForAuthorizationRequest(toShare: [], read: [stepCountType])) ?? .unknown
+    guard requestStatus == .unnecessary else {
+        return healthStepsState(isHealthDataAvailable: true, requestStatus: requestStatus, steps: nil)
+    }
+    return healthStepsState(
+        isHealthDataAvailable: true, requestStatus: requestStatus,
+        steps: try? await HKStatisticsQueryDescriptor(
+            predicate: .quantitySample(type: stepCountType, predicate: HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)),
+            options: .cumulativeSum
+        ).result(for: kingramHealthStore)?.sumQuantity()?.doubleValue(for: .count()))
+}
+
+/// ヘルスケアに歩数の読み取りを頼む。初めて頼む時は OS が許可の画面を出す。書き込みは頼まない。
+/// 頼めなかった時は何もしない (次に読んだ時も、頼んでいない状態のまま連携をすすめる)
+func requestHealthStepsAuthorization() async {
+    guard HKHealthStore.isHealthDataAvailable() else {
+        return
+    }
+    try? await kingramHealthStore.requestAuthorization(toShare: [], read: [stepCountType])
+}

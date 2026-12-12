@@ -145,6 +145,13 @@
                         }
                         .accessibilityIdentifier("developer_menu_post_significant_time_change")
                     }
+                    // 日付の変化の後に置く: 上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
+                    Section("ヘルスケア") {
+                        Button("記録の画面に見本の歩数を出す") {
+                            NotificationCenter.default.post(name: .developerMenuShowSampleHealthSteps, object: nil)
+                        }
+                        .accessibilityIdentifier("developer_menu_show_sample_health_steps")
+                    }
                     // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("Widget の経過") {
                         Text(kingramWidgetDiagnostics().joined(separator: "\n"))

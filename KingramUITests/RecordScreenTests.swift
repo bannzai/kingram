@@ -264,6 +264,32 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertFalse(element(app: app, identifier: "record_meal_amount_guide").exists, "目安の無いバナナの量を直す画面に目安が出ている")
     }
 
+    /// 歩いた時間の区切りに、ヘルスケアの歩数の行が出る。起動した直後 (歩数の読み取りを頼む前) は連携をすすめるボタンが出て、
+    /// 開発者メニューで見本の歩数 8,000 歩を出すと、行に「8,000 歩」と出る。画面のスクリーンショットを添付する。
+    /// OS の許可の画面とヘルスケアからの読み取りは CI の simulator で確かめられないため、実機の確認に回している
+    @MainActor
+    func testHealthStepsRowRecommendsConnectingAndShowsSteps() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_walk").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        XCTAssertTrue(element(app: app, identifier: "record_health_steps_row").waitForExistence(timeout: timeout), "歩いた時間の区切りに歩数の行が無い")
+        XCTAssertTrue(element(app: app, identifier: "record_health_connect").exists, "読み取りを頼む前に、ヘルスケアとつなぐボタンが無い")
+        XCTAssertFalse(element(app: app, identifier: "record_health_steps").exists, "読み取りを頼む前に歩数が出ている")
+        attachScreenshot(app: app, name: "record-health-connect")
+
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        let showSteps = app.buttons["developer_menu_show_sample_health_steps"]
+        XCTAssertTrue(showSteps.waitForExistence(timeout: timeout), "開発者メニューに見本の歩数を出すボタンが無い")
+        showSteps.tap()
+        closeDeveloperMenu(app: app)
+        let steps = element(app: app, identifier: "record_health_steps")
+        XCTAssertTrue(steps.waitForExistence(timeout: timeout), "見本の歩数を出しても歩数が出ない")
+        XCTAssertEqual(steps.label, "8,000 歩")
+        XCTAssertFalse(element(app: app, identifier: "record_health_connect").exists, "歩数を出した後も、ヘルスケアとつなぐボタンが残っている")
+        attachScreenshot(app: app, name: "record-health-steps")
+    }
+
     /// 記録の画面に「活動」の文字が無く、歩いた記録の区切りは「歩いた時間」と出る。種類の名前を入れて足すと、その名前の区切りが並び、した時間を入れると行に出る。
     /// 足してある種類と同じ名前と、歩いた記録の区切りと同じ名前では保存できない。足した種類を消すと、区切りとその種類の記録が消える。画面のスクリーンショットを添付する。
     @MainActor
