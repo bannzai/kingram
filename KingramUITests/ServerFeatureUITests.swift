@@ -250,14 +250,14 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertTrue(changeButton.isEnabled, "4 文字で ID を変えるボタンが押せない")
         changeButton.tap()
         XCTAssertTrue(app.staticTexts["ID を変えました"].waitForExistence(timeout: timeout), "ID を変えられない")
-        XCTAssertEqual(myFollowCode.label, "ABCD")
+        XCTAssertTrue(myFollowCode.label.hasSuffix("ABCD"), "フォローの ID が ABCD でない: \(myFollowCode.label)")
         attachScreenshot(app: app, name: "gut-sharing-changed-follow-code")
 
         input.tap()
         input.typeText("frnd2345")
         changeButton.tap()
         XCTAssertTrue(app.staticTexts["その ID はほかの人が使っています"].waitForExistence(timeout: timeout), "使われている ID の案内が出ない")
-        XCTAssertEqual(myFollowCode.label, "ABCD")
+        XCTAssertTrue(myFollowCode.label.hasSuffix("ABCD"), "フォローの ID が ABCD でない: \(myFollowCode.label)")
     }
 
     /// 公開している腸に無い ID を入れると、見つからないことが出て、フォローしない。

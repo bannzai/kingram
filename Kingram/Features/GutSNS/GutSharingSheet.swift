@@ -153,10 +153,15 @@ struct GutSharingSheet: View {
                 } footer: {
                     Text("サーバーにある 公開の投稿 お通じの知らせ フォロー ブロック を消します\n端末の記録は消えません")
                 }
-
+            }
+            // 操作の結果は、押した場所が一覧のどこでも見えるように画面の下に重ねる (ID を選び直す欄を足して一覧が長くなり、一覧の末尾では画面の外に出るため)
+            .safeAreaInset(edge: .bottom) {
                 if let resultMessage {
                     Text(resultMessage)
                         .foregroundStyle(Color.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(.bar)
                         .accessibilityIdentifier("gut_sharing_result")
                 }
             }
