@@ -91,6 +91,8 @@
         @State private var master = try? loadBundledJSON(type: Master.self, resource: "Master")
         /// 直前の操作が失敗した理由。失敗していなければ nil
         @State private var errorMessage: String?
+        /// 選んだ自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil
+        @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
 
         /// 記録・集めた菌・調整値の 3 つの区切り
         var body: some View {
@@ -150,6 +152,26 @@
                             NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
                         }
                         .accessibilityIdentifier("developer_menu_post_significant_time_change")
+                    }
+                    Section {
+                        Picker(
+                            "モデル",
+                            selection: Binding(
+                                get: { selectedGutPostModel(savedRawValue: savedGutPostModelRawValue, hasDeveloperMenu: hasGutPostModelDeveloperMenu) },
+                                set: { savedGutPostModelRawValue = $0.rawValue })
+                        ) {
+                            ForEach(GutPostModel.allCases) { model in
+                                Text(model.title).tag(model)
+                            }
+                        }
+                        .accessibilityIdentifier("developer_menu_gut_post_model")
+                    } header: {
+                        Text("腸内SNS の投稿を作るモデル")
+                    } footer: {
+                        Text(
+                            makePrivateCloudComputeGutPostWriter() == nil
+                                ? "このビルドか端末では Private Cloud Compute を使えない (Xcode 27 でのビルドと iOS 27 以降が要る)"
+                                : "Private Cloud Compute は今日の記録の一部を Apple のサーバーへ送る。選んだ後は腸内SNS を引いて読み直す")
                     }
                     // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("Widget の経過") {
