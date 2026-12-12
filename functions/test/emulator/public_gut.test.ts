@@ -433,14 +433,20 @@ describe("公開・フォロー・ブロック・削除", () => {
     });
     await firestore.doc("users/dave/following/bob").set({ id: "bob", followCode: "ABCDEFGH", publicationID: "next-publication", followedDateTime: Timestamp.fromDate(now) });
     expect((await fetchFollowingFeed({ firestore, uid: "dave", now })).followCodes).toEqual([]);
-    // 前の公開をやめた時に消し残った、同じ ID で今の公開より前に書かれた投稿は出ない
-    await firestore.doc("publicGuts/bob/posts/p-leftover").set({
-      id: "p-leftover",
+    // 公開した後に保存した、公開した日時より前の時刻の投稿 (AI が作るその日のタイムラインの朝の投稿) も出る
+    await savePublishedGutPosts({
+      firestore,
+      uid: "bob",
+      posts: [{ id: "p-morning", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "朝", postedDateTime: new Date(now.getTime() - 60 * 60 * 1000).toISOString() }],
+      generationStartedDateTime: now,
+    });
+    // 前の公開をやめた時に消し残った、同じ ID で今の公開より前に書かれた知らせは出ない
+    await firestore.doc("publicGuts/bob/stoolNotices/n-leftover").set({
+      id: "n-leftover",
       followCode: "ABCDEFGH",
-      authorName: "乳酸菌",
-      authorBacteriumID: "b",
-      text: "消し残り",
-      postedDateTime: Timestamp.fromDate(new Date(now.getTime() - 60 * 60 * 1000)),
+      departedCount: 4,
+      noticedDateTime: Timestamp.fromDate(new Date(now.getTime() - 60 * 60 * 1000)),
+      expireDateTime: Timestamp.fromDate(new Date(now.getTime() + 24 * 60 * 60 * 1000)),
     });
     // 前の公開の ID で書かれた投稿 (親を読んだ後に公開し直した時に残りうるもの) は出ない
     await firestore.doc("publicGuts/bob/posts/p-previous").set({
@@ -452,7 +458,7 @@ describe("公開・フォロー・ブロック・削除", () => {
       postedDateTime: Timestamp.fromDate(now),
     });
     const legacyFeed = await fetchFollowingFeed({ firestore, uid: "alice", now });
-    expect(legacyFeed.posts.map((post) => post.text)).toEqual(["前から"]);
+    expect(legacyFeed.posts.map((post) => post.text)).toEqual(["前から", "朝"]);
     expect(legacyFeed.stoolNotices).toEqual([]);
     await followGut({ firestore, uid: "carol", data: { followCode: "ABCDEFGH" }, now });
     expect((await fetchFollowingFeed({ firestore, uid: "carol", now })).followCodes).toEqual(["ABCDEFGH"]);
