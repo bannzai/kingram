@@ -288,6 +288,8 @@ final class RecordScreenTests: XCTestCase {
     @MainActor
     func testHealthStepsRowRecommendsConnectingAndShowsSteps() {
         let app = XCUIApplication()
+        // ほかのテストで許可したヘルスケアの読み取りを、頼む前に戻す
+        app.resetAuthorizationStatus(for: .health)
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
         XCTAssertTrue(element(app: app, identifier: "record_add_walk").waitForExistence(timeout: timeout), "記録の画面が出ない")
@@ -314,6 +316,39 @@ final class RecordScreenTests: XCTestCase {
             element(app: app, identifier: "record_health_connect").waitForExistence(timeout: timeout),
             "前面に戻っても歩数を読み直さず、見本の歩数が残っている")
         XCTAssertFalse(steps.exists, "前面に戻って読み直した後も、見本の歩数が出ている")
+    }
+
+    /// 「ヘルスケアとつなぐ」を押すと OS のヘルスケアの許可の画面が出て、許可すると連携をすすめるボタンが消え、その日の歩数を読み直す。
+    /// CI の simulator のヘルスケアには歩数が無いため、歩数が無い日の文が出る。画面のスクリーンショットを添付する
+    @MainActor
+    func testConnectingHealthReadsStepsAfterAllowing() {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        let connect = element(app: app, identifier: "record_health_connect")
+        XCTAssertTrue(connect.waitForExistence(timeout: timeout), "読み取りを頼む前に、ヘルスケアとつなぐボタンが無い")
+        connect.tap()
+        allowHealthAccess(app: app)
+        let steps = element(app: app, identifier: "record_health_steps")
+        XCTAssertTrue(steps.waitForExistence(timeout: timeout), "許可した後に歩数の行の文が出ない")
+        XCTAssertEqual(steps.label, "ヘルスケアにこの日の歩数がありません")
+        XCTAssertFalse(connect.exists, "許可した後も、ヘルスケアとつなぐボタンが残っている")
+        attachScreenshot(app: app, name: "record-health-allowed-no-steps")
+        // 後のテストに許可を持ち越さない
+        app.resetAuthorizationStatus(for: .health)
+    }
+
+    /// OS のヘルスケアの許可の画面で、すべての項目をオンにして許可する。許可の画面の文言は OS が simulator の言語で出すため、英語と日本語の両方で探す
+    @MainActor
+    private func allowHealthAccess(app: XCUIApplication) {
+        let turnOnAll = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Turn On All", "すべてオンにする"])).firstMatch
+        XCTAssertTrue(turnOnAll.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面が出ない")
+        attachScreenshot(app: app, name: "record-health-permission-sheet")
+        turnOnAll.tap()
+        let allow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "許可"])).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面に許可のボタンが無い")
+        allow.tap()
     }
 
     /// 記録の画面に「活動」の文字が無く、歩いた記録の区切りは「歩いた時間」と出る。種類の名前を入れて足すと、その名前の区切りが並び、した時間を入れると行に出る。
