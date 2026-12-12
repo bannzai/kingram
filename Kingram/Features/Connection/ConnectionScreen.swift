@@ -46,12 +46,13 @@ struct ConnectionScreen: View {
         let interval = oneWeekInterval(now: now, calendar: .current)
         let weekEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
         let shownSelection = shownConnectionSelection(selection: selection, weekEatenFoodIDs: weekEatenFoodIDs, firstFoodID: master.foods.first?.id)
-        let shownFoodIDs: Set<Food.ID> = switch shownSelection {
-        case let .food(foodID): [foodID]
-        case .eaten: weekEatenFoodIDs
-        case nil: []
-        }
-        let selectedFood: Food? = if case let .food(foodID) = shownSelection { master.foods.first { $0.id == foodID } } else { nil }
+        let shownFoodIDs: Set<Food.ID> =
+            switch shownSelection {
+            case .food(let foodID): [foodID]
+            case .eaten: weekEatenFoodIDs
+            case nil: []
+            }
+        let selectedFood: Food? = if case .food(let foodID) = shownSelection { master.foods.first { $0.id == foodID } } else { nil }
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 collectedCard(

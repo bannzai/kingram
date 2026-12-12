@@ -84,7 +84,7 @@ func tapDeveloperMenuButton(
     // 3 回: 効かなかったタップは 1 回ずつしか観測しておらず (issue #61・#63)、2 回押し直しても効かない時はボタンの側の不具合として落とす
     for attempt in 0..<3 {
         openDeveloperMenu(app: app, navigationBarTitle: screenTitle, file: file, line: line)
-        // 6 回: 調整値の 12 行の下にある操作まで、画面 2 枚分あまりをなぞる上限
+        // 6 回: 調整値の全ての行の下にある操作まで、画面 2 枚分あまりをなぞる上限
         for _ in 0..<6 where !(button.exists && button.isHittable) {
             app.swipeUp()
         }
