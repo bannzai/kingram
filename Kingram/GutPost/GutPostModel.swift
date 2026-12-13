@@ -2,7 +2,7 @@ import Foundation
 
 /// 自分の腸の投稿を作るモデル。選べるモデルの一覧は、この enum の case だけに置く。
 /// 生の値は選んだモデルの保存 (`selectedGutPostModelUserDefaultsKey`) に書くため、変えない。
-/// 開発者メニューのあるビルド (DEBUG) だけで選べ、配るビルドはいつも `server` を使う (issue #98。配るビルドでどちらを使うかは owner が報告を見て決める)
+/// 開発者メニューのあるビルド (`DEVELOPER_MENU`。DEBUG ビルドと TestFlight の内部テスト用のビルド) だけで選べ、App Store で配るビルドはいつも `server` を使う (issue #98。App Store で配るビルドでどちらを使うかは owner が報告を見て決める)
 nonisolated enum GutPostModel: String, CaseIterable, Identifiable {
     /// 自分のサーバー (`generateGutPosts`) を通して Claude に作ってもらう
     case server
@@ -26,8 +26,8 @@ nonisolated enum GutPostModel: String, CaseIterable, Identifiable {
 let selectedGutPostModelUserDefaultsKey = "selectedGutPostModel"
 
 /// 投稿を作るモデルとして選ばれているものを返す。`savedRawValue` は保存してある生の値 (無ければ nil)。
-/// `hasDeveloperMenu` が false の時 (配るビルド) は、保存してある値を見ずに `server` を返す
-/// (開発者メニューのあるビルドで Private Cloud Compute を選んだ端末に配るビルドを上書きで入れた時に、選び直す手段が無いまま Apple のサーバーへ送り続けないため)。
+/// `hasDeveloperMenu` が false の時 (App Store で配るビルド) は、保存してある値を見ずに `server` を返す
+/// (開発者メニューのあるビルドで Private Cloud Compute を選んだ端末に App Store で配るビルドを上書きで入れた時に、選び直す手段が無いまま Apple のサーバーへ送り続けないため)。
 /// 何も選んでいない時と、保存してある値が今の一覧に無い時も `server` (選べるようにする前の動きを変えない側)
 nonisolated func selectedGutPostModel(savedRawValue: String?, hasDeveloperMenu: Bool) -> GutPostModel {
     guard hasDeveloperMenu else { return .server }
@@ -36,7 +36,7 @@ nonisolated func selectedGutPostModel(savedRawValue: String?, hasDeveloperMenu: 
 
 /// このビルドに開発者メニュー (投稿を作るモデルを選ぶ唯一の場所) があるか
 nonisolated var hasGutPostModelDeveloperMenu: Bool {
-    #if DEBUG
+    #if DEVELOPER_MENU
         true
     #else
         false

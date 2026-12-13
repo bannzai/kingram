@@ -31,7 +31,7 @@ struct TuningTests {
         #expect(tuning.connectionDimmedNodeOpacity == 0.35)
     }
 
-    /// 端末の設定に置いた上書きは、上書きしたプロパティだけを既定値に重ねる (テストは DEBUG ビルドで動く)。
+    /// 端末の設定に置いた上書きは、上書きしたプロパティだけを既定値に重ねる (テストは開発者メニューのある DEBUG ビルドで動く)。
     @Test func overridesReplaceOnlyTheGivenValues() throws {
         let defaults = try makeEmptyDefaults()
         defaults.set(["bacteriaPerFiberGram": 10.0, "drawnBacteriaLimit": 50], forKey: tuningOverridesDefaultsKey)

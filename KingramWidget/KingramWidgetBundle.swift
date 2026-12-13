@@ -33,7 +33,7 @@ struct KingramWidgetFamilyView: View {
 
     /// 大きさに合わせた中身
     var body: some View {
-        // 開発者メニューで描いたところまで進んだかを確かめるため (DEBUG ビルドだけ)
+        // 開発者メニューで描いたところまで進んだかを確かめるため (開発者メニューのあるビルドだけ)
         let _ = recordKingramWidgetDiagnostic(step: "描く: \(family) 菌 \(entry.drawnBacteria.count) 匹")
         KingramWidgetContentView(entry: entry, family: family)
     }
