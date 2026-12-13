@@ -50,6 +50,8 @@ struct RecordDayList: View {
     @State private var isCustomActivityKindSheetPresented = false
     /// ヘルスケアの歩数の行の状態。ヘルスケアから読むまでは、使えない時と同じに行を出さない
     @State private var healthSteps = HealthStepsState.unavailable
+    /// 歩数を読み始めた回数。読み終えた時に、その後で別の読み取りが始まっていないかを見分けるために持つ
+    @State private var healthStepsReadCount = 0
 
     /// `selectedDay` の日の記録を読む一覧を作る。@Query の条件を日ごとに変えるため init で作る
     init(selectedDay: Date, master: Master) {
@@ -116,7 +118,7 @@ struct RecordDayList: View {
                     HealthStepsRow(state: healthSteps) {
                         Task {
                             await requestHealthStepsAuthorization()
-                            healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+                            await reloadHealthSteps()
                         }
                     }
                 }
@@ -238,13 +240,13 @@ struct RecordDayList: View {
             }
         }
         .task(id: selectedDay) {
-            healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+            await reloadHealthSteps()
         }
         // 画面を開いたまま歩いた分と、設定の app でヘルスケアの許可を変えた分を、前面に戻った時に出す
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task {
-                healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+                await reloadHealthSteps()
             }
         }
         #if DEVELOPER_MENU
@@ -253,6 +255,16 @@ struct RecordDayList: View {
                     isHealthDataAvailable: true, requestStatus: .unnecessary, steps: developerMenuSampleHealthSteps)
             }
         #endif
+    }
+
+    /// `selectedDay` の歩数を読み、歩数の行の状態を変える。読んでいる間に別の読み取りが始まっていた時は、古い結果で上書きしないよう何も変えない
+    private func reloadHealthSteps() async {
+        healthStepsReadCount += 1
+        let startedReadCount = healthStepsReadCount
+        let readState = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
+        if startedReadCount == healthStepsReadCount {
+            healthSteps = readState
+        }
     }
 
     /// 区切りの見出し
