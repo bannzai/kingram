@@ -186,7 +186,6 @@
                         // TestFlight の内部テスト用のビルドには入れない: 利用者の本物のヘルスケアに見本の歩数が混ざり、書き込みの用途の説明文 (NSHealthUpdateUsageDescription) も Debug の構成にしか無いため
                         #if DEBUG
                             Button("ヘルスケアの前の日に見本の歩数を書く") {
-                                isSampleHealthStepsWritten = false
                                 Task {
                                     do {
                                         // 今日の 0 時の 1 秒前: その時刻が入る日が前の日のため
@@ -196,6 +195,7 @@
                                         isSampleHealthStepsWritten = true
                                         errorMessage = nil
                                     } catch {
+                                        isSampleHealthStepsWritten = false
                                         errorMessage = "失敗: \(error)"
                                     }
                                 }
