@@ -2,7 +2,6 @@ import SwiftData
 import SwiftUI
 
 /// 健康への作用の画面。同梱のデータの領域を並べ、領域ごとに菌の一般的な働きの紹介と、関わる菌を今週 (`oneWeekInterval(now:calendar:)`) いくつ集めたかを出す。
-/// 研究中の領域は数を出さず「研究中」の印だけを出す。
 struct HealthEffectScreen: View {
     /// 領域と、菌から領域への線を持つ同梱のデータ
     var master: Master = .bundled
@@ -69,8 +68,8 @@ struct HealthEffectScreen: View {
         }
     }
 
-    /// 領域 1 行。領域の名前、菌の一般的な働きの紹介、右端に `count` 匹。`count` が nil の時 (研究中の領域) は数の代わりに「研究中」の印を出す。
-    private func row(effect: Effect, count: Int?) -> some View {
+    /// 領域 1 行。領域の名前、菌の一般的な働きの紹介、右端に `count` 匹。
+    private func row(effect: Effect, count: Int) -> some View {
         // 列の幅と文字の大きさは見本の `.fx` (名前の列 90px・名前 12px 太字・紹介 11px、余白 上下 6px) に合わせ、余白は 4 の刻みに寄せた
         HStack(alignment: .center, spacing: 8) {
             Text(effect.name)
@@ -82,29 +81,13 @@ struct HealthEffectScreen: View {
                 .font(.system(size: 11))
                 .foregroundStyle(Color.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if let count {
-                Text("\(count) 匹")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Color.primary)
-                    .accessibilityIdentifier("health_effect_count_\(effect.id)")
-            } else {
-                // 印の文字・余白・色は見本の `.tag.study` (10px 太字、余白 上下 1px・左右 7px) に合わせた
-                Text("研究中")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(Color.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(Palette.underStudyTag, in: Capsule())
-                    .accessibilityIdentifier("health_effect_under_study_\(effect.id)")
-            }
+            Text("\(count) 匹")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Color.primary)
+                .accessibilityIdentifier("health_effect_count_\(effect.id)")
         }
         .padding(.vertical, 8)
     }
-}
-
-extension Palette {
-    /// 健康への作用の「研究中」の印の地の色。上に標準の補足の文字の色を載せるため、ダークモードで暗くなる標準の塗りにする
-    static let underStudyTag = Color(.tertiarySystemFill)
 }
 
 #Preview {

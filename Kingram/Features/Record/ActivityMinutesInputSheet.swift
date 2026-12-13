@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// 歩いた時間を足す画面。1〜1440 の分数を入れると保存できる。
-struct WalkInputSheet: View {
-    /// 保存を押した時に、歩いた時間 (分) を渡す
+/// 活動の時間 (歩いた時間と、利用者が足した種類の時間) を足す画面。1〜1440 の分数を入れると保存できる。
+struct ActivityMinutesInputSheet: View {
+    /// 画面の題と入力欄の見本の文字 (例: 「歩いた時間」「水泳の時間」)
+    let title: String
+    /// 入力欄と保存のボタンの accessibilityIdentifier の頭 (`<頭>_minutes_input`・`<頭>_save`)。UI テストが種類ごとに入力欄を探すため、種類ごとに分ける
+    let identifierPrefix: String
+    /// 保存を押した時に、した時間 (分) を渡す
     let onSave: (Int) -> Void
 
     /// 入れている分数の文字
@@ -19,15 +23,15 @@ struct WalkInputSheet: View {
         NavigationStack {
             Form {
                 HStack {
-                    TextField("歩いた時間", text: $minutesInput)
+                    TextField(title, text: $minutesInput)
                         .keyboardType(.numberPad)
                         .focused($isMinutesFocused)
-                        .accessibilityIdentifier("record_walk_minutes_input")
+                        .accessibilityIdentifier("\(identifierPrefix)_minutes_input")
                     Text("分")
                         .foregroundStyle(Color.secondary)
                 }
             }
-            .navigationTitle("歩いた時間")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -35,13 +39,13 @@ struct WalkInputSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
-                        if let minutes = walkMinutesToSave(isSaved: isSaved, text: minutesInput) {
+                        if let minutes = activityMinutesToSave(isSaved: isSaved, text: minutesInput) {
                             isSaved = true
                             onSave(minutes)
                         }
                     }
-                    .disabled(walkMinutesToSave(isSaved: isSaved, text: minutesInput) == nil)
-                    .accessibilityIdentifier("record_walk_save")
+                    .disabled(activityMinutesToSave(isSaved: isSaved, text: minutesInput) == nil)
+                    .accessibilityIdentifier("\(identifierPrefix)_save")
                 }
             }
             .onAppear { isMinutesFocused = true }

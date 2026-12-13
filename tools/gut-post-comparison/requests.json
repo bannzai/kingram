@@ -1,0 +1,68 @@
+[
+  {
+    "id": "fiber-rich-with-stool",
+    "note": "食物繊維の多い食事を 3 食とり、よく歩き、お通じがあった日",
+    "request": {
+      "meals": [
+        { "foodName": "オートミール", "grams": 40 },
+        { "foodName": "ヨーグルト", "grams": 100 },
+        { "foodName": "バナナ", "grams": 90 },
+        { "foodName": "玄米ごはん", "grams": 150 },
+        { "foodName": "納豆", "grams": 45 },
+        { "foodName": "ごぼう", "grams": 60 },
+        { "foodName": "わかめ", "grams": 10 }
+      ],
+      "walkMinutes": 45,
+      "stool": { "departedCount": 120 }
+    }
+  },
+  {
+    "id": "few-meals-no-walk",
+    "note": "白いごはんと卵だけで、歩かず、お通じも無かった日",
+    "request": {
+      "meals": [
+        { "foodName": "ごはん", "grams": 200 },
+        { "foodName": "卵", "grams": null }
+      ],
+      "walkMinutes": 0,
+      "stool": null
+    }
+  },
+  {
+    "id": "fermented-foods",
+    "note": "発酵食品を多くとった日。量を入れていない記録が混じる",
+    "request": {
+      "meals": [
+        { "foodName": "みそ", "grams": null },
+        { "foodName": "キムチ", "grams": 50 },
+        { "foodName": "きゅうりのぬか漬け", "grams": null },
+        { "foodName": "納豆", "grams": 45 }
+      ],
+      "walkMinutes": 20,
+      "stool": null
+    }
+  },
+  {
+    "id": "walk-only-with-stool",
+    "note": "食べたものを記録せず、長く歩いてお通じがあった日",
+    "request": {
+      "meals": [],
+      "walkMinutes": 90,
+      "stool": { "departedCount": 35 }
+    }
+  },
+  {
+    "id": "protein-heavy",
+    "note": "肉と魚が中心で、野菜が少ない日",
+    "request": {
+      "meals": [
+        { "foodName": "鶏むね肉", "grams": 200 },
+        { "foodName": "鮭", "grams": 80 },
+        { "foodName": "木綿豆腐", "grams": 150 },
+        { "foodName": "アボカド", "grams": 70 }
+      ],
+      "walkMinutes": 10,
+      "stool": null
+    }
+  }
+]

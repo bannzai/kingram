@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// 歩いた記録 1 件。活動は種類ごとに型を分ける (走った・筋トレ等を足す時は、その種類の型を新しく作る)。
+/// 歩いた記録 1 件。利用者が足した活動の種類の記録は `CustomActivityRecord` に持つ。
 @Model final class WalkRecord {
     /// 記録の ID の型
     typealias ID = UUID

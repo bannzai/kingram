@@ -13,7 +13,7 @@ func oneWeekInterval(now: Date, calendar: Calendar) -> DateInterval {
     )
 }
 
-/// 健康への作用の画面の「今週」の末尾の日を決める時刻を、アプリの前後の状態が `scenePhase` に変わった時にどう更新するかを返す。
+/// 「今週」を出す画面 (健康への作用・つながり) の「今週」の末尾の日を決める時刻を、アプリの前後の状態が `scenePhase` に変わった時にどう更新するかを返す。
 /// アプリが前に戻った時 (`.active`) は今の時刻 `now` を返し (後ろにいた間に日をまたいでも今日の週に合わせるため)、それ以外 (`.inactive`・`.background`) は今の値 `current` のまま返す。
 nonisolated func weekReferenceDateAfterScenePhaseChange(current: Date, scenePhase: ScenePhase, now: Date) -> Date {
     scenePhase == .active ? now : current

@@ -39,6 +39,8 @@
     extension Notification.Name {
         /// 開発者メニューから記録の画面へ、前の日を今日として開いたままの状態 (開いたまま 0 時を過ぎた状態) にするよう頼む通知
         static let developerMenuKeepRecordScreenOnPreviousDay = Notification.Name("developerMenuKeepRecordScreenOnPreviousDay")
+        /// 開発者メニューからつながりの画面へ、1 週間前を「今週」として開いたままの状態 (開いたまま日をまたいだ状態) にするよう頼む通知
+        static let developerMenuKeepConnectionScreenOnPreviousWeek = Notification.Name("developerMenuKeepConnectionScreenOnPreviousWeek")
     }
 
     /// 開発者メニューの操作を実行し、失敗した時は画面の上に出す理由の文字を返す。成功した時は nil (前の失敗の表示を消すため)。
@@ -89,6 +91,8 @@
         @State private var master = try? loadBundledJSON(type: Master.self, resource: "Master")
         /// 直前の操作が失敗した理由。失敗していなければ nil
         @State private var errorMessage: String?
+        /// 選んだ自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil
+        @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
 
         /// 記録・集めた菌・調整値の 3 つの区切り
         var body: some View {
@@ -140,10 +144,34 @@
                             NotificationCenter.default.post(name: .developerMenuKeepRecordScreenOnPreviousDay, object: nil)
                         }
                         .accessibilityIdentifier("developer_menu_keep_record_screen_on_previous_day")
+                        Button("つながりの画面を 1 週間前に開いたままにする") {
+                            NotificationCenter.default.post(name: .developerMenuKeepConnectionScreenOnPreviousWeek, object: nil)
+                        }
+                        .accessibilityIdentifier("developer_menu_keep_connection_screen_on_previous_week")
                         Button("日付が変わった通知を送る") {
                             NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
                         }
                         .accessibilityIdentifier("developer_menu_post_significant_time_change")
+                    }
+                    Section {
+                        Picker(
+                            "モデル",
+                            selection: Binding(
+                                get: { selectedGutPostModel(savedRawValue: savedGutPostModelRawValue, hasDeveloperMenu: hasGutPostModelDeveloperMenu) },
+                                set: { savedGutPostModelRawValue = $0.rawValue })
+                        ) {
+                            ForEach(GutPostModel.allCases) { model in
+                                Text(model.title).tag(model)
+                            }
+                        }
+                        .accessibilityIdentifier("developer_menu_gut_post_model")
+                    } header: {
+                        Text("腸内SNS の投稿を作るモデル")
+                    } footer: {
+                        Text(
+                            makePrivateCloudComputeGutPostWriter() == nil
+                                ? "このビルドか端末では Private Cloud Compute を使えない (Xcode 27 でのビルドと iOS 27 以降が要る)"
+                                : "Private Cloud Compute は今日の記録の一部を Apple のサーバーへ送る。選んだ後は腸内SNS を引いて読み直す")
                     }
                     // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("Widget の経過") {

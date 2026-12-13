@@ -85,6 +85,11 @@ struct FirebaseKingramServer: KingramServer {
         try await call(name: "publishGut", request: EmptyMessage())
     }
 
+    /// 公開中の自分の腸のフォローの ID を変える
+    func changeFollowCode(followCode: String) async throws -> MyPublicGut {
+        try await call(name: "changeFollowCode", request: FollowCodeRequest(followCode: followCode))
+    }
+
     /// 自分の腸の公開をやめる
     func unpublishGut() async throws {
         try await callWithoutAnswer(name: "unpublishGut", request: EmptyMessage())
@@ -126,7 +131,7 @@ struct FirebaseKingramServer: KingramServer {
     }
 
     /// 匿名ログインを済ませてから callable の `name` を `request` で呼び、答えを `Response` として読む。
-    /// Functions が `not-found`・`invalid-argument` で断った時は `KingramServerError` に読み替えて投げる
+    /// Functions が `not-found`・`invalid-argument`・`already-exists`・`resource-exhausted` で断った時は `KingramServerError` に読み替えて投げる
     private func call<Request: Encodable & Sendable, Response: Decodable & Sendable>(name: String, request: Request) async throws -> Response {
         try await anonymousSignIn.signInIfNeeded()
         do {

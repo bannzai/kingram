@@ -25,4 +25,6 @@ struct Tuning: Codable, Equatable {
     var widgetDrawnBacteriaLimit: Int
     /// Widget の菌の大きさの倍率 (腸ごと縮めて描くため、菌の画面より大きくする)
     var widgetBacteriumScale: Double
+    /// つながりの画面で、光っていない段の要素を出す不透明度 (0〜1。光っている要素は 1)
+    var connectionDimmedNodeOpacity: Double
 }

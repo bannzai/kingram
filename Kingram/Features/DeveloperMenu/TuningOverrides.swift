@@ -46,6 +46,8 @@
         TuningField(id: "widgetDrawnBacteriaLimit", title: "Widget の腸の中に描く菌の数の上限 (匹)", kind: .int(\.widgetDrawnBacteriaLimit, step: 10, range: { _ in 10...300 })),
         // 0.1 倍刻み・0.5〜5 倍: Widget は腸を菌の画面の半分ほどに縮めて描くため、菌の画面の範囲 (0.1〜3 倍) より大きい側へ寄せた
         TuningField(id: "widgetBacteriumScale", title: "Widget の菌の大きさ (倍)", kind: .double(\.widgetBacteriumScale, step: 0.1, range: { _ in 0.5...5 })),
+        // 0.05 刻み・0.05〜1: 0 は要素が見えず押せると分からなくなるため 0.05 から。1 は光っている要素と同じ濃さで、見分けが付かない状態 (owner の指摘 issue #90 の前) まで試せるように
+        TuningField(id: "connectionDimmedNodeOpacity", title: "つながりの画面の光っていない要素の不透明度 (0〜1)", kind: .double(\.connectionDimmedNodeOpacity, step: 0.05, range: { _ in 0.05...1 })),
     ]
 
     /// 調整値を、プロパティ名をキーにした辞書にする (端末の設定に置ける形)。

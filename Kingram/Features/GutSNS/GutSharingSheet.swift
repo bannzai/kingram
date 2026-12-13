@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 腸の公開とフォローの画面。名前を入れずに自分の腸を公開・公開をやめる、フォローの ID か招待のリンクを人に渡す、
+/// 腸の公開とフォローの画面。名前を入れずに自分の腸を公開・公開をやめる、フォローの ID を選び直す (issue #90)、フォローの ID か招待のリンクを人に渡す、
 /// ID を入れてフォローする、フォローをやめる、自分のデータを全部消す (issue #30)。
 struct GutSharingSheet: View {
     /// 呼ぶサーバー
@@ -14,6 +14,8 @@ struct GutSharingSheet: View {
     @State private var followCodes = FollowCodesList()
     /// 入れているフォローの ID
     @State private var followCodeInput = ""
+    /// 自分のフォローの ID にしたい ID として入れている文字
+    @State private var myFollowCodeInput = ""
     /// サーバーを呼んでいる途中か
     @State private var isWorking = false
     /// 画面の下に出す、操作の結果の 1 行
@@ -43,6 +45,21 @@ struct GutSharingSheet: View {
                             }
                             .accessibilityIdentifier("gut_sharing_share_link")
                         }
+                        TextField("新しい ID (英大文字と数字 4〜12 文字)", text: $myFollowCodeInput)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .monospaced()
+                            .accessibilityIdentifier("gut_sharing_my_follow_code_input")
+                        Button("ID を変える") {
+                            let newFollowCode = myFollowCodeInput.uppercased().filter { !$0.isWhitespace }
+                            run {
+                                myPublicGut = try await server.changeFollowCode(followCode: newFollowCode)
+                                myFollowCodeInput = ""
+                                return "ID を変えました"
+                            }
+                        }
+                        .disabled(!isFollowCodeShape(followCode: myFollowCodeInput.uppercased().filter { !$0.isWhitespace }))
+                        .accessibilityIdentifier("gut_sharing_change_follow_code")
                         Button("公開をやめる", role: .destructive) {
                             run {
                                 try await server.unpublishGut()
@@ -77,12 +94,17 @@ struct GutSharingSheet: View {
                 } header: {
                     Text("自分の腸を公開する")
                 } footer: {
-                    Text("名前は出しません\nほかの人に見えるのは 菌の投稿 と お通じがあったこと と 旅立った菌の数 だけです\n食べたものの一覧 お通じの形 実感 は見えません")
-                        .accessibilityIdentifier("gut_sharing_visibility")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("名前は出しません\nほかの人に見えるのは 菌の投稿 と お通じがあったこと と 旅立った菌の数 だけです\n食べたものの一覧 お通じの形 実感 は見えません")
+                            .accessibilityIdentifier("gut_sharing_visibility")
+                        if myPublicGut?.followCode != nil {
+                            Text("ID はほかの人が使っていなければ選べます\n前の ID と招待のリンクも 公開をやめるまでは使えます")
+                        }
+                    }
                 }
 
                 Section("ID を入れてフォローする") {
-                    TextField("フォローの ID (8 文字)", text: $followCodeInput)
+                    TextField("フォローの ID", text: $followCodeInput)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .monospaced()
@@ -131,10 +153,15 @@ struct GutSharingSheet: View {
                 } footer: {
                     Text("サーバーにある 公開の投稿 お通じの知らせ フォロー ブロック を消します\n端末の記録は消えません")
                 }
-
+            }
+            // 操作の結果は、押した場所が一覧のどこでも見えるように画面の下に重ねる (ID を選び直す欄を足して一覧が長くなり、一覧の末尾では画面の外に出るため)
+            .safeAreaInset(edge: .bottom) {
                 if let resultMessage {
                     Text(resultMessage)
                         .foregroundStyle(Color.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(.bar)
                         .accessibilityIdentifier("gut_sharing_result")
                 }
             }
@@ -191,6 +218,10 @@ struct GutSharingSheet: View {
                 resultMessage = "その ID の腸は見つかりませんでした"
             } catch KingramServerError.invalidArgument {
                 resultMessage = "ID を確かめてください (自分の ID とブロックした腸はフォローできません)"
+            } catch KingramServerError.alreadyExists {
+                resultMessage = "その ID はほかの人が使っています"
+            } catch KingramServerError.resourceExhausted {
+                resultMessage = "ID を変えられる回数を使い切りました 公開し直すと また変えられます"
             } catch {
                 resultMessage = "通信できませんでした もう一度お試しください"
             }
