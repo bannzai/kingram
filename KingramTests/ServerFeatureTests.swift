@@ -386,7 +386,11 @@ struct ServerFeatureTests {
             // 先に始めた受け取りの途中で、後から始めた受け取りが答えを書いた
             _ = cache.add(posts: [post(text: "後から始めた")], request: laterRequest, receivedDate: startOfToday, receiving: cache.beginReceiving())
         }
-        _ = try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false)
+        let gutPostSource = source(server: server, cache: cache)
+        // 両方の投稿を返し、画面が先に始めた受け取りの結果を捨てない (GutSNSTimeline が returnsAllPostsOfDay で決める)
+        #expect(gutPostSource.returnsAllPostsOfDay)
+        #expect(
+            try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false).map(\.text) == ["先に始めた", "後から始めた"])
         #expect(cache.read()?.posts.map(\.text) == ["先に始めた", "後から始めた"])
         #expect(cache.read()?.request == laterRequest)
     }

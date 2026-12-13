@@ -20,7 +20,7 @@ import Observation
     /// その日の記録 `request` をもとに `source` から投稿を受け取り直し、受け取った投稿か失敗に置き換える。`isPulled` は利用者が引っ張って更新した時に true で、`source` にそのまま渡す。
     /// 投稿を出している間の受け取り直しでは `loading` に戻さない (引っ張って更新する時は、iOS の更新の印が読み込み中を表すため)。
     /// 受け取りの途中で次の `load(source:request:isPulled:)` が始まった時は、この呼び出しの結果を捨てる (古い結果を出さないため)。
-    /// 引っ張って更新して投稿を受け取れた時だけは捨てずに出す。`ServerGutPostSource` が返すのは、途中に受け取ったものを含むその日の投稿の全部で、捨てると足した投稿が画面に出ないため。
+    /// `source` がその日の投稿の全部を返す (`GutPostSource.returnsAllPostsOfDay`) なら、投稿を受け取れた時だけは捨てずに出す (捨てると、足した投稿が画面に出ないため)。
     /// `source` が nil (アプリの入口で渡していない) の時は失敗にする。
     func load(source: (any GutPostSource)?, request: GutPostRequest, isPulled: Bool) async {
         latestLoadNumber += 1
@@ -30,7 +30,7 @@ import Observation
             return
         }
         let receivedPosts = try? await source.posts(request: request, isPulled: isPulled)
-        guard loadNumber == latestLoadNumber || (isPulled && receivedPosts != nil) else { return }
+        guard loadNumber == latestLoadNumber || (source.returnsAllPostsOfDay && receivedPosts != nil) else { return }
         phase = receivedPosts.map(Phase.loaded) ?? .failed
     }
 }

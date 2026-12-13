@@ -132,6 +132,9 @@ struct ServerGutPostSource: GutPostSource {
     /// 今の時刻
     var now: () -> Date = { Date() }
 
+    /// true: 置き場所にあるその日の投稿に足し、足した後の全部を返すため
+    var returnsAllPostsOfDay: Bool { true }
+
     /// `request` の日の投稿を返す。投げるのは見本の読み出しが失敗した時だけ
     func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         let today = feltDate(dateTime: now(), timeZone: .current)

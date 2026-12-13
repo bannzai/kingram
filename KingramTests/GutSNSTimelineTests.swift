@@ -47,8 +47,15 @@ private final class SequencedGutPostSource: GutPostSource {
 /// 呼ぶたびに止まり、テストが `finish(callIndex:result:)` で結果を渡すまで返さない `GutPostSource`。
 /// 受け取りの完了の順を、始めた順と逆にするために使う。
 private final class GatedGutPostSource: GutPostSource {
+    /// その日の投稿の全部を返すものとして扱わせるか
+    let returnsAllPostsOfDay: Bool
     /// 呼ばれた順の、止まっている受け取り
     private(set) var waitingCalls: [CheckedContinuation<[GutPost], any Error>] = []
+
+    /// その日の投稿の全部を返すかを決めて作る。止まっている受け取りを覚えるため class にしており、class には memberwise init が無いため書いた
+    init(returnsAllPostsOfDay: Bool) {
+        self.returnsAllPostsOfDay = returnsAllPostsOfDay
+    }
 
     /// 止まって、テストが渡す結果を返すか投げる
     func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
@@ -158,15 +165,15 @@ struct GutSNSTimelineTests {
         #expect(loadedPostIDs(phase: timeline.phase) == third.map(\.id))
     }
 
-    /// 先に始めた受け取り (`isEarlierPulled` が true なら引っ張って更新、false なら画面を開いた時) と、後に始めた画面を開いた時の受け取りを、後に始めた方から終わらせた時の段階を返す
+    /// `returnsAllPostsOfDay` の `GutPostSource` で、先に始めた受け取りと後に始めた受け取りを始め、後に始めた方を先に、先に始めた方を後に終わらせた時の段階を返す
     private func phaseAfterReversedCompletion(
-        isEarlierPulled: Bool,
+        returnsAllPostsOfDay: Bool,
         earlierResult: Result<[GutPost], FailingGutPostSource.Failure>,
         laterResult: Result<[GutPost], FailingGutPostSource.Failure>
     ) async -> GutSNSTimeline.Phase {
-        let source = GatedGutPostSource()
+        let source = GatedGutPostSource(returnsAllPostsOfDay: returnsAllPostsOfDay)
         let timeline = GutSNSTimeline()
-        let earlierLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: isEarlierPulled) }
+        let earlierLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
         await source.waitUntilWaiting(count: 1)
         let laterLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
         await source.waitUntilWaiting(count: 2)
@@ -177,33 +184,33 @@ struct GutSNSTimelineTests {
         return timeline.phase
     }
 
-    /// 先に始めた受け取りが後から投稿を返しても、後に始めた受け取りの投稿のまま。
+    /// 前の投稿と入れ替える `GutPostSource` では、先に始めた受け取りが後から投稿を返しても、後に始めた受け取りの投稿のまま。
     @Test func earlierSuccessFinishingLastIsDiscarded() async {
         let later = [makePost(handle: "later", minutesAgo: 1)]
         #expect(
             loadedPostIDs(
                 phase: await phaseAfterReversedCompletion(
-                    isEarlierPulled: false, earlierResult: .success([makePost(handle: "earlier", minutesAgo: 1)]), laterResult: .success(later)))
+                    returnsAllPostsOfDay: false, earlierResult: .success([makePost(handle: "earlier", minutesAgo: 1)]), laterResult: .success(later)))
                 == later.map(\.id))
     }
 
-    /// 引っ張って更新している途中に画面を開いた時の受け取りが始まって先に終わっても、引っ張って更新した投稿が後から届けば画面に出る (足した投稿を捨てない)。
-    @Test func pulledSuccessFinishingLastIsShown() async {
+    /// その日の投稿の全部を返す `GutPostSource` では、先に始めた受け取りが後から終わっても、返した投稿を画面に出す (引っ張って更新と画面を開いた時の読み込みのどちらが先でも、足した投稿を捨てない)。
+    @Test func earlierSuccessFinishingLastIsShownWhenSourceReturnsAllPostsOfDay() async {
         let later = makePost(handle: "later", minutesAgo: 2)
-        let pulled = [makePost(handle: "pulled", minutesAgo: 1), later]
+        let earlier = [makePost(handle: "earlier", minutesAgo: 1), later]
         #expect(
             loadedPostIDs(
-                phase: await phaseAfterReversedCompletion(isEarlierPulled: true, earlierResult: .success(pulled), laterResult: .success([later])))
-                == pulled.map(\.id))
+                phase: await phaseAfterReversedCompletion(returnsAllPostsOfDay: true, earlierResult: .success(earlier), laterResult: .success([later])))
+                == earlier.map(\.id))
     }
 
-    /// 先に始めた受け取りが後から失敗しても、引っ張って更新したかにかかわらず、後に始めた受け取りの投稿のまま。
-    @Test(arguments: [false, true]) func earlierFailureFinishingLastIsDiscarded(isEarlierPulled: Bool) async {
+    /// 先に始めた受け取りが後から失敗しても、その日の投稿の全部を返すかにかかわらず、後に始めた受け取りの投稿のまま。
+    @Test(arguments: [false, true]) func earlierFailureFinishingLastIsDiscarded(returnsAllPostsOfDay: Bool) async {
         let later = [makePost(handle: "later", minutesAgo: 1)]
         #expect(
             loadedPostIDs(
                 phase: await phaseAfterReversedCompletion(
-                    isEarlierPulled: isEarlierPulled, earlierResult: .failure(FailingGutPostSource.Failure()), laterResult: .success(later)))
+                    returnsAllPostsOfDay: returnsAllPostsOfDay, earlierResult: .failure(FailingGutPostSource.Failure()), laterResult: .success(later)))
                 == later.map(\.id))
     }
 
@@ -212,13 +219,13 @@ struct GutSNSTimelineTests {
         #expect(
             isFailed(
                 phase: await phaseAfterReversedCompletion(
-                    isEarlierPulled: false, earlierResult: .success([makePost(handle: "earlier", minutesAgo: 1)]),
+                    returnsAllPostsOfDay: false, earlierResult: .success([makePost(handle: "earlier", minutesAgo: 1)]),
                     laterResult: .failure(FailingGutPostSource.Failure()))))
     }
 
     /// 重ならない受け取りでは、最後に終わった受け取りの結果になる (番号の比べ方が、続けて呼んだ時の結果を捨てない)。
     @Test func sequentialLoadsAreNotDiscarded() async {
-        let source = GatedGutPostSource()
+        let source = GatedGutPostSource(returnsAllPostsOfDay: false)
         let timeline = GutSNSTimeline()
         let first = [makePost(handle: "first", minutesAgo: 1)]
         let second = [makePost(handle: "second", minutesAgo: 1)]
@@ -236,7 +243,7 @@ struct GutSNSTimelineTests {
 
     /// 投稿を出している間に受け取り直しを始めても、受け取りが終わるまでは前の投稿のまま (読み込み中に戻さない)。
     @Test func reloadKeepsPostsWhileWaiting() async {
-        let source = GatedGutPostSource()
+        let source = GatedGutPostSource(returnsAllPostsOfDay: false)
         let timeline = GutSNSTimeline()
         let first = [makePost(handle: "first", minutesAgo: 1)]
         let firstLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
