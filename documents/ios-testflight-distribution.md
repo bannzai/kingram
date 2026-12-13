@@ -4,7 +4,7 @@
 
 ## 起動
 
-- main へのマージ (push) で自動で起動する。配布し直す時だけ手動で起動する
+- main へのマージ (push) で自動で起動する。手動で起動するのは、配布し直す時 (次のコマンド) と、App Store に出すビルドを作る時 (下の `app-store` のコマンド)
 
   ```sh
   RUN_URL="$(gh workflow run ios-deploy.yml --ref main | tail -1)"
