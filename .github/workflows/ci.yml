@@ -68,7 +68,6 @@ jobs:
       - run: npm run test:emulator
 
   # public リポジトリのため macOS runner は無料。
-  # macOS の runner を 5 分以上使うため、PR の push では動かさず、マージの前に workflow_dispatch で PR の head に対して流す。
   build-and-test:
     if: github.event_name != 'pull_request'
     # 配布 (ios-deploy.yml の build-and-upload) と同じ Xcode でビルドとテストを確かめるため、runner を合わせる
