@@ -50,7 +50,7 @@ struct RecordDayList: View {
     @State private var isCustomActivityKindSheetPresented = false
     /// ヘルスケアの歩数の行の状態。ヘルスケアから読むまでは、使えない時と同じに行を出さない
     @State private var healthSteps = HealthStepsState.unavailable
-    /// 歩数を読み始めた回数。読み終えた時に、その後で別の読み取りが始まっていないかを見分けるために持つ
+    /// 歩数を読み始めた回数と、開発者メニューから見本の歩数を出した回数の合計。読み終えた時に、その後で別の読み取りが始まるか見本の歩数が出ていないかを見分けるために持つ
     @State private var healthStepsReadCount = 0
 
     /// `selectedDay` の日の記録を読む一覧を作る。@Query の条件を日ごとに変えるため init で作る
@@ -251,13 +251,14 @@ struct RecordDayList: View {
         }
         #if DEVELOPER_MENU
             .onReceive(NotificationCenter.default.publisher(for: .developerMenuShowSampleHealthSteps)) { _ in
+                healthStepsReadCount += 1
                 healthSteps = healthStepsState(
                     isHealthDataAvailable: true, requestStatus: .unnecessary, steps: developerMenuSampleHealthSteps)
             }
         #endif
     }
 
-    /// `selectedDay` の歩数を読み、歩数の行の状態を変える。読んでいる間に別の読み取りが始まっていた時は、古い結果で上書きしないよう何も変えない
+    /// `selectedDay` の歩数を読み、歩数の行の状態を変える。読んでいる間に別の読み取りが始まるか見本の歩数が出ていた時は、古い結果で上書きしないよう何も変えない
     private func reloadHealthSteps() async {
         healthStepsReadCount += 1
         let startedReadCount = healthStepsReadCount
