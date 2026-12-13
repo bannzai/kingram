@@ -112,8 +112,8 @@ struct LanguageModelGutPostSource: GutPostSource {
     /// 今の時刻
     var now: () -> Date = { Date() }
 
-    /// `request` を話題にモデルが書いた投稿のうち、残してよいものを新しい順に返す
-    func posts(request: GutPostRequest) async throws -> [GutPost] {
+    /// `request` を話題にモデルが書いた投稿のうち、残してよいものを新しい順に返す。受け取った投稿を置かないため、`isPulled` にかかわらず毎回モデルに書かせ、前の投稿と入れ替える
+    func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         guard let writer else { throw GutPostWriterError.unavailable }
         return allowedGutPosts(
             drafts: try await writer.drafts(instructions: try gutPostInstructions(bacteria: bacteria, samplePosts: samplePosts), prompt: try gutPostPrompt(request: request)),

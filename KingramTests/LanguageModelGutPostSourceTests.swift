@@ -163,14 +163,14 @@ struct LanguageModelGutPostSourceTests {
     /// このビルド・端末で使えるモデルが無い時は投げ、画面は失敗の表示を出す
     @Test func throwsWhenWriterIsUnavailable() async {
         await #expect(throws: GutPostWriterError.unavailable) {
-            try await source(writer: nil).posts(request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil))
+            try await source(writer: nil).posts(request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil), isPulled: false)
         }
     }
 
     /// モデルが答えなかった時は、その失敗をそのまま投げる (見本で隠さない)
     @Test func rethrowsWriterFailure() async {
         await #expect(throws: FakeGutPostWriter.Failure.self) {
-            try await source(writer: FakeGutPostWriter(answer: nil)).posts(request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil))
+            try await source(writer: FakeGutPostWriter(answer: nil)).posts(request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil), isPulled: false)
         }
     }
 

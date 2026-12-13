@@ -1,30 +1,31 @@
 import Foundation
 
-/// その日に最後にサーバーから受け取った自分の腸の投稿 (`GutPostCache` が端末のファイルに書く 1 件)。
+/// その日にサーバーから受け取った自分の腸の投稿 (`GutPostCache` が端末のファイルに書く 1 件)。
 /// SwiftData に保存しない (`.claude/rules/swiftdata.md`: 記録から求められるものと腸内SNS の投稿は保存データにしない)。
 struct ReceivedGutPosts: Codable {
     /// 受け取った日 (`feltDate(dateTime:timeZone:)` と同じ、その年月日の UTC の 0 時)
     var receivedDate: Date
-    /// 受け取った時に送った依頼。同じ日に同じ依頼なら、サーバーを呼ばずにこの投稿を出す
+    /// 最後に始めた受け取りで送った依頼。同じ日に同じ依頼で画面を開いただけなら、サーバーを呼ばずにこの投稿を出す
     var request: GutPostRequest
-    /// 受け取った投稿
+    /// その日に受け取った投稿の全部。後から受け取ったものほど前に並ぶ
     var posts: [GutPost]
-    /// この投稿の受け取りを始めた時の番号 (`GutPostCache.beginReceiving()` が返した番号)。後から始めた受け取りの答えだけで置き換えるため
+    /// その日に投稿を受け取った回数。次の受け取りでサーバーに伝え、前の回と違う話題で書かせる
+    var receivedCount: Int
+    /// `request` の受け取りを始めた時の番号 (`GutPostCache.beginReceiving()` が返した番号)。`request` を、後から始めた受け取りの依頼だけで置き換えるため
     var receivingNumber: Int
 }
 
-/// 始めた受け取り 1 回 (`GutPostCache.beginReceiving()` の答え)。答えを書く時に `GutPostCache.write(received:receiving:)` に渡す
+/// 始めた受け取り 1 回 (`GutPostCache.beginReceiving()` の答え)。答えを書く時に `GutPostCache.add(posts:request:receivedDate:receiving:)` に渡す
 struct GutPostReceiving {
     /// 始めた時の世代。`GutPostCache.clear()` のたびに変わり、違う時は答えを書かない
     var generation: String
-    /// 始めた順の番号。書いてある投稿の番号より大きい時だけ書く
+    /// 始めた順の番号
     var number: Int
 }
 
-/// その日に最後に受け取った投稿を、端末のファイル 1 つに置くもの。書けない・読めない時は持っていないものとして扱う。
-/// 捨てるたびに変わる世代と、受け取りを始めた順の番号を隣のファイルに持つ (`write(received:receiving:)`)。
-/// 捨てる前に始めた受け取りの答えは書かず、先に始めた受け取りの答えは、後から始めた受け取りの答えを上書きしない。
-/// 後から始めた受け取りが失敗した時は、先に始めた受け取りの答えを書く (同じ依頼が重なった時に、受け取れた投稿を捨てないため)。
+/// その日に受け取った投稿を、端末のファイル 1 つに置くもの。書けない・読めない時は持っていないものとして扱う。
+/// 捨てるたびに変わる世代と、受け取りを始めた順の番号を隣のファイルに持つ (`add(posts:request:receivedDate:receiving:)`)。
+/// 捨てる前に始めた受け取りの答えは書かない。受け取りが重なった時は、どちらの投稿も残し、依頼は後から始めた受け取りのものにする。
 struct GutPostCache {
     /// 置き場所のファイル
     var fileURL: URL
@@ -44,7 +45,7 @@ struct GutPostCache {
         (try? String(contentsOf: generationFileURL, encoding: .utf8)) ?? ""
     }
 
-    /// 受け取りを始める。今の世代と、前に始めた受け取りより 1 大きい番号を返す。答えを書く時に `write(received:receiving:)` に渡す
+    /// 受け取りを始める。今の世代と、前に始めた受け取りより 1 大きい番号を返す。答えを書く時に `add(posts:request:receivedDate:receiving:)` に渡す
     func beginReceiving() -> GutPostReceiving {
         let number = ((try? String(contentsOf: receivingNumberFileURL, encoding: .utf8)).flatMap { Int($0) } ?? 0) + 1
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -71,12 +72,29 @@ struct GutPostCache {
         try? FileManager.default.removeItem(at: fileURL)
     }
 
-    /// `receiving` を始めた後に捨てられておらず、書いてある投稿より後に始めた受け取りの時だけ、`received` (その受け取りの答え) で置き換える。
-    /// そうでない時と書けない時は何もしない (書けない時は、次に開いた時にもう一度サーバーを呼ぶだけのため)
-    func write(received: ReceivedGutPosts, receiving: GutPostReceiving) {
-        guard generation() == receiving.generation, (read()?.receivingNumber ?? 0) < receiving.number else { return }
+    /// 受け取り `receiving` の答えの投稿 `posts` を、`receivedDate` の日に受け取った投稿の前に足して書き、足した後のその日の投稿の全部を返す。前の日の投稿は残さない。
+    /// `receiving` を始めた後に捨てられた時は、書かずに `posts` だけを返す。書けない時も足した後の投稿は返す (次に開いた時にもう一度サーバーを呼ぶだけのため)。
+    /// 同じ本文の投稿が既にあれば足さない。足す投稿の時刻が、既にある一番前の投稿より古い時は、その投稿の時刻にそろえる (サーバーは 1 回の答えの中で 1 分ずつ前の時刻を付けるため、
+    /// 数分の間に続けて引くと、上に足した投稿が下の投稿より古い時刻になる)
+    func add(posts: [GutPost], request: GutPostRequest, receivedDate: Date, receiving: GutPostReceiving) -> [GutPost] {
+        guard generation() == receiving.generation else { return posts }
+        var received = ReceivedGutPosts(receivedDate: receivedDate, request: request, posts: posts, receivedCount: 1, receivingNumber: receiving.number)
+        if let existing = read(), existing.receivedDate == receivedDate {
+            received.posts =
+                posts.filter { post in !existing.posts.contains { $0.text == post.text } }.map { post in
+                    var post = post
+                    post.postedDateTime = max(post.postedDateTime, existing.posts.first?.postedDateTime ?? post.postedDateTime)
+                    return post
+                } + existing.posts
+            received.receivedCount = existing.receivedCount + 1
+            if existing.receivingNumber > receiving.number {
+                received.request = existing.request
+                received.receivingNumber = existing.receivingNumber
+            }
+        }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(received).write(to: fileURL, options: .atomic)
+        return received.posts
     }
 }
 
@@ -86,8 +104,9 @@ func defaultGutPostCacheURL() -> URL {
 }
 
 /// サーバーの AI に自分の腸の投稿を作ってもらう `GutPostSource` (issue #29)。
-/// - その日に同じ依頼 (記録が変わっていない) で受け取った投稿があれば、サーバーを呼ばずにそれを返す
-/// - 上限に達した答え・通信の失敗・サーバーが無い (Firebase の設定の無いビルド) 時は、その日に最後に受け取った投稿を、無ければ同梱の見本を返す
+/// - 画面を開いただけの時は、その日に同じ依頼 (記録が変わっていない) で受け取った投稿があれば、サーバーを呼ばずにそれを返す
+/// - 引っ張って更新した時と、記録が変わった時は、サーバーに作らせた投稿を、その日に受け取った投稿の前に足して返す (issue #105)
+/// - 上限に達した答え・通信の失敗・サーバーが無い (Firebase の設定の無いビルド) 時は、その日に受け取った投稿をそのまま、無ければ同梱の見本を返す
 struct ServerGutPostSource: GutPostSource {
     /// 投稿を作ってもらうサーバー。nil の時はいつも代わりの投稿を返す
     var server: (any KingramServer)?
@@ -99,18 +118,19 @@ struct ServerGutPostSource: GutPostSource {
     var now: () -> Date = { Date() }
 
     /// `request` の日の投稿を返す。投げるのは見本の読み出しが失敗した時だけ
-    func posts(request: GutPostRequest) async throws -> [GutPost] {
+    func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         let today = feltDate(dateTime: now(), timeZone: .current)
-        if let todayReceived = todayReceivedPosts(today: today), todayReceived.request == request {
-            return todayReceived.posts
+        let receivedBefore = todayReceivedPosts(today: today)
+        if !isPulled, let receivedBefore, receivedBefore.request == request {
+            return receivedBefore.posts
         }
         let receiving = cache.beginReceiving()
-        let answer = try? await server?.generateGutPosts(request: request)
+        // 0: その日にまだ受け取っていない時
+        let answer = try? await server?.generateGutPosts(request: request, previousGenerationCount: receivedBefore?.receivedCount ?? 0)
         // 受け取りの途中に日が変わった時は、受け取った投稿 (前の日の記録への投稿) を書かず出さない (日が変わったら持ち越さない。issue #29)
         let todayAfterReceiving = feltDate(dateTime: now(), timeZone: .current)
         if todayAfterReceiving == today, case .posts(let posts)? = answer {
-            cache.write(received: ReceivedGutPosts(receivedDate: today, request: request, posts: posts, receivingNumber: receiving.number), receiving: receiving)
-            return posts
+            return cache.add(posts: posts, request: request, receivedDate: today, receiving: receiving)
         }
         // 受け取りの途中に日が変わった時と、重なった受け取りが答えを書いた時のため、待った後の日付で読み直す
         if let todayReceived = todayReceivedPosts(today: todayAfterReceiving) {

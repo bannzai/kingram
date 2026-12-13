@@ -83,6 +83,23 @@ export const FORBIDDEN_GUT_POST_WORDS = [
   "下痢",
 ] as const;
 
+/**
+ * その日の 2 回目からの生成で、中心に書かせる話題 (回数ごとに順に使う)。前の投稿の本文を端末から受け取って避けさせる形にしない:
+ * 端末が送った文が Claude への指示に混ざり、公開の投稿に好きな文を書かせられるため。
+ * 9 個: 1 人 1 日の呼び出しの上限 (ai_call_limit.ts の USER_DAILY_AI_CALL_LIMIT の 10 回) から、話題を決めない 1 回目を除いた数で、1 日の中で同じ話題に戻らない
+ */
+export const ADDITIONAL_GUT_POST_TOPICS = [
+  "菌どうしの言い合い",
+  "宿主の今日の記録の実況",
+  "新しく来た菌の自己紹介と、それを迎える古株",
+  "腸の中の部屋探しと引っ越し",
+  "腸の中の仕事のシフトと残業",
+  "昔の腸を懐かしむ話",
+  "腸の中のうわさ話",
+  "腸の中のお祭りの準備",
+  "明日の食事の予想",
+] as const;
+
 /** 数が整数で `0` 以上 `max` 以下かを返す */
 function isIntegerWithin(value: unknown, max: number): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max;
@@ -121,8 +138,31 @@ export function parseGutPostRequest({ data, master }: { data: unknown; master: M
   return { meals, walkMinutes: record.walkMinutes, stool: { departedCount } };
 }
 
-/** その日の記録から、菌たちの投稿を作らせる依頼を作る */
-export function gutPostClaudeRequest({ request, master }: { request: GutPostRequest; master: Master }): ClaudeJSONRequest {
+/**
+ * callable の data から、その日に既に投稿を作った回数 (`previousGenerationCount`) を読む。1.0 (9) までのアプリは送らないため、無い時は 0 (話題を決めない 1 回目と同じ) とする。
+ * 0 以上の整数でない時は HttpsError("invalid-argument") を投げる。呼び出しの回数の上限はこの値ではなくサーバーが数えた回数で決める (ai_call_limit.ts)
+ */
+export function parsePreviousGenerationCount(data: unknown): number {
+  const previousGenerationCount = (data as { previousGenerationCount?: unknown } | null | undefined)?.previousGenerationCount;
+  if (previousGenerationCount === undefined) {
+    return 0;
+  }
+  if (!isIntegerWithin(previousGenerationCount, Number.MAX_SAFE_INTEGER)) {
+    throw new HttpsError("invalid-argument", "previousGenerationCount must be a non-negative integer");
+  }
+  return previousGenerationCount;
+}
+
+/** その日の記録から、菌たちの投稿を作らせる依頼を作る。`previousGenerationCount` (その日に既に作った回数) が 1 以上の時は、前の回と違う話題を中心に書かせる */
+export function gutPostClaudeRequest({
+  request,
+  previousGenerationCount,
+  master,
+}: {
+  request: GutPostRequest;
+  previousGenerationCount: number;
+  master: Master;
+}): ClaudeJSONRequest {
   const samplePosts = master.sampleGutPosts
     .filter((post) => post.author.bacteriumID !== undefined)
     .map((post) => ({ authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: post.author.bacteriumID, text: post.text }));
@@ -137,7 +177,17 @@ export function gutPostClaudeRequest({ request, master }: { request: GutPostRequ
       `菌の一覧 (ID と名前):\n${master.bacteria.map((bacterium) => `${bacterium.id} ${bacterium.name}`).join("\n")}`,
       `見本の投稿:\n${JSON.stringify(samplePosts)}`,
     ].join("\n"),
-    content: [{ type: "text", text: `宿主の今日の記録:\n${JSON.stringify(request)}` }],
+    content: [
+      { type: "text", text: `宿主の今日の記録:\n${JSON.stringify(request)}` },
+      ...(previousGenerationCount === 0
+        ? []
+        : [
+            {
+              type: "text" as const,
+              text: `今日は同じ記録への投稿をもう書いてもらいました。前と同じ話の繰り返しにならないよう、今回は「${ADDITIONAL_GUT_POST_TOPICS[(previousGenerationCount - 1) % ADDITIONAL_GUT_POST_TOPICS.length]}」を中心に書いてください。`,
+            },
+          ]),
+    ],
     schema: {
       type: "object",
       properties: {
@@ -230,10 +280,11 @@ export async function generateGutPosts({
 }): Promise<GutPostResult> {
   const generationStartedDateTime = dependencies.now();
   const request = parseGutPostRequest({ data, master: dependencies.master });
+  const previousGenerationCount = parsePreviousGenerationCount(data);
   if (!(await isAICallAvailable({ uid, dependencies }))) {
     return { status: "limitReached" };
   }
-  const answer = await dependencies.callClaudeJSON(gutPostClaudeRequest({ request, master: dependencies.master }));
+  const answer = await dependencies.callClaudeJSON(gutPostClaudeRequest({ request, previousGenerationCount, master: dependencies.master }));
   if (answer === null) {
     throw new HttpsError("aborted", "Claude declined to write posts");
   }

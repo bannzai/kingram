@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { MAX_TEXT_INPUT_BYTES } from "../../src/ai_call_limit";
+import { MAX_TEXT_INPUT_BYTES, USER_DAILY_AI_CALL_LIMIT } from "../../src/ai_call_limit";
 import {
+  ADDITIONAL_GUT_POST_TOPICS,
   FORBIDDEN_GUT_POST_WORDS,
   GUT_POST_REQUEST_LIMITS,
   MAX_GENERATED_GUT_POSTS,
@@ -9,6 +10,7 @@ import {
   gutPostClaudeRequest,
   keepAllowedGutPosts,
   parseGutPostRequest,
+  parsePreviousGenerationCount,
 } from "../../src/gut_posts";
 import { loadMaster } from "../../src/master";
 import { createTestAICallDependencies } from "../support/ai_call_dependencies";
@@ -55,6 +57,22 @@ describe("parseGutPostRequest", () => {
         master: TEST_MASTER,
       }).walkMinutes,
     ).toBe(GUT_POST_REQUEST_LIMITS.walkMinutes);
+  });
+});
+
+describe("parsePreviousGenerationCount", () => {
+  it("送らないアプリ (1.0 (9) まで) の依頼は 0 回として読む", () => {
+    expect(parsePreviousGenerationCount(validRequest)).toBe(0);
+  });
+
+  it("0 以上の整数だけを受け付ける", () => {
+    expect(parsePreviousGenerationCount({ ...validRequest, previousGenerationCount: 0 })).toBe(0);
+    expect(parsePreviousGenerationCount({ ...validRequest, previousGenerationCount: 3 })).toBe(3);
+    for (const previousGenerationCount of [-1, 1.5, "1", null]) {
+      expect(() => parsePreviousGenerationCount({ ...validRequest, previousGenerationCount }), String(previousGenerationCount)).toThrow(
+        expect.objectContaining({ code: "invalid-argument" }),
+      );
+    }
   });
 });
 
@@ -175,6 +193,31 @@ describe("generateGutPosts", () => {
     expect(sentText).not.toContain("feeling");
     expect(sentText).toContain('\\"departedCount\\":3');
   });
+
+  it("その日の 2 回目からは、1 日の上限の回数まで、毎回違う話題を Claude に伝える。1 回目は話題を決めない", async () => {
+    const sentTopics = await Promise.all(
+      Array.from({ length: USER_DAILY_AI_CALL_LIMIT }, async (_, previousGenerationCount) => {
+        const dependencies = createTestAICallDependencies({ answer: { posts: [] } });
+        await generateGutPosts({
+          uid: "user-1",
+          data: { ...validRequest, previousGenerationCount },
+          dependencies,
+          savePublishedGutPosts: async () => {},
+        });
+        const sentText = JSON.stringify(dependencies.callClaudeJSON.mock.calls[0]);
+        return ADDITIONAL_GUT_POST_TOPICS.filter((topic) => sentText.includes(topic));
+      }),
+    );
+    expect(sentTopics[0]).toEqual([]);
+    expect(sentTopics.slice(1).map((topics) => topics.length)).toEqual(Array.from({ length: USER_DAILY_AI_CALL_LIMIT - 1 }, () => 1));
+    expect(new Set(sentTopics.slice(1).flat()).size).toBe(USER_DAILY_AI_CALL_LIMIT - 1);
+  });
+
+  it("話題を使い切った後の回数 (日の区切りの違う時間帯) でも、話題を順に戻して伝える", () => {
+    const requestText = (previousGenerationCount: number) =>
+      JSON.stringify(gutPostClaudeRequest({ request: validRequest, previousGenerationCount, master: TEST_MASTER }));
+    expect(requestText(ADDITIONAL_GUT_POST_TOPICS.length + 1)).toBe(requestText(1));
+  });
 });
 
 describe("同梱のデータでの依頼の大きさと見本", () => {
@@ -194,6 +237,8 @@ describe("同梱のデータでの依頼の大きさと見本", () => {
         walkMinutes: GUT_POST_REQUEST_LIMITS.walkMinutes,
         stool: { departedCount: GUT_POST_REQUEST_LIMITS.departedCount },
       },
+      // 3: 一番長い話題 (新しく来た菌の自己紹介と…) が入る回数
+      previousGenerationCount: 3,
       master,
     });
     expect(Buffer.byteLength(request.system + JSON.stringify(request.content) + JSON.stringify(request.schema))).toBeLessThanOrEqual(

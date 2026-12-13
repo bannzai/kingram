@@ -12,7 +12,7 @@ private struct FixedGutPostSource: GutPostSource {
     var fixedPosts: [GutPost]
 
     /// `fixedPosts` をそのまま返す
-    func posts(request: GutPostRequest) async throws -> [GutPost] {
+    func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         fixedPosts
     }
 }
@@ -23,7 +23,7 @@ private struct FailingGutPostSource: GutPostSource {
     struct Failure: Error {}
 
     /// いつも `Failure` を投げる
-    func posts(request: GutPostRequest) async throws -> [GutPost] {
+    func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         throw Failure()
     }
 }
@@ -39,7 +39,7 @@ private final class SequencedGutPostSource: GutPostSource {
     }
 
     /// 先頭の結果を取り出して返すか投げる
-    func posts(request: GutPostRequest) async throws -> [GutPost] {
+    func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         try results.removeFirst().get()
     }
 }
@@ -51,7 +51,7 @@ private final class GatedGutPostSource: GutPostSource {
     private(set) var waitingCalls: [CheckedContinuation<[GutPost], any Error>] = []
 
     /// 止まって、テストが渡す結果を返すか投げる
-    func posts(request: GutPostRequest) async throws -> [GutPost] {
+    func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         try await withCheckedThrowingContinuation { continuation in
             waitingCalls.append(continuation)
         }
@@ -99,7 +99,7 @@ struct GutSNSTimelineTests {
     @Test func showsReceivedPostsAsReceived() async {
         let posts = [makePost(handle: "old", minutesAgo: 30), makePost(handle: "new", minutesAgo: 1), makePost(handle: "mid", minutesAgo: 10)]
         let timeline = GutSNSTimeline()
-        await timeline.load(source: FixedGutPostSource(fixedPosts: posts), request: emptyGutPostRequest)
+        await timeline.load(source: FixedGutPostSource(fixedPosts: posts), request: emptyGutPostRequest, isPulled: false)
         #expect(loadedPostIDs(phase: timeline.phase) == posts.map(\.id))
     }
 
@@ -107,40 +107,40 @@ struct GutSNSTimelineTests {
     @Test func showsSinglePost() async {
         let post = makePost(handle: "only", minutesAgo: 0)
         let timeline = GutSNSTimeline()
-        await timeline.load(source: FixedGutPostSource(fixedPosts: [post]), request: emptyGutPostRequest)
+        await timeline.load(source: FixedGutPostSource(fixedPosts: [post]), request: emptyGutPostRequest, isPulled: false)
         #expect(loadedPostIDs(phase: timeline.phase) == [post.id])
     }
 
     /// 投稿が 0 件の時は、失敗ではなく 0 件の投稿として受け取る。
     @Test func emptyPostsAreLoadedNotFailed() async {
         let timeline = GutSNSTimeline()
-        await timeline.load(source: FixedGutPostSource(fixedPosts: []), request: emptyGutPostRequest)
+        await timeline.load(source: FixedGutPostSource(fixedPosts: []), request: emptyGutPostRequest, isPulled: false)
         #expect(loadedPostIDs(phase: timeline.phase) == [])
     }
 
     /// 投稿を返せない時は失敗になる。
     @Test func failingSourceShowsFailure() async {
         let timeline = GutSNSTimeline()
-        await timeline.load(source: FailingGutPostSource(), request: emptyGutPostRequest)
+        await timeline.load(source: FailingGutPostSource(), request: emptyGutPostRequest, isPulled: false)
         #expect(isFailed(phase: timeline.phase))
     }
 
     /// アプリの入口が投稿を受け取るものを渡していない時は失敗になる。
     @Test func missingSourceShowsFailure() async {
         let timeline = GutSNSTimeline()
-        await timeline.load(source: nil, request: emptyGutPostRequest)
+        await timeline.load(source: nil, request: emptyGutPostRequest, isPulled: false)
         #expect(isFailed(phase: timeline.phase))
     }
 
-    /// 引っ張って更新すると、前の投稿が新しく受け取った投稿に入れ替わる。
+    /// 引っ張って更新すると、並んでいる投稿が、投稿を受け取るものが返した投稿に入れ替わる (前の投稿を残すかは `GutPostSource` の実装が決める)。
     @Test func reloadReplacesPosts() async {
         let first = [makePost(handle: "a", minutesAgo: 1), makePost(handle: "b", minutesAgo: 2)]
         let second = [makePost(handle: "c", minutesAgo: 1)]
         let source = SequencedGutPostSource(results: [.success(first), .success(second)])
         let timeline = GutSNSTimeline()
-        await timeline.load(source: source, request: emptyGutPostRequest)
+        await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false)
         #expect(loadedPostIDs(phase: timeline.phase) == first.map(\.id))
-        await timeline.load(source: source, request: emptyGutPostRequest)
+        await timeline.load(source: source, request: emptyGutPostRequest, isPulled: true)
         #expect(loadedPostIDs(phase: timeline.phase) == second.map(\.id))
     }
 
@@ -150,11 +150,11 @@ struct GutSNSTimelineTests {
         let third = [makePost(handle: "c", minutesAgo: 1)]
         let source = SequencedGutPostSource(results: [.success(first), .failure(FailingGutPostSource.Failure()), .success(third)])
         let timeline = GutSNSTimeline()
-        await timeline.load(source: source, request: emptyGutPostRequest)
+        await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false)
         #expect(loadedPostIDs(phase: timeline.phase) == first.map(\.id))
-        await timeline.load(source: source, request: emptyGutPostRequest)
+        await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false)
         #expect(isFailed(phase: timeline.phase))
-        await timeline.load(source: source, request: emptyGutPostRequest)
+        await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false)
         #expect(loadedPostIDs(phase: timeline.phase) == third.map(\.id))
     }
 
@@ -165,9 +165,9 @@ struct GutSNSTimelineTests {
     ) async -> GutSNSTimeline.Phase {
         let source = GatedGutPostSource()
         let timeline = GutSNSTimeline()
-        let earlierLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
+        let earlierLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
         await source.waitUntilWaiting(count: 1)
-        let laterLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
+        let laterLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
         await source.waitUntilWaiting(count: 2)
         source.finish(callIndex: 1, result: laterResult)
         await laterLoad.value
@@ -211,12 +211,12 @@ struct GutSNSTimelineTests {
         let timeline = GutSNSTimeline()
         let first = [makePost(handle: "first", minutesAgo: 1)]
         let second = [makePost(handle: "second", minutesAgo: 1)]
-        let firstLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
+        let firstLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
         await source.waitUntilWaiting(count: 1)
         source.finish(callIndex: 0, result: .success(first))
         await firstLoad.value
         #expect(loadedPostIDs(phase: timeline.phase) == first.map(\.id))
-        let secondLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
+        let secondLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
         await source.waitUntilWaiting(count: 2)
         source.finish(callIndex: 1, result: .success(second))
         await secondLoad.value
@@ -228,11 +228,11 @@ struct GutSNSTimelineTests {
         let source = GatedGutPostSource()
         let timeline = GutSNSTimeline()
         let first = [makePost(handle: "first", minutesAgo: 1)]
-        let firstLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
+        let firstLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
         await source.waitUntilWaiting(count: 1)
         source.finish(callIndex: 0, result: .success(first))
         await firstLoad.value
-        let secondLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest) }
+        let secondLoad = Task { await timeline.load(source: source, request: emptyGutPostRequest, isPulled: false) }
         await source.waitUntilWaiting(count: 2)
         #expect(loadedPostIDs(phase: timeline.phase) == first.map(\.id))
         source.finish(callIndex: 1, result: .success([]))

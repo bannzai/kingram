@@ -1,5 +1,23 @@
 import XCTest
 
+/// 画面の最初の ScrollView を、`isRefreshed` (更新が終わったかを少し待って返す) が true を返すまで最大 3 回引っ張って更新し、引いた回数を返す。
+///
+/// swipeDown(velocity: .slow) では CI で引っ張って更新が始まらなかったため、画面の上の 2 割から下の 9 割まで押したまま引き、端で止めてから離す。
+/// CI の runner が遅い時に、この操作でも更新が始まらない回があった (head 6b0f5c0 の run 47472447562 で落ち、
+/// 同じ head の再実行で通った。操作の合成に 11 秒かかっていた) ため引き直す。引っ張って更新が呼ばれない実装では、何回引いても `isRefreshed` は true にならない
+@MainActor
+func pullToRefresh(app: XCUIApplication, isRefreshed: () -> Bool) -> Int {
+    let scrollView = app.scrollViews.firstMatch
+    // 3 回: 遅い runner で 1 回目の操作が更新を始めなかった時のやり直しの上限
+    for pullCount in 1...3 {
+        scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
+            forDuration: 0.1, thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
+            withVelocity: .slow, thenHoldForDuration: 1)
+        if isRefreshed() { return pullCount }
+    }
+    return 3
+}
+
 /// 腸内SNS のタブを開くと、見本の投稿がタイムラインに並ぶことの UI テスト。
 final class GutSNSTests: XCTestCase {
     /// 腸内SNS のタブを開き、同梱の見本から調整値の既定の件数 (12 件。Tuning.json の gutPostsPerOpen) の投稿が並ぶことを確かめ、
@@ -33,25 +51,12 @@ final class GutSNSTests: XCTestCase {
         // 画面を開いた時の受け取りが終わり、投稿が並ぶまでの余裕
         XCTAssertTrue(
             postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: uiTestWaitTimeout), "画面を開いた時の 1 回目の投稿が並ばない")
-        // swipeDown(velocity: .slow) では CI で引っ張って更新が始まらなかった (2 回目に入れ替わらなかった) ため、
-        // 画面の上の 2 割から下の 9 割まで押したまま引き、端で止めてから離す。
-        // CI の runner が遅い時に、この操作でも更新が始まらない回があった (head 6b0f5c0 の run 47472447562 で落ち、
-        // 同じ head の再実行で通った。操作の合成に 11 秒かかっていた) ため、1 回目の投稿が消えるまで最大 3 回引く。
-        // 引っ張って更新が呼ばれない実装では何回引いても 1 回目のままで、このテストは落ちる
-        let scrollView = app.scrollViews.firstMatch
         let firstPost = postElement(app: app, text: "受け取り 1 回目")
-        var pullCount = 0
-        // 3 回: 遅い runner で 1 回目の操作が更新を始めなかった時のやり直しの上限
-        for _ in 0..<3 where firstPost.exists {
-            pullCount += 1
-            scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
-                forDuration: 0.1, thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
-                withVelocity: .slow, thenHoldForDuration: 1)
-            // 5 秒: 引っ張っても更新が始まらなかった時に、待ち切らずに次の回で引き直すため、uiTestWaitTimeout より短くする
-            _ = firstPost.waitForNonExistence(timeout: 5)
-        }
+        // 5 秒: 引っ張っても更新が始まらなかった時に、待ち切らずに次の回で引き直すため、uiTestWaitTimeout より短くする
         // 投稿の一覧の ScrollView には識別子が無いため、テストが選んだ要素の書き方で残す
-        recordRepeatedOperation(elementName: "腸内SNS の scrollViews.firstMatch (引っ張って更新)", operationCount: pullCount)
+        recordRepeatedOperation(
+            elementName: "腸内SNS の scrollViews.firstMatch (引っ張って更新)",
+            operationCount: pullToRefresh(app: app) { firstPost.waitForNonExistence(timeout: 5) })
         XCTAssertFalse(firstPost.exists, "引っ張った後も 1 回目の投稿が残っている")
         // 2 回目以降の受け取りの投稿 (遅い runner で引き直した時は 3 回目・4 回目) に入れ替わっている
         XCTAssertTrue(
