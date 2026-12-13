@@ -404,17 +404,29 @@ final class RecordScreenTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "record_health_steps").matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    /// OS のヘルスケアの許可の画面で、すべての項目をオンにして許可する。
-    /// ボタンは OS が付けた identifier で探す。文言は OS の版で変わるため (Xcode 27.1 の simulator では「Turn On All」ではなく「Select All 1 Topic」と出る。CI の run 49094612481 の画面の記録で確かめた)
+    /// OS のヘルスケアの許可の画面で、すべての項目をオンにし、記録済みのすべてのデータを渡す方を選んで許可する。
+    /// 許可の画面は 2 枚ある。1 枚目で渡す項目を、2 枚目で渡す期間 (過去 30 日と今後か、記録済みのすべてと今後) を選ぶ (Xcode 27.1 の simulator の CI の run 49105861334 の録画で確かめた)。
+    /// 部品は、OS が付けた identifier があるものは identifier で、期間の行は並びの位置で探す。文言は OS の版で変わるため
     @MainActor
     private func allowHealthAccess(app: XCUIApplication) {
         let selectAll = element(app: app, identifier: "UIA.Health.AuthSheet.AllCategoryButton")
         XCTAssertTrue(selectAll.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面が出ない")
         attachScreenshot(app: app, name: "record-health-permission-sheet")
         selectAll.tap()
-        let allow = app.buttons["UIA.Health.Allow.Button"]
-        XCTAssertTrue(swipeUpUntilExists(app: app, target: allow), "ヘルスケアの許可の画面に許可のボタンが無い")
-        XCTAssertTrue(allow.wait(for: \.isEnabled, toEqual: true, timeout: timeout), "すべての項目をオンにしても、許可のボタンを押せない")
+        let next = app.buttons["UIA.Health.Allow.Button"]
+        XCTAssertTrue(swipeUpUntilExists(app: app, target: next), "ヘルスケアの許可の画面に、期間を選ぶ画面へ進むボタンが無い")
+        XCTAssertTrue(next.wait(for: \.isEnabled, toEqual: true, timeout: timeout), "すべての項目をオンにしても、期間を選ぶ画面へ進むボタンを押せない")
+        next.tap()
+
+        XCTAssertTrue(app.navigationBars["HealthUI.HKAuthorizationTimeBoundedView"].waitForExistence(timeout: timeout), "渡す期間を選ぶ画面が出ない")
+        XCTAssertTrue(selectAll.waitForNonExistence(timeout: timeout), "渡す期間を選ぶ画面に進んでも、項目を選ぶ画面が残っている")
+        let allRecordedData = app.tables.cells.element(boundBy: 1)
+        XCTAssertTrue(allRecordedData.waitForExistence(timeout: timeout), "渡す期間を選ぶ画面に、記録済みのすべてのデータを渡す行が無い")
+        allRecordedData.tap()
+        attachScreenshot(app: app, name: "record-health-permission-period")
+        // 2 枚目の許可のボタンには identifier が無い
+        let allow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "許可"])).firstMatch
+        XCTAssertTrue(allow.wait(for: \.isEnabled, toEqual: true, timeout: timeout), "渡す期間を選んでも、許可のボタンを押せない")
         allow.tap()
     }
 
