@@ -98,7 +98,11 @@ jobs:
             -resultBundlePath tmp/TestResults.xcresult \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
       # TestFlight の内部テスト用のビルド (ios-deploy.yml の distribution が testflight-internal) と同じ構成 (Release にコンパイル条件 DEVELOPER_MENU を足す) で、
-      # 開発者メニューが開けることを UI テストで確かめ、実行ファイルに開発者メニューが入っていることも配布の前と同じ検査で確かめる
+      # 開発者メニューが開けることを UI テストで確かめ、実行ファイルに開発者メニューが入っていることも配布の前と同じ検査で確かめる。
+      # ENABLE_TESTABILITY=YES は配るビルドとの違いで、-only-testing を付けても scheme の単体テスト (KingramTests) もビルドされ、
+      # その @testable import が Release の Kingram (-enable-testing なし) を読めずに止まるため足す
+      # (実測: https://github.com/bannzai/kingram/actions/runs/49038854830 の「module built without '-enable-testing'」)。
+      # 変わるのは内部の型を単体テストから見えるようにすることだけで、コンパイル条件と開発者メニューの有無は変わらない
       - name: TestFlight の内部テスト用の構成で開発者メニューが開けることを確かめる
         run: |
           set -o pipefail
@@ -107,7 +111,7 @@ jobs:
             -derivedDataPath tmp/DerivedDataTestFlightInternal \
             -resultBundlePath tmp/DistributedBuildTestResults.xcresult \
             -only-testing:KingramUITests/DeveloperMenuInDistributedBuildUITests \
-            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DEVELOPER_MENU' \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DEVELOPER_MENU' ENABLE_TESTABILITY=YES \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
           bash scripts/check-developer-menu-in-app.sh present tmp/DerivedDataTestFlightInternal/Build/Products/Release-iphonesimulator/Kingram.app
       # App Store で配るビルド (ios-deploy.yml の distribution が app-store) と同じ構成 (Release の実機向け。DEVELOPER_MENU なし) で、
