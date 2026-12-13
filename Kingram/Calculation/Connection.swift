@@ -16,7 +16,7 @@ func connectionLines(master: Master) -> [(from: String, to: String)] {
 }
 
 /// 食材 `foodIDs` のどれかから `connectionLines(master:)` の線を下の段へたどって届く ID を、食材自身を含めて返す。
-/// つながりの画面で光らせる段の要素で、線は `from` がこの集合に入るものが光る。食材を 1 つ選んだ時は 1 つだけを、今週食べたものからたどる時は食べた食材の全てを渡す。
+/// つながりの画面で光らせる段の要素で、線は `from` がこの集合に入るものが光る。食材を 1 つ選んだ時は 1 つだけを、集めた菌からたどる時は見ている期間に食べた食材の全てを渡す。
 func reachableConnectionNodeIDs(foodIDs: Set<Food.ID>, master: Master) -> Set<String> {
     var reached = foodIDs
     // 線は上の段から順に並ぶため、1 回なめれば下の段まで届く
@@ -28,7 +28,7 @@ func reachableConnectionNodeIDs(foodIDs: Set<Food.ID>, master: Master) -> Set<St
 
 /// つながりの画面に描く線を `connectionLines(master:)` の順で返す。食材の段から出る線は、たどっている食材 `shownFoodIDs` から出るものだけにし、
 /// 食材でない段 (栄養素・腸内細菌・代謝物) から出る線は全て返す。`shownFoodIDs` が空の時は食材の段から出る線を返さない。
-/// 食材の段の線を絞るのは、41 品目の線が食材の段の上に重なって道筋が読めなくなるため (`documents/DIRECTION.md` の「決めたこと」)。
+/// 食材の段の線を絞るのは、食材の全ての線が食材の段の上に重なって道筋が読めなくなるため (`documents/DIRECTION.md` の「決めたこと」)。
 func drawnConnectionLines(master: Master, shownFoodIDs: Set<Food.ID>) -> [(from: String, to: String)] {
     connectionLines(master: master).filter { line in shownFoodIDs.contains(line.from) || !master.foods.contains { $0.id == line.from } }
 }
@@ -44,7 +44,7 @@ func connectionLinesInDrawingOrder(master: Master, shownFoodIDs: Set<Food.ID>, l
     }
 }
 
-/// `interval` の中 (始まりを含み、終わりを含まない) に食べたものの記録がある食材の ID を返す。つながりの画面で、今週食べたものからたどる道筋の起点にする。
+/// `interval` の中 (始まりを含み、終わりを含まない) に食べたものの記録がある食材の ID を返す。つながりの画面の集めた菌からたどる道筋の起点と、健康への作用の画面の内訳の食材に使う。
 func eatenFoodIDs(meals: [MealRecord], interval: DateInterval) -> Set<Food.ID> {
     Set(meals.filter { interval.start <= $0.eatenDateTime && $0.eatenDateTime < interval.end }.map(\.foodID))
 }
