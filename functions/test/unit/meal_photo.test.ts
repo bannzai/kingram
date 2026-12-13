@@ -46,7 +46,7 @@ describe("keepKnownFoodIDs", () => {
 describe("mealPhotoClaudeRequest", () => {
   it("指示に、見えた食べ物を名前で並べてから一覧の ID か null を入れることと、溶けて見えない食材を並べることを含める (DIRECTION.md の 2026-12-08 の決定)", () => {
     const { system } = mealPhotoClaudeRequest({ imageBase64: "AAAA", foods: TEST_MASTER.foods });
-    expect(system).toContain("見えたとおりの名前で seenFoods に並べてください。一覧に無い食べ物 (レモン・トマト・レタス等) も並べます");
+    expect(system).toContain("見えたとおりの名前で seenFoods に並べてください。一覧に無い食べ物 (レモン・ベーコン・パセリ等) も並べます");
     expect(system).toContain("一覧に同じ食材があればその ID を foodID に入れ、無ければ null にしてください");
     expect(system).toContain("見た目が似ているだけの別の食材の ID を入れないでください");
     expect(system).toContain("写っている料理に必ず使われる食材は、写っている食材として並べてください (例: みそ汁のみそ)");
@@ -80,7 +80,7 @@ describe("analyzeMealPhoto", () => {
         seenFoods: [
           { name: "ごぼう", foodID: "food:test:burdock" },
           { name: "知らない食材", foodID: "food:unknown:x" },
-          { name: "トマト", foodID: null },
+          { name: "レモン", foodID: null },
         ],
       },
     });

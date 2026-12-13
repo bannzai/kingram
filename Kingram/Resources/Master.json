@@ -97,6 +97,33 @@
       ]
     },
     {
+      "id": "food:mext-8-2023:07012",
+      "name": "いちご",
+      "fiberGramsPer100g": 1.4,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:07027",
+      "name": "みかん",
+      "fiberGramsPer100g": 1.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:07116",
+      "name": "ぶどう",
+      "fiberGramsPer100g": 0.5,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
       "id": "food:mext-8-2023:07006",
       "name": "アボカド",
       "fiberGramsPer100g": 5.6,
@@ -167,6 +194,44 @@
       ]
     },
     {
+      "id": "food:mext-8-2023:01026",
+      "name": "食パン",
+      "fiberGramsPer100g": 4.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01039",
+      "name": "うどん",
+      "fiberGramsPer100g": 1.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01128",
+      "name": "そば",
+      "fiberGramsPer100g": 2.9,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01064",
+      "name": "スパゲッティ",
+      "fiberGramsPer100g": 3.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
       "id": "food:mext-8-2023:06263",
       "name": "ブロッコリー",
       "fiberGramsPer100g": 5.1,
@@ -218,6 +283,114 @@
       }
     },
     {
+      "id": "food:mext-8-2023:06086",
+      "name": "こまつな",
+      "fiberGramsPer100g": 1.9,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06233",
+      "name": "はくさい",
+      "fiberGramsPer100g": 1.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06312",
+      "name": "レタス",
+      "fiberGramsPer100g": 1.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06182",
+      "name": "トマト",
+      "fiberGramsPer100g": 1.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06065",
+      "name": "きゅうり",
+      "fiberGramsPer100g": 1.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06191",
+      "name": "なす",
+      "fiberGramsPer100g": 2.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06245",
+      "name": "ピーマン",
+      "fiberGramsPer100g": 2.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06049",
+      "name": "かぼちゃ",
+      "fiberGramsPer100g": 4.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06176",
+      "name": "とうもろこし",
+      "fiberGramsPer100g": 3.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06016",
+      "name": "枝豆",
+      "fiberGramsPer100g": 4.6,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06291",
+      "name": "もやし",
+      "fiberGramsPer100g": 1.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:06226",
+      "name": "長ねぎ",
+      "fiberGramsPer100g": 2.5,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
       "id": "food:mext-8-2023:06032",
       "name": "オクラ",
       "fiberGramsPer100g": 5.0,
@@ -250,12 +423,40 @@
       ]
     },
     {
+      "id": "food:mext-8-2023:06134",
+      "name": "だいこん",
+      "fiberGramsPer100g": 1.3,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
       "id": "food:mext-8-2023:02007",
       "name": "さつまいも",
       "fiberGramsPer100g": 2.3,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:02019",
+      "name": "じゃがいも",
+      "fiberGramsPer100g": 3.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:02011",
+      "name": "さといも",
+      "fiberGramsPer100g": 2.4,
+      "role": "grow",
+      "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
       ]
     },
@@ -274,6 +475,25 @@
       "fiberGramsPer100g": 11.5,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:04024",
+      "name": "大豆",
+      "fiberGramsPer100g": 8.5,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:04002",
+      "name": "あずき",
+      "fiberGramsPer100g": 8.7,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
         "nutrient:kingram:insoluble-fiber"
       ]
     },
@@ -315,6 +535,24 @@
       }
     },
     {
+      "id": "food:mext-8-2023:08016",
+      "name": "ぶなしめじ",
+      "fiberGramsPer100g": 3.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:08025",
+      "name": "エリンギ",
+      "fiberGramsPer100g": 3.4,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
       "id": "food:mext-8-2023:09041",
       "name": "わかめ",
       "fiberGramsPer100g": 4.3,
@@ -336,6 +574,15 @@
       "id": "food:mext-8-2023:05001",
       "name": "アーモンド",
       "fiberGramsPer100g": 10.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:05014",
+      "name": "くるみ",
+      "fiberGramsPer100g": 7.5,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
