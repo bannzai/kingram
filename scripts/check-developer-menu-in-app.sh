@@ -26,7 +26,7 @@ if [ ! -f "$executable" ]; then
   exit 1
 fi
 
-# developer_menu_open は開発者メニューを開くボタンの accessibilityIdentifier。Swift は 16 バイト以上の文字列を実行ファイルの文字列の領域にそのまま置く
+# Swift は 16 バイト以上の文字列を実行ファイルの文字列の領域にそのまま置く
 # (15 バイトまでは値の中に詰める) ため、19 バイトのこの文字列は実行ファイルの中に連続して残る
 if grep -q -a -F "developer_menu_open" "$executable"; then
   found=present

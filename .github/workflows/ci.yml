@@ -68,10 +68,9 @@ jobs:
       - run: npm run test:emulator
 
   # public リポジトリのため macOS runner は無料。
-  # macOS の runner を 5 分以上使うため、PR の push では動かさず、マージの前に workflow_dispatch で PR の head に対して流す。
   build-and-test:
     if: github.event_name != 'pull_request'
-    # 配布 (ios-deploy.yml) と同じ Xcode 27 でビルドする。Private Cloud Compute の型 (Kingram/GutPost/PrivateCloudComputeGutPostWriter.swift の #if compiler(>=6.4) の内側) は Xcode 27 の SDK にしか無いため
+    # 配布 (ios-deploy.yml の build-and-upload) と同じ Xcode でビルドとテストを確かめるため、runner を合わせる
     runs-on: xcode-27
     # 90 分: サーバーの機能の UI テストを足した後の実測 (run 47678798158・47679725879) で、job 全体が 31〜34 分かかった。
     # main の実測 (issue #36) では同じテストの数でも runner によって 2 倍ほど差が出たため、遅い runner でも止められない値にした (60 分)。
