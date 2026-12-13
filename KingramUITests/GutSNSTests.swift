@@ -124,7 +124,8 @@ final class GutSNSTests: XCTestCase {
     }
 
     /// 開発者メニューで Private Cloud Compute を選んだ状態では、サーバーの道ではなく端末のモデルの道で投稿を受け取る。
-    /// CI のビルド (Xcode 26) では Private Cloud Compute の型が無くモデルを作れないため、見本の投稿で埋めずに失敗の表示が出る。
+    /// CI (xcode-27 の runner の Simulator) では Private Cloud Compute のモデルから投稿を受け取れず、見本の投稿で埋めずに失敗の表示が出る
+    /// (実測: https://github.com/bannzai/kingram/actions/runs/49051797634 でこのテストが通った)。受け取れない理由は確かめていない。
     /// 選んだ状態は UserDefaults の起動引数 (`-<キー> <値>`) で渡す。この渡し方はその起動の間だけ効いて保存されず、
     /// 開発者メニューで選び直すと端末に選択が残ってほかのテストが Private Cloud Compute の道で動くため
     @MainActor
