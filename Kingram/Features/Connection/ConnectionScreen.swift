@@ -3,13 +3,18 @@ import SwiftUI
 
 /// つながりの画面が光らせる道筋の起点を返す。
 /// 利用者が食材の段で選んだ食材 `selectedFoodID` があれば、その食材を返す。
-/// 選んでいない時は、見ている期間に食べたもの `eatenFoodIDs` からたどる「集めた菌」を返す。ただし食べたものが 1 つも無い期間では、
+/// 選んでいない時は、見ている期間に食べたものからたどる「集めた菌」を返す。ただし、食べたもののうち道筋のある食材 `pathFoodIDs` (`foodIDsWithPath`) が 1 つも無い期間では、
 /// 光る道筋が無く画面の全部が薄くなるため、同梱のデータの先頭の食材 `firstFoodID` を返す (documents/DIRECTION.md「決めたこと」2026-12-13 の行)。食材が 1 つも無ければ nil
-func shownConnectionSelection(selectedFoodID: Food.ID?, eatenFoodIDs: Set<Food.ID>, firstFoodID: Food.ID?) -> ConnectionScreen.Selection? {
+func shownConnectionSelection(selectedFoodID: Food.ID?, pathFoodIDs: Set<Food.ID>, firstFoodID: Food.ID?) -> ConnectionScreen.Selection? {
     if let selectedFoodID {
         return .food(selectedFoodID)
     }
-    return eatenFoodIDs.isEmpty ? firstFoodID.map { .food($0) } : .collected
+    return pathFoodIDs.isEmpty ? firstFoodID.map { .food($0) } : .collected
+}
+
+/// 食材 `foodIDs` のうち、栄養素への線があり、菌までの道筋をたどれるものを返す。線の無い食材 (卵・鶏むね肉等) と、同梱のデータから消えた食材は入れない。
+func foodIDsWithPath(foodIDs: Set<Food.ID>, master: Master) -> Set<Food.ID> {
+    Set(master.foods.filter { foodIDs.contains($0.id) && !$0.nutrientIDs.isEmpty }.map(\.id))
 }
 
 /// つながりの画面で期間 `period` を呼ぶ名前を返す。菌の画面の切り替え (`BacteriaPeriod.title`) と期間は同じで、1 週間だけを owner の指定の「今週」と呼ぶ (issue #104)。
@@ -20,18 +25,21 @@ func connectionPeriodTitle(period: BacteriaPeriod) -> String {
     }
 }
 
-/// 集めた菌のカードの数の下に出す 1 行を返す。期間 `period` に食べた食材が `eatenFoodCount` 品で、`isSelected` はその食材からの道筋を光らせているか。
-func collectedCardMessage(period: BacteriaPeriod, eatenFoodCount: Int, isSelected: Bool) -> String {
+/// 集めた菌のカードの数の下に出す 1 行を返す。期間 `period` に食べた食材が `eatenFoodCount` 品、そのうち道筋のある食材が `pathFoodCount` 品で、`isSelected` はその食材からの道筋を光らせているか。
+func collectedCardMessage(period: BacteriaPeriod, eatenFoodCount: Int, pathFoodCount: Int, isSelected: Bool) -> String {
     let title = connectionPeriodTitle(period: period)
     if eatenFoodCount == 0 {
         return "\(title)食べたものを記録すると ここに菌が集まります"
+    }
+    if pathFoodCount == 0 {
+        return "\(title)食べたものから集まった菌はまだいません"
     }
     return isSelected ? "\(title)食べたものからの道筋が光っています" : "押すと \(title)食べたものからの道筋が光ります"
 }
 
 /// つながりの画面。食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の 5 段を上から並べて線でつなぎ、
 /// 選んだ食材 (または見ている期間に食べた食材の全て) から線をたどって届く要素と線だけを光らせ、ほかの要素を薄くする。
-/// 上に、今日か今週に集めた菌の種類の数を出し、開いた時は今週集めた菌を選んでいる。段の中は画面の幅で折り返し、5 段が画面に収まらない時は縦にスクロールする。
+/// 上に、今日か今週に集めた菌の種類の数を出し、開いた時は今週集めた菌を選んでいる (今週食べたものに道筋のある食材が無い時は、先頭の食材)。段の中は画面の幅で折り返し、5 段が画面に収まらない時は縦にスクロールする。
 struct ConnectionScreen: View {
     /// 光らせる道筋の起点。
     enum Selection: Equatable {
@@ -51,7 +59,7 @@ struct ConnectionScreen: View {
     @Query private var stools: [StoolRecord]
     /// 集めた菌を見る期間。最初の値の今週は owner の指定 (issue #104)
     @State private var period: BacteriaPeriod = .week
-    /// 利用者が食材の段で選んだ食材。nil の時は集めた菌を選んでいる (`shownConnectionSelection`)
+    /// 利用者が食材の段で選んだ食材。nil の時に光らせる起点は `shownConnectionSelection` が決める
     @State private var selectedFoodID: Food.ID?
     /// 「今日」と「今週」の末尾の日を決める時刻。画面を開いたまま日をまたいだ時と、アプリが前に戻った時に今の時刻へ更新する (健康への作用の画面と同じ)
     @State private var now: Date = .now
@@ -62,7 +70,8 @@ struct ConnectionScreen: View {
     var body: some View {
         let interval = period.interval(now: now, calendar: .current)
         let periodEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
-        let shownSelection = shownConnectionSelection(selectedFoodID: selectedFoodID, eatenFoodIDs: periodEatenFoodIDs, firstFoodID: master.foods.first?.id)
+        let pathFoodIDs = foodIDsWithPath(foodIDs: periodEatenFoodIDs, master: master)
+        let shownSelection = shownConnectionSelection(selectedFoodID: selectedFoodID, pathFoodIDs: pathFoodIDs, firstFoodID: master.foods.first?.id)
         let shownFoodIDs: Set<Food.ID> =
             switch shownSelection {
             case .food(let foodID): [foodID]
@@ -78,6 +87,7 @@ struct ConnectionScreen: View {
                         master: master
                     ).count,
                     eatenFoodCount: periodEatenFoodIDs.count,
+                    pathFoodCount: pathFoodIDs.count,
                     isSelected: shownSelection == .collected
                 )
                 HStack(alignment: .firstTextBaseline) {
@@ -120,9 +130,9 @@ struct ConnectionScreen: View {
 
     /// 見ている期間に集めた菌の種類の数 `collectedKindCount` を、同梱のデータの菌の種類の数と並べて出すカード。上に今日と今週の切り替えを置き、切り替えるとその期間の「集めた菌」を選ぶ。
     /// 下の数の部分を押しても「集めた菌」を選び、その期間に食べた `eatenFoodCount` 品の食材の全てからたどる道筋を光らせる。
-    /// 食べたものが無い期間では数の部分を押せず、記録すると集まることを出す。`isSelected` の時は、集めた菌からたどっていることが分かるよう枠を緑にする。
+    /// 食べたもののうち道筋のある食材 `pathFoodCount` 品が 0 の期間では、光らせる道筋が無いため数の部分を押せない。`isSelected` の時は、集めた菌からたどっていることが分かるよう枠を緑にする。
     /// 数える菌は菌の画面の同じ期間の一覧 (`bacteriumCountRows`) と同じにする (2 つの画面で数が食い違わないため)。
-    private func collectedCard(collectedKindCount: Int, eatenFoodCount: Int, isSelected: Bool) -> some View {
+    private func collectedCard(collectedKindCount: Int, eatenFoodCount: Int, pathFoodCount: Int, isSelected: Bool) -> some View {
         // 文字の大きさ・余白・角丸は食物繊維のカード (`fiberCard`) にそろえた
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -161,14 +171,14 @@ struct ConnectionScreen: View {
                             .foregroundStyle(Color.secondary)
                         Spacer()
                     }
-                    Text(collectedCardMessage(period: period, eatenFoodCount: eatenFoodCount, isSelected: isSelected))
+                    Text(collectedCardMessage(period: period, eatenFoodCount: eatenFoodCount, pathFoodCount: pathFoodCount, isSelected: isSelected))
                         .font(.system(size: 11))
                         .foregroundStyle(Color.secondary)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(eatenFoodCount == 0)
+            .disabled(pathFoodCount == 0)
             .accessibilityLabel(Text("\(connectionPeriodTitle(period: period))集めた菌 \(collectedKindCount) / \(master.bacteria.count) 種類"))
             .accessibilityIdentifier("connection_collected_bacteria")
             .accessibilityAddTraits(isSelected ? .isSelected : [])

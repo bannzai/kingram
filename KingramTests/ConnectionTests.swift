@@ -165,24 +165,31 @@ struct ConnectionTests {
 
 /// つながりの画面の、光らせる起点の選び方と、集めた菌のカードの文言のテスト。
 struct ShownConnectionSelectionTests {
-    /// 食材を選んでいない時は、見ている期間に食べたものがあれば集めた菌、無ければ先頭の食材
+    /// 食材を選んでいない時は、見ている期間に食べたものに道筋のある食材があれば集めた菌、無ければ先頭の食材
     @Test func defaultsToCollectedWhenSomethingWasEaten() {
-        #expect(shownConnectionSelection(selectedFoodID: nil, eatenFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
-        #expect(shownConnectionSelection(selectedFoodID: nil, eatenFoodIDs: [], firstFoodID: "f0") == .food("f0"))
-        #expect(shownConnectionSelection(selectedFoodID: nil, eatenFoodIDs: [], firstFoodID: nil) == nil)
+        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
+        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: [], firstFoodID: "f0") == .food("f0"))
+        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: [], firstFoodID: nil) == nil)
+    }
+
+    /// 栄養素への線が無い食材 (同梱のデータの卵) と、同梱のデータに無い食材は、道筋のある食材に数えない
+    @Test func foodsWithoutNutrientsHaveNoPath() {
+        #expect(foodIDsWithPath(foodIDs: ["food:mext-8-2023:12004", "food:mext-8-2023:06084", "f-removed"], master: .bundled) == ["food:mext-8-2023:06084"])
+        #expect(foodIDsWithPath(foodIDs: ["food:mext-8-2023:12004"], master: .bundled).isEmpty)
     }
 
     /// 食材を選んでいる時は、食べたものの有無にかかわらずその食材
     @Test func foodSelectionIsKept() {
-        #expect(shownConnectionSelection(selectedFoodID: "f2", eatenFoodIDs: [], firstFoodID: "f0") == .food("f2"))
-        #expect(shownConnectionSelection(selectedFoodID: "f2", eatenFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selectedFoodID: "f2", pathFoodIDs: [], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selectedFoodID: "f2", pathFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
     }
 
-    /// カードの 1 行は、期間の名前を付け、食べたものが無い・道筋を光らせている・光らせていない で変わる
+    /// カードの 1 行は、期間の名前を付け、食べたものが無い・道筋のある食材が無い・道筋を光らせている・光らせていない で変わる
     @Test func collectedCardMessageTellsPeriodAndState() {
-        #expect(collectedCardMessage(period: .today, eatenFoodCount: 0, isSelected: false) == "今日食べたものを記録すると ここに菌が集まります")
-        #expect(collectedCardMessage(period: .week, eatenFoodCount: 1, isSelected: true) == "今週食べたものからの道筋が光っています")
-        #expect(collectedCardMessage(period: .today, eatenFoodCount: 1, isSelected: false) == "押すと 今日食べたものからの道筋が光ります")
+        #expect(collectedCardMessage(period: .today, eatenFoodCount: 0, pathFoodCount: 0, isSelected: false) == "今日食べたものを記録すると ここに菌が集まります")
+        #expect(collectedCardMessage(period: .week, eatenFoodCount: 1, pathFoodCount: 0, isSelected: false) == "今週食べたものから集まった菌はまだいません")
+        #expect(collectedCardMessage(period: .week, eatenFoodCount: 1, pathFoodCount: 1, isSelected: true) == "今週食べたものからの道筋が光っています")
+        #expect(collectedCardMessage(period: .today, eatenFoodCount: 1, pathFoodCount: 1, isSelected: false) == "押すと 今日食べたものからの道筋が光ります")
     }
 
     /// 同じ記録でも、今日と今週で起点の食材と集めた菌の種類が変わる。今日は今日の食材だけ、今週は 6 日前までの食材を入れ、7 日前の食材はどちらにも入れない
