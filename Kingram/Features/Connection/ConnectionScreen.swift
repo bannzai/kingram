@@ -177,7 +177,7 @@ struct ConnectionScreen: View {
         .padding(.vertical, 12)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         // 2: 食材の要素の枠 (1) より太くし、カードが選ばれていることを枠だけで見分けられるようにした
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(isSelected ? Palette.green : Color.clear, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(isSelected ? Palette.green : Color.clear, lineWidth: 2))
     }
 
     /// 5 段の要素と段の間の線。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせ、ほかの要素を薄くする。
