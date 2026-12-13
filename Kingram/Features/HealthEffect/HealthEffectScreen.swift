@@ -102,6 +102,7 @@ struct HealthEffectScreen: View {
             .accessibilityValue(isOpened ? "内訳を開いている" : "内訳を閉じている")
             .accessibilityIdentifier("health_effect_row_\(effect.id)")
             if isOpened {
+                // 見本に無い部分のため、行の間は領域の行の上下の余白と同じ 8、字下げと下の余白は領域の行との親子の差が分かる 12 にした (どちらも 4 の刻み)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(bacteriumCounts, id: \.bacterium.id) { row in
                         bacteriumRow(

@@ -51,7 +51,7 @@ struct FoodPickerSheet: View {
             }
         }
         .tint(Palette.green)
-        // 記録の画面の sheet の onDismiss ではなく、この画面が消えた時に渡す。開いたまま 0 時を過ぎると記録の画面の一覧が新しい日で作り直され、onDismiss を受ける側が無くなるため
+        // 「完了」で閉じても下へなぞって閉じても通るのがこの画面の onDisappear のため、印はここで渡す (どちらで閉じても記録されることは RecordScreenTests が確かめる)
         .onDisappear {
             if !markedFoodIDs.isEmpty {
                 onFinish(markedFoodIDs)

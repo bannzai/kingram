@@ -49,7 +49,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
     }
 
     /// 今週食べたものがある時、つながりの画面は今週の「集めた菌」を選んだ状態で開き、食べたものの全てからの道筋が光る。食材はどれも選択済みと読み上げない。
-    /// 今日に切り替えると、今日食べたものだけからの道筋と種類の数に変わる。食材を押すとその食材だけが選択済みになり、カードを押すと集めた菌に戻る。
+    /// 今日に切り替えると、今日食べたものだけからの道筋と種類の数に変わる。食材を押すとその食材だけが選択済みになり、カードを押しても、期間を切り替えても、集めた菌に戻る。
     @MainActor
     func testConnectionOpensOnCollectedBacteriaAndSwitchesPeriod() {
         let app = launchApp()
@@ -68,6 +68,11 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertTrue(collected.isSelected, "開いた時に集めた菌のカードが選ばれていない")
         XCTAssertTrue(collected.label.hasPrefix("今週集めた菌 "), "カードの期間が今週でない: \(collected.label)")
         XCTAssertFalse(collected.label.hasPrefix("今週集めた菌 0 / "), "見本の記録を入れても集めた菌が 0 種類: \(collected.label)")
+        /// カードの「集めた菌 N / 9 種類」の N を返す
+        func collectedKindCount() -> Int? {
+            collected.label.firstMatch(of: /集めた菌 (\d+) \//).flatMap { Int($0.1) }
+        }
+        let weekKindCount = collectedKindCount() ?? 0
         let selectedFoods = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND isSelected == true", "connection_food_"))
         XCTAssertEqual(selectedFoods.count, 0, "集めた菌からたどっているのに、選択済みと読み上げる食材がある")
         // 納豆菌は、見本では今日より前に食べた納豆からだけ届く
@@ -79,6 +84,8 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertTrue(selectedFoodName.label.hasPrefix("今日食べたもの"), "今日に切り替えても今日食べたものからたどらない: \(selectedFoodName.label)")
         XCTAssertTrue(collected.label.hasPrefix("今日集めた菌 "), "カードの期間が今日に変わらない: \(collected.label)")
         XCTAssertTrue(collected.isSelected, "今日に切り替えるとカードの選択が外れる")
+        // 見本では、今日食べたものから届く菌は 1 種類以上あり、今週の全部より少ない (納豆菌は今日の分から届かない)
+        XCTAssertTrue((1..<weekKindCount).contains(collectedKindCount() ?? 0), "種類の数が今日食べたものだけから求めた数でない: 今週 \(weekKindCount) 種類、今日 \(collected.label)")
         XCTAssertEqual(nattoBacterium.value as? String, "薄い", "今日食べていない納豆からの道筋が光っている")
         XCTAssertEqual(app.staticTexts["connection_node_nutrient:kingram:inulin"].value as? String, "光っている", "今日食べたごぼうからの道筋が光っていない")
         attachScreenshot(app: app, name: "connection-5-today")
@@ -89,6 +96,12 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertEqual(selectedFoods.allElementsBoundByIndex.map(\.identifier), ["connection_food_food:mext-8-2023:04046"], "選んだ食材だけが選択済みでない")
         collected.tap()
         XCTAssertTrue(selectedFoodName.label.hasPrefix("今日食べたもの"), "カードを押しても集めた菌からたどる状態に戻らない: \(selectedFoodName.label)")
+
+        app.buttons["connection_food_food:mext-8-2023:04046"].tap()
+        XCTAssertEqual(selectedFoodName.label, "納豆")
+        app.segmentedControls["connection_collected_period"].buttons["今週"].tap()
+        XCTAssertTrue(selectedFoodName.label.hasPrefix("今週食べたもの"), "食材を選んだまま期間を切り替えても集めた菌に戻らない: \(selectedFoodName.label)")
+        XCTAssertTrue(collected.isSelected, "期間を切り替えてもカードが選ばれない")
     }
 
     /// 1 週間前を「今週」として開いたままのつながりの画面 (開いたまま日をまたいだ状態) は、日付が変わった通知が届いた時と、アプリが前に戻った時に、
@@ -142,7 +155,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
     }
 
     /// 健康への作用の画面は、つながりのタブの上の切り替えで開き、タイトルが「健康への作用」に変わる。
-    /// 10 領域の全てに数を出し、「研究中」の印はどこにも出ない。切り替えを戻すとつながりの画面に戻る。
+    /// 10 領域の全てに数を出し、「研究中」の印はどこにも出ない。領域を押すと、どの菌も 0 匹で、つながる食べ物をまだ食べていないと出る。切り替えを戻すとつながりの画面に戻る。
     @MainActor
     func testHealthEffectShowsCountForEveryEffect() {
         let app = launchApp()
@@ -165,6 +178,14 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         // (https://developer.apple.com/documentation/xcuiautomation/xcuielementquery/containing(_:) )
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "研究中")).firstMatch.exists, "「研究中」が出ている")
         attachScreenshot(app: app, name: "health-effect-1")
+        app.buttons["health_effect_row_effect:kingram:digestion"].tap()
+        let bacteria = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "health_effect_bacterium_effect:kingram:digestion_"))
+        XCTAssertTrue(bacteria.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "押しても内訳が開かない")
+        for label in bacteria.allElementsBoundByIndex.map(\.label) {
+            XCTAssertTrue(label.contains(" 0 匹"), "記録が無いのに 0 匹でない菌がある: \(label)")
+            XCTAssertTrue(label.contains("つながる食べ物は 今週はまだ食べていません"), "記録が無いのに食べたものが出ている: \(label)")
+        }
+        attachScreenshot(app: app, name: "health-effect-3-opened-without-records")
 
         tapUntilMatches(
             button: picker.buttons["つながり"],

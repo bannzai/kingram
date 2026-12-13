@@ -199,7 +199,7 @@ final class RecordScreenTests: XCTestCase {
         deleteAllRows(app: app)
     }
 
-    /// 食材を選ぶと、量を入れずに記録が 1 件増えて食材を選ぶ画面が閉じ、行には食材の名前だけが出て、食物繊維の量は出ず、関わる菌の札は出る。
+    /// 食材に印を付けて「完了」で閉じると、量を入れずに記録が 1 件増え、行には食材の名前だけが出て、食物繊維の量は出ず、関わる菌の札は出る。
     /// 行を押すと量を直す画面が開き、目安のある食材 (ごぼう) では目安が出る。0 g では保存のボタンが押せず空に戻すと押せて、量を入れて保存すると行に量と食物繊維の量が出る。
     /// 量を入れても保存せずに閉じると量は変わらず、量のある記録を開き直すと入力欄は保存した量で始まる。目安の無い食材 (バナナ) の量を直す画面には目安が出ない。画面のスクリーンショットを添付する。
     @MainActor
@@ -411,7 +411,8 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertFalse(foods[1].isSelected, "もう一度押しても印が外れない")
         attachScreenshot(app: app, name: "record-food-picker-marked")
 
-        // ナビゲーションバーの題名から画面の下までなぞり、sheet を下へ閉じる
+        // ナビゲーションバーの題名から画面の下までなぞり、sheet を下へ閉じる。
+        // 0.1 秒: 長押しと判定されずになぞり始める短さで、GutSNSTests の引っ張る操作と同じ値。0.95: 画面の下端のシステムの操作の領域に触れない範囲で、最も長くなぞる位置
         app.staticTexts["食材を選ぶ"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         let rows = app.descendants(matching: .any).matching(identifier: "record_meal_row")
