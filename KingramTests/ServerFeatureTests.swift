@@ -452,6 +452,16 @@ struct ServerFeatureTests {
         #expect(posts.map(\.postedDateTime) == [660, 600, 600].map { startOfToday.addingTimeInterval($0) })
     }
 
+    /// 1 回の答えの中に同じ本文の投稿が重なっていても、最初の 1 件だけを足す。その日の最初の受け取りでも、引っ張って足す時でも同じ。
+    @Test func samePostsInOneAnswerAreAddedOnce() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1"), post(text: "AI 1"), post(text: "AI 2")]))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        #expect(try await gutPostSource.posts(request: request, isPulled: false).map(\.text) == ["AI 1", "AI 2"])
+        server.gutPostAnswer = .posts([post(text: "AI 3"), post(text: "AI 4"), post(text: "AI 3")])
+        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 3", "AI 4", "AI 1", "AI 2"])
+    }
+
     /// 上限に達した答えと通信の失敗の時は、その日に受け取った投稿を出す。
     @Test func limitReachedOrFailureShowsTodaysLastPosts() async throws {
         for answer in [GutPostAnswer.limitReached, nil] {

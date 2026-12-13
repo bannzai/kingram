@@ -88,15 +88,17 @@ struct GutPostCache {
 
     /// 受け取り `receiving` の答えの投稿 `posts` を、`receivedDate` の日に受け取った投稿の前に足して書き、足した後のその日の投稿の全部を返す。前の日の投稿は残さない。
     /// `receiving` を始めた後に捨てられた時は書かず、捨てた後に受け取ったその日の投稿があればそれを、無ければ `posts` を返す。書けない時も足した後の投稿は返す (次に開いた時にもう一度サーバーを呼ぶだけのため)。
-    /// 同じ本文の投稿が既にあれば足さない。足す投稿の時刻が、既にある一番前の投稿より古い時は、その投稿の時刻にそろえる (サーバーは 1 回の答えの中で 1 分ずつ前の時刻を付けるため、
+    /// 同じ本文の投稿は、既にあるものとも `posts` の中でも重ねて足さない。足す投稿の時刻が、既にある一番前の投稿より古い時は、その投稿の時刻にそろえる (サーバーは 1 回の答えの中で 1 分ずつ前の時刻を付けるため、
     /// 数分の間に続けて引くと、上に足した投稿が下の投稿より古い時刻になる)
     func add(posts: [GutPost], request: GutPostRequest, receivedDate: Date, receiving: GutPostReceiving) -> [GutPost] {
         let existing = read().flatMap { $0.receivedDate == receivedDate ? $0 : nil }
         guard generation() == receiving.generation else { return existing?.posts ?? posts }
-        var received = ReceivedGutPosts(receivedDate: receivedDate, request: request, posts: posts, receivedCount: 1, receivingNumber: receiving.number)
+        var texts = Set(existing?.posts.map(\.text) ?? [])
+        var received = ReceivedGutPosts(
+            receivedDate: receivedDate, request: request, posts: posts.filter { texts.insert($0.text).inserted }, receivedCount: 1, receivingNumber: receiving.number)
         if let existing {
             received.posts =
-                posts.filter { post in !existing.posts.contains { $0.text == post.text } }.map { post in
+                received.posts.map { post in
                     var post = post
                     post.postedDateTime = max(post.postedDateTime, existing.posts.first?.postedDateTime ?? post.postedDateTime)
                     return post
