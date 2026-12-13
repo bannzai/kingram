@@ -4,7 +4,7 @@
 
 ## ルール
 
-- 開発者メニューの導線と操作は DEBUG ビルドだけで有効にし、App Store 配布のビルドに入れない
+- 開発者メニューの導線と操作は、コンパイル条件 `DEVELOPER_MENU` のあるビルド (DEBUG ビルドと TestFlight の内部テスト用のビルド) だけで有効にし、App Store で配るビルドに入れない。`#if DEBUG` ではなく `#if DEVELOPER_MENU` で囲む。UI テスト用の差し替え・起動引数は今までどおり `#if DEBUG` にする (TestFlight の版に出すと決めたのは開発者メニューだけのため。owner の発言は https://github.com/bannzai/kingram/issues/102 、守りの形は `documents/DIRECTION.md`「決めたこと」の 2026-12-13 の行)
 - 調整値は、開発者メニューで変えた値がアプリを作り直さずに全画面に反映されるようにする。既定値に戻す操作を置く
 - 新しい調整値を足した時は、同じ変更で開発者メニューから変えられるようにする
 - 操作要素には `accessibilityIdentifier` (`developer_menu_` で始める) を付ける (リモート simulator の操作ツールと UI テストからの検出用)

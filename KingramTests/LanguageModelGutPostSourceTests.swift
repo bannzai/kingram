@@ -51,7 +51,7 @@ struct LanguageModelGutPostSourceTests {
         LanguageModelGutPostSource(writer: writer, bacteria: bacteria, samplePosts: samplePosts, now: { [now] in now })
     }
 
-    /// 配るビルド (開発者メニューが無い) は、保存してある値を見ずにサーバーで作る。配るビルドの動きが変わらないことを確かめる
+    /// App Store で配るビルド (開発者メニューが無い) は、保存してある値を見ずにサーバーで作る。App Store で配るビルドの動きが変わらないことを確かめる
     @Test func buildWithoutDeveloperMenuAlwaysUsesServer() {
         for savedRawValue in [nil, "server", "privateCloudCompute", "unknown"] {
             #expect(selectedGutPostModel(savedRawValue: savedRawValue, hasDeveloperMenu: false) == .server)
@@ -174,9 +174,15 @@ struct LanguageModelGutPostSourceTests {
         }
     }
 
-    /// Xcode 27 より前の SDK でビルドしたビルド (CI と配布) では、Private Cloud Compute のモデルを作らない
-    @Test func privateCloudComputeWriterIsNilBeforeSwift64() {
-        #if !compiler(>=6.4)
+    /// Private Cloud Compute のモデルは、Xcode 27 (Swift 6.4 以降) でビルドし iOS 27 以降で動いている時だけ作り、それ以外では作らない
+    @Test func privateCloudComputeWriterExistsOnlyWithSwift64AndIOS27() {
+        #if compiler(>=6.4)
+            if #available(iOS 27.0, *) {
+                #expect(makePrivateCloudComputeGutPostWriter() != nil)
+            } else {
+                #expect(makePrivateCloudComputeGutPostWriter() == nil)
+            }
+        #else
             #expect(makePrivateCloudComputeGutPostWriter() == nil)
         #endif
     }

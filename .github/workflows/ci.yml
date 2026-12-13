@@ -36,6 +36,7 @@ jobs:
       - run: bash scripts/test/test-select-physical-device.sh
       - run: bash scripts/test/test-google-service-info-plist.sh
       - run: bash scripts/test/test-mask-signing-identity.sh
+      - run: bash scripts/test/test-check-developer-menu-in-app.sh
 
   # Firebase Functions (functions/) のビルド・単体テストと、Emulator でのセキュリティルール・callable のテスト。
   # Xcode が要らず数分で終わるため、Linux で PR の push でも動かす。作りは bannzai/snapmon の .github/workflows/firebase-ci.yml と同じ。
@@ -70,10 +71,12 @@ jobs:
   # macOS の runner を 5 分以上使うため、PR の push では動かさず、マージの前に workflow_dispatch で PR の head に対して流す。
   build-and-test:
     if: github.event_name != 'pull_request'
-    runs-on: macos-26
-    # 60 分: サーバーの機能の UI テストを足した後の実測 (run 47678798158・47679725879) で、job 全体が 31〜34 分かかった。
-    # main の実測 (issue #36) では同じテストの数でも runner によって 2 倍ほど差が出たため、遅い runner でも止められない値にした
-    timeout-minutes: 60
+    # 配布 (ios-deploy.yml) と同じ Xcode 27 でビルドする。Private Cloud Compute の型 (Kingram/GutPost/PrivateCloudComputeGutPostWriter.swift の #if compiler(>=6.4) の内側) は Xcode 27 の SDK にしか無いため
+    runs-on: xcode-27
+    # 90 分: サーバーの機能の UI テストを足した後の実測 (run 47678798158・47679725879) で、job 全体が 31〜34 分かかった。
+    # main の実測 (issue #36) では同じテストの数でも runner によって 2 倍ほど差が出たため、遅い runner でも止められない値にした (60 分)。
+    # 配る構成 (Release) のビルドを 2 回 (Simulator 向けと実機向け) 足したため、30 分を足した (仮の値。実測が出たら直す)
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,6 +97,33 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
             -resultBundlePath tmp/TestResults.xcresult \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
+      # TestFlight の内部テスト用のビルド (ios-deploy.yml の distribution が testflight-internal) と同じ構成 (Release にコンパイル条件 DEVELOPER_MENU を足す) で、
+      # 開発者メニューが開けることを UI テストで確かめ、実行ファイルに開発者メニューが入っていることも配布の前と同じ検査で確かめる。
+      # ENABLE_TESTABILITY=YES は配るビルドとの違いで、-only-testing を付けても scheme の単体テスト (KingramTests) もビルドされ、
+      # その @testable import が Release の Kingram (-enable-testing なし) を読めずに止まるため足す
+      # (実測: https://github.com/bannzai/kingram/actions/runs/49038854830 の「module built without '-enable-testing'」)。
+      # 変わるのは内部の型を単体テストから見えるようにすることだけで、コンパイル条件と開発者メニューの有無は変わらない
+      - name: TestFlight の内部テスト用の構成で開発者メニューが開けることを確かめる
+        run: |
+          set -o pipefail
+          xcodebuild -project Kingram.xcodeproj -scheme Kingram -configuration Release \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+            -derivedDataPath tmp/DerivedDataTestFlightInternal \
+            -resultBundlePath tmp/DistributedBuildTestResults.xcresult \
+            -only-testing:KingramUITests/DeveloperMenuInDistributedBuildUITests \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DEVELOPER_MENU' ENABLE_TESTABILITY=YES \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
+          bash scripts/check-developer-menu-in-app.sh present tmp/DerivedDataTestFlightInternal/Build/Products/Release-iphonesimulator/Kingram.app
+      # App Store で配るビルド (ios-deploy.yml の distribution が app-store) と同じ構成 (Release の実機向け。DEVELOPER_MENU なし) で、
+      # 実行ファイルに開発者メニューが入っていないことを確かめる。配布の資格情報を CI に置かないため、署名せずにビルドする
+      - name: App Store で配る構成に開発者メニューが入らないことを確かめる
+        run: |
+          set -o pipefail
+          xcodebuild -project Kingram.xcodeproj -scheme Kingram -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath tmp/DerivedDataAppStore \
+            CODE_SIGNING_ALLOWED=NO build
+          bash scripts/check-developer-menu-in-app.sh absent tmp/DerivedDataAppStore/Build/Products/Release-iphoneos/Kingram.app
       # UI テストが添付した画面のスクリーンショットを取り出す (AGENTS.md「検証方法」の画面の確認に使う)。
       # Build が失敗した時は Test が動かずテスト結果が無いため、取り出さない
       # (失敗のログに、本当の原因ではないこの step の失敗を混ぜない)。
@@ -102,6 +132,9 @@ jobs:
         run: |
           if [ -d tmp/TestResults.xcresult ]; then
             xcrun xcresulttool export attachments --path tmp/TestResults.xcresult --output-path tmp/screenshots
+          fi
+          if [ -d tmp/DistributedBuildTestResults.xcresult ]; then
+            xcrun xcresulttool export attachments --path tmp/DistributedBuildTestResults.xcresult --output-path tmp/screenshots/distributed-build
           fi
       - name: スクリーンショットを残す
         if: ${{ !cancelled() }}
@@ -115,5 +148,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
-          path: tmp/TestResults.xcresult
+          path: |
+            tmp/TestResults.xcresult
+            tmp/DistributedBuildTestResults.xcresult
           if-no-files-found: ignore

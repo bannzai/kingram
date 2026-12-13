@@ -9,6 +9,9 @@
 	<true/>
 	<key>com.apple.developer.healthkit.access</key>
 	<array/>
+	<!-- 開発者メニューで菌の投稿を作るモデルに Private Cloud Compute を選んだ時に、端末から Apple のサーバーのモデルを呼ぶため (issue #102)。持たない署名では呼べない (issue #98 の実測) -->
+	<key>com.apple.developer.private-cloud-compute</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.app.bannzai.kingram</string>

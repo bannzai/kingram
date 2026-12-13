@@ -1,10 +1,10 @@
-#if DEBUG
+#if DEVELOPER_MENU
     import SwiftData
     import SwiftUI
     import UIKit
 
     extension View {
-        /// ナビゲーションバーの右に開発者メニューを開くボタンを足す。NavigationStack の中の画面に付ける。DEBUG ビルドだけにある。
+        /// ナビゲーションバーの右に開発者メニューを開くボタンを足す。NavigationStack の中の画面に付ける。開発者メニューのあるビルド (`DEVELOPER_MENU`) だけにある。
         func developerMenuToolbar() -> some View {
             modifier(DeveloperMenuToolbar())
         }
@@ -93,8 +93,10 @@
         @State private var errorMessage: String?
         /// 選んだ自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil
         @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
-        /// ヘルスケアの前の日に見本の歩数を書き終えたか。UI テストが書き終わりを待つために出す
-        @State private var isSampleHealthStepsWritten = false
+        #if DEBUG
+            /// ヘルスケアの前の日に見本の歩数を書き終えたか。UI テストが書き終わりを待つために出す
+            @State private var isSampleHealthStepsWritten = false
+        #endif
 
         /// 記録・集めた菌・調整値の 3 つの区切り
         var body: some View {
@@ -181,25 +183,28 @@
                             NotificationCenter.default.post(name: .developerMenuShowSampleHealthSteps, object: nil)
                         }
                         .accessibilityIdentifier("developer_menu_show_sample_health_steps")
-                        Button("ヘルスケアの前の日に見本の歩数を書く") {
-                            Task {
-                                do {
-                                    // 今日の 0 時の 1 秒前: その時刻が入る日が前の日のため
-                                    try await writeSampleHealthSteps(
-                                        steps: developerMenuSampleHealthSteps,
-                                        interval: dayInterval(date: Calendar.current.startOfDay(for: .now).addingTimeInterval(-1), calendar: .current))
-                                    isSampleHealthStepsWritten = true
-                                } catch {
-                                    errorMessage = "失敗: \(error)"
+                        // TestFlight の内部テスト用のビルドには入れない: 利用者の本物のヘルスケアに見本の歩数が混ざり、書き込みの用途の説明文 (NSHealthUpdateUsageDescription) も Debug の構成にしか無いため
+                        #if DEBUG
+                            Button("ヘルスケアの前の日に見本の歩数を書く") {
+                                Task {
+                                    do {
+                                        // 今日の 0 時の 1 秒前: その時刻が入る日が前の日のため
+                                        try await writeSampleHealthSteps(
+                                            steps: developerMenuSampleHealthSteps,
+                                            interval: dayInterval(date: Calendar.current.startOfDay(for: .now).addingTimeInterval(-1), calendar: .current))
+                                        isSampleHealthStepsWritten = true
+                                    } catch {
+                                        errorMessage = "失敗: \(error)"
+                                    }
                                 }
                             }
-                        }
-                        .accessibilityIdentifier("developer_menu_write_sample_health_steps")
-                        if isSampleHealthStepsWritten {
-                            Text("前の日に見本の歩数を書いた")
-                                .foregroundStyle(Palette.green)
-                                .accessibilityIdentifier("developer_menu_sample_health_steps_written")
-                        }
+                            .accessibilityIdentifier("developer_menu_write_sample_health_steps")
+                            if isSampleHealthStepsWritten {
+                                Text("前の日に見本の歩数を書いた")
+                                    .foregroundStyle(Palette.green)
+                                    .accessibilityIdentifier("developer_menu_sample_health_steps_written")
+                            }
+                        #endif
                     }
                     // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("Widget の経過") {

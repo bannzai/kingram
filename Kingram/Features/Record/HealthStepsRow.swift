@@ -1,6 +1,6 @@
 import SwiftUI
 
-#if DEBUG
+#if DEVELOPER_MENU
     extension Notification.Name {
         /// 開発者メニューから記録の画面へ、ヘルスケアの歩数の行に見本の歩数を出すよう頼む通知。
         /// CI の simulator のヘルスケアには歩数が無く、許可の画面も OS が出すため、歩数を出した行を UI テストと画像で確かめる時に使う。

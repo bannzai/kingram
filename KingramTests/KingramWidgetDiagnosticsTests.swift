@@ -3,7 +3,7 @@ import Testing
 
 @testable import Kingram
 
-/// Widget の経過の記録 (DEBUG ビルドだけで書く) のテスト。テストは DEBUG ビルドで動く。
+/// Widget の経過の記録 (開発者メニューのあるビルドだけで書く) のテスト。テストは開発者メニューのある DEBUG ビルドで動く。
 struct KingramWidgetDiagnosticsTests {
     /// テストごとに名前を変えて空にした専用の端末の設定。Swift Testing はテストを並行に動かすため、同じ名前を使うと互いの書き込みが混ざる
     let defaults: UserDefaults = {

@@ -247,7 +247,7 @@ struct RecordDayList: View {
                 healthSteps = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
             }
         }
-        #if DEBUG
+        #if DEVELOPER_MENU
             .onReceive(NotificationCenter.default.publisher(for: .developerMenuShowSampleHealthSteps)) { _ in
                 healthSteps = healthStepsState(
                     isHealthDataAvailable: true, requestStatus: .unnecessary, steps: developerMenuSampleHealthSteps)
