@@ -96,8 +96,6 @@
         #if DEBUG
             /// ヘルスケアの前の日に見本の歩数を書き終えたか。UI テストが書き終わりを待つために出す
             @State private var isSampleHealthStepsWritten = false
-            /// ヘルスケアの前の日に見本の歩数を書いている途中か。途中でもう一度押して書き込みが重なると、見本の歩数が 2 件になるため、ボタンを押せなくする
-            @State private var isWritingSampleHealthSteps = false
         #endif
 
         /// 記録・集めた菌・調整値の 3 つの区切り
@@ -188,7 +186,7 @@
                         // TestFlight の内部テスト用のビルドには入れない: 利用者の本物のヘルスケアに見本の歩数が混ざり、書き込みの用途の説明文 (NSHealthUpdateUsageDescription) も Debug の構成にしか無いため
                         #if DEBUG
                             Button("ヘルスケアの前の日に見本の歩数を書く") {
-                                isWritingSampleHealthSteps = true
+                                isSampleHealthStepsWritten = false
                                 Task {
                                     do {
                                         // 今日の 0 時の 1 秒前: その時刻が入る日が前の日のため
@@ -200,10 +198,8 @@
                                     } catch {
                                         errorMessage = "失敗: \(error)"
                                     }
-                                    isWritingSampleHealthSteps = false
                                 }
                             }
-                            .disabled(isWritingSampleHealthSteps)
                             .accessibilityIdentifier("developer_menu_write_sample_health_steps")
                             if isSampleHealthStepsWritten {
                                 Text("前の日に見本の歩数を書いた")

@@ -75,10 +75,25 @@ func requestHealthStepsAuthorization() async {
 }
 
 #if DEBUG
+    /// 最後に始めた見本の歩数の書き込み。次の書き込みは、これが終わってから始める
+    private var lastSampleHealthStepsWrite: Task<Void, any Error>?
+
     /// 開発者メニューから、ヘルスケアの `interval` の日に見本の歩数 `steps` を 1 件書く。歩数がある日の読み取り (`readHealthStepsState`) を CI の simulator で確かめるために使う。
     /// 歩数の書き込みと読み取りを頼み (初めて頼む時は OS が許可の画面を出す)、このアプリが前に `interval` の間に書いた歩数を消してから書くため、何回呼んでも `interval` の間にこのアプリが書いた歩数は 1 件になる。
+    /// 書いている間にもう一度呼ばれた時 (開発者メニューを開き直して押した時を含む) は、前の書き込みが終わってから書く。消す処理と書く処理が重なると 2 件になるため。
     /// 頼めなかった時・消せなかった時・書けなかった時はそのエラーを投げる
     func writeSampleHealthSteps(steps: Double, interval: DateInterval) async throws {
+        let previousWrite = lastSampleHealthStepsWrite
+        let write = Task {
+            _ = await previousWrite?.result
+            try await replaceSampleHealthSteps(steps: steps, interval: interval)
+        }
+        lastSampleHealthStepsWrite = write
+        try await write.value
+    }
+
+    /// `writeSampleHealthSteps` の 1 回分の、頼む・消す・書くの処理
+    private func replaceSampleHealthSteps(steps: Double, interval: DateInterval) async throws {
         try await kingramHealthStore.requestAuthorization(toShare: [stepCountType], read: [stepCountType])
         _ = try await kingramHealthStore.deleteObjects(
             of: stepCountType,
