@@ -404,15 +404,17 @@ final class RecordScreenTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "record_health_steps").matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    /// OS のヘルスケアの許可の画面で、すべての項目をオンにして許可する。許可の画面の文言は OS が simulator の言語で出すため、英語と日本語の両方で探す
+    /// OS のヘルスケアの許可の画面で、すべての項目をオンにして許可する。
+    /// ボタンは OS が付けた identifier で探す。文言は OS の版で変わるため (Xcode 27.1 の simulator では「Turn On All」ではなく「Select All 1 Topic」と出る。CI の run 49094612481 の画面の記録で確かめた)
     @MainActor
     private func allowHealthAccess(app: XCUIApplication) {
-        let turnOnAll = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Turn On All", "すべてオンにする"])).firstMatch
-        XCTAssertTrue(turnOnAll.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面が出ない")
+        let selectAll = element(app: app, identifier: "UIA.Health.AuthSheet.AllCategoryButton")
+        XCTAssertTrue(selectAll.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面が出ない")
         attachScreenshot(app: app, name: "record-health-permission-sheet")
-        turnOnAll.tap()
-        let allow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "許可"])).firstMatch
-        XCTAssertTrue(allow.waitForExistence(timeout: timeout), "ヘルスケアの許可の画面に許可のボタンが無い")
+        selectAll.tap()
+        let allow = app.buttons["UIA.Health.Allow.Button"]
+        XCTAssertTrue(swipeUpUntilExists(app: app, target: allow), "ヘルスケアの許可の画面に許可のボタンが無い")
+        XCTAssertTrue(allow.wait(for: \.isEnabled, toEqual: true, timeout: timeout), "すべての項目をオンにしても、許可のボタンを押せない")
         allow.tap()
     }
 
