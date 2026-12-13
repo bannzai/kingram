@@ -61,7 +61,7 @@ struct FirebaseKingramServer: KingramServer {
     }
 
     /// `generateGutPosts` に送る内容。`request` の項目に並べて `previousGenerationCount` を送る
-    private nonisolated struct GutPostGenerationMessage: Encodable, Sendable {
+    nonisolated struct GutPostGenerationMessage: Encodable, Sendable {
         /// その日の記録の一部
         var request: GutPostRequest
         /// その日に既に投稿を作ってもらった回数

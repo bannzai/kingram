@@ -15,6 +15,20 @@ struct ReceivedGutPosts: Codable {
     var receivingNumber: Int
 }
 
+extension ReceivedGutPosts {
+    /// ファイルから読む。`receivedCount` の無いファイル (TestFlight の 1.0 (9) が書いた形) も、その日の投稿を捨てずに読む
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            receivedDate: try container.decode(Date.self, forKey: .receivedDate),
+            request: try container.decode(GutPostRequest.self, forKey: .request),
+            posts: try container.decode([GutPost].self, forKey: .posts),
+            // 1: 回数を書かないビルドは受け取るたびに投稿を入れ替えるため、ファイルにあるのは 1 回で受け取った投稿
+            receivedCount: try container.decodeIfPresent(Int.self, forKey: .receivedCount) ?? 1,
+            receivingNumber: try container.decode(Int.self, forKey: .receivingNumber))
+    }
+}
+
 /// 始めた受け取り 1 回 (`GutPostCache.beginReceiving()` の答え)。答えを書く時に `GutPostCache.add(posts:request:receivedDate:receiving:)` に渡す
 struct GutPostReceiving {
     /// 始めた時の世代。`GutPostCache.clear()` のたびに変わり、違う時は答えを書かない
@@ -73,13 +87,14 @@ struct GutPostCache {
     }
 
     /// 受け取り `receiving` の答えの投稿 `posts` を、`receivedDate` の日に受け取った投稿の前に足して書き、足した後のその日の投稿の全部を返す。前の日の投稿は残さない。
-    /// `receiving` を始めた後に捨てられた時は、書かずに `posts` だけを返す。書けない時も足した後の投稿は返す (次に開いた時にもう一度サーバーを呼ぶだけのため)。
+    /// `receiving` を始めた後に捨てられた時は書かず、捨てた後に受け取ったその日の投稿があればそれを、無ければ `posts` を返す。書けない時も足した後の投稿は返す (次に開いた時にもう一度サーバーを呼ぶだけのため)。
     /// 同じ本文の投稿が既にあれば足さない。足す投稿の時刻が、既にある一番前の投稿より古い時は、その投稿の時刻にそろえる (サーバーは 1 回の答えの中で 1 分ずつ前の時刻を付けるため、
     /// 数分の間に続けて引くと、上に足した投稿が下の投稿より古い時刻になる)
     func add(posts: [GutPost], request: GutPostRequest, receivedDate: Date, receiving: GutPostReceiving) -> [GutPost] {
-        guard generation() == receiving.generation else { return posts }
+        let existing = read().flatMap { $0.receivedDate == receivedDate ? $0 : nil }
+        guard generation() == receiving.generation else { return existing?.posts ?? posts }
         var received = ReceivedGutPosts(receivedDate: receivedDate, request: request, posts: posts, receivedCount: 1, receivingNumber: receiving.number)
-        if let existing = read(), existing.receivedDate == receivedDate {
+        if let existing {
             received.posts =
                 posts.filter { post in !existing.posts.contains { $0.text == post.text } }.map { post in
                     var post = post

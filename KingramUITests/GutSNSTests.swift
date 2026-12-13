@@ -8,14 +8,15 @@ import XCTest
 @MainActor
 func pullToRefresh(app: XCUIApplication, isRefreshed: () -> Bool) -> Int {
     let scrollView = app.scrollViews.firstMatch
-    // 3 回: 遅い runner で 1 回目の操作が更新を始めなかった時のやり直しの上限
-    for pullCount in 1...3 {
+    var pullCount = 0
+    repeat {
+        pullCount += 1
         scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
             forDuration: 0.1, thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
             withVelocity: .slow, thenHoldForDuration: 1)
-        if isRefreshed() { return pullCount }
-    }
-    return 3
+        // 3 回: 遅い runner で 1 回目の操作が更新を始めなかった時のやり直しの上限
+    } while !isRefreshed() && pullCount < 3
+    return pullCount
 }
 
 /// 腸内SNS のタブを開くと、見本の投稿がタイムラインに並ぶことの UI テスト。

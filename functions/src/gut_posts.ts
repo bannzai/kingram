@@ -184,7 +184,7 @@ export function gutPostClaudeRequest({
         : [
             {
               type: "text" as const,
-              text: `今日は同じ記録への投稿をもう書いてもらいました。前と同じ話の繰り返しにならないよう、今回は「${ADDITIONAL_GUT_POST_TOPICS[(previousGenerationCount - 1) % ADDITIONAL_GUT_POST_TOPICS.length]}」を中心に書いてください。`,
+              text: `今日の投稿は前にも書いてもらいました。前と同じ話の繰り返しにならないよう、今回は今日の記録を話題にしながら「${ADDITIONAL_GUT_POST_TOPICS[(previousGenerationCount - 1) % ADDITIONAL_GUT_POST_TOPICS.length]}」を中心に書いてください。`,
             },
           ]),
     ],

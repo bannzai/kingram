@@ -133,8 +133,10 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: timeout), "AI の投稿が並ばない")
         openTab(app: app, title: "記録")
         openTab(app: app, title: "腸内SNS")
+        // 3 秒: 投稿が増えないことを確かめる待ち。差し替えのサーバーは端末の中ですぐに答えるため、増えるならこの間に増える
         XCTAssertFalse(posts.element(boundBy: 1).waitForExistence(timeout: 3), "タブを開き直しただけで投稿が増えた")
 
+        // 5 秒: 引っ張っても更新が始まらなかった時に、待ち切らずに次の回で引き直すため、timeout より短くする
         recordRepeatedOperation(
             elementName: "腸内SNS の scrollViews.firstMatch (引っ張って投稿を足す)",
             operationCount: pullToRefresh(app: app) { posts.element(boundBy: 1).waitForExistence(timeout: 5) })

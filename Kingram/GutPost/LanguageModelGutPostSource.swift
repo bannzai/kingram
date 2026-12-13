@@ -56,7 +56,8 @@ nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPos
     ].joined(separator: "\n")
 }
 
-/// 宿主の今日の記録 `request` を、モデルに渡す文にする (`functions/src/gut_posts.ts` の gutPostClaudeRequest の content と同じ形)
+/// 宿主の今日の記録 `request` を、モデルに渡す文にする (`functions/src/gut_posts.ts` の gutPostClaudeRequest の content のうち、その日の 1 回目の生成で渡す文と同じ形。
+/// 2 回目からの生成で足す話題の文は、前の投稿と入れ替えるこの道には要らないため入れない)
 nonisolated func gutPostPrompt(request: GutPostRequest) throws -> String {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.withoutEscapingSlashes]
