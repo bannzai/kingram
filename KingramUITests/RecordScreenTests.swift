@@ -72,7 +72,7 @@ final class RecordScreenTests: XCTestCase {
         }
     }
 
-    /// 食材を名前で絞り込んで選ぶ。選ぶと量を入れずに記録され、食材を選ぶ画面が閉じることを確かめる
+    /// 食材を名前で絞り込んで印を付け、絞り込んだまま「完了」で閉じる。閉じると量を入れずに記録されることを確かめる
     @MainActor
     private func selectFood(app: XCUIApplication, query: String, foodID: String) {
         let mealRowCountBefore = count(app: app, identifier: "record_meal_row")
@@ -84,14 +84,15 @@ final class RecordScreenTests: XCTestCase {
         let food = element(app: app, identifier: "record_food_\(foodID)")
         XCTAssertTrue(food.waitForExistence(timeout: timeout), "絞り込んだ一覧に \(foodID) が無い")
         food.tap()
+        app.buttons.matching(identifier: "record_food_picker_done").firstMatch.tap()
         XCTAssertTrue(
             XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: searchField)], timeout: timeout) == .completed,
-            "食材を選んでも食材を選ぶ画面が閉じない")
+            "「完了」を押しても食材を選ぶ画面が閉じない")
         XCTAssertTrue(
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", mealRowCountBefore + 1), object: app.descendants(matching: .any).matching(identifier: "record_meal_row"))],
                 timeout: timeout) == .completed,
-            "食材を選んでも食べたものの行が 1 行だけ増えない: \(count(app: app, identifier: "record_meal_row")) 行")
+            "食材に印を付けて閉じても食べたものの行が 1 行だけ増えない: \(count(app: app, identifier: "record_meal_row")) 行")
     }
 
     /// 最初の食べたものの行を押して量を直す画面を開き、量の入力欄が出るまで待って返す
@@ -390,6 +391,48 @@ final class RecordScreenTests: XCTestCase {
         searchField.typeText("よーぐると")
         XCTAssertTrue(element(app: app, identifier: "record_food_food:mext-8-2023:13025").waitForExistence(timeout: timeout), "「よーぐると」でヨーグルトが出ない")
         XCTAssertFalse(element(app: app, identifier: "record_food_food:mext-8-2023:06084").exists, "「よーぐると」でごぼうが残っている")
+    }
+
+    /// 食材を選ぶ画面は押しても閉じず、押した食材に印が付き、もう一度押すと外れる。下へなぞって閉じると、印の残っている食材だけが量なしで記録される。画面のスクリーンショットを添付する。
+    @MainActor
+    func testFoodPickerRecordsAllMarkedFoodsWhenSwipedDown() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        element(app: app, identifier: "record_add_meal").tap()
+        let foods = ["06084", "06153", "06223"].map { app.buttons["record_food_food:mext-8-2023:\($0)"] }
+        XCTAssertTrue(foods[0].waitForExistence(timeout: timeout), "食材の一覧にごぼうが無い")
+        for food in foods {
+            XCTAssertFalse(food.isSelected, "開いた時に印が付いている")
+            food.tap()
+            XCTAssertTrue(food.isSelected, "押しても印が付かない")
+        }
+        foods[1].tap()
+        XCTAssertFalse(foods[1].isSelected, "もう一度押しても印が外れない")
+        attachScreenshot(app: app, name: "record-food-picker-marked")
+
+        // ナビゲーションバーの題名から画面の下までなぞり、sheet を下へ閉じる
+        app.staticTexts["食材を選ぶ"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        let rows = app.descendants(matching: .any).matching(identifier: "record_meal_row")
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 2"), object: rows)], timeout: timeout) == .completed,
+            "閉じても印を付けた 2 品が記録されない: \(rows.count) 行")
+        XCTAssertFalse(foods[0].exists, "下へなぞっても食材を選ぶ画面が閉じない")
+        // 量を入れない記録は、食材の名前だけの文字になる
+        XCTAssertTrue(app.staticTexts["ごぼう"].exists, "印を付けたごぼうが量なしで出ない")
+        XCTAssertTrue(app.staticTexts["にんにく"].exists, "印を付けたにんにくが量なしで出ない")
+        XCTAssertFalse(app.staticTexts["たまねぎ"].exists, "印を外したたまねぎが記録されている")
+        attachScreenshot(app: app, name: "record-meals-marked")
+    }
+
+    /// スクリーンショットを `name` の名前でテスト結果に残す。
+    @MainActor
+    private func attachScreenshot(app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// 今日より先には進めず、前の日に入れた記録は前の日にだけ出る。
