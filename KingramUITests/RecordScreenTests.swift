@@ -426,15 +426,6 @@ final class RecordScreenTests: XCTestCase {
         attachScreenshot(app: app, name: "record-meals-marked")
     }
 
-    /// スクリーンショットを `name` の名前でテスト結果に残す。
-    @MainActor
-    private func attachScreenshot(app: XCUIApplication, name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     /// 今日より先には進めず、前の日に入れた記録は前の日にだけ出る。
     @MainActor
     func testSwitchingDaysShowsEachDaysRecords() {
