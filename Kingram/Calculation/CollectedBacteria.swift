@@ -71,20 +71,3 @@ func collectedBacteria(meals: [MealRecord], stools: [StoolRecord], interval: Dat
     addMeals(lastEatenDateTime: .distantFuture)
     return counts
 }
-
-/// 健康への作用の領域ごとに、関わる菌の数 (匹) を返す。どの領域もキーに持ち、関わる菌がいない領域は 0。
-///
-/// 菌 → 代謝物 → 健康への作用 の線でたどれる領域に、その菌の集めた数を足す。1 つの菌が同じ領域に複数の代謝物でつながっていても 1 回だけ足す。
-func bacteriaCountsByEffect(collected: [Bacterium.ID: Double], master: Master) -> [Effect.ID: Double] {
-    var result = Dictionary(uniqueKeysWithValues: master.effects.map { ($0.id, 0.0) })
-    for (bacteriumID, count) in collected {
-        guard let bacterium = master.bacteria.first(where: { $0.id == bacteriumID }) else {
-            continue
-        }
-        for effectID in Set(bacterium.metaboliteIDs.flatMap { metaboliteID in master.metabolites.first(where: { $0.id == metaboliteID })?.effectIDs ?? [] })
-        where result[effectID] != nil {
-            result[effectID, default: 0] += count
-        }
-    }
-    return result
-}

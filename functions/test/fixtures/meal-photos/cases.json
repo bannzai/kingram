@@ -10,15 +10,15 @@
     "photo": "kimchi-broccoli-chicken.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Kimchi,_broccoli,_and_chicken_on_corn,_all_served_cold_-_Massachusetts.jpg",
     "license": "CC0",
-    "mustInclude": ["food:mext-8-2023:06236", "food:mext-8-2023:06263"],
-    "mayInclude": ["food:mext-8-2023:11219", "food:mext-8-2023:06214", "food:mext-8-2023:06061"]
+    "mustInclude": ["food:mext-8-2023:06236", "food:mext-8-2023:06263", "food:mext-8-2023:06176"],
+    "mayInclude": ["food:mext-8-2023:11219", "food:mext-8-2023:06214", "food:mext-8-2023:06061", "food:mext-8-2023:06233"]
   },
   {
     "photo": "grilled-salmon.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Grilled_plated_salmon_fillet.jpg",
     "license": "CC0",
-    "mustInclude": ["food:mext-8-2023:10134", "food:mext-8-2023:07006"],
-    "mayInclude": ["food:mext-8-2023:06267", "food:mext-8-2023:06061"]
+    "mustInclude": ["food:mext-8-2023:10134", "food:mext-8-2023:07006", "food:mext-8-2023:06182"],
+    "mayInclude": ["food:mext-8-2023:06267", "food:mext-8-2023:06061", "food:mext-8-2023:06312"]
   },
   {
     "photo": "rice-bowl.jpg",
@@ -59,7 +59,7 @@
     "photo": "natto-spaghetti.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Natto_spaghetti_001.jpg",
     "license": "CC0",
-    "mustInclude": ["food:mext-8-2023:04046"],
+    "mustInclude": ["food:mext-8-2023:04046", "food:mext-8-2023:01064"],
     "mayInclude": []
   },
   {

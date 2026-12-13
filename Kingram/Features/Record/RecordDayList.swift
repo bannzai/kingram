@@ -184,9 +184,10 @@ struct RecordDayList: View {
         .scrollContentBackground(.hidden)
         .environment(\.locale, Locale(identifier: "ja_JP"))
         .sheet(isPresented: $isFoodPickerPresented) {
-            FoodPickerSheet(master: master) { food in
-                insertAndSave(record: MealRecord(eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: food.id, grams: nil))
-                isFoodPickerPresented = false
+            FoodPickerSheet(master: master) { foodIDs in
+                for foodID in foodIDs {
+                    insertAndSave(record: MealRecord(eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: foodID, grams: nil))
+                }
             }
         }
         .sheet(item: $editingMeal) { meal in
