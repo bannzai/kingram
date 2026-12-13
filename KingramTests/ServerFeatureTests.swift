@@ -285,6 +285,17 @@ struct ServerFeatureTests {
         #expect(server.receivedPreviousGenerationCounts == [0, 1, 2])
     }
 
+    /// その日の最初の答えが投稿 0 件だった後に引くと、受け取った投稿だけが並ぶ (前の投稿が無い時も足せる)。
+    @Test func pullingAfterEmptyFirstAnswerShowsNewPosts() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([]))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        #expect(try await gutPostSource.posts(request: request, isPulled: false).isEmpty)
+        server.gutPostAnswer = .posts([post(text: "AI 1")])
+        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 1"])
+        #expect(server.receivedPreviousGenerationCounts == [0, 1])
+    }
+
     /// 前の日に受け取った投稿は使わず、サーバーを呼ぶ。
     @Test func previousDayCacheIsNotUsed() async throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)

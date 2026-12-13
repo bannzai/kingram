@@ -204,6 +204,11 @@ struct GutSNSTimelineTests {
                 == earlier.map(\.id))
     }
 
+    /// 受け取った投稿を置いておかない `GutPostSource` (決めた値を持たない実装) は、その日の投稿の全部を返すものとして扱わない。
+    @Test func sourcesReturnOnlyTheirOwnPostsByDefault() {
+        #expect(!FixedGutPostSource(fixedPosts: []).returnsAllPostsOfDay)
+    }
+
     /// 先に始めた受け取りが後から失敗しても、その日の投稿の全部を返すかにかかわらず、後に始めた受け取りの投稿のまま。
     @Test(arguments: [false, true]) func earlierFailureFinishingLastIsDiscarded(returnsAllPostsOfDay: Bool) async {
         let later = [makePost(handle: "later", minutesAgo: 1)]

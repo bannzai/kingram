@@ -213,6 +213,12 @@ describe("generateGutPosts", () => {
     expect(new Set(sentTopics.slice(1).flat()).size).toBe(USER_DAILY_AI_CALL_LIMIT - 1);
   });
 
+  it("回数が 0 の時は、今日の記録の文だけを送る (回数を送らない 1.0 (9) までのアプリへの指示を変えない)", () => {
+    expect(gutPostClaudeRequest({ request: validRequest, previousGenerationCount: 0, master: TEST_MASTER }).content).toEqual([
+      { type: "text", text: `宿主の今日の記録:\n${JSON.stringify(validRequest)}` },
+    ]);
+  });
+
   it("話題を使い切った後の回数 (日の区切りの違う時間帯) でも、話題を順に戻して伝える", () => {
     const requestText = (previousGenerationCount: number) =>
       JSON.stringify(gutPostClaudeRequest({ request: validRequest, previousGenerationCount, master: TEST_MASTER }));
