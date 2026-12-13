@@ -127,7 +127,7 @@ struct ConnectionTests {
         #expect(order.map { "\($0.from)>\($0.to)" } == drawnConnectionLines(master: master, shownFoodIDs: []).map { "\($0.from)>\($0.to)" })
     }
 
-    /// 食材 1 と食材 2 を同時にたどると (今週食べたものからたどる時)、それぞれから届く要素を合わせたものが光り、たどっていない食材 3 とどこからも届かない b4・m3・e3 は光らない。
+    /// 食材 1 と食材 2 を同時にたどると (集めた菌からたどる時)、それぞれから届く要素を合わせたものが光り、たどっていない食材 3 とどこからも届かない b4・m3・e3 は光らない。
     @Test func severalFoodsLightUnionOfTheirPaths() {
         #expect(
             reachableConnectionNodeIDs(foodIDs: ["f1", "f2"], master: master)
@@ -135,7 +135,7 @@ struct ConnectionTests {
         #expect(reachableConnectionNodeIDs(foodIDs: ["f1", "f2"], master: master).isDisjoint(with: ["f3", "b4", "m3", "e3"]))
     }
 
-    /// たどる食材が無い時 (今週食べたものが無い時) は、何も光らない。
+    /// たどる食材が無い時 (見ている期間に食べたものが無い時) は、何も光らない。
     @Test func noFoodsLightNothing() {
         #expect(reachableConnectionNodeIDs(foodIDs: [], master: master).isEmpty)
     }
@@ -163,24 +163,50 @@ struct ConnectionTests {
     }
 }
 
-/// つながりの画面が光らせる起点の選び方のテスト。
+/// つながりの画面の、光らせる起点の選び方と、集めた菌のカードの文言のテスト。
 struct ShownConnectionSelectionTests {
-    /// 選んでいない時は、今週食べたものの有無にかかわらず先頭の食材
-    @Test func defaultsToFirstFood() {
-        #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: ["f1"], firstFoodID: "f0") == .food("f0"))
-        #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: [], firstFoodID: "f0") == .food("f0"))
-        #expect(shownConnectionSelection(selection: nil, weekEatenFoodIDs: [], firstFoodID: nil) == nil)
+    /// 食材を選んでいない時は、見ている期間に食べたものがあれば集めた菌、無ければ先頭の食材
+    @Test func defaultsToCollectedWhenSomethingWasEaten() {
+        #expect(shownConnectionSelection(selectedFoodID: nil, eatenFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
+        #expect(shownConnectionSelection(selectedFoodID: nil, eatenFoodIDs: [], firstFoodID: "f0") == .food("f0"))
+        #expect(shownConnectionSelection(selectedFoodID: nil, eatenFoodIDs: [], firstFoodID: nil) == nil)
     }
 
-    /// 今週食べたものを選んだ後に今週食べたものが空になった時は、選んでいない時と同じく先頭の食材に戻る。空でなければ選んだまま
-    @Test func eatenSelectionFallsBackWhenWeekBecomesEmpty() {
-        #expect(shownConnectionSelection(selection: .eaten, weekEatenFoodIDs: [], firstFoodID: "f0") == .food("f0"))
-        #expect(shownConnectionSelection(selection: .eaten, weekEatenFoodIDs: ["f1"], firstFoodID: "f0") == .eaten)
-    }
-
-    /// 食材を選んでいる時は、今週食べたものの有無にかかわらずその食材
+    /// 食材を選んでいる時は、食べたものの有無にかかわらずその食材
     @Test func foodSelectionIsKept() {
-        #expect(shownConnectionSelection(selection: .food("f2"), weekEatenFoodIDs: [], firstFoodID: "f0") == .food("f2"))
-        #expect(shownConnectionSelection(selection: .food("f2"), weekEatenFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selectedFoodID: "f2", eatenFoodIDs: [], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selectedFoodID: "f2", eatenFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
+    }
+
+    /// カードの 1 行は、期間の名前を付け、食べたものが無い・道筋を光らせている・光らせていない で変わる
+    @Test func collectedCardMessageTellsPeriodAndState() {
+        #expect(collectedCardMessage(period: .today, eatenFoodCount: 0, isSelected: false) == "今日食べたものを記録すると ここに菌が集まります")
+        #expect(collectedCardMessage(period: .week, eatenFoodCount: 1, isSelected: true) == "今週食べたものからの道筋が光っています")
+        #expect(collectedCardMessage(period: .today, eatenFoodCount: 1, isSelected: false) == "押すと 今日食べたものからの道筋が光ります")
+    }
+
+    /// 同じ記録でも、今日と今週で起点の食材と集めた菌の種類が変わる。今日は今日の食材だけ、今週は 6 日前までの食材を入れ、7 日前の食材はどちらにも入れない
+    @Test func todayAndWeekUseOnlyTheirOwnMeals() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 10)))
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
+        let natto = "food:mext-8-2023:04046"
+        let burdock = "food:mext-8-2023:06084"
+        let meals = [(0, natto), (-6, burdock), (-7, "food:mext-8-2023:06236")].map { daysAgo, foodID in
+            MealRecord(eatenDateTime: calendar.date(byAdding: .day, value: daysAgo, to: now)!, foodID: foodID, grams: nil)
+        }
+        #expect(eatenFoodIDs(meals: meals, interval: BacteriaPeriod.today.interval(now: now, calendar: calendar)) == [natto])
+        #expect(eatenFoodIDs(meals: meals, interval: BacteriaPeriod.week.interval(now: now, calendar: calendar)) == [natto, burdock])
+        // 量なしの納豆は納豆菌の 1 種類、ごぼうはほかの 4 種類に届く
+        let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
+        /// 期間 `period` に集めた菌の種類の数
+        func collectedKindCount(period: BacteriaPeriod) -> Int {
+            bacteriumCountRows(
+                collected: collectedBacteria(meals: meals, stools: [], interval: period.interval(now: now, calendar: calendar), master: master, tuning: tuning), master: master
+            ).count
+        }
+        #expect(collectedKindCount(period: .today) == 1)
+        #expect(collectedKindCount(period: .week) == 5)
     }
 }

@@ -20,7 +20,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         add(attachment)
     }
 
-    /// 記録の無い時、つながりの画面は最初に先頭の食材 (ごぼう) を選んだ状態で開き、別の食材 (納豆) を押すと選んでいる食材が変わって道筋が光り直す。
+    /// 記録の無い時、つながりの画面は最初に先頭の食材 (ごぼう) を選んだ状態で開き (集めた菌からの道筋が無いため)、別の食材 (納豆) を押すと選んでいる食材が変わって道筋が光り直す。
     /// 道筋に入らない要素は薄くなる。今週集めた菌のカードは 0 種類で、押せない。
     @MainActor
     func testConnectionHighlightsPathOfSelectedFood() {
@@ -48,10 +48,10 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         attachScreenshot(app: app, name: "connection-3-natto-scrolled")
     }
 
-    /// 今週食べたものがある時も、つながりの画面は先頭の食材 (ごぼう) を選んだ状態で開き、今週集めた菌の種類の数を出す。
-    /// カードを押すと今週食べたものからたどる道筋が光り、食材はどれも選択済みと読み上げない。食材を押すとその食材だけが選択済みになり、カードを押すと今週食べたものの道筋に戻る。
+    /// 今週食べたものがある時、つながりの画面は今週の「集めた菌」を選んだ状態で開き、食べたものの全てからの道筋が光る。食材はどれも選択済みと読み上げない。
+    /// 今日に切り替えると、今日食べたものだけからの道筋と種類の数に変わる。食材を押すとその食材だけが選択済みになり、カードを押すと集めた菌に戻る。
     @MainActor
-    func testConnectionShowsPathsOfEatenFoodsAndCollectedKinds() {
+    func testConnectionOpensOnCollectedBacteriaAndSwitchesPeriod() {
         let app = launchApp()
         XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
         openDeveloperMenu(app: app, navigationBarTitle: "記録")
@@ -63,28 +63,32 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         openTab(app: app, title: "つながり")
         let selectedFoodName = app.staticTexts["connection_selected_food_name"]
         XCTAssertTrue(selectedFoodName.waitForExistence(timeout: uiTestWaitTimeout))
-        XCTAssertEqual(selectedFoodName.label, "ごぼう", "今週食べたものがある時も、先頭の食材を選んだ状態で開く")
         let collected = app.buttons["connection_collected_bacteria"]
-        XCTAssertTrue(collected.isEnabled, "今週食べたものがあるのにカードが押せない")
-        XCTAssertFalse(collected.isSelected, "開いただけでカードが選ばれている")
-        collected.tap()
-        XCTAssertTrue(selectedFoodName.label.hasPrefix("今週食べたもの"), "カードを押しても今週食べたものからたどる状態にならない: \(selectedFoodName.label)")
-        XCTAssertTrue(collected.isSelected, "今週食べたものからたどっているのにカードが選ばれていない")
+        XCTAssertTrue(selectedFoodName.label.hasPrefix("今週食べたもの"), "開いた時に今週集めた菌を選んでいない: \(selectedFoodName.label)")
+        XCTAssertTrue(collected.isSelected, "開いた時に集めた菌のカードが選ばれていない")
+        XCTAssertTrue(collected.label.hasPrefix("今週集めた菌 "), "カードの期間が今週でない: \(collected.label)")
+        XCTAssertFalse(collected.label.hasPrefix("今週集めた菌 0 / "), "見本の記録を入れても集めた菌が 0 種類: \(collected.label)")
         let selectedFoods = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND isSelected == true", "connection_food_"))
-        XCTAssertEqual(selectedFoods.count, 0, "今週食べたものからたどっているのに、選択済みと読み上げる食材がある")
-        XCTAssertGreaterThan(
-            Int(collected.label.components(separatedBy: " / ").first?.split(separator: " ").last ?? "") ?? 0, 0, "見本の記録を入れても集めた菌が 0 種類: \(collected.label)")
-        XCTAssertGreaterThan(
-            app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND value == %@", "connection_node_bacterium:", "光っている")).count, 0,
-            "今週食べたものから菌に届く道筋が光っていない")
-        attachScreenshot(app: app, name: "connection-4-eaten")
+        XCTAssertEqual(selectedFoods.count, 0, "集めた菌からたどっているのに、選択済みと読み上げる食材がある")
+        // 納豆菌は、見本では今日より前に食べた納豆からだけ届く
+        let nattoBacterium = app.staticTexts["connection_node_bacterium:species:bacillus-subtilis"]
+        XCTAssertEqual(nattoBacterium.value as? String, "光っている", "今週食べた納豆からの道筋が光っていない")
+        attachScreenshot(app: app, name: "connection-4-week")
+
+        app.segmentedControls["connection_collected_period"].buttons["今日"].tap()
+        XCTAssertTrue(selectedFoodName.label.hasPrefix("今日食べたもの"), "今日に切り替えても今日食べたものからたどらない: \(selectedFoodName.label)")
+        XCTAssertTrue(collected.label.hasPrefix("今日集めた菌 "), "カードの期間が今日に変わらない: \(collected.label)")
+        XCTAssertTrue(collected.isSelected, "今日に切り替えるとカードの選択が外れる")
+        XCTAssertEqual(nattoBacterium.value as? String, "薄い", "今日食べていない納豆からの道筋が光っている")
+        XCTAssertEqual(app.staticTexts["connection_node_nutrient:kingram:inulin"].value as? String, "光っている", "今日食べたごぼうからの道筋が光っていない")
+        attachScreenshot(app: app, name: "connection-5-today")
 
         app.buttons["connection_food_food:mext-8-2023:04046"].tap()
         XCTAssertEqual(selectedFoodName.label, "納豆")
         XCTAssertFalse(collected.isSelected, "食材を選んだのにカードが選ばれたまま")
         XCTAssertEqual(selectedFoods.allElementsBoundByIndex.map(\.identifier), ["connection_food_food:mext-8-2023:04046"], "選んだ食材だけが選択済みでない")
         collected.tap()
-        XCTAssertTrue(selectedFoodName.label.hasPrefix("今週食べたもの"), "カードを押しても今週食べたものからたどる状態に戻らない: \(selectedFoodName.label)")
+        XCTAssertTrue(selectedFoodName.label.hasPrefix("今日食べたもの"), "カードを押しても集めた菌からたどる状態に戻らない: \(selectedFoodName.label)")
     }
 
     /// 1 週間前を「今週」として開いたままのつながりの画面 (開いたまま日をまたいだ状態) は、日付が変わった通知が届いた時と、アプリが前に戻った時に、
@@ -100,9 +104,8 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         openTab(app: app, title: "つながり")
         let selectedFoodName = app.staticTexts["connection_selected_food_name"]
         XCTAssertTrue(selectedFoodName.waitForExistence(timeout: uiTestWaitTimeout))
-        app.buttons["connection_collected_bacteria"].tap()
         let thisWeekLabel = selectedFoodName.label
-        XCTAssertTrue(thisWeekLabel.hasPrefix("今週食べたもの"), "カードを押しても今週食べたものからたどる状態にならない: \(thisWeekLabel)")
+        XCTAssertTrue(thisWeekLabel.hasPrefix("今週食べたもの"), "開いた時に今週食べたものからたどる状態にならない: \(thisWeekLabel)")
 
         tapDeveloperMenuButton(
             app: app,
@@ -154,9 +157,9 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         )
         XCTAssertFalse(app.staticTexts["connection_selected_food_name"].exists, "健康への作用に切り替えたのにつながりの画面が残っている")
         for effectID in ["digestion", "bowel-movement", "immunity", "inflammation", "gut-barrier", "vitamins", "blood-glucose", "cholesterol", "obesity", "mind-and-brain"] {
-            let count = app.staticTexts["health_effect_count_effect:kingram:\(effectID)"]
-            XCTAssertTrue(count.exists, "\(effectID) に数が出ていない")
-            XCTAssertEqual(count.label, "0 匹")
+            let row = app.buttons["health_effect_row_effect:kingram:\(effectID)"]
+            XCTAssertTrue(row.exists, "\(effectID) の行が無い")
+            XCTAssertTrue(row.label.hasSuffix(" 0 匹"), "\(effectID) に数が出ていない: \(row.label)")
         }
         // matching で要素そのもののラベルを見る。containing は条件に合う子孫を持つ要素を探すため、子孫の無い Text では「研究中」が出ていても当たらない
         // (https://developer.apple.com/documentation/xcuiautomation/xcuielementquery/containing(_:) )
@@ -170,5 +173,44 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
             failureMessage: "切り替えを 3 回戻してもタイトルがつながりに戻らない"
         )
         XCTAssertTrue(app.staticTexts["connection_selected_food_name"].waitForExistence(timeout: uiTestWaitTimeout), "切り替えを戻してもつながりの画面が出ない")
+    }
+
+    /// 健康への作用の領域を押すと、菌ごとの数と、その菌につながる今週食べたものが開き、菌ごとの数の和が領域の数と同じになる。もう一度押すと閉じる。
+    @MainActor
+    func testHealthEffectRowOpensBacteriaAndEatenFoods() {
+        let app = launchApp()
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        resetTuning(app: app)
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
+        openTab(app: app, title: "つながり")
+        let picker = app.segmentedControls["connection_page_picker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: uiTestWaitTimeout), "つながりのタブに画面の切り替えが無い")
+        tapUntilMatches(
+            button: picker.buttons["健康への作用"],
+            observed: navigationBar(app: app, title: "健康への作用"),
+            condition: NSPredicate(format: "exists == true"),
+            failureMessage: "切り替えを 3 回押してもタイトルが健康への作用に変わらない"
+        )
+
+        let row = app.buttons["health_effect_row_effect:kingram:digestion"]
+        let bacteria = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "health_effect_bacterium_effect:kingram:digestion_"))
+        XCTAssertTrue(row.waitForExistence(timeout: uiTestWaitTimeout))
+        XCTAssertEqual(bacteria.count, 0, "押す前から内訳が開いている")
+        row.tap()
+        XCTAssertTrue(bacteria.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "押しても内訳が開かない")
+        let labels = bacteria.allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(labels.contains { $0.contains("今週食べたもの: ") }, "今週食べたものが 1 つも出ていない: \(labels)")
+        /// `label` の「N 匹」の N を返す
+        func count(label: String) -> Int? {
+            label.firstMatch(of: /(\d+) 匹/).flatMap { Int($0.1) }
+        }
+        XCTAssertEqual(labels.compactMap { count(label: $0) }.reduce(0, +), count(label: row.label), "菌ごとの数の和が領域の数と違う: \(row.label) / \(labels)")
+        XCTAssertGreaterThan(count(label: row.label) ?? 0, 0, "見本の記録を入れても 0 匹: \(row.label)")
+        attachScreenshot(app: app, name: "health-effect-2-opened")
+
+        row.tap()
+        XCTAssertTrue(bacteria.firstMatch.waitForNonExistence(timeout: uiTestWaitTimeout), "もう一度押しても内訳が閉じない")
     }
 }
