@@ -98,7 +98,7 @@ struct HealthEffectScreen: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("\(effect.name) \(count) 匹"))
+            .accessibilityLabel(Text("\(effect.name) \(effect.summary) \(count) 匹"))
             .accessibilityValue(isOpened ? "内訳を開いている" : "内訳を閉じている")
             .accessibilityIdentifier("health_effect_row_\(effect.id)")
             if isOpened {

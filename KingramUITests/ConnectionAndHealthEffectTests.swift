@@ -218,6 +218,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         let row = app.buttons["health_effect_row_effect:kingram:digestion"]
         let bacteria = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "health_effect_bacterium_effect:kingram:digestion_"))
         XCTAssertTrue(row.waitForExistence(timeout: uiTestWaitTimeout))
+        XCTAssertTrue(row.label.contains("菌が食物繊維を分解して"), "領域の紹介が読み上げの文に無い: \(row.label)")
         XCTAssertEqual(bacteria.count, 0, "押す前から内訳が開いている")
         row.tap()
         XCTAssertTrue(bacteria.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "押しても内訳が開かない")
