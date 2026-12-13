@@ -41,6 +41,8 @@
         static let developerMenuKeepRecordScreenOnPreviousDay = Notification.Name("developerMenuKeepRecordScreenOnPreviousDay")
         /// 開発者メニューからつながりの画面へ、1 週間前を「今週」として開いたままの状態 (開いたまま日をまたいだ状態) にするよう頼む通知
         static let developerMenuKeepConnectionScreenOnPreviousWeek = Notification.Name("developerMenuKeepConnectionScreenOnPreviousWeek")
+        /// 開発者メニューから腸内SNS の先読み (`GutPostPrefetcher`) へ、1 週間前の日を今日として開いたままの状態 (開いたまま日をまたいだ状態) にするよう頼む通知
+        static let developerMenuKeepGutPostPrefetcherOnPreviousWeek = Notification.Name("developerMenuKeepGutPostPrefetcherOnPreviousWeek")
     }
 
     /// 開発者メニューの操作を実行し、失敗した時は画面の上に出す理由の文字を返す。成功した時は nil (前の失敗の表示を消すため)。
@@ -148,6 +150,10 @@
                             NotificationCenter.default.post(name: .developerMenuKeepConnectionScreenOnPreviousWeek, object: nil)
                         }
                         .accessibilityIdentifier("developer_menu_keep_connection_screen_on_previous_week")
+                        Button("腸内SNS の先読みの日を 1 週間前のままにする") {
+                            NotificationCenter.default.post(name: .developerMenuKeepGutPostPrefetcherOnPreviousWeek, object: nil)
+                        }
+                        .accessibilityIdentifier("developer_menu_keep_gut_post_prefetcher_on_previous_week")
                         Button("日付が変わった通知を送る") {
                             NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
                         }
