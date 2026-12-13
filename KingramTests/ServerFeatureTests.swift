@@ -462,6 +462,17 @@ struct ServerFeatureTests {
         #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 3", "AI 4", "AI 1", "AI 2"])
     }
 
+    /// 受け取りの途中に置き場所が捨てられ、捨てた後の投稿がまだ無い時も、1 回の答えの中で重なった同じ本文は 1 件だけ返す。
+    @Test func samePostsInAnswerDiscardedWhileReceivingAreReturnedOnce() async throws {
+        let cache = temporaryCache()
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1"), post(text: "AI 1"), post(text: "AI 2")]))
+        server.onGenerate = { cache.clear() }
+        #expect(
+            try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: true).map(\.text)
+                == ["AI 1", "AI 2"])
+        #expect(cache.read() == nil)
+    }
+
     /// 上限に達した答えと通信の失敗の時は、その日に受け取った投稿を出す。
     @Test func limitReachedOrFailureShowsTodaysLastPosts() async throws {
         for answer in [GutPostAnswer.limitReached, nil] {
