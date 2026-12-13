@@ -228,6 +228,19 @@ struct GutSNSTimelineTests {
                     laterResult: .failure(FailingGutPostSource.Failure()))))
     }
 
+    /// その日の投稿の全部を返す `GutPostSource` の受け取りの途中に、入れ替える `GutPostSource` (開発者メニューで選んだモデル) の受け取りが始まった時は、後から始めた方の投稿のまま。
+    @Test func earlierSuccessDoesNotOverwriteLaterSourceThatReplacesPosts() async {
+        let earlierSource = GatedGutPostSource(returnsAllPostsOfDay: true)
+        let timeline = GutSNSTimeline()
+        let earlierLoad = Task { await timeline.load(source: earlierSource, request: emptyGutPostRequest, isPulled: true) }
+        await earlierSource.waitUntilWaiting(count: 1)
+        let later = [makePost(handle: "later", minutesAgo: 1)]
+        await timeline.load(source: FixedGutPostSource(fixedPosts: later), request: emptyGutPostRequest, isPulled: false)
+        earlierSource.finish(callIndex: 0, result: .success([makePost(handle: "earlier", minutesAgo: 1)]))
+        await earlierLoad.value
+        #expect(loadedPostIDs(phase: timeline.phase) == later.map(\.id))
+    }
+
     /// 重ならない受け取りでは、最後に終わった受け取りの結果になる (番号の比べ方が、続けて呼んだ時の結果を捨てない)。
     @Test func sequentialLoadsAreNotDiscarded() async {
         let source = GatedGutPostSource(returnsAllPostsOfDay: false)
