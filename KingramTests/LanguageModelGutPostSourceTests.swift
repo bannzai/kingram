@@ -70,7 +70,7 @@ struct LanguageModelGutPostSourceTests {
     @Test func writerReceivesInstructionsAndRequestJSON() async throws {
         let writer = FakeGutPostWriter(answer: [validDraft()])
         _ = try await source(writer: writer).posts(
-            request: GutPostRequest(meals: [GutPostRequest.Meal(foodName: "納豆", grams: 50), GutPostRequest.Meal(foodName: "ごぼう", grams: nil)], walkMinutes: 30, stool: nil))
+            request: GutPostRequest(meals: [GutPostRequest.Meal(foodName: "納豆", grams: 50), GutPostRequest.Meal(foodName: "ごぼう", grams: nil)], walkMinutes: 30, stool: nil), isPulled: false)
         let arguments = try #require(writer.receivedArguments.first)
         #expect(writer.receivedArguments.count == 1)
         #expect(
@@ -104,7 +104,7 @@ struct LanguageModelGutPostSourceTests {
     /// 残した投稿は、書き手の菌と本文をそのまま持ち、答えの順に今から 1 分ずつ前の時刻になる
     @Test func keptPostsKeepAuthorAndOrder() async throws {
         let posts = try await source(writer: FakeGutPostWriter(answer: [validDraft(text: "1 件目"), validDraft(text: "2 件目")])).posts(
-            request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil))
+            request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil), isPulled: false)
         #expect(posts.map(\.text) == ["1 件目", "2 件目"])
         #expect(posts.map(\.postedDateTime) == [now, now.addingTimeInterval(-60)])
         #expect(posts.first?.author.name == "ビフィズス菌@意識高い系")
