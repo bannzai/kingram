@@ -47,7 +47,7 @@ permissions:
 
 jobs:
   build-and-upload:
-    # Xcode 27 でビルドする。Private Cloud Compute の型 (Kingram/GutPost/PrivateCloudComputeGutPostWriter.swift の #if compiler(>=6.4) の内側) は Xcode 27 の SDK にしか無いため
+    # runner の Xcode の版を選ぶ理由は Kingram/GutPost/PrivateCloudComputeGutPostWriter.swift の冒頭
     runs-on: xcode-27
     # 配布の資格情報 (P12 証明書 / provisioning profile / App Store Connect API key) は
     # この environment の environment secrets に置き、environment のデプロイブランチ制限で
