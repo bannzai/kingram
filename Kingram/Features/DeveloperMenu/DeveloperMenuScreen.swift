@@ -183,7 +183,7 @@
                             NotificationCenter.default.post(name: .developerMenuShowSampleHealthSteps, object: nil)
                         }
                         .accessibilityIdentifier("developer_menu_show_sample_health_steps")
-                        // TestFlight の内部テスト用のビルドには入れない: 利用者の本物のヘルスケアに見本の歩数が混ざり、書き込みの用途の説明文 (NSHealthUpdateUsageDescription) も Debug の構成にしか無いため
+                        // TestFlight の内部テスト用のビルドには入れない: 利用者の本物のヘルスケアに見本の歩数が混ざるため
                         #if DEBUG
                             Button("ヘルスケアの前の日に見本の歩数を書く") {
                                 Task {
