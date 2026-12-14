@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// 腸内SNS の自分の腸のタイムラインの読み込みの状態。アプリの入口の画面 (`ContentView`) が 1 つだけ持ち、腸内SNS のタブを開く前から残す。
-/// 記録が変わってその日の依頼が変わった時に `prefetch(source:request:requestDay:delay:now:)` で先に受け取っておき、画面を開くたびと引っ張って更新するたびに `load(source:request:)` で受け取り直す。
+/// 記録を足してその日の依頼が変わった時に `prefetch(source:request:requestDay:delay:now:)` で先に受け取っておき、画面を開くたびと引っ張って更新するたびに `load(source:request:)` で受け取り直す。
 @Observable final class GutSNSTimeline {
     /// 読み込みの段階
     enum Phase {
@@ -18,6 +18,8 @@ import Observation
     private(set) var phase: Phase = .loading
     /// 最後に始めた `load(source:request:)` の番号。後から始めた受け取りの結果を、先に始めた受け取りの結果で上書きしないために使う
     private var latestLoadNumber = 0
+    /// 最後に始めた `load(source:request:)` の依頼。まだ始めていない時は nil。先読みがまだ待っているかを見分けるために使う
+    private(set) var latestRequest: GutPostRequest?
     /// 受け取りの途中の依頼と、その受け取り。同じ依頼の受け取りが重なった時 (記録の後の先読みの途中に画面を開いた時) に、`source` を 2 回呼ばずにこの受け取りの答えを待つ。
     /// 受け取りは呼んだ側の取り消しで止めない (サーバーが答えた投稿は `ServerGutPostSource` が端末に置き、次に開いた時に使うため)
     private var inFlightReceiving: (request: GutPostRequest, task: Task<[GutPost]?, Never>)?
@@ -29,6 +31,7 @@ import Observation
     /// `source` が nil (アプリの入口で渡していない) の時は失敗にする。
     func load(source: (any GutPostSource)?, request: GutPostRequest) async {
         latestLoadNumber += 1
+        latestRequest = request
         let loadNumber = latestLoadNumber
         guard let source else {
             phase = .failed
@@ -52,13 +55,17 @@ import Observation
     /// `delay` 待ってから `load(source:request:)` で `request` の投稿を受け取る。記録が変わった時に、腸内SNS の画面を開く前に呼ぶ。
     /// `requestDay` は `request` を作った日の区間。
     /// 待つ間に取り消された時 (続けて記録が変わり、次の先読みに置き換わった時) は受け取らない。続けて入った記録をまとめて 1 回の受け取りにするため。
+    /// 待つ間に同じ依頼の `load(source:request:)` が始まった時 (腸内SNS を開いた時) も受け取らない。その受け取りが終わった後にもう一度受け取ると、
+    /// 上限や通信の失敗で出した見本の投稿が、読んでいる途中で別の見本に入れ替わるため。
     /// 待った後の今 (`now()`) が `requestDay` の外の時 (待つ間に日付が変わった時) も受け取らない。`source` は呼んだ時の日の投稿として受け取って端末に置くため、前の日の記録を次の日の投稿にしないため
     func prefetch(source: (any GutPostSource)?, request: GutPostRequest, requestDay: DateInterval, delay: Duration, now: () -> Date) async {
+        let loadNumberBeforeDelay = latestLoadNumber
         do {
             try await Task.sleep(for: delay)
         } catch {
             return
         }
+        guard latestLoadNumber == loadNumberBeforeDelay || latestRequest != request else { return }
         let nowAfterDelay = now()
         guard requestDay.start <= nowAfterDelay, nowAfterDelay < requestDay.end else { return }
         await load(source: source, request: request)

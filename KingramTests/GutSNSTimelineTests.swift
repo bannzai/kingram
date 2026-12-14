@@ -7,8 +7,14 @@ import Testing
 private let emptyGutPostRequest = GutPostRequest(meals: [], walkMinutes: 0, stool: nil)
 
 /// 歩いた分数だけが `minutes` の依頼。記録が変わって依頼が変わったことを表すために使う
-private func walkGutPostRequest(minutes: Int) -> GutPostRequest {
+private nonisolated func walkGutPostRequest(minutes: Int) -> GutPostRequest {
     GutPostRequest(meals: [], walkMinutes: minutes, stool: nil)
+}
+
+/// 食べたものの量が順に `grams` (量を入れていないものは nil)、旅立った菌の数が `departedCount` (お通じが無い時は nil) の依頼。足した記録と直した記録を見分けることを確かめるために使う
+private nonisolated func mealsGutPostRequest(grams: [Double?], departedCount: Int? = nil) -> GutPostRequest {
+    GutPostRequest(
+        meals: grams.map { GutPostRequest.Meal(foodName: "ごぼう", grams: $0) }, walkMinutes: 0, stool: departedCount.map { GutPostRequest.Stool(departedCount: $0) })
 }
 
 /// 先読みの依頼を作った日。2026-12-12 の 0 時 (UTC) から 1 日。日付の変わり目の前後を確かめるため、決まった日にする
@@ -253,23 +259,89 @@ struct GutSNSTimelineTests {
     /// 同じ日のうちに依頼が変わった時は、その日の区間と変わった後の依頼を先読みする。
     @Test func sameDayChangeReturnsNewRequest() {
         #expect(
-            sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)])
+            addedRecordGutPostRequest(compared: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)])
                 == [testDay: walkGutPostRequest(minutes: 10)])
     }
 
     /// 前の日に先読みしたのと同じ内容の依頼を今日作った時も、前の日の先読みと違う値を返す (`.task(id:)` が受け取りを始め直す)。
     @Test func sameRequestOnNextDayDiffersFromPreviousDay() {
         let nextDay = DateInterval(start: testDay.end, duration: testDay.duration)
-        let nextDayChange = sameDayChangedGutPostRequest(old: [nextDay: emptyGutPostRequest], new: [nextDay: walkGutPostRequest(minutes: 10)])
+        let nextDayChange = addedRecordGutPostRequest(compared: [nextDay: emptyGutPostRequest], new: [nextDay: walkGutPostRequest(minutes: 10)])
         #expect(nextDayChange != nil)
-        #expect(nextDayChange != sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)]))
+        #expect(nextDayChange != addedRecordGutPostRequest(compared: [testDay: emptyGutPostRequest], new: [testDay: walkGutPostRequest(minutes: 10)]))
     }
 
     /// 日付が変わった後の最初の評価で依頼が変わって見えた時 (前の日の記録を直しただけの時を含む) は、先読みしない。
     @Test func dayChangeReturnsNil() {
         let nextDay = DateInterval(start: testDay.end, duration: testDay.duration)
-        #expect(sameDayChangedGutPostRequest(old: [testDay: walkGutPostRequest(minutes: 10)], new: [nextDay: emptyGutPostRequest]) == nil)
-        #expect(sameDayChangedGutPostRequest(old: [testDay: emptyGutPostRequest], new: [nextDay: walkGutPostRequest(minutes: 10)]) == nil)
+        #expect(addedRecordGutPostRequest(compared: [testDay: walkGutPostRequest(minutes: 10)], new: [nextDay: emptyGutPostRequest]) == nil)
+        #expect(addedRecordGutPostRequest(compared: [testDay: emptyGutPostRequest], new: [nextDay: walkGutPostRequest(minutes: 10)]) == nil)
+    }
+
+    /// 記録を足した時だけ先読みし、量の直しと記録の削除では先読みしない。
+    @Test(arguments: [
+        // 食べたものを足した
+        (mealsGutPostRequest(grams: []), mealsGutPostRequest(grams: [nil]), true),
+        // 量を入れた・直した・空に戻した
+        (mealsGutPostRequest(grams: [nil]), mealsGutPostRequest(grams: [100]), false),
+        (mealsGutPostRequest(grams: [100]), mealsGutPostRequest(grams: [50]), false),
+        (mealsGutPostRequest(grams: [100]), mealsGutPostRequest(grams: [nil]), false),
+        // 食べたものを消した
+        (mealsGutPostRequest(grams: [nil, nil]), mealsGutPostRequest(grams: [nil]), false),
+        // 歩いた記録を足した・消した
+        (walkGutPostRequest(minutes: 10), walkGutPostRequest(minutes: 20), true),
+        (walkGutPostRequest(minutes: 20), walkGutPostRequest(minutes: 10), false),
+        // 最初のお通じ (旅立った菌が 0 匹の時を含む)・2 回目のお通じを足した、お通じを消した
+        (mealsGutPostRequest(grams: [nil]), mealsGutPostRequest(grams: [nil], departedCount: 0), true),
+        (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [nil], departedCount: 2), true),
+        (mealsGutPostRequest(grams: [nil], departedCount: 2), mealsGutPostRequest(grams: [nil], departedCount: 1), false),
+        (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [nil]), false),
+        // お通じの後に量を入れて、旅立った菌の数が増えた
+        (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [100], departedCount: 5), false),
+    ] as [(GutPostRequest, GutPostRequest, Bool)])
+    func onlyAddedRecordsArePrefetched(compared: GutPostRequest, new: GutPostRequest, expectsPrefetch: Bool) {
+        #expect(addedRecordGutPostRequest(compared: [testDay: compared], new: [testDay: new]) == (expectsPrefetch ? [testDay: new] : nil))
+    }
+
+    /// 先読みの待ちの間の変化は、待ち始める前の依頼と比べる。足してすぐ量を入れた時は量の入った依頼を先読みし、足してすぐ消した時は先読みしない。
+    @Test func changesWhileWaitingAreComparedWithRequestBeforeWaiting() {
+        let compared = comparedGutPostRequest(
+            old: [testDay: mealsGutPostRequest(grams: [nil])], waiting: [testDay: mealsGutPostRequest(grams: [nil])], waitingCompared: [testDay: emptyGutPostRequest],
+            latestRequest: nil)
+        #expect(compared == [testDay: emptyGutPostRequest])
+        #expect(addedRecordGutPostRequest(compared: compared, new: [testDay: mealsGutPostRequest(grams: [100])]) == [testDay: mealsGutPostRequest(grams: [100])])
+        #expect(addedRecordGutPostRequest(compared: compared, new: [testDay: emptyGutPostRequest]) == nil)
+    }
+
+    /// 先読みを始めていない時と、先読みの依頼をもう受け取り始めた時の変化は、直前の依頼と比べる。
+    @Test func changesAfterReceivingStartedAreComparedWithPreviousRequest() {
+        let old = [testDay: mealsGutPostRequest(grams: [nil])]
+        #expect(comparedGutPostRequest(old: old, waiting: nil, waitingCompared: nil, latestRequest: nil) == old)
+        #expect(
+            comparedGutPostRequest(old: old, waiting: old, waitingCompared: [testDay: emptyGutPostRequest], latestRequest: mealsGutPostRequest(grams: [nil])) == old)
+    }
+
+    /// 先読みの待ちの間に同じ依頼で画面を開いた受け取りが終わっていたら、先読みは `source` を呼ばない。違う依頼の受け取りだった時は呼ぶ。
+    @Test(arguments: [(10, 1), (20, 2)])
+    func prefetchSkipsWhenSameRequestWasLoadedWhileWaiting(openedWalkMinutes: Int, expectedCallCount: Int) async {
+        let source = GatedGutPostSource()
+        let timeline = GutSNSTimeline()
+        // 0.5 秒: 下の受け取りが、待ちの間に始まって終わる長さ
+        let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .milliseconds(500), now: { testDay.start }) }
+        // 20 回: loadJoinsInFlightPrefetchOfSameRequest と同じ。先読みが待ちに入るまで進める
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        let open = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: openedWalkMinutes)) }
+        await source.waitUntilWaiting(count: 1)
+        source.finish(callIndex: 0, result: .success([]))
+        await open.value
+        if expectedCallCount == 2 {
+            await source.waitUntilWaiting(count: 2)
+            source.finish(callIndex: 1, result: .success([]))
+        }
+        await prefetch.value
+        #expect(source.waitingCalls.count == expectedCallCount)
     }
 
     /// 先読みの受け取りの途中に、同じ依頼で画面を開いた時の受け取りが始まっても、`source` は 1 回だけ呼ばれ、どちらも同じ投稿を受け取る。

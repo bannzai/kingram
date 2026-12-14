@@ -2,9 +2,9 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// その日の記録から作る AI の投稿の依頼 (`gutPostRequest`) が変わった時に、腸内SNS の画面を開く前に `timeline` へ投稿を受け取っておく、見た目の無い画面。
+/// その日の記録を足して AI の投稿の依頼 (`gutPostRequest`) が変わった時に、腸内SNS の画面を開く前に `timeline` へ投稿を受け取っておく、見た目の無い画面。
 /// アプリの入口の画面 (`ContentView`) の裏に置く。アプリを開いた時の依頼では受け取らない (記録をしていない日に腸内SNS を開かない人の分まで AI を呼ばないため)。
-/// 依頼が変わらない記録 (実感・前の日の記録) では受け取らない。
+/// 依頼が変わらない記録 (実感・前の日の記録) と、量の直し・記録の削除では受け取らない。
 struct GutPostPrefetcher: View {
     /// 投稿を受け取っておくタイムライン
     var timeline: GutSNSTimeline
@@ -25,17 +25,22 @@ struct GutPostPrefetcher: View {
     /// 依頼を作る日の区間。アプリが前に出た時と、開いたまま 0 時を過ぎた時に求め直す (記録の画面と同じ)。
     /// 求め直すと比べる基準が新しい日に移るため、前の日から開いたままでも、その日の最初の記録から先読みする
     @State private var today = dayInterval(date: .now, calendar: .current)
-    /// アプリを開いた後に変わった依頼を、依頼を作った日の区間をキーにして持つ。変わるまでは nil で、受け取らない。
+    /// アプリを開いた後に記録を足して変わった依頼を、依頼を作った日の区間をキーにして持つ。足した記録が無い時は nil で、受け取らない (待っていた先読みも取り消す)。
     /// 日もキーに含めるのは、前の日と同じ内容の依頼を今日作った時も、受け取りを始め直すため (`.task(id:)` が値の変化で始め直す)
     @State private var changedDayRequest: [DateInterval: GutPostRequest]?
+    /// `changedDayRequest` を、足した記録があるかを見るために比べた相手の依頼。
+    /// 先読みの待ちの間の変化は、直前の依頼ではなくこの依頼と比べる (記録を足してすぐ量を入れた時に、足した分の先読みを残すため)
+    @State private var comparedDayRequest: [DateInterval: GutPostRequest]?
 
-    /// 見た目は無く、依頼が変わるたびに受け取りを始める。続けて変わった時は前の受け取りの待ちを取り消す (`.task(id:)` が前の task を取り消す)
+    /// 見た目は無く、記録を足して依頼が変わるたびに受け取りを始める。続けて変わった時は前の受け取りの待ちを取り消す (`.task(id:)` が前の task を取り消す)
     var body: some View {
         Color.clear
             .onChange(
                 of: [today: gutSNSPostRequest(meals: meals, walks: walks, stools: stools, day: today, master: master, tuning: tuningStore.tuning)]
             ) { old, new in
-                changedDayRequest = sameDayChangedGutPostRequest(old: old, new: new) ?? changedDayRequest
+                let compared = comparedGutPostRequest(old: old, waiting: changedDayRequest, waitingCompared: comparedDayRequest, latestRequest: timeline.latestRequest)
+                changedDayRequest = addedRecordGutPostRequest(compared: compared, new: new)
+                comparedDayRequest = compared
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
@@ -62,11 +67,32 @@ struct GutPostPrefetcher: View {
     }
 }
 
-/// 先読みの画面が見ている「日の区間をキーにしたその日の依頼」が `old` から `new` に変わった時に、先読みする日の区間と依頼 (`new`) を返す。
+/// 先読みの画面が見ている「日の区間をキーにしたその日の依頼」が `compared` から `new` に変わり、その日の記録が足されている時に、先読みする日の区間と依頼 (`new`) を返す。
 /// 2 つの日が違う時 (日付が変わった時の評価) は nil を返し、比較の基準を新しい日に移すだけにする。
-/// 日付が変わると、今日の記録が変わっていなくても今日の依頼は前の日の依頼と違って見えるため
-func sameDayChangedGutPostRequest(old: [DateInterval: GutPostRequest], new: [DateInterval: GutPostRequest]) -> [DateInterval: GutPostRequest]? {
-    old.keys == new.keys ? new : nil
+/// 日付が変わると、今日の記録が変わっていなくても今日の依頼は前の日の依頼と違って見えるため。
+/// 量の直しと記録の削除だけの時も nil を返す (食べたものは量を入れずに記録して後から量を入れるため、直すたびに受け取ると記録 1 件で AI を 2 回呼ぶため)
+func addedRecordGutPostRequest(compared: [DateInterval: GutPostRequest], new: [DateInterval: GutPostRequest]) -> [DateInterval: GutPostRequest]? {
+    guard compared.keys == new.keys, let comparedRequest = compared.values.first, let newRequest = new.values.first else { return nil }
+    return hasAddedRecord(compared: comparedRequest, new: newRequest) ? new : nil
+}
+
+/// `new` に、`compared` に無い記録があるかを返す。食べたものは件数、歩いた記録は分数の合計、お通じは旅立った菌の数が増えたことで見る。
+/// お通じの後に食べたものの量を直した時も旅立った菌の数は変わるため、2 つ目以降のお通じは、食べたものが同じ時だけ足されたとみなす
+private func hasAddedRecord(compared: GutPostRequest, new: GutPostRequest) -> Bool {
+    if new.meals.count > compared.meals.count || new.walkMinutes > compared.walkMinutes { return true }
+    guard let newStool = new.stool else { return false }
+    guard let comparedStool = compared.stool else { return true }
+    return new.meals == compared.meals && newStool.departedCount > comparedStool.departedCount
+}
+
+/// 足した記録があるかを見るために、変わった後の依頼と比べる相手を返す。
+/// `old` は変わる直前の依頼、`waiting` は最後に始めた先読みの依頼、`waitingCompared` はその先読みを始めた時に比べた相手、`latestRequest` はタイムラインが最後に受け取り始めた依頼。
+/// 先読みがまだ待っている (`waiting` を受け取り始めていない) 時は `waitingCompared`、それ以外は `old` を返す
+func comparedGutPostRequest(
+    old: [DateInterval: GutPostRequest], waiting: [DateInterval: GutPostRequest]?, waitingCompared: [DateInterval: GutPostRequest]?, latestRequest: GutPostRequest?
+) -> [DateInterval: GutPostRequest] {
+    guard let waiting, let waitingCompared, waiting.values.first != latestRequest else { return old }
+    return waitingCompared
 }
 
 /// 記録が変わってから先読みを始めるまで待つ長さ。2 秒: 写真から記録で選んだ食材をまとめて入れた時と、続けて記録を足した時の変化を 1 回の受け取りにまとめる長さとして選んだ。実測はしていない。
