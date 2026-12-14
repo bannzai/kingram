@@ -224,6 +224,34 @@ struct GutSNSTimelineTests {
                 == later.map(\.id))
     }
 
+    /// その日の投稿の全部を返す `GutPostSource` で、後に始めた受け取りが見本を返した後に、先に始めた受け取りが見本と ID の重ならない受け取った投稿を返した時は、その投稿に置き換える
+    /// (`ServerGutPostSource` は、その日の投稿が無く受け取れない時に見本を返すため。PR #118 の Codex のレビュー)。
+    @Test func earlierReceivedPostsReplaceLaterSamplePosts() async {
+        let received = [makePost(handle: "received", minutesAgo: 1)]
+        #expect(
+            loadedPostIDs(
+                phase: await phaseAfterReversedCompletion(
+                    returnsAllPostsOfDay: true, earlierResult: .success(received), laterResult: .success([makePost(handle: "sample", minutesAgo: 1)])))
+                == received.map(\.id))
+    }
+
+    /// 前の投稿と入れ替える `GutPostSource` (開発者メニューで選んだモデル) の受け取りの途中に、その日の投稿の全部を返す `GutPostSource` の受け取りが始まった時は、後から始めた方の投稿のまま。
+    @Test func earlierSuccessOfSourceThatReplacesPostsDoesNotOverwriteLaterSourceThatReturnsAllPostsOfDay() async {
+        let earlierSource = GatedGutPostSource(returnsAllPostsOfDay: false)
+        let laterSource = GatedGutPostSource(returnsAllPostsOfDay: true)
+        let timeline = GutSNSTimeline()
+        let earlierLoad = Task { await timeline.load(source: earlierSource, request: emptyGutPostRequest, isPulled: true) }
+        await earlierSource.waitUntilWaiting(count: 1)
+        let laterLoad = Task { await timeline.load(source: laterSource, request: emptyGutPostRequest, isPulled: false) }
+        await laterSource.waitUntilWaiting(count: 1)
+        let later = [makePost(handle: "later", minutesAgo: 1)]
+        laterSource.finish(callIndex: 0, result: .success(later))
+        await laterLoad.value
+        earlierSource.finish(callIndex: 0, result: .success([makePost(handle: "earlier", minutesAgo: 1)]))
+        await earlierLoad.value
+        #expect(loadedPostIDs(phase: timeline.phase) == later.map(\.id))
+    }
+
     /// その日の投稿の全部を返す `GutPostSource` で、後に始めた受け取りが 0 件を返した後に、先に始めた受け取りが投稿を返した時は、その投稿を出す (消す投稿が無いため)。
     @Test func earlierPostsAreShownAfterLaterEmptyPosts() async {
         let earlier = [makePost(handle: "earlier", minutesAgo: 1)]
