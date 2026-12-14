@@ -74,7 +74,7 @@ func readHealthStepsState(
     guard requestStatus == .unnecessary else {
         return healthStepsState(isHealthDataAvailable: true, requestStatus: requestStatus, steps: nil)
     }
-    return healthStepsState(isHealthDataAvailable: true, requestStatus: requestStatus, steps: (try? await readSteps()) ?? nil)
+    return healthStepsState(isHealthDataAvailable: true, requestStatus: requestStatus, steps: try? await readSteps())
 }
 
 /// 歩数を読み終えた時の、歩数の行の状態を返す。
