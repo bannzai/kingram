@@ -406,7 +406,7 @@ struct GutSNSTimelineTests {
     }
 
     /// 引っ張って更新した受け取りの途中に、同じ依頼で画面を開いた時は、合流せずに `source` をもう 1 回呼ぶ
-    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、CI のジョブの制限時間まで走らせずに落とす
+    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、1 分で失敗を記録し、どのテストが原因かをログに出す (待ちは取り消しを見ないため、実行そのものは止まらない)
     @Test(.timeLimit(.minutes(1))) func openingDoesNotJoinInFlightPullOfSameRequest() async {
         let source = GatedGutPostSource(returnsAllPostsOfDay: true)
         let timeline = GutSNSTimeline()
@@ -436,7 +436,7 @@ struct GutSNSTimelineTests {
     }
 
     /// 先読みの受け取りの途中に、同じ依頼で引っ張って更新した時は、合流せずに `source` をもう 1 回呼ぶ (引っ張って更新すると投稿を足すため)
-    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、CI のジョブの制限時間まで走らせずに落とす
+    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、1 分で失敗を記録し、どのテストが原因かをログに出す (待ちは取り消しを見ないため、実行そのものは止まらない)
     @Test(.timeLimit(.minutes(1))) func pullDoesNotJoinInFlightPrefetchOfSameRequest() async {
         let source = GatedGutPostSource(returnsAllPostsOfDay: true)
         let timeline = GutSNSTimeline()
