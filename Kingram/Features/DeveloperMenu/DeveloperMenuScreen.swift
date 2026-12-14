@@ -93,6 +93,10 @@
         @State private var errorMessage: String?
         /// 選んだ自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil
         @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
+        #if DEBUG
+            /// ヘルスケアの前の日に見本の歩数を書き終えたか。UI テストが書き終わりを待つために出す
+            @State private var isSampleHealthStepsWritten = false
+        #endif
 
         /// 記録・集めた菌・調整値の 3 つの区切り
         var body: some View {
@@ -172,6 +176,37 @@
                             makePrivateCloudComputeGutPostWriter() == nil
                                 ? "このビルドか端末では Private Cloud Compute を使えない (Xcode 27 でのビルドと iOS 27 以降が要る)"
                                 : "Private Cloud Compute は今日の記録の一部を Apple のサーバーへ送る。選んだ後は腸内SNS を引いて読み直す")
+                    }
+                    // 腸内SNS の投稿を作るモデルの後に置く: 上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
+                    Section("ヘルスケア") {
+                        Button("記録の画面に見本の歩数を出す") {
+                            NotificationCenter.default.post(name: .developerMenuShowSampleHealthSteps, object: nil)
+                        }
+                        .accessibilityIdentifier("developer_menu_show_sample_health_steps")
+                        // TestFlight の内部テスト用のビルドには入れない: 利用者の本物のヘルスケアに見本の歩数が混ざり、書き込みの用途の説明文 (NSHealthUpdateUsageDescription) も Debug の構成にしか無いため
+                        #if DEBUG
+                            Button("ヘルスケアの前の日に見本の歩数を書く") {
+                                Task {
+                                    do {
+                                        // 今日の 0 時の 1 秒前: その時刻が入る日が前の日のため
+                                        try await writeSampleHealthSteps(
+                                            steps: developerMenuSampleHealthSteps,
+                                            interval: dayInterval(date: Calendar.current.startOfDay(for: .now).addingTimeInterval(-1), calendar: .current))
+                                        isSampleHealthStepsWritten = true
+                                        errorMessage = nil
+                                    } catch {
+                                        isSampleHealthStepsWritten = false
+                                        errorMessage = "失敗: \(error)"
+                                    }
+                                }
+                            }
+                            .accessibilityIdentifier("developer_menu_write_sample_health_steps")
+                            if isSampleHealthStepsWritten {
+                                Text("前の日に見本の歩数を書いた")
+                                    .foregroundStyle(Palette.green)
+                                    .accessibilityIdentifier("developer_menu_sample_health_steps_written")
+                            }
+                        #endif
                     }
                     // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("Widget の経過") {
