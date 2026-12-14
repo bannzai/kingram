@@ -37,6 +37,14 @@ struct GutPostReceiving {
     var number: Int
 }
 
+/// 引っ張って更新した時にサーバーを呼ぶ回数の、`gutPostPullLimitInterval` の間の上限
+// 6: owner の決定 (issue #105 の 2026-12-14 の返信「1分間に6回までとか」)。投稿を作るモデルを Private Cloud Compute だけにした時に見直す
+let gutPostPullLimit = 6
+
+/// `gutPostPullLimit` を数える長さ (秒)
+// 60: 上と同じ owner の決定の「1分間」
+let gutPostPullLimitInterval: TimeInterval = 60
+
 /// その日に受け取った投稿を、端末のファイル 1 つに置くもの。書けない・読めない時は持っていないものとして扱う。
 /// 捨てるたびに変わる世代と、受け取りを始めた順の番号を隣のファイルに持つ (`add(posts:request:receivedDate:receiving:)`)。
 /// 捨てる前に始めた受け取りの答えは書かない。受け取りが重なった時は、どちらの投稿も残し、依頼は後から始めた受け取りのものにする。
@@ -52,6 +60,24 @@ struct GutPostCache {
     /// 受け取りを始めた順の番号を置くファイル (置き場所のファイルの名前に `.receiving` を足したもの)
     private var receivingNumberFileURL: URL {
         fileURL.appendingPathExtension("receiving")
+    }
+
+    /// 引っ張って更新した受け取りを始めた時刻の一覧を置くファイル (置き場所のファイルの名前に `.pulls` を足したもの)
+    private var pulledDateTimesFileURL: URL {
+        fileURL.appendingPathExtension("pulls")
+    }
+
+    /// 引っ張って更新した受け取りを `dateTime` に始めてよいかを返す。よい時は始めたものとして数える。
+    /// `dateTime` までの `gutPostPullLimitInterval` の間に `gutPostPullLimit` 回始めている時は false を返し、その回は数えない (引き続けても、最初の回から時間がたてばまた始められる)。
+    /// 冪等ではない: 呼ぶたびに 1 回と数える
+    func reservePull(dateTime: Date) -> Bool {
+        let recentDateTimes = ((try? Data(contentsOf: pulledDateTimesFileURL)).flatMap { try? JSONDecoder().decode([Date].self, from: $0) } ?? [])
+            // 0 より小さい (`dateTime` より後の) 時刻は、端末の時計が戻された時に残るもの。数えると、時計が追い付くまで始められなくなる
+            .filter { (0..<gutPostPullLimitInterval).contains(dateTime.timeIntervalSince($0)) }
+        guard recentDateTimes.count < gutPostPullLimit else { return false }
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(recentDateTimes + [dateTime]).write(to: pulledDateTimesFileURL, options: .atomic)
+        return true
     }
 
     /// 今の世代。`clear()` のたびに変わる。まだ 1 度も変えていない時は空文字
@@ -124,7 +150,7 @@ func defaultGutPostCacheURL() -> URL {
 /// サーバーの AI に自分の腸の投稿を作ってもらう `GutPostSource` (issue #29)。
 /// - 画面を開いただけの時は、その日に同じ依頼 (記録が変わっていない) で受け取った投稿があれば、サーバーを呼ばずにそれを返す
 /// - 引っ張って更新した時と、記録が変わった時は、サーバーに作らせた投稿を、その日に受け取った投稿の前に足して返す (issue #105)
-/// - 上限に達した答え・通信の失敗・サーバーが無い (Firebase の設定の無いビルド) 時は、その日に受け取った投稿をそのまま、無ければ同梱の見本を返す
+/// - 上限に達した答え・通信の失敗・サーバーが無い (Firebase の設定の無いビルド) 時と、短い間に引きすぎてサーバーを呼ばない時 (`GutPostCache.reservePull(dateTime:)`) は、その日に受け取った投稿をそのまま、無ければ同梱の見本を返す
 struct ServerGutPostSource: GutPostSource {
     /// 投稿を作ってもらうサーバー。nil の時はいつも代わりの投稿を返す
     var server: (any KingramServer)?
@@ -144,6 +170,10 @@ struct ServerGutPostSource: GutPostSource {
         let receivedBefore = todayReceivedPosts(today: today)
         if !isPulled, let receivedBefore, receivedBefore.request == request {
             return receivedBefore.posts
+        }
+        if isPulled, !cache.reservePull(dateTime: now()) {
+            if let receivedBefore { return receivedBefore.posts }
+            return try await sampleSource.posts()
         }
         let receiving = cache.beginReceiving()
         // 0: その日にまだ受け取っていない時

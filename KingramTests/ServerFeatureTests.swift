@@ -435,6 +435,65 @@ struct ServerFeatureTests {
         }
     }
 
+    /// 1 分の間に引っ張って更新できるのは 6 回まで。7 回目はサーバーを呼ばず、投稿は増えも減りもせず、失敗にもならない。最初の回から 60 秒たつと、また足せる。
+    @Test func pullingMoreThanSixTimesInOneMinuteDoesNotCallServer() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 0")]))
+        var gutPostSource = source(server: server, cache: temporaryCache())
+        _ = try await gutPostSource.posts(request: request, isPulled: false)
+        let firstPulledDateTime = startOfToday.addingTimeInterval(12 * 60 * 60)
+        for number in 1...6 {
+            gutPostSource.now = { firstPulledDateTime.addingTimeInterval(TimeInterval(number - 1)) }
+            server.gutPostAnswer = .posts([post(text: "AI \(number)")])
+            #expect(try await gutPostSource.posts(request: request, isPulled: true).count == number + 1)
+        }
+        server.gutPostAnswer = .posts([post(text: "AI 7")])
+        let sixPulledTexts = ["AI 6", "AI 5", "AI 4", "AI 3", "AI 2", "AI 1", "AI 0"]
+        // 断った回は数えないため、59.9 秒に断られた直後の 60 秒には始められる
+        for seconds in [6, 59.9] {
+            gutPostSource.now = { firstPulledDateTime.addingTimeInterval(seconds) }
+            #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == sixPulledTexts)
+        }
+        #expect(server.receivedRequests.count == 7)
+        gutPostSource.now = { firstPulledDateTime.addingTimeInterval(60) }
+        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 7"] + sixPulledTexts)
+        #expect(server.receivedRequests.count == 8)
+    }
+
+    /// 引きすぎてサーバーを呼ばない間も、記録が変わってから画面を開いた時はサーバーを呼ぶ。引きすぎた回の依頼は、受け取ったものとして覚えない。
+    @Test func openingWithChangedRequestCallsServerWhilePullIsLimited() async throws {
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1")]))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        for _ in 1...6 {
+            _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: true)
+        }
+        server.gutPostAnswer = .posts([post(text: "AI 2")])
+        let changedRequest = GutPostRequest(meals: [], walkMinutes: 20, stool: nil)
+        #expect(try await gutPostSource.posts(request: changedRequest, isPulled: true).map(\.text) == ["AI 1"])
+        #expect(try await gutPostSource.posts(request: changedRequest, isPulled: false).map(\.text) == ["AI 2", "AI 1"])
+        #expect(server.receivedRequests.count == 7)
+    }
+
+    /// その日の投稿をまだ受け取れていない時に引きすぎると、サーバーを呼ばずに同梱の見本を出す。
+    @Test func pullingTooOftenWithoutReceivedPostsShowsSamples() async throws {
+        let server = CountingKingramServer(gutPostAnswer: nil)
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        for _ in 1...7 {
+            #expect(try await !gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: true).isEmpty)
+        }
+        #expect(server.receivedRequests.count == 6)
+    }
+
+    /// 端末の時計が戻された時は、戻す前に引いた回を数えず、サーバーを呼べる。
+    @Test func pullsRecordedAfterCurrentTimeAreNotCounted() {
+        let cache = temporaryCache()
+        for _ in 1...6 {
+            #expect(cache.reservePull(dateTime: startOfToday.addingTimeInterval(60 * 60)))
+        }
+        #expect(!cache.reservePull(dateTime: startOfToday.addingTimeInterval(60 * 60)))
+        #expect(cache.reservePull(dateTime: startOfToday))
+    }
+
     /// 既にある投稿と同じ本文の投稿は足さない。足す投稿の時刻は、既にある一番前の投稿より古くならない。
     @Test func addedPostsAreNotDuplicatedAndNotOlderThanExistingPosts() async throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
