@@ -70,7 +70,7 @@ struct RecordDayList: View {
         _feelings = Query(filter: #Predicate<FeelingRecord> { $0.feltDate == selectedFeltDate })
     }
 
-    /// 4 つの区切りを縦に並べた一覧
+    /// その日の記録を区切りごとに縦に並べた一覧
     var body: some View {
         List {
             Section {
@@ -264,9 +264,8 @@ struct RecordDayList: View {
         healthStepsReadCount += 1
         let startedReadCount = healthStepsReadCount
         let readState = await readHealthStepsState(interval: dayInterval(date: selectedDay, calendar: .current))
-        if startedReadCount == healthStepsReadCount {
-            healthSteps = readState
-        }
+        healthSteps = healthStepsStateAfterRead(
+            readState: readState, currentState: healthSteps, startedReadCount: startedReadCount, currentReadCount: healthStepsReadCount)
     }
 
     /// 区切りの見出し

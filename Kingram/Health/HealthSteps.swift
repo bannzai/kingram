@@ -50,19 +50,40 @@ private let stepCountType = HKQuantityType(.stepCount)
 /// ヘルスケアの歩数を `interval` の間だけ読み、歩数の行の状態を返す。ヘルスケアには書かない。
 /// 読み取りを頼んでいない時は歩数を読まない。歩数を読めなかった時 (その日の歩数が無い時を含む) は歩数を nil にする
 func readHealthStepsState(interval: DateInterval) async -> HealthStepsState {
-    guard HKHealthStore.isHealthDataAvailable() else {
+    await readHealthStepsState(
+        isHealthDataAvailable: HKHealthStore.isHealthDataAvailable(),
+        readRequestStatus: { try await kingramHealthStore.statusForAuthorizationRequest(toShare: [], read: [stepCountType]) },
+        readSteps: {
+            try await HKStatisticsQueryDescriptor(
+                predicate: .quantitySample(type: stepCountType, predicate: HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)),
+                options: .cumulativeSum
+            ).result(for: kingramHealthStore)?.sumQuantity()?.doubleValue(for: .count())
+        })
+}
+
+/// ヘルスケアを使えるか (`isHealthDataAvailable`) と、歩数の読み取りを頼んだかを読む `readRequestStatus`、その日の歩数の合計を読む `readSteps` から、歩数の行の状態を返す。
+/// 使えない時はどちらも呼ばず、頼んだ後 (`.unnecessary`) でない時は `readSteps` を呼ばない。
+/// `readRequestStatus` が投げた時は頼んだかを確かめられない (`.unknown`) として扱い、`readSteps` が投げた時は歩数を nil にする
+func readHealthStepsState(
+    isHealthDataAvailable: Bool, readRequestStatus: () async throws -> HKAuthorizationRequestStatus, readSteps: () async throws -> Double?
+) async -> HealthStepsState {
+    guard isHealthDataAvailable else {
         return healthStepsState(isHealthDataAvailable: false, requestStatus: .unknown, steps: nil)
     }
-    let requestStatus = (try? await kingramHealthStore.statusForAuthorizationRequest(toShare: [], read: [stepCountType])) ?? .unknown
+    let requestStatus = (try? await readRequestStatus()) ?? .unknown
     guard requestStatus == .unnecessary else {
         return healthStepsState(isHealthDataAvailable: true, requestStatus: requestStatus, steps: nil)
     }
-    return healthStepsState(
-        isHealthDataAvailable: true, requestStatus: requestStatus,
-        steps: try? await HKStatisticsQueryDescriptor(
-            predicate: .quantitySample(type: stepCountType, predicate: HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)),
-            options: .cumulativeSum
-        ).result(for: kingramHealthStore)?.sumQuantity()?.doubleValue(for: .count()))
+    return healthStepsState(isHealthDataAvailable: true, requestStatus: requestStatus, steps: (try? await readSteps()) ?? nil)
+}
+
+/// 歩数を読み終えた時の、歩数の行の状態を返す。
+/// 読み始めた時の回数 `startedReadCount` と今の回数 `currentReadCount` (歩数を読み始めた回数と、開発者メニューから見本の歩数を出した回数の合計) が同じ時は読んだ状態 `readState` を返す。
+/// 違う時 (読んでいる間に別の読み取りが始まったか、見本の歩数が出た時) は、古い結果で上書きしないよう今の状態 `currentState` を返す
+func healthStepsStateAfterRead(
+    readState: HealthStepsState, currentState: HealthStepsState, startedReadCount: Int, currentReadCount: Int
+) -> HealthStepsState {
+    startedReadCount == currentReadCount ? readState : currentState
 }
 
 /// ヘルスケアに歩数の読み取りを頼む。初めて頼む時は OS が許可の画面を出す。書き込みは頼まない。
@@ -74,6 +95,15 @@ func requestHealthStepsAuthorization() async {
     try? await kingramHealthStore.requestAuthorization(toShare: [], read: [stepCountType])
 }
 
+/// `previous` が終わってから (失敗して終わった時を含む) `operation` を始める Task を返す。`previous` が nil の時はすぐ始める。
+/// 返す Task は `operation` が投げたエラーで失敗し、`previous` のエラーは引き継がない
+func taskAfterPrevious(previous: Task<Void, any Error>?, operation: @escaping @Sendable () async throws -> Void) -> Task<Void, any Error> {
+    Task {
+        _ = await previous?.result
+        try await operation()
+    }
+}
+
 #if DEBUG
     /// 最後に始めた見本の歩数の書き込み。次の書き込みは、これが終わってから始める
     private var lastSampleHealthStepsWrite: Task<Void, any Error>?
@@ -83,9 +113,7 @@ func requestHealthStepsAuthorization() async {
     /// 書いている間にもう一度呼ばれた時 (開発者メニューを開き直して押した時を含む) は、前の書き込みが終わってから書く。消す処理と書く処理が重なると 2 件になるため。
     /// 頼めなかった時・消せなかった時・書けなかった時はそのエラーを投げる
     func writeSampleHealthSteps(steps: Double, interval: DateInterval) async throws {
-        let previousWrite = lastSampleHealthStepsWrite
-        let write = Task {
-            _ = await previousWrite?.result
+        let write = taskAfterPrevious(previous: lastSampleHealthStepsWrite) {
             try await replaceSampleHealthSteps(steps: steps, interval: interval)
         }
         lastSampleHealthStepsWrite = write
