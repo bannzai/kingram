@@ -46,7 +46,7 @@ struct GutPostPrefetcher: View {
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
                 today = dayInterval(date: .now, calendar: .current)
             }
-            #if DEBUG
+            #if DEVELOPER_MENU
                 // 開発者メニューの「先読みの日を 1 週間前のままにする」: 開いたまま日をまたいだ状態を作り、日付が変わった時と前に戻った時に先読みの日を求め直すことを UI テストから確かめるため。
                 // 1 週間前 (7 日前) にするのは、見本の記録 (今日から 6 日前まで) を入れてもその日の依頼が変わらず、求め直さない時は先読みしないことで見分けられるため
                 .onReceive(NotificationCenter.default.publisher(for: .developerMenuKeepGutPostPrefetcherOnPreviousWeek)) { _ in
