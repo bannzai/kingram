@@ -279,26 +279,27 @@ struct GutSNSTimelineTests {
     }
 
     /// 記録を足した時だけ先読みし、量の直しと記録の削除では先読みしない。
-    @Test(arguments: [
-        // 食べたものを足した
-        (mealsGutPostRequest(grams: []), mealsGutPostRequest(grams: [nil]), true),
-        // 量を入れた・直した・空に戻した
-        (mealsGutPostRequest(grams: [nil]), mealsGutPostRequest(grams: [100]), false),
-        (mealsGutPostRequest(grams: [100]), mealsGutPostRequest(grams: [50]), false),
-        (mealsGutPostRequest(grams: [100]), mealsGutPostRequest(grams: [nil]), false),
-        // 食べたものを消した
-        (mealsGutPostRequest(grams: [nil, nil]), mealsGutPostRequest(grams: [nil]), false),
-        // 歩いた記録を足した・消した
-        (walkGutPostRequest(minutes: 10), walkGutPostRequest(minutes: 20), true),
-        (walkGutPostRequest(minutes: 20), walkGutPostRequest(minutes: 10), false),
-        // 最初のお通じ (旅立った菌が 0 匹の時を含む)・2 回目のお通じを足した、お通じを消した
-        (mealsGutPostRequest(grams: [nil]), mealsGutPostRequest(grams: [nil], departedCount: 0), true),
-        (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [nil], departedCount: 2), true),
-        (mealsGutPostRequest(grams: [nil], departedCount: 2), mealsGutPostRequest(grams: [nil], departedCount: 1), false),
-        (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [nil]), false),
-        // お通じの後に量を入れて、旅立った菌の数が増えた
-        (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [100], departedCount: 5), false),
-    ] as [(GutPostRequest, GutPostRequest, Bool)])
+    @Test(
+        arguments: [
+            // 食べたものを足した
+            (mealsGutPostRequest(grams: []), mealsGutPostRequest(grams: [nil]), true),
+            // 量を入れた・直した・空に戻した
+            (mealsGutPostRequest(grams: [nil]), mealsGutPostRequest(grams: [100]), false),
+            (mealsGutPostRequest(grams: [100]), mealsGutPostRequest(grams: [50]), false),
+            (mealsGutPostRequest(grams: [100]), mealsGutPostRequest(grams: [nil]), false),
+            // 食べたものを消した
+            (mealsGutPostRequest(grams: [nil, nil]), mealsGutPostRequest(grams: [nil]), false),
+            // 歩いた記録を足した・消した
+            (walkGutPostRequest(minutes: 10), walkGutPostRequest(minutes: 20), true),
+            (walkGutPostRequest(minutes: 20), walkGutPostRequest(minutes: 10), false),
+            // 最初のお通じ (旅立った菌が 0 匹の時を含む)・2 回目のお通じを足した、お通じを消した
+            (mealsGutPostRequest(grams: [nil]), mealsGutPostRequest(grams: [nil], departedCount: 0), true),
+            (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [nil], departedCount: 2), true),
+            (mealsGutPostRequest(grams: [nil], departedCount: 2), mealsGutPostRequest(grams: [nil], departedCount: 1), false),
+            (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [nil]), false),
+            // お通じの後に量を入れて、旅立った菌の数が増えた
+            (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [100], departedCount: 5), false),
+        ] as [(GutPostRequest, GutPostRequest, Bool)])
     func onlyAddedRecordsArePrefetched(compared: GutPostRequest, new: GutPostRequest, expectsPrefetch: Bool) {
         #expect(addedRecordGutPostRequest(compared: [testDay: compared], new: [testDay: new]) == (expectsPrefetch ? [testDay: new] : nil))
     }
