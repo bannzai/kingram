@@ -23,7 +23,8 @@ import Observation
     /// その日の記録 `request` をもとに `source` から投稿を受け取り直し、受け取った投稿か失敗に置き換える。`isPulled` は利用者が引っ張って更新した時に true で、`source` にそのまま渡す。
     /// 投稿を出している間の受け取り直しでは `loading` に戻さない (引っ張って更新する時は、iOS の更新の印が読み込み中を表すため)。
     /// 受け取りの途中で次の `load(source:request:isPulled:)` が始まった時は、この呼び出しの結果を捨てる (古い結果を出さないため)。
-    /// この呼び出しと最後に始めた呼び出しの `source` が両方ともその日の投稿の全部を返す (`GutPostSource.returnsAllPostsOfDay`) なら、投稿を受け取れた時だけは捨てずに出す (捨てると、足した投稿が画面に出ないため)。
+    /// この呼び出しと最後に始めた呼び出しの `source` が両方ともその日の投稿の全部を返す (`GutPostSource.returnsAllPostsOfDay`) なら、受け取った投稿に今出していない投稿がある時だけは捨てずに出す
+    /// (捨てると、足した投稿や、見本の代わりに受け取った投稿が画面に出ないため。今出している投稿だけの時は、後から始めた受け取りが足した投稿の無い、先に読んだ一覧のため。issue #114)。
     /// `source` が nil (アプリの入口で渡していない) の時は失敗にする。
     func load(source: (any GutPostSource)?, request: GutPostRequest, isPulled: Bool) async {
         latestLoadNumber += 1
@@ -35,7 +36,17 @@ import Observation
             return
         }
         let receivedPosts = try? await source.posts(request: request, isPulled: isPulled)
-        guard loadNumber == latestLoadNumber || (source.returnsAllPostsOfDay && latestSourceReturnsAllPostsOfDay && receivedPosts != nil) else { return }
+        guard
+            loadNumber == latestLoadNumber
+                || (source.returnsAllPostsOfDay && latestSourceReturnsAllPostsOfDay
+                    && receivedPosts.map { hasPostsNotShown(receivedPosts: $0) } == true)
+        else { return }
         phase = receivedPosts.map(Phase.loaded) ?? .failed
+    }
+
+    /// `receivedPosts` に、今出している投稿 (`phase` が `loaded` の時の投稿) に無い ID の投稿があるかを返す。投稿を出していない時 (`loading`・`failed`) は true
+    private func hasPostsNotShown(receivedPosts: [GutPost]) -> Bool {
+        guard case .loaded(let shownPosts) = phase else { return true }
+        return !Set(receivedPosts.map(\.id)).isSubset(of: shownPosts.map(\.id))
     }
 }
