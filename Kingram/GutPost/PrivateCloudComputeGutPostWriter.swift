@@ -1,7 +1,6 @@
 import Foundation
 
 // Private Cloud Compute の型 (PrivateCloudComputeLanguageModel) は iOS 27 の SDK (Swift 6.4 以降) にしか無いため、コンパイラの版で分ける。
-// CI と配布は Xcode 26 (macos-26 の runner) でビルドするため、#if の外側だけがコンパイルされ、makePrivateCloudComputeGutPostWriter() は nil を返す
 // (bannzai/poppo の Poppo/ChatReading/ReplyGeneration.swift と同じ分け方。Xcode 26.6 で「cannot find type 'LanguageModel' in scope」になった実測がある)
 #if compiler(>=6.4)
     import FoundationModels

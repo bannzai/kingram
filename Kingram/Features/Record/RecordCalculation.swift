@@ -102,9 +102,9 @@ func mealGramsInputText(grams: Double?) -> String {
     grams.map { $0 == $0.rounded() ? String(format: "%.0f", $0) : "\($0)" } ?? ""
 }
 
-/// 食材を選ぶ画面で、押した食材を記録として入れてよいかを返す。一度選んだ画面 (`isSelected` が true) では、閉じる動きの間にほかの行を押されても入れない (同じ画面から記録を 2 件入れないため)。
-func canSelectFood(isSelected: Bool) -> Bool {
-    !isSelected
+/// 食材を選ぶ画面で `tappedFoodID` の行を押した後の、印の付いている食材の ID (印を付けた順) を返す。印が無ければ最後に足し、付いていれば外す。
+func foodIDsAfterTap(markedFoodIDs: [Food.ID], tappedFoodID: Food.ID) -> [Food.ID] {
+    markedFoodIDs.contains(tappedFoodID) ? markedFoodIDs.filter { $0 != tappedFoodID } : markedFoodIDs + [tappedFoodID]
 }
 
 /// 食べた量 (g) を画面に出す文字にする。整数なら小数を付けず、端数があれば小数 1 桁にする。

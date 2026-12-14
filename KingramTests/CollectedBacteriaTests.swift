@@ -321,19 +321,30 @@ struct CollectedBacteriaTests {
 
     // MARK: - 健康への作用
 
-    /// 菌 → 代謝物 → 作用 の線でたどれる領域に、その菌の数を足す。同じ菌が 2 つの代謝物で同じ領域に届いても 1 回だけ足す。
-    /// e1 = b1 10 + b2 5、e2 = b1 10 + b2 5 (m1 と m2 の 2 本でも 1 回)、e3 = 0。
-    @Test func effectCountsSumReachableBacteriaOncePerBacterium() {
-        #expect(bacteriaCountsByEffect(collected: ["b1": 10, "b2": 5, "b3": 7], master: master) == ["e1": 15, "e2": 15, "e3": 0])
+    /// 領域ごとの内訳は、線で届く菌を 1 回ずつ、同梱のデータの順に返す (b2 は m1・m2 の 2 本で e2 に届くが 1 回)。集めていない菌は 0 匹で残る。
+    @Test func effectBacteriumCountsListReachableBacteriaOnce() {
+        let counts = master.effects.map { effectBacteriumCounts(effect: $0, collected: ["b1": 10, "b3": 7], master: master) }
+        #expect(counts.map { $0.map(\.bacterium.id) } == [["b1", "b2"], ["b1", "b2"], ["b4"]])
+        #expect(counts.map { $0.map(\.count) } == [[10, 0], [10, 0], [0]])
     }
 
-    /// 同梱のデータに無い菌の数は、どの領域にも足さない。
-    @Test func unknownBacteriumIsIgnoredInEffectCounts() {
-        #expect(bacteriaCountsByEffect(collected: ["b-removed": 10], master: master) == ["e1": 0, "e2": 0, "e3": 0])
+    /// 数は菌ごとに四捨五入する。
+    @Test(arguments: [(2.4, 2), (2.5, 3), (0.49, 0), (110.0, 110)])
+    func effectBacteriumCountsAreRoundedPerBacterium(count: Double, expected: Int) {
+        #expect(effectBacteriumCounts(effect: master.effects[0], collected: ["b1": count, "b2": count], master: master).map(\.count) == [expected, expected])
     }
 
-    /// 同梱のデータに無い代謝物と、無い作用を指す線は飛ばし、残りの線でたどれる領域にだけ足す。b4 の 6 匹は e3 にだけ足す。
-    @Test func linksToMissingMetaboliteOrEffectAreSkipped() {
-        #expect(bacteriaCountsByEffect(collected: ["b4": 6], master: master) == ["e1": 0, "e2": 0, "e3": 6])
+    /// 同梱のデータに無い菌は内訳に出ない。無い代謝物・無い作用への線を持つ菌 (b4) は、残りの線で届く領域にだけ出る。
+    @Test func effectBacteriumCountsIgnoreMissingData() {
+        #expect(effectBacteriumCounts(effect: master.effects[0], collected: ["b-removed": 10, "b4": 6], master: master).map(\.count) == [0, 0])
+        #expect(effectBacteriumCounts(effect: master.effects[2], collected: ["b-removed": 10, "b4": 6], master: master).map(\.count) == [6])
+    }
+
+    /// 菌につながる食材は、食べたもののうち線で届くものだけを、同梱のデータの順に返す。同梱のデータに無い食材は出ない。
+    @Test func eatenFoodsLinkedToBacteriumListsOnlyEatenAndLinkedFoods() {
+        let eaten: Set<Food.ID> = ["food:test:two-paths", "food:test:add", "food:test:grow", "food:test:no-links", "food:test:removed"]
+        #expect(eatenFoodsLinkedToBacterium(bacterium: master.bacteria[1], eatenFoodIDs: eaten, master: master).map(\.id) == ["food:test:grow", "food:test:two-paths"])
+        #expect(eatenFoodsLinkedToBacterium(bacterium: master.bacteria[2], eatenFoodIDs: eaten, master: master).map(\.id) == ["food:test:add"])
+        #expect(eatenFoodsLinkedToBacterium(bacterium: master.bacteria[0], eatenFoodIDs: ["food:test:add"], master: master).isEmpty)
     }
 }

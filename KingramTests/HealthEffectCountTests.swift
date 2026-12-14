@@ -4,7 +4,7 @@ import Testing
 
 @testable import Kingram
 
-/// 健康への作用の画面の「今週」の期間と、領域の行に出す菌の数のテスト。
+/// 健康への作用の画面の「今週」の期間と、同梱のデータの領域のテスト。
 struct HealthEffectCountTests {
     /// 日本の時刻で日を区切る暦
     let tokyoCalendar: Calendar = {
@@ -43,27 +43,13 @@ struct HealthEffectCountTests {
         #expect(interval.duration == 7 * 24 * 60 * 60 - 60 * 60)
     }
 
-    /// 数を出す領域
-    let effect = Effect(id: "e1", name: "作用 1", summary: "")
-
-    /// 端数を四捨五入した数を出す。
-    @Test(arguments: [(2.4, 2), (2.5, 3), (0.49, 0), (110.0, 110)])
-    func effectShowsRoundedCount(count: Double, expected: Int) {
-        #expect(displayedBacteriaCount(effect: effect, bacteriaCountsByEffect: ["e1": count]) == expected)
-    }
-
-    /// 関わる菌がいない時 (キーが無い時を含む) は 0 匹を出す。
-    @Test func effectWithoutBacteriaShowsZero() {
-        #expect(displayedBacteriaCount(effect: effect, bacteriaCountsByEffect: ["e1": 0]) == 0)
-        #expect(displayedBacteriaCount(effect: effect, bacteriaCountsByEffect: ["e2": 5]) == 0)
-    }
-
-    /// 同梱のデータの 10 領域の全て (前に数を出していなかった血糖値・コレステロール・肥満・精神・脳 を含む) に、集めた数を出す。
-    @Test func bundledEffectsAllShowCount() throws {
+    /// 同梱のデータの 10 領域の全てに、内訳として開く菌が 1 つ以上ある (押しても何も出ない領域が無い)。
+    @Test func bundledEffectsAllHaveBacteria() throws {
         let master = try loadBundledJSON(type: Master.self, resource: "Master")
-        let counts = Dictionary(uniqueKeysWithValues: master.effects.map { ($0.id, 10.0) })
         #expect(master.effects.count == 10)
-        #expect(master.effects.map { displayedBacteriaCount(effect: $0, bacteriaCountsByEffect: counts) } == Array(repeating: 10, count: 10))
+        for effect in master.effects {
+            #expect(!effectBacteriumCounts(effect: effect, collected: [:], master: master).isEmpty, "\(effect.name) に関わる菌が無い")
+        }
     }
 
     /// アプリが前に戻った時は、今週の末尾の日を決める時刻を今の時刻に更新する (後ろにいた間に日をまたいでも今日の週になる)。

@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEVELOPER_MENU
     import Foundation
     import SwiftData
 
@@ -30,7 +30,7 @@
 
     /// 今日から 6 日前までの 7 日分の見本の記録 (食べたもの・歩いた・お通じ・実感) を作る。
     /// 同じ `now` なら同じ ID・同じ値の記録を返す。食材は同梱の Master.json の食材 (成分表の食品番号) から選んだ。
-    /// 見本は DEBUG ビルドだけで使うため、App Store 配布のビルドに入る同梱のファイルではなくコードに置く。
+    /// 見本は開発者メニューのあるビルド (`DEVELOPER_MENU`) だけで使うため、App Store 配布のビルドに入る同梱のファイルではなくコードに置く。
     // calendar の既定値 .current: 端末の時間帯の日の区切りで記録する本番の画面と同じ日にするため (テストは UTC の暦を渡す)
     func makeSampleRecords(now: Date, calendar: Calendar = .current) -> (meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], feelings: [FeelingRecord]) {
         /// 日ごとの歩いた時間 (分)。0 の日は歩いた記録を入れない (歩かない日もある 1 週間にするため)

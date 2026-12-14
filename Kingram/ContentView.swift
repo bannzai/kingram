@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 起動直後に出る画面。iOS の標準のタブバーに 5 つのタブを並べ、各タブの画面を標準のナビゲーションバーの下に出す。
-/// DEBUG ビルドでは、どのタブのナビゲーションバーの右にも開発者メニューを開くボタンを足す。
+/// 開発者メニューのあるビルド (コンパイル条件 `DEVELOPER_MENU`) では、どのタブのナビゲーションバーの右にも開発者メニューを開くボタンを足す。
 struct ContentView: View {
     /// 選んでいるタブ
     @State private var selectedTab: AppTab = .record
@@ -25,7 +25,7 @@ struct ContentView: View {
                         screen(tab: tab)
                             // 記録・つながり・菌の画面はスクロールの外 (日付や期間の切り替え・腸の絵) を上に持ち、大きいタイトルが縮まずに中身の高さを取るため、5 つのタブで小さいタイトルにそろえる
                             .navigationBarTitleDisplayMode(.inline)
-                            #if DEBUG
+                            #if DEVELOPER_MENU
                                 .developerMenuToolbar()
                             #endif
                     }

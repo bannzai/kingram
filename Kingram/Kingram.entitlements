@@ -5,6 +5,9 @@
 	<!-- App Check の App Attest を production の環境で使う。Firebase の手順が production に設定するよう指示し、App Check は sandbox の環境のトークンを受け付けないと書いている (https://firebase.google.com/docs/app-check/ios/app-attest-provider ) -->
 	<key>com.apple.developer.devicecheck.appattest-environment</key>
 	<string>production</string>
+	<!-- 開発者メニューで菌の投稿を作るモデルに Private Cloud Compute を選んだ時に、端末から Apple のサーバーのモデルを呼ぶため (issue #102)。持たない署名では呼べない (issue #98 の実測) -->
+	<key>com.apple.developer.private-cloud-compute</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.app.bannzai.kingram</string>

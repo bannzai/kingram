@@ -58,3 +58,11 @@ owner の依頼 ( https://github.com/bannzai/kingram/issues/98 ) で、開発者
 - Private Cloud Compute の型は Xcode 27 (Swift 6.4 以降) の SDK にしかない。CI と配布は Xcode 26 でビルドするため、その版のビルドではこの選択肢は「使えない」と出るだけになる
 - 呼ぶには `com.apple.developer.private-cloud-compute` の entitlement を持つ署名が要る。kingram の App ID (`app.bannzai.kingram`) では Capability を有効にしておらず、`Kingram/Kingram.entitlements` にも足していない (足すと配布の profile 2 枚の発行し直しが要る。`documents/ios-testflight-distribution.md`)
 - 腸を公開した人の投稿 (フォローした人に見える投稿) は、今までどおりサーバーが Claude で作ったものだけを保存する
+
+### TestFlight の内部テスト用のビルドでも Private Cloud Compute を選べるようにする (2026-12-13 に追記)
+
+owner の依頼 ( https://github.com/bannzai/kingram/issues/102 ) で、開発者メニューを DEBUG ビルドと TestFlight の内部テスト用のビルド (コンパイル条件 `DEVELOPER_MENU`) に出すようにした。上の 2026-12-12 の追記のうち、Xcode の版・entitlement・申告の扱いを次のとおり置き換える。
+
+- CI の `build-and-test` と配布は Xcode 27 でビルドし、Private Cloud Compute の型を含める (CodeQL の解析は Xcode 26 のまま)
+- `Kingram/Kingram.entitlements` に `com.apple.developer.private-cloud-compute` を足した。App ID の Capability と配布の profile は `documents/ios-testflight-distribution.md` の手順で整える
+- TestFlight は内部テスターだけに配っているため、プライバシーポリシーと App Store の申告は変えない。App Store で配るビルドは開発者メニューを持たず、今までどおり Claude の道だけで作る

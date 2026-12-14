@@ -13,9 +13,34 @@ struct MasterTests {
         master = try loadBundledJSON(type: Master.self, resource: "Master")
     }
 
-    /// 食材は 30 品目以上ある (issue #3 の完了条件)。
-    @Test func hasAtLeastThirtyFoods() {
-        #expect(master.foods.count >= 30)
+    /// 食材は 60 品目以上ある (issue #104 の完了条件)。
+    @Test func hasAtLeastSixtyFoods() {
+        #expect(master.foods.count >= 60)
+    }
+
+    /// 1.0 (9) までの版に入っていた 41 品目の ID が 1 つも欠けない (端末に保存した記録が ID で食材を指すため)。
+    @Test(
+        arguments: [
+            "06084", "06153", "06223", "06007", "07107", "07148", "07054", "07124", "07006", "01004",
+            "01006", "01170", "01088", "01085", "01032", "06263", "06061", "06214", "06267", "06032",
+            "06317", "06136", "02007", "02003", "04051", "08039", "08001", "08028", "09041", "09051",
+            "05001", "05018", "04046", "13025", "17045", "06236", "06068", "04032", "12004", "11219",
+            "10134",
+        ])
+    func foodIDsOfReleasedBuildsAreKept(foodNumber: String) {
+        #expect(master.foods.contains { $0.id == "food:mext-8-2023:\(foodNumber)" })
+    }
+
+    /// 表示名が重なる食材が無い (食材を選ぶ画面で見分けられなくなるため)。
+    @Test func foodNamesAreUnique() {
+        #expect(Set(master.foods.map(\.name)).count == master.foods.count)
+    }
+
+    /// 2026-12-13 に足した食材が、成分表の値と線で入っている (食パン 01026: 食物繊維総量 4.2 g、難消化性でん粉 1.1 g が総量の 1 割以上、不溶性食物繊維 1.9 g が水溶性 0.4 g 以上)。
+    @Test func breadHasTheValueAndLinksFromTheFoodCompositionTable() throws {
+        let bread = try #require(master.foods.first { $0.id == "food:mext-8-2023:01026" })
+        #expect(bread.fiberGramsPer100g == 4.2)
+        #expect(bread.nutrientIDs == ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"])
     }
 
     /// どの ID も `<種類>:<番号や名前の体系>:<体系の中の番号や名前>` の形で、種類と体系はデータの形のページの表のとおり。

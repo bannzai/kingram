@@ -2,6 +2,8 @@
 name: ios-deploy
 
 # main へのマージ (push) で自動起動し、workflow_dispatch でも手動起動できる iOS 配布ワークフロー。
+# main への push は、開発者メニューの入った TestFlight の内部テスト用のビルドを配る。App Store で配るビルドは、workflow_dispatch の
+# distribution に app-store を選んで作る (documents/DIRECTION.md「決めたこと」の 2026-12-13 の行。手順は documents/ios-testflight-distribution.md)。
 # Kingram を Release / arm64 実機向けにアーカイブし、IPA を書き出して TestFlight (App Store Connect) へアップロードする。
 # 署名は手動署名: Secrets の P12 証明書と App Store 用 provisioning profile を CI 上に復元して署名する。
 # cloud signing (自動署名) は API Key に Admin ロールが必須なため採用しない。
@@ -10,6 +12,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      distribution:
+        description: "testflight-internal: 開発者メニューあり・TestFlight の内部テストだけに配れるビルド / app-store: 開発者メニューなし・App Store に出せるビルド"
+        type: choice
+        options:
+          - testflight-internal
+          - app-store
+        # 既定を testflight-internal にする理由: main への push (inputs が無い) と同じビルドを、手動の起動でも既定で作るため。
+        # app-store は、選んだ時だけ作る (開発者メニューの入っていないビルドを App Store に出す時にだけ要る)
+        default: testflight-internal
 
 env:
   # ビルド番号 (CURRENT_PROJECT_VERSION) = github.run_number + offset。App Store Connect 上のビルド番号は単調増加が必要なため、
@@ -35,7 +47,8 @@ permissions:
 
 jobs:
   build-and-upload:
-    runs-on: macos-26
+    # runner の Xcode の版を選ぶ理由は Kingram/GutPost/PrivateCloudComputeGutPostWriter.swift の冒頭
+    runs-on: xcode-27
     # 配布の資格情報 (P12 証明書 / provisioning profile / App Store Connect API key) は
     # この environment の environment secrets に置き、environment のデプロイブランチ制限で
     # デフォルトブランチからの起動だけに絞る。workflow_dispatch は --ref で任意の branch を指定できるため、
@@ -120,6 +133,8 @@ jobs:
 
       # 伏せる処理が、この runner の openssl と sed で動くことを、作り物の証明書で先に確かめる (動かなければ取り込む前に止まる)
       - run: bash scripts/test/test-mask-signing-identity.sh
+      # アーカイブの後の開発者メニューの検査が、この runner の grep で動くことを先に確かめる (動かなければビルドの前に止まる)
+      - run: bash scripts/test/test-check-developer-menu-in-app.sh
 
       # 後の step のログに出る証明書の名前を、取り込む前に伏せる (理由は scripts/mask-signing-identity.sh のヘッダー)
       - name: Mask signing identity name
@@ -159,13 +174,39 @@ jobs:
           GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
         run: bash scripts/google-service-info-plist.sh restore Kingram/GoogleService-Info.plist
 
+      # 開発者メニューを入れるか (コンパイル条件 DEVELOPER_MENU) と、TestFlight の内部テストだけに配れるビルドにするか (export の testFlightInternalTestingOnly) を、
+      # 1 つの入力から決める。testFlightInternalTestingOnly のビルドは、外部テストと App Store に出せない (`xcodebuild -help` の説明) ため、
+      # 開発者メニューの入ったビルドを App Store に出す手違いを App Store Connect が止める
+      - name: Resolve distribution
+        env:
+          # main への push には inputs が無いため、workflow_dispatch の既定と同じ testflight-internal にする
+          DISTRIBUTION: ${{ inputs.distribution || 'testflight-internal' }}
+        run: |
+          case "$DISTRIBUTION" in
+            testflight-internal)
+              echo "DEVELOPER_MENU_COMPILATION_CONDITION=DEVELOPER_MENU" >> "$GITHUB_ENV"
+              echo "DEVELOPER_MENU_EXPECTED=present" >> "$GITHUB_ENV"
+              echo "TESTFLIGHT_INTERNAL_TESTING_ONLY=true" >> "$GITHUB_ENV"
+              ;;
+            app-store)
+              echo "DEVELOPER_MENU_COMPILATION_CONDITION=" >> "$GITHUB_ENV"
+              echo "DEVELOPER_MENU_EXPECTED=absent" >> "$GITHUB_ENV"
+              echo "TESTFLIGHT_INTERNAL_TESTING_ONLY=false" >> "$GITHUB_ENV"
+              ;;
+            *)
+              echo "::error::distribution が testflight-internal・app-store のどちらでもありません: ${DISTRIBUTION}"
+              exit 1
+              ;;
+          esac
+          echo "distribution=${DISTRIBUTION}"
+
       - name: Resolve build number
         run: |
           BUILD_NUMBER=$((GITHUB_RUN_NUMBER + BUILD_NUMBER_OFFSET))
           echo "BUILD_NUMBER=${BUILD_NUMBER}" >> "$GITHUB_ENV"
           echo "CURRENT_PROJECT_VERSION=${BUILD_NUMBER}"
 
-      # CURRENT_PROJECT_VERSION の上書きは全ターゲットに効くため、app と extension のビルド番号は常に一致する
+      # CURRENT_PROJECT_VERSION と SWIFT_ACTIVE_COMPILATION_CONDITIONS の上書きは全ターゲットに効くため、app と extension のビルド番号と開発者メニューの有無は常に一致する
       # 署名は project.pbxproj の Release 設定 (CODE_SIGN_STYLE[sdk=iphoneos*] = Manual + PROVISIONING_PROFILE_SPECIFIER) に従う
       - name: Archive
         run: |
@@ -174,8 +215,10 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$ARCHIVE_PATH" DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited)'" ${DEVELOPER_MENU_COMPILATION_CONDITION}" \
             archive
           bash scripts/google-service-info-plist.sh verify-bundled "$ARCHIVE_PATH/Products/Applications/Kingram.app"
+          bash scripts/check-developer-menu-in-app.sh "$DEVELOPER_MENU_EXPECTED" "$ARCHIVE_PATH/Products/Applications/Kingram.app"
 
       # manageAppVersionAndBuildNumber=false: Xcode に export 時のビルド番号の自動採番をさせず、上で決めた run_number 由来の番号をそのまま使う
       - name: Generate ExportOptions.plist
@@ -209,6 +252,8 @@ jobs:
             <true/>
             <key>stripSwiftSymbols</key>
             <true/>
+            <key>testFlightInternalTestingOnly</key>
+            <${TESTFLIGHT_INTERNAL_TESTING_ONLY}/>
           </dict>
           </plist>
           PLIST

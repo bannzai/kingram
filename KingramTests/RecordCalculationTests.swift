@@ -217,10 +217,12 @@ struct RecordCalculationTests {
         }
     }
 
-    /// 食材を選ぶ画面は、まだ選んでいない時だけ押した食材を記録する。一度選んだ画面では、閉じる動きの間にほかの行を押されても記録しない。
-    @Test func canSelectFoodOnlyOncePerSheet() {
-        #expect(canSelectFood(isSelected: false))
-        #expect(!canSelectFood(isSelected: true))
+    /// 食材を選ぶ画面で押した食材は、印が無ければ最後に足され、付いていれば外れる。ほかの食材の印と順は変わらない。
+    @Test func foodIDsAfterTapTogglesOnlyTappedFood() {
+        #expect(foodIDsAfterTap(markedFoodIDs: [], tappedFoodID: "f1") == ["f1"])
+        #expect(foodIDsAfterTap(markedFoodIDs: ["f2"], tappedFoodID: "f1") == ["f2", "f1"])
+        #expect(foodIDsAfterTap(markedFoodIDs: ["f2", "f1", "f3"], tappedFoodID: "f1") == ["f2", "f3"])
+        #expect(foodIDsAfterTap(markedFoodIDs: ["f1"], tappedFoodID: "f1") == [])
     }
 
     /// 活動の時間の保存は、まだ保存していない画面で、読める分の数の時だけその数を返す。一度保存した画面では、正しい分の数でも nil。

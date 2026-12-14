@@ -4,7 +4,7 @@ import Testing
 
 @testable import Kingram
 
-/// 開発者メニューの操作 (見本の記録の出し入れと調整値の上書き) のテスト。テストは DEBUG ビルドで動く。
+/// 開発者メニューの操作 (見本の記録の出し入れと調整値の上書き) のテスト。テストは開発者メニューのある DEBUG ビルドで動く。
 @MainActor
 struct DeveloperMenuTests {
     /// 見本を作る基準の時刻 (2027-01-15 08:00 UTC)。日付をまたぐ境目から離した時刻にした
