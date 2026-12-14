@@ -146,7 +146,8 @@ final class RecordScreenTests: XCTestCase {
         return target.exists
     }
 
-    /// 実感の各段階の行で、`levels` の段階が選ばれていて、その 1 つ上の段階は選ばれていないことを確かめる
+    /// 実感の各段階の行で、`levels` の段階が選ばれていて、その 1 つ上の段階は選ばれていないことを確かめる。
+    /// 段階の丸が画面に無い時は見つかるまで画面を上へなぞるため、呼んだ後の一覧のスクロールの位置は呼ぶ前と変わることがある
     @MainActor
     private func assertFeeling(app: XCUIApplication, levels: [(identifier: String, level: Int)], file: StaticString = #filePath, line: UInt = #line) {
         for (identifier, level) in levels {
