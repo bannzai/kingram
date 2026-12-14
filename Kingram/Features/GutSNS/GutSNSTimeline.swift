@@ -25,10 +25,11 @@ import Observation
     private var latestSourceReturnsAllPostsOfDay = false
     /// 受け取りの途中の依頼と、その受け取り。同じ依頼の受け取りが重なった時 (記録の後の先読みの途中に画面を開いた時) に、`source` を 2 回呼ばずにこの受け取りの答えを待つ。
     /// 受け取りは呼んだ側の取り消しで止めない (サーバーが答えた投稿は `ServerGutPostSource` が端末に置き、次に開いた時に使うため)
-    private var inFlightReceiving: (request: GutPostRequest, task: Task<[GutPost]?, Never>)?
+    private var inFlightReceiving: (request: GutPostRequest, isPulled: Bool, task: Task<[GutPost]?, Never>)?
 
     /// その日の記録 `request` をもとに `source` から投稿を受け取り直し、受け取った投稿か失敗に置き換える。`isPulled` は利用者が引っ張って更新した時に true で、`source` にそのまま渡す。
-    /// 引っ張って更新した時でなく、同じ `request` の受け取りが途中の時は、`source` を呼ばずにその受け取りの答えを使う。引っ張って更新した時は、投稿を足すために `source` を呼ぶ。
+    /// 引っ張って更新した時でなく、同じ `request` の引っ張って更新していない受け取りが途中の時は、`source` を呼ばずにその受け取りの答えを使う。引っ張って更新した時は、投稿を足すために `source` を呼ぶ。
+    /// 引っ張って更新した受け取りの途中は、同じ `request` でも合流せずに `source` を呼ぶ (引っ張って更新した受け取りが投稿を足し終わるのを待たずに、今の `source` の投稿を出すため)。
     /// 投稿を出している間の受け取り直しでは `loading` に戻さない (引っ張って更新する時は、iOS の更新の印が読み込み中を表すため)。
     /// 受け取りの途中で次の `load(source:request:isPulled:)` が始まった時は、この呼び出しの結果を捨てる (古い結果を出さないため)。
     /// この呼び出しと最後に始めた呼び出しの `source` が両方ともその日の投稿の全部を返す (`GutPostSource.returnsAllPostsOfDay`) なら、投稿を受け取れた時だけは捨てずに出す (捨てると、足した投稿が画面に出ないため)。
@@ -44,11 +45,11 @@ import Observation
             return
         }
         let receiving: Task<[GutPost]?, Never>
-        if !isPulled, let inFlightReceiving, inFlightReceiving.request == request {
+        if !isPulled, let inFlightReceiving, !inFlightReceiving.isPulled, inFlightReceiving.request == request {
             receiving = inFlightReceiving.task
         } else {
             receiving = Task { try? await source.posts(request: request, isPulled: isPulled) }
-            inFlightReceiving = (request: request, task: receiving)
+            inFlightReceiving = (request: request, isPulled: isPulled, task: receiving)
         }
         let receivedPosts = await receiving.value
         if inFlightReceiving?.task == receiving {
