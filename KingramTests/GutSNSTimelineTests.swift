@@ -204,6 +204,45 @@ struct GutSNSTimelineTests {
                 == earlier.map(\.id))
     }
 
+    /// その日の投稿の全部を返す `GutPostSource` でも、先に始めた受け取りが、後に始めた受け取りで足した投稿の無い一覧を後から返した時は、足した投稿を消さない
+    /// (画面を開いた時に置き場所の投稿を読んだ受け取りが、引っ張って足した受け取りより後に終わる並び。issue #114)。
+    @Test func earlierStalePostsDoNotRemovePostsAddedByLaterLoad() async {
+        let old = makePost(handle: "old", minutesAgo: 10)
+        let later = [makePost(handle: "added", minutesAgo: 1), old]
+        #expect(
+            loadedPostIDs(
+                phase: await phaseAfterReversedCompletion(returnsAllPostsOfDay: true, earlierResult: .success([old]), laterResult: .success(later)))
+                == later.map(\.id))
+    }
+
+    /// その日の投稿の全部を返す `GutPostSource` で、先に始めた受け取りが 0 件を後から返しても、後に始めた受け取りの投稿のまま。
+    @Test func earlierEmptyPostsDoNotRemovePostsOfLaterLoad() async {
+        let later = [makePost(handle: "later", minutesAgo: 1)]
+        #expect(
+            loadedPostIDs(
+                phase: await phaseAfterReversedCompletion(returnsAllPostsOfDay: true, earlierResult: .success([]), laterResult: .success(later)))
+                == later.map(\.id))
+    }
+
+    /// その日の投稿の全部を返す `GutPostSource` で、後に始めた受け取りが 0 件を返した後に、先に始めた受け取りが投稿を返した時は、その投稿を出す (消す投稿が無いため)。
+    @Test func earlierPostsAreShownAfterLaterEmptyPosts() async {
+        let earlier = [makePost(handle: "earlier", minutesAgo: 1)]
+        #expect(
+            loadedPostIDs(
+                phase: await phaseAfterReversedCompletion(returnsAllPostsOfDay: true, earlierResult: .success(earlier), laterResult: .success([])))
+                == earlier.map(\.id))
+    }
+
+    /// その日の投稿の全部を返す `GutPostSource` で、後に始めた受け取りが失敗した後に、先に始めた受け取りが投稿を返した時は、その投稿を出す (消す投稿が無いため)。
+    @Test func earlierSuccessReplacesLaterFailureWhenSourceReturnsAllPostsOfDay() async {
+        let earlier = [makePost(handle: "earlier", minutesAgo: 1)]
+        #expect(
+            loadedPostIDs(
+                phase: await phaseAfterReversedCompletion(
+                    returnsAllPostsOfDay: true, earlierResult: .success(earlier), laterResult: .failure(FailingGutPostSource.Failure())))
+                == earlier.map(\.id))
+    }
+
     /// 受け取った投稿を置いておかない `GutPostSource` (決めた値を持たない実装) は、その日の投稿の全部を返すものとして扱わない。
     @Test func sourcesReturnOnlyTheirOwnPostsByDefault() {
         #expect(!FixedGutPostSource(fixedPosts: []).returnsAllPostsOfDay)
