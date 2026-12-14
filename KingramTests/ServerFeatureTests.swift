@@ -10,6 +10,8 @@ final class CountingKingramServer: KingramServer {
     var gutPostAnswer: GutPostAnswer?
     /// 投稿の生成が呼ばれた時の依頼 (呼ばれた順)
     private(set) var receivedRequests: [GutPostRequest] = []
+    /// 投稿の生成が呼ばれた時の、その日に既に作ってもらった回数 (呼ばれた順)
+    private(set) var receivedPreviousGenerationCounts: [Int] = []
 
     /// 通信の失敗
     struct Failure: Error {}
@@ -23,8 +25,9 @@ final class CountingKingramServer: KingramServer {
     var onGenerate: (() -> Void)?
 
     /// 依頼を覚えて、`onGenerate` を呼んでから、決めておいた答えを返すか失敗する
-    func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer {
+    func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer {
         receivedRequests.append(request)
+        receivedPreviousGenerationCounts.append(previousGenerationCount)
         onGenerate?()
         guard let gutPostAnswer else { throw Failure() }
         return gutPostAnswer
@@ -75,7 +78,7 @@ final class GatedFollowingFeedServer: KingramServer {
     }
 
     /// 使わない
-    func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer { throw Failure() }
+    func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer { throw Failure() }
     /// 使わない
     func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer { throw Failure() }
     /// 使わない
@@ -210,35 +213,97 @@ struct ServerFeatureTests {
     /// 記録が変わっていない (同じ日に同じ依頼) 時は、開き直してもサーバーを呼ばずに前の投稿を出す。
     @Test func sameRequestOnTheSameDayDoesNotCallServerAgain() async throws {
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1")]))
-        let source = source(server: server, cache: temporaryCache())
+        let gutPostSource = source(server: server, cache: temporaryCache())
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
-        #expect(try await source.posts(request: request).map(\.text) == ["AI 1"])
+        #expect(try await gutPostSource.posts(request: request, isPulled: false).map(\.text) == ["AI 1"])
         server.gutPostAnswer = .posts([post(text: "AI 2")])
-        #expect(try await source.posts(request: request).map(\.text) == ["AI 1"])
+        #expect(try await gutPostSource.posts(request: request, isPulled: false).map(\.text) == ["AI 1"])
         #expect(server.receivedRequests.count == 1)
     }
 
-    /// 記録が変わった時はサーバーを呼び直し、新しい投稿を出す。
+    /// 記録が変わった時は画面を開いただけでもサーバーを呼び直し、新しい投稿を、その日に受け取った投稿の前に足して出す。
     @Test func changedRequestCallsServerAgain() async throws {
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1")]))
-        let source = source(server: server, cache: temporaryCache())
-        _ = try await source.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false)
         server.gutPostAnswer = .posts([post(text: "AI 2")])
-        #expect(try await source.posts(request: GutPostRequest(meals: [], walkMinutes: 20, stool: nil)).map(\.text) == ["AI 2"])
+        #expect(try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 20, stool: nil), isPulled: false).map(\.text) == ["AI 2", "AI 1"])
         #expect(server.receivedRequests.count == 2)
+        // 変わった後の記録のまま開き直しても、サーバーを呼ばない
+        #expect(try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 20, stool: nil), isPulled: false).map(\.text) == ["AI 2", "AI 1"])
+        #expect(server.receivedRequests.count == 2)
+    }
+
+    /// `generateGutPosts` に送る内容は、記録の項目と、その日に既に作ってもらった回数を同じ階層に並べたもの (Functions が `request` の項目を直下から読むため)。
+    @Test func gutPostGenerationMessageKeepsRequestKeysAtTopLevel() throws {
+        let object = try #require(
+            try JSONSerialization.jsonObject(
+                with: JSONEncoder().encode(
+                    FirebaseKingramServer.GutPostGenerationMessage(
+                        request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), previousGenerationCount: 2))) as? [String: Any])
+        #expect(Set(object.keys) == ["meals", "walkMinutes", "stool", "previousGenerationCount"])
+        #expect(object["previousGenerationCount"] as? Int == 2)
+        #expect(object["walkMinutes"] as? Int == 10)
+    }
+
+    /// 受け取った回数の無いファイル (TestFlight の 1.0 (9) が書いた形) でも、その日の投稿を出し、引っ張ると残したまま足す。既に 1 回作ってもらったものとしてサーバーに伝える。
+    @Test func cacheWrittenWithoutReceivedCountKeepsPosts() async throws {
+        let cache = temporaryCache()
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        _ = cache.add(posts: [post(text: "前の版")], request: request, receivedDate: startOfToday, receiving: cache.beginReceiving())
+        var object = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: cache.fileURL)) as? [String: Any])
+        #expect(object.removeValue(forKey: "receivedCount") as? Int == 1)
+        try JSONSerialization.data(withJSONObject: object).write(to: cache.fileURL)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "新しい版")]))
+        #expect(try await source(server: server, cache: cache).posts(request: request, isPulled: false).map(\.text) == ["前の版"])
+        #expect(server.receivedRequests.isEmpty)
+        #expect(try await source(server: server, cache: cache).posts(request: request, isPulled: true).map(\.text) == ["新しい版", "前の版"])
+        #expect(server.receivedPreviousGenerationCounts == [1])
+    }
+
+    /// 前の日の投稿が残っている置き場所に今日の投稿を足すと、今日の投稿だけになり、回数も 1 から数え直す。
+    @Test func addingTodaysPostsDropsPreviousDayPosts() {
+        let cache = temporaryCache()
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        _ = cache.add(
+            posts: [post(text: "昨日")], request: request, receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), receiving: cache.beginReceiving())
+        #expect(
+            cache.add(posts: [post(text: "今日")], request: request, receivedDate: startOfToday, receiving: cache.beginReceiving()).map(\.text) == ["今日"])
+        #expect(cache.read()?.receivedCount == 1)
+    }
+
+    /// 引っ張って更新した答えの投稿が 0 件 (Functions が全部捨てた時) でも、前の投稿は残る。次に引いた時は、その回も作ってもらった回数に数えて伝える。
+    @Test func pullingWithEmptyAnswerKeepsPosts() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1")]))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        _ = try await gutPostSource.posts(request: request, isPulled: false)
+        server.gutPostAnswer = .posts([])
+        for _ in 1...2 {
+            #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 1"])
+        }
+        #expect(server.receivedPreviousGenerationCounts == [0, 1, 2])
+    }
+
+    /// その日の最初の答えが投稿 0 件だった後に引くと、受け取った投稿だけが並ぶ (前の投稿が無い時も足せる)。
+    @Test func pullingAfterEmptyFirstAnswerShowsNewPosts() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([]))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        #expect(try await gutPostSource.posts(request: request, isPulled: false).isEmpty)
+        server.gutPostAnswer = .posts([post(text: "AI 1")])
+        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 1"])
+        #expect(server.receivedPreviousGenerationCounts == [0, 1])
     }
 
     /// 前の日に受け取った投稿は使わず、サーバーを呼ぶ。
     @Test func previousDayCacheIsNotUsed() async throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         let cache = temporaryCache()
-        let receiving = cache.beginReceiving()
-        cache.write(
-            received: ReceivedGutPosts(
-                receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), request: request, posts: [post(text: "昨日")], receivingNumber: receiving.number),
-            receiving: receiving)
+        _ = cache.add(
+            posts: [post(text: "昨日")], request: request, receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), receiving: cache.beginReceiving())
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "今日")]))
-        #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["今日"])
+        #expect(try await source(server: server, cache: cache).posts(request: request, isPulled: false).map(\.text) == ["今日"])
         #expect(server.receivedRequests.count == 1)
         #expect(cache.read()?.receivedDate == startOfToday)
     }
@@ -247,13 +312,10 @@ struct ServerFeatureTests {
     @Test func previousDayCacheIsRemovedWhenRead() async throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         let cache = temporaryCache()
-        let receiving = cache.beginReceiving()
-        cache.write(
-            received: ReceivedGutPosts(
-                receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), request: request, posts: [post(text: "昨日")], receivingNumber: receiving.number),
-            receiving: receiving)
+        _ = cache.add(
+            posts: [post(text: "昨日")], request: request, receivedDate: startOfToday.addingTimeInterval(-24 * 60 * 60), receiving: cache.beginReceiving())
         #expect(
-            Set(try await source(server: CountingKingramServer(gutPostAnswer: nil), cache: cache).posts(request: request).map(\.id))
+            Set(try await source(server: CountingKingramServer(gutPostAnswer: nil), cache: cache).posts(request: request, isPulled: false).map(\.id))
                 .isSubset(of: Set(samplePosts.map(\.id))))
         #expect(cache.read() == nil)
     }
@@ -263,12 +325,12 @@ struct ServerFeatureTests {
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "前の日")]))
         // 前の日の正午から今日の正午へ進める (端末の時間帯が UTC から 12 時間以内なら、どちらも 1 日の中ほどになるため)
         var now = startOfToday.addingTimeInterval(-12 * 60 * 60)
-        let source = ServerGutPostSource(
+        let gutPostSource = ServerGutPostSource(
             server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), now: { now })
-        _ = try await source.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
+        _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false)
         server.gutPostAnswer = nil
         server.onGenerate = { [startOfToday] in now = startOfToday.addingTimeInterval(12 * 60 * 60) }
-        let posts = try await source.posts(request: GutPostRequest(meals: [], walkMinutes: 20, stool: nil))
+        let posts = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 20, stool: nil), isPulled: false)
         #expect(!posts.map(\.text).contains("前の日"))
         #expect(Set(posts.map(\.id)).isSubset(of: Set(samplePosts.map(\.id))))
     }
@@ -284,7 +346,7 @@ struct ServerFeatureTests {
             Set(
                 try await ServerGutPostSource(
                     server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, now: { now }
-                ).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil)).map(\.id)
+                ).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false).map(\.id)
             ).isSubset(of: Set(samplePosts.map(\.id))))
         #expect(cache.read() == nil)
     }
@@ -295,7 +357,7 @@ struct ServerFeatureTests {
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "先に始めた")]))
         // 先に始めた受け取りの途中で、後から始めた受け取りが始まり、答えを書かずに失敗した
         server.onGenerate = { _ = cache.beginReceiving() }
-        _ = try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
+        _ = try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false)
         #expect(cache.read()?.posts.map(\.text) == ["先に始めた"])
     }
 
@@ -305,39 +367,179 @@ struct ServerFeatureTests {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "公開する前")]))
         server.onGenerate = { cache.clear() }
-        #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["公開する前"])
+        #expect(try await source(server: server, cache: cache).posts(request: request, isPulled: false).map(\.text) == ["公開する前"])
         #expect(cache.read() == nil)
         server.onGenerate = nil
         server.gutPostAnswer = .posts([post(text: "公開した後")])
-        #expect(try await source(server: server, cache: cache).posts(request: request).map(\.text) == ["公開した後"])
+        #expect(try await source(server: server, cache: cache).posts(request: request, isPulled: false).map(\.text) == ["公開した後"])
         #expect(server.receivedRequests.count == 2)
     }
 
-    /// 受け取りが重なり、後から始めた受け取りの答えを書いた後に、先に始めた受け取りの答えが返っても、後の答えを上書きしない。
-    @Test func earlierResponseDoesNotOverwriteLaterResponse() async throws {
+    /// 受け取りの途中に置き場所が捨てられ、その後に始めた受け取りが先に答えを書いた時は、捨てる前に始めた受け取りも、捨てた後の投稿だけを返す (画面に公開する前の投稿を戻さないため)。
+    @Test func inFlightResponseAfterClearReturnsPostsReceivedAfterClear() async throws {
+        let cache = temporaryCache()
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "公開する前")]))
+        server.onGenerate = {
+            cache.clear()
+            _ = cache.add(posts: [post(text: "公開した後")], request: request, receivedDate: startOfToday, receiving: cache.beginReceiving())
+        }
+        #expect(try await source(server: server, cache: cache).posts(request: request, isPulled: true).map(\.text) == ["公開した後"])
+        #expect(cache.read()?.posts.map(\.text) == ["公開した後"])
+    }
+
+    /// 受け取りが重なり、後から始めた受け取りの答えを書いた後に、先に始めた受け取りの答えが返っても、後の答えの投稿と依頼を残したまま投稿だけを足す。
+    @Test func earlierResponseKeepsLaterResponse() async throws {
         let cache = temporaryCache()
         let laterRequest = GutPostRequest(meals: [], walkMinutes: 20, stool: nil)
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "先に始めた")]))
         server.onGenerate = {
             // 先に始めた受け取りの途中で、後から始めた受け取りが答えを書いた
-            let laterReceiving = cache.beginReceiving()
-            cache.write(
-                received: ReceivedGutPosts(receivedDate: startOfToday, request: laterRequest, posts: [post(text: "後から始めた")], receivingNumber: laterReceiving.number),
-                receiving: laterReceiving)
+            _ = cache.add(posts: [post(text: "後から始めた")], request: laterRequest, receivedDate: startOfToday, receiving: cache.beginReceiving())
         }
-        _ = try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
-        #expect(cache.read()?.posts.map(\.text) == ["後から始めた"])
+        let gutPostSource = source(server: server, cache: cache)
+        // 両方の投稿を返し、画面が先に始めた受け取りの結果を捨てない (GutSNSTimeline が returnsAllPostsOfDay で決める)
+        #expect(gutPostSource.returnsAllPostsOfDay)
+        #expect(
+            try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false).map(\.text) == ["先に始めた", "後から始めた"])
+        #expect(cache.read()?.posts.map(\.text) == ["先に始めた", "後から始めた"])
         #expect(cache.read()?.request == laterRequest)
     }
 
-    /// 上限に達した答えと通信の失敗の時は、その日に最後に受け取った投稿を出す。
+    /// 記録を変えずに引っ張って更新すると、サーバーを呼び、前の投稿を残したまま新しい投稿を上に足す。サーバーにはその日に既に受け取った回数を伝える。
+    /// 足した投稿は、画面を開き直しても (別の `ServerGutPostSource` でも) サーバーを呼ばずに出る。
+    @Test func pullingAddsPostsAndKeepsThemAfterReopening() async throws {
+        let cache = temporaryCache()
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1")]))
+        _ = try await source(server: server, cache: cache).posts(request: request, isPulled: false)
+        for (text, expected) in [("AI 2", ["AI 2", "AI 1"]), ("AI 3", ["AI 3", "AI 2", "AI 1"])] {
+            server.gutPostAnswer = .posts([post(text: text)])
+            #expect(try await source(server: server, cache: cache).posts(request: request, isPulled: true).map(\.text) == expected)
+        }
+        #expect(server.receivedPreviousGenerationCounts == [0, 1, 2])
+        #expect(try await source(server: server, cache: cache).posts(request: request, isPulled: false).map(\.text) == ["AI 3", "AI 2", "AI 1"])
+        #expect(server.receivedRequests.count == 3)
+    }
+
+    /// 引っ張って更新した時に、上限に達した答えか通信の失敗なら、投稿は増えも減りもせず、失敗にもならない。
+    @Test func pullingWhenLimitReachedOrFailingKeepsPosts() async throws {
+        for answer in [GutPostAnswer.limitReached, nil] {
+            let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1"), post(text: "AI 2")]))
+            let gutPostSource = source(server: server, cache: temporaryCache())
+            let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+            let posts = try await gutPostSource.posts(request: request, isPulled: false)
+            server.gutPostAnswer = answer
+            #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.id) == posts.map(\.id))
+            #expect(server.receivedRequests.count == 2)
+        }
+    }
+
+    /// 1 分の間に引っ張って更新できるのは 6 回まで。7 回目はサーバーを呼ばず、投稿は増えも減りもせず、失敗にもならない。最初の回から 60 秒たつと、また足せる。
+    @Test func pullingMoreThanSixTimesInOneMinuteDoesNotCallServer() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 0")]))
+        var gutPostSource = source(server: server, cache: temporaryCache())
+        _ = try await gutPostSource.posts(request: request, isPulled: false)
+        let firstPulledDateTime = startOfToday.addingTimeInterval(12 * 60 * 60)
+        for number in 1...6 {
+            gutPostSource.now = { firstPulledDateTime.addingTimeInterval(TimeInterval(number - 1)) }
+            server.gutPostAnswer = .posts([post(text: "AI \(number)")])
+            #expect(try await gutPostSource.posts(request: request, isPulled: true).count == number + 1)
+        }
+        server.gutPostAnswer = .posts([post(text: "AI 7")])
+        let sixPulledTexts = ["AI 6", "AI 5", "AI 4", "AI 3", "AI 2", "AI 1", "AI 0"]
+        // 断った回は数えないため、59.9 秒に断られた直後の 60 秒には始められる
+        for seconds in [6, 59.9] {
+            gutPostSource.now = { firstPulledDateTime.addingTimeInterval(seconds) }
+            #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == sixPulledTexts)
+        }
+        #expect(server.receivedRequests.count == 7)
+        gutPostSource.now = { firstPulledDateTime.addingTimeInterval(60) }
+        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 7"] + sixPulledTexts)
+        #expect(server.receivedRequests.count == 8)
+    }
+
+    /// 引きすぎてサーバーを呼ばない間も、記録が変わってから画面を開いた時はサーバーを呼ぶ。引きすぎた回の依頼は、受け取ったものとして覚えない。
+    @Test func openingWithChangedRequestCallsServerWhilePullIsLimited() async throws {
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1")]))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        for _ in 1...6 {
+            _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: true)
+        }
+        server.gutPostAnswer = .posts([post(text: "AI 2")])
+        let changedRequest = GutPostRequest(meals: [], walkMinutes: 20, stool: nil)
+        #expect(try await gutPostSource.posts(request: changedRequest, isPulled: true).map(\.text) == ["AI 1"])
+        #expect(try await gutPostSource.posts(request: changedRequest, isPulled: false).map(\.text) == ["AI 2", "AI 1"])
+        #expect(server.receivedRequests.count == 7)
+    }
+
+    /// その日の投稿をまだ受け取れていない時に引きすぎると、サーバーを呼ばずに同梱の見本を出す。
+    @Test func pullingTooOftenWithoutReceivedPostsShowsSamples() async throws {
+        let server = CountingKingramServer(gutPostAnswer: nil)
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        for _ in 1...7 {
+            #expect(try await !gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: true).isEmpty)
+        }
+        #expect(server.receivedRequests.count == 6)
+    }
+
+    /// 端末の時計が戻された時は、戻す前に引いた回を数えず、サーバーを呼べる。
+    @Test func pullsRecordedAfterCurrentTimeAreNotCounted() {
+        let cache = temporaryCache()
+        for _ in 1...6 {
+            #expect(cache.reservePull(dateTime: startOfToday.addingTimeInterval(60 * 60)))
+        }
+        #expect(!cache.reservePull(dateTime: startOfToday.addingTimeInterval(60 * 60)))
+        #expect(cache.reservePull(dateTime: startOfToday))
+    }
+
+    /// 既にある投稿と同じ本文の投稿は足さない。足す投稿の時刻は、既にある一番前の投稿より古くならない。
+    @Test func addedPostsAreNotDuplicatedAndNotOlderThanExistingPosts() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        var firstPost = post(text: "AI 1")
+        firstPost.postedDateTime = startOfToday.addingTimeInterval(600)
+        let server = CountingKingramServer(gutPostAnswer: .posts([firstPost]))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        _ = try await gutPostSource.posts(request: request, isPulled: false)
+        var newerPost = post(text: "AI 2")
+        newerPost.postedDateTime = startOfToday.addingTimeInterval(660)
+        // post(text:) の時刻は今日の 0 時で、firstPost より古い
+        server.gutPostAnswer = .posts([newerPost, post(text: "AI 3"), post(text: "AI 1")])
+        let posts = try await gutPostSource.posts(request: request, isPulled: true)
+        #expect(posts.map(\.text) == ["AI 2", "AI 3", "AI 1"])
+        #expect(posts.map(\.postedDateTime) == [660, 600, 600].map { startOfToday.addingTimeInterval($0) })
+    }
+
+    /// 1 回の答えの中に同じ本文の投稿が重なっていても、最初の 1 件だけを足す。その日の最初の受け取りでも、引っ張って足す時でも同じ。
+    @Test func samePostsInOneAnswerAreAddedOnce() async throws {
+        let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1"), post(text: "AI 1"), post(text: "AI 2")]))
+        let gutPostSource = source(server: server, cache: temporaryCache())
+        #expect(try await gutPostSource.posts(request: request, isPulled: false).map(\.text) == ["AI 1", "AI 2"])
+        server.gutPostAnswer = .posts([post(text: "AI 3"), post(text: "AI 4"), post(text: "AI 3")])
+        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 3", "AI 4", "AI 1", "AI 2"])
+    }
+
+    /// 受け取りの途中に置き場所が捨てられ、捨てた後の投稿がまだ無い時も、1 回の答えの中で重なった同じ本文は 1 件だけ返す。
+    @Test func samePostsInAnswerDiscardedWhileReceivingAreReturnedOnce() async throws {
+        let cache = temporaryCache()
+        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1"), post(text: "AI 1"), post(text: "AI 2")]))
+        server.onGenerate = { cache.clear() }
+        #expect(
+            try await source(server: server, cache: cache).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: true).map(\.text)
+                == ["AI 1", "AI 2"])
+        #expect(cache.read() == nil)
+    }
+
+    /// 上限に達した答えと通信の失敗の時は、その日に受け取った投稿を出す。
     @Test func limitReachedOrFailureShowsTodaysLastPosts() async throws {
         for answer in [GutPostAnswer.limitReached, nil] {
             let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "前の投稿")]))
-            let source = source(server: server, cache: temporaryCache())
-            _ = try await source.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil))
+            let gutPostSource = source(server: server, cache: temporaryCache())
+            _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false)
             server.gutPostAnswer = answer
-            #expect(try await source.posts(request: GutPostRequest(meals: [], walkMinutes: 20, stool: nil)).map(\.text) == ["前の投稿"])
+            #expect(try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 20, stool: nil), isPulled: false).map(\.text) == ["前の投稿"])
         }
     }
 
@@ -345,7 +547,7 @@ struct ServerFeatureTests {
     @Test func limitReachedOrFailureWithoutTodaysPostsShowsSamples() async throws {
         let sampleIDs = Set(samplePosts.map(\.id))
         for server in [CountingKingramServer(gutPostAnswer: .limitReached), CountingKingramServer(gutPostAnswer: nil), nil] {
-            let posts = try await source(server: server, cache: temporaryCache()).posts(request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil))
+            let posts = try await source(server: server, cache: temporaryCache()).posts(request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil), isPulled: false)
             #expect(posts.count == 3)
             #expect(Set(posts.map(\.id)).isSubset(of: sampleIDs))
         }

@@ -5,8 +5,8 @@ import Foundation
 protocol KingramServer {
     /// 写真 (JPEG) に写っている食材の候補を返す (`analyzeMealPhoto`)
     func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer
-    /// その日の記録の一部から、菌たちの投稿を作ってもらう (`generateGutPosts`)
-    func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer
+    /// その日の記録の一部から、菌たちの投稿を作ってもらう (`generateGutPosts`)。`previousGenerationCount` はその日に既に作ってもらった回数で、サーバーは回数ごとに違う話題で書かせる (issue #105)
+    func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer
     /// 自分の腸の公開の状態を返す (`fetchMyPublicGut`)
     func fetchMyPublicGut() async throws -> MyPublicGut
     /// 自分の腸を公開し、フォローの ID を返す (`publishGut`)

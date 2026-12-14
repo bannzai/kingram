@@ -20,7 +20,7 @@ enum GutSNSFeed: String, CaseIterable, Identifiable {
     }
 }
 
-/// 腸内SNSの画面。上の切り替えで「自分の腸」と「フォロー中」の投稿をタイムラインに並べ、引っ張って更新すると受け取り直す。
+/// 腸内SNSの画面。上の切り替えで「自分の腸」と「フォロー中」の投稿をタイムラインに並べ、引っ張って更新すると、自分の腸は新しい投稿を上に足し、フォロー中は受け取り直す。
 /// 自分の腸の投稿は、その日の記録をもとにアプリの入口が environment で渡す `GutPostSource` から受け取る (issue #29)。
 /// フォロー中はサーバーから受け取り、誰の腸かの名前は出さない (issue #30)。サーバーが無いビルドでは切り替えを出さない。
 struct GutSNSScreen: View {
@@ -106,10 +106,10 @@ struct GutSNSScreen: View {
             }
         }
         .refreshable {
-            await load()
+            await load(isPulled: true)
         }
         .task(id: selectedFeed) {
-            await load()
+            await load(isPulled: false)
         }
         .task(id: invitationInbox.followCode) {
             guard let followCode = invitationInbox.followCode else { return }
@@ -151,14 +151,15 @@ struct GutSNSScreen: View {
         }
     }
 
-    /// 選んでいる切り替えの投稿を受け取り直す
-    private func load() async {
+    /// 選んでいる切り替えの投稿を受け取り直す。`isPulled` は利用者が引っ張って更新した時に true で、自分の腸の投稿を足す (フォロー中は AI を呼ばないため、どちらでも同じ)
+    private func load(isPulled: Bool) async {
         switch selectedFeed {
         case .mine:
             await timeline.load(
                 source: gutPostSource,
                 request: gutSNSPostRequest(
-                    meals: meals, walks: walks, stools: stools, day: dayInterval(date: .now, calendar: .current), master: master, tuning: tuningStore.tuning))
+                    meals: meals, walks: walks, stools: stools, day: dayInterval(date: .now, calendar: .current), master: master, tuning: tuningStore.tuning),
+                isPulled: isPulled)
         case .following:
             if let server {
                 await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)

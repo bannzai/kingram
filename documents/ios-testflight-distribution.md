@@ -33,7 +33,7 @@
 
 - 手動署名。`project.pbxproj` の Release・実機向けの `PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]` と、workflow の ExportOptions の `provisioningProfiles` の profile 名を一致させる
 - profile を発行し直す時は、アプリ本体と Widget の 2 枚をまとめて発行し直し、environment の secret (`IOS_PROVISIONING_PROFILE_BASE64`・`IOS_WIDGET_PROVISIONING_PROFILE_BASE64`) を両方更新する。片方だけだと次の archive が失敗する
-- App ID の Capability (App Attest・App Group・Private Cloud Compute) を変えた時も、2 枚を発行し直す。Private Cloud Compute は App Store Connect API では有効にできず、`fastlane spaceauth` のセッションで有効にする (castle の ios-deploy-actions skill の `scripts/app-id-capabilities.sh`)
+- App ID の Capability (App Attest・App Group・Private Cloud Compute・HealthKit) を変えた時も、2 枚を発行し直す。Private Cloud Compute は App Store Connect API では有効にできず、`fastlane spaceauth` のセッションで有効にする (castle の ios-deploy-actions skill の `scripts/app-id-capabilities.sh`)
 - チーム ID はリポジトリに書かず、environment の secret `APPLE_TEAM_ID` から読む
 
 ## Firebase の設定ファイル

@@ -124,6 +124,29 @@ final class ServerFeatureUITests: XCTestCase {
         attachScreenshot(app: app, name: "gut-sns-ai-posts")
     }
 
+    /// 記録を変えずに引っ張って更新すると、前の投稿が残ったまま新しい投稿が足される。ほかのタブから戻っただけでは増えない。画面を添付する。
+    @MainActor
+    func testPullToRefreshAddsServerPosts() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
+        XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: timeout), "AI の投稿が並ばない")
+        openTab(app: app, title: "記録")
+        openTab(app: app, title: "腸内SNS")
+        // 3 秒: 投稿が増えないことを確かめる待ち。差し替えのサーバーは端末の中ですぐに答えるため、増えるならこの間に増える
+        XCTAssertFalse(posts.element(boundBy: 1).waitForExistence(timeout: 3), "タブを開き直しただけで投稿が増えた")
+
+        // 5 秒: 引っ張っても更新が始まらなかった時に、待ち切らずに次の回で引き直すため、timeout より短くする
+        recordRepeatedOperation(
+            elementName: "腸内SNS の scrollViews.firstMatch (引っ張って投稿を足す)",
+            operationCount: pullToRefresh(app: app) { posts.element(boundBy: 1).waitForExistence(timeout: 5) })
+        XCTAssertGreaterThanOrEqual(posts.count, 2, "引っ張っても投稿が増えない")
+        XCTAssertTrue(posts.element(boundBy: 0).label.contains("回目"), "足した投稿が一番上に無い: \(posts.element(boundBy: 0).label)")
+        XCTAssertFalse(posts.element(boundBy: posts.count - 1).label.contains("回目"), "前の投稿が残っていない: \(posts.element(boundBy: posts.count - 1).label)")
+        XCTAssertFalse(element(app: app, identifier: "gut_sns_failed").exists, "失敗の表示が出ている")
+        attachScreenshot(app: app, name: "gut-sns-pulled")
+    }
+
     /// `launchArgument` のサーバーで腸内SNS を開き、その日に受け取った投稿が無いため、同梱の見本の投稿 (既定の 12 件) が並ぶことを確かめる
     @MainActor
     private func assertSamplePostsShown(launchArgument: String) {

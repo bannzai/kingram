@@ -65,15 +65,15 @@
             }
         }
 
-        /// 答え方に従って、決まった投稿 1 件・上限・失敗を返す
-        func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer {
+        /// 答え方に従って、決まった投稿 1 件・上限・失敗を返す。その日の 2 回目からは、本文の後ろに何回目かを付ける (引っ張って更新で足されたことを UI テストで見分けるため)
+        func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer {
             switch aiAnswerMode {
             case .answer:
                 return .posts([
                     GutPost(
                         id: UUID(),
                         author: GutPostAuthor(name: "ビフィズス菌@意識高い系", handle: "bifido", bacteriumID: nil),
-                        text: Self.generatedPostText,
+                        text: Self.generatedPostText + (previousGenerationCount == 0 ? "" : " \(previousGenerationCount + 1) 回目"),
                         postedDateTime: Date())
                 ])
             case .limitReached: return .limitReached
