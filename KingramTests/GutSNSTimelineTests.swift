@@ -506,15 +506,25 @@ struct GutSNSTimelineTests {
     }
 
     /// 引っ張っていない受け取りの途中に、別の種類の `source` で同じ依頼の受け取りを始めた時は、合流せずに後の `source` の投稿を出す (開発者メニューでモデルを切り替えた時)
+    // timeLimit: 合流の条件を壊すと後の受け取りが先の受け取りを待ち続けるため、1 分で取り消して失敗にする (取り消されると待ちをやめ、止まっている受け取りを失敗で終わらせる)
     @Test(.timeLimit(.minutes(1))) func loadDoesNotJoinInFlightReceivingOfOtherSourceType() async {
         let gated = GatedGutPostSource(returnsAllPostsOfDay: true)
         let timeline = GutSNSTimeline()
         let laterPosts = [makePost(handle: "later", minutesAgo: 0)]
         let earlier = Task { await timeline.load(source: gated, request: walkGutPostRequest(minutes: 10), isPulled: false) }
         await gated.waitUntilWaiting(count: 1)
-        await timeline.load(source: FixedGutPostSource(fixedPosts: laterPosts), request: walkGutPostRequest(minutes: 10), isPulled: false)
+        let later = Task { await timeline.load(source: FixedGutPostSource(fixedPosts: laterPosts), request: walkGutPostRequest(minutes: 10), isPulled: false) }
+        while loadedPostIDs(phase: timeline.phase) != laterPosts.map(\.id) && !Task.isCancelled {
+            await Task.yield()
+        }
+        guard !Task.isCancelled else {
+            gated.failUnfinishedCalls()
+            Issue.record("別の種類の source の受け取りに合流し、後の source の投稿が出なかった")
+            return
+        }
         gated.finish(callIndex: 0, result: .success([makePost(handle: "earlier", minutesAgo: 1)]))
         await earlier.value
+        await later.value
         #expect(loadedPostIDs(phase: timeline.phase) == laterPosts.map(\.id))
     }
 
