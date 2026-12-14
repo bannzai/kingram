@@ -73,7 +73,7 @@ struct GutPostPrefetcher: View {
 /// 量の直しと記録の削除だけの時も nil を返す (食べたものは量を入れずに記録して後から量を入れるため、直すたびに受け取ると記録 1 件で AI を 2 回呼ぶため)
 func addedRecordGutPostRequest(compared: [DateInterval: GutPostRequest], new: [DateInterval: GutPostRequest]) -> [DateInterval: GutPostRequest]? {
     guard compared.keys == new.keys, let comparedRequest = compared.values.first, let newRequest = new.values.first else { return nil }
-    return hasAddedRecord(compared: comparedRequest, new: newRequest) ? new : nil
+    return comparedRequest != newRequest ? new : nil
 }
 
 /// `new` に、`compared` に無い記録があるかを返す。食べたものは件数、歩いた記録は分数の合計、お通じは旅立った菌の数が増えたことで見る。

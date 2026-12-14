@@ -65,7 +65,6 @@ import Observation
         } catch {
             return
         }
-        guard latestLoadNumber == loadNumberBeforeDelay || latestRequest != request else { return }
         let nowAfterDelay = now()
         guard requestDay.start <= nowAfterDelay, nowAfterDelay < requestDay.end else { return }
         await load(source: source, request: request)
