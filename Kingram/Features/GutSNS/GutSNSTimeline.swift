@@ -55,7 +55,7 @@ import Observation
     /// `latestLoadNumber` が `loadNumber` だった時より後に、`request` の `load(source:request:)` が始まったかを返す。
     /// 番号も見るのは、それより前に同じ依頼を受け取っていたこと (記録を消して同じものを足し直した時) と見分けるため
     func hasStartedLoading(request: GutPostRequest, after loadNumber: Int) -> Bool {
-        latestLoadNumber != loadNumber && latestRequest == request
+        latestRequest == request
     }
 
     /// `delay` 待ってから `load(source:request:)` で `request` の投稿を受け取る。記録が変わった時に、腸内SNS の画面を開く前に呼ぶ。
