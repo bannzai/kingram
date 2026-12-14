@@ -405,8 +405,39 @@ struct GutSNSTimelineTests {
         #expect(loadedPostIDs(phase: timeline.phase) == posts.map(\.id))
     }
 
+    /// 引っ張って更新した受け取りの途中に、同じ依頼で画面を開いた時は、合流せずに `source` をもう 1 回呼ぶ
+    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、CI のジョブの制限時間まで走らせずに落とす
+    @Test(.timeLimit(.minutes(1))) func openingDoesNotJoinInFlightPullOfSameRequest() async {
+        let source = GatedGutPostSource(returnsAllPostsOfDay: true)
+        let timeline = GutSNSTimeline()
+        let pull = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10), isPulled: true) }
+        await source.waitUntilWaiting(count: 1)
+        let opening = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10), isPulled: false) }
+        await source.waitUntilWaiting(count: 2)
+        let posts = [makePost(handle: "pulled", minutesAgo: 0)]
+        source.finish(callIndex: 0, result: .success(posts))
+        source.finish(callIndex: 1, result: .success(posts))
+        await pull.value
+        await opening.value
+        #expect(source.waitingCalls.count == 2)
+    }
+
+    /// 引っ張っていない受け取りの途中に、別の種類の `source` で同じ依頼の受け取りを始めた時は、合流せずに後の `source` の投稿を出す (開発者メニューでモデルを切り替えた時)
+    @Test(.timeLimit(.minutes(1))) func loadDoesNotJoinInFlightReceivingOfOtherSourceType() async {
+        let gated = GatedGutPostSource(returnsAllPostsOfDay: true)
+        let timeline = GutSNSTimeline()
+        let laterPosts = [makePost(handle: "later", minutesAgo: 0)]
+        let earlier = Task { await timeline.load(source: gated, request: walkGutPostRequest(minutes: 10), isPulled: false) }
+        await gated.waitUntilWaiting(count: 1)
+        await timeline.load(source: FixedGutPostSource(fixedPosts: laterPosts), request: walkGutPostRequest(minutes: 10), isPulled: false)
+        gated.finish(callIndex: 0, result: .success([makePost(handle: "earlier", minutesAgo: 1)]))
+        await earlier.value
+        #expect(loadedPostIDs(phase: timeline.phase) == laterPosts.map(\.id))
+    }
+
     /// 先読みの受け取りの途中に、同じ依頼で引っ張って更新した時は、合流せずに `source` をもう 1 回呼ぶ (引っ張って更新すると投稿を足すため)
-    @Test func pullDoesNotJoinInFlightPrefetchOfSameRequest() async {
+    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、CI のジョブの制限時間まで走らせずに落とす
+    @Test(.timeLimit(.minutes(1))) func pullDoesNotJoinInFlightPrefetchOfSameRequest() async {
         let source = GatedGutPostSource(returnsAllPostsOfDay: true)
         let timeline = GutSNSTimeline()
         let pulledPosts = [makePost(handle: "pulled", minutesAgo: 0), makePost(handle: "prefetched", minutesAgo: 1)]
