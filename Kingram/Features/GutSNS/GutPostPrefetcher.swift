@@ -28,9 +28,11 @@ struct GutPostPrefetcher: View {
     /// アプリを開いた後に記録を足して変わった依頼を、依頼を作った日の区間をキーにして持つ。足した記録が無い時は nil で、受け取らない (待っていた先読みも取り消す)。
     /// 日もキーに含めるのは、前の日と同じ内容の依頼を今日作った時も、受け取りを始め直すため (`.task(id:)` が値の変化で始め直す)
     @State private var changedDayRequest: [DateInterval: GutPostRequest]?
-    /// `changedDayRequest` を、足した記録があるかを見るために比べた相手の依頼。
+    /// `changedDayRequest` を、足した記録があるかを見るために比べた相手の依頼。先読みしない時 (`changedDayRequest` が nil) は nil。
     /// 先読みの待ちの間の変化は、直前の依頼ではなくこの依頼と比べる (記録を足してすぐ量を入れた時に、足した分の先読みを残すため)
     @State private var comparedDayRequest: [DateInterval: GutPostRequest]?
+    /// `changedDayRequest` を決めた時の `timeline.latestLoadNumber`。先読みがまだ待っているかを、その後に受け取りが始まったかで見分けるために使う
+    @State private var changedLoadNumber = 0
 
     /// 見た目は無く、記録を足して依頼が変わるたびに受け取りを始める。続けて変わった時は前の受け取りの待ちを取り消す (`.task(id:)` が前の task を取り消す)
     var body: some View {
@@ -38,9 +40,13 @@ struct GutPostPrefetcher: View {
             .onChange(
                 of: [today: gutSNSPostRequest(meals: meals, walks: walks, stools: stools, day: today, master: master, tuning: tuningStore.tuning)]
             ) { old, new in
-                let compared = comparedGutPostRequest(old: old, waiting: changedDayRequest, waitingCompared: comparedDayRequest, latestRequest: timeline.latestRequest)
+                let compared = comparedGutPostRequest(
+                    old: old, waitingCompared: comparedDayRequest,
+                    // false: 先読みを始めていない時。この時は waitingCompared も nil で、どちらの値でも old と比べる
+                    hasStartedLoading: changedDayRequest?.values.first.map { timeline.hasStartedLoading(request: $0, after: changedLoadNumber) } ?? false)
                 changedDayRequest = addedRecordGutPostRequest(compared: compared, new: new)
-                comparedDayRequest = compared
+                comparedDayRequest = changedDayRequest == nil ? nil : compared
+                changedLoadNumber = timeline.latestLoadNumber
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
@@ -70,7 +76,7 @@ struct GutPostPrefetcher: View {
 /// 先読みの画面が見ている「日の区間をキーにしたその日の依頼」が `compared` から `new` に変わり、その日の記録が足されている時に、先読みする日の区間と依頼 (`new`) を返す。
 /// 2 つの日が違う時 (日付が変わった時の評価) は nil を返し、比較の基準を新しい日に移すだけにする。
 /// 日付が変わると、今日の記録が変わっていなくても今日の依頼は前の日の依頼と違って見えるため。
-/// 量の直しと記録の削除だけの時も nil を返す (食べたものは量を入れずに記録して後から量を入れるため、直すたびに受け取ると記録 1 件で AI を 2 回呼ぶため)
+/// 量の直しと記録の削除だけの時も nil を返す (食べたものは量を入れずに記録して後から量を入れる。直すたびに先読みすると、その日に腸内SNS を開かない人の分まで AI を呼ぶため)
 func addedRecordGutPostRequest(compared: [DateInterval: GutPostRequest], new: [DateInterval: GutPostRequest]) -> [DateInterval: GutPostRequest]? {
     guard compared.keys == new.keys, let comparedRequest = compared.values.first, let newRequest = new.values.first else { return nil }
     return hasAddedRecord(compared: comparedRequest, new: newRequest) ? new : nil
@@ -86,15 +92,15 @@ private func hasAddedRecord(compared: GutPostRequest, new: GutPostRequest) -> Bo
 }
 
 /// 足した記録があるかを見るために、変わった後の依頼と比べる相手を返す。
-/// `old` は変わる直前の依頼、`waiting` は最後に始めた先読みの依頼、`waitingCompared` はその先読みを始めた時に比べた相手、`latestRequest` はタイムラインが最後に受け取り始めた依頼。
-/// 先読みがまだ待っている (`waiting` を受け取り始めていない) 時は `waitingCompared`、それ以外は `old` を返す
+/// `old` は変わる直前の依頼、`waitingCompared` は最後に始めた先読みが比べた相手 (先読みを始めていない時は nil)、`hasStartedLoading` はその先読みの依頼をもう受け取り始めたか。
+/// 先読みがまだ待っている時は `waitingCompared`、それ以外は `old` を返す
 func comparedGutPostRequest(
-    old: [DateInterval: GutPostRequest], waiting: [DateInterval: GutPostRequest]?, waitingCompared: [DateInterval: GutPostRequest]?, latestRequest: GutPostRequest?
+    old: [DateInterval: GutPostRequest], waitingCompared: [DateInterval: GutPostRequest]?, hasStartedLoading: Bool
 ) -> [DateInterval: GutPostRequest] {
-    guard let waiting, let waitingCompared, waiting.values.first != latestRequest else { return old }
+    guard let waitingCompared, !hasStartedLoading else { return old }
     return waitingCompared
 }
 
 /// 記録が変わってから先読みを始めるまで待つ長さ。2 秒: 写真から記録で選んだ食材をまとめて入れた時と、続けて記録を足した時の変化を 1 回の受け取りにまとめる長さとして選んだ。実測はしていない。
-/// 待つ間に腸内SNS を開いた時は、開いた時の受け取りが先に始まり、先読みはそれに合流する (待ちはこの先読みが無い時と同じ)
+/// 待つ間に腸内SNS を開いた時は、開いた時の受け取りが先に始まり、先読みは受け取らずに終わる (待ちはこの先読みが無い時と同じ)
 let gutPostPrefetchDelay: Duration = .seconds(2)

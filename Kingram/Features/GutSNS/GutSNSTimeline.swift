@@ -17,9 +17,9 @@ import Observation
     /// 今の段階
     private(set) var phase: Phase = .loading
     /// 最後に始めた `load(source:request:)` の番号。後から始めた受け取りの結果を、先に始めた受け取りの結果で上書きしないために使う
-    private var latestLoadNumber = 0
-    /// 最後に始めた `load(source:request:)` の依頼。まだ始めていない時は nil。先読みがまだ待っているかを見分けるために使う
-    private(set) var latestRequest: GutPostRequest?
+    private(set) var latestLoadNumber = 0
+    /// 最後に始めた `load(source:request:)` の依頼。まだ始めていない時は nil
+    private var latestRequest: GutPostRequest?
     /// 受け取りの途中の依頼と、その受け取り。同じ依頼の受け取りが重なった時 (記録の後の先読みの途中に画面を開いた時) に、`source` を 2 回呼ばずにこの受け取りの答えを待つ。
     /// 受け取りは呼んだ側の取り消しで止めない (サーバーが答えた投稿は `ServerGutPostSource` が端末に置き、次に開いた時に使うため)
     private var inFlightReceiving: (request: GutPostRequest, task: Task<[GutPost]?, Never>)?
@@ -52,6 +52,12 @@ import Observation
         phase = receivedPosts.map(Phase.loaded) ?? .failed
     }
 
+    /// `latestLoadNumber` が `loadNumber` だった時より後に、`request` の `load(source:request:)` が始まったかを返す。
+    /// 番号も見るのは、それより前に同じ依頼を受け取っていたこと (記録を消して同じものを足し直した時) と見分けるため
+    func hasStartedLoading(request: GutPostRequest, after loadNumber: Int) -> Bool {
+        latestLoadNumber != loadNumber && latestRequest == request
+    }
+
     /// `delay` 待ってから `load(source:request:)` で `request` の投稿を受け取る。記録が変わった時に、腸内SNS の画面を開く前に呼ぶ。
     /// `requestDay` は `request` を作った日の区間。
     /// 待つ間に取り消された時 (続けて記録が変わり、次の先読みに置き換わった時) は受け取らない。続けて入った記録をまとめて 1 回の受け取りにするため。
@@ -65,7 +71,7 @@ import Observation
         } catch {
             return
         }
-        guard latestLoadNumber == loadNumberBeforeDelay || latestRequest != request else { return }
+        guard !hasStartedLoading(request: request, after: loadNumberBeforeDelay) else { return }
         let nowAfterDelay = now()
         guard requestDay.start <= nowAfterDelay, nowAfterDelay < requestDay.end else { return }
         await load(source: source, request: request)

@@ -306,8 +306,7 @@ struct GutSNSTimelineTests {
     /// 先読みの待ちの間の変化は、待ち始める前の依頼と比べる。足してすぐ量を入れた時は量の入った依頼を先読みし、足してすぐ消した時は先読みしない。
     @Test func changesWhileWaitingAreComparedWithRequestBeforeWaiting() {
         let compared = comparedGutPostRequest(
-            old: [testDay: mealsGutPostRequest(grams: [nil])], waiting: [testDay: mealsGutPostRequest(grams: [nil])], waitingCompared: [testDay: emptyGutPostRequest],
-            latestRequest: nil)
+            old: [testDay: mealsGutPostRequest(grams: [nil])], waitingCompared: [testDay: emptyGutPostRequest], hasStartedLoading: false)
         #expect(compared == [testDay: emptyGutPostRequest])
         #expect(addedRecordGutPostRequest(compared: compared, new: [testDay: mealsGutPostRequest(grams: [100])]) == [testDay: mealsGutPostRequest(grams: [100])])
         #expect(addedRecordGutPostRequest(compared: compared, new: [testDay: emptyGutPostRequest]) == nil)
@@ -316,15 +315,27 @@ struct GutSNSTimelineTests {
     /// 先読みを始めていない時と、先読みの依頼をもう受け取り始めた時の変化は、直前の依頼と比べる。
     @Test func changesAfterReceivingStartedAreComparedWithPreviousRequest() {
         let old = [testDay: mealsGutPostRequest(grams: [nil])]
-        #expect(comparedGutPostRequest(old: old, waiting: nil, waitingCompared: nil, latestRequest: nil) == old)
-        #expect(
-            comparedGutPostRequest(old: old, waiting: old, waitingCompared: [testDay: emptyGutPostRequest], latestRequest: mealsGutPostRequest(grams: [nil])) == old)
+        #expect(comparedGutPostRequest(old: old, waitingCompared: nil, hasStartedLoading: false) == old)
+        #expect(comparedGutPostRequest(old: old, waitingCompared: [testDay: emptyGutPostRequest], hasStartedLoading: true) == old)
+    }
+
+    /// 受け取りが始まったかは、番号を控えた後に始まった、同じ依頼の受け取りだけで見る。前に同じ依頼を受け取っていても (記録を消して同じものを足し直した時)、始まったとみなさない。
+    @Test func hasStartedLoadingIgnoresEarlierLoadOfSameRequest() async {
+        let timeline = GutSNSTimeline()
+        let source = FixedGutPostSource(fixedPosts: [])
+        await timeline.load(source: source, request: walkGutPostRequest(minutes: 10))
+        let loadNumber = timeline.latestLoadNumber
+        #expect(!timeline.hasStartedLoading(request: walkGutPostRequest(minutes: 10), after: loadNumber))
+        await timeline.load(source: source, request: walkGutPostRequest(minutes: 10))
+        #expect(timeline.hasStartedLoading(request: walkGutPostRequest(minutes: 10), after: loadNumber))
+        #expect(!timeline.hasStartedLoading(request: walkGutPostRequest(minutes: 20), after: loadNumber))
     }
 
     /// 先読みの待ちの間に同じ依頼で画面を開いた受け取りが終わっていたら、先読みは `source` を呼ばない。違う依頼の受け取りだった時は呼ぶ。
     @Test(arguments: [(10, 1), (20, 2)])
     func prefetchSkipsWhenSameRequestWasLoadedWhileWaiting(openedWalkMinutes: Int, expectedCallCount: Int) async {
-        let source = GatedGutPostSource()
+        // 呼ばれた回数は、返していない結果の残りから数える
+        let source = SequencedGutPostSource(results: [.success([]), .success([])])
         let timeline = GutSNSTimeline()
         // 0.5 秒: 下の受け取りが、待ちの間に始まって終わる長さ
         let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .milliseconds(500), now: { testDay.start }) }
@@ -332,16 +343,9 @@ struct GutSNSTimelineTests {
         for _ in 0..<20 {
             await Task.yield()
         }
-        let open = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: openedWalkMinutes)) }
-        await source.waitUntilWaiting(count: 1)
-        source.finish(callIndex: 0, result: .success([]))
-        await open.value
-        if expectedCallCount == 2 {
-            await source.waitUntilWaiting(count: 2)
-            source.finish(callIndex: 1, result: .success([]))
-        }
+        await timeline.load(source: source, request: walkGutPostRequest(minutes: openedWalkMinutes))
         await prefetch.value
-        #expect(source.waitingCalls.count == expectedCallCount)
+        #expect(source.results.count == 2 - expectedCallCount)
     }
 
     /// 先読みの受け取りの途中に、同じ依頼で画面を開いた時の受け取りが始まっても、`source` は 1 回だけ呼ばれ、どちらも同じ投稿を受け取る。
@@ -424,6 +428,17 @@ struct GutSNSTimelineTests {
         await timeline.load(source: source, request: walkGutPostRequest(minutes: 30))
         await timeline.load(source: source, request: walkGutPostRequest(minutes: 30))
         #expect(server.receivedRequests == [10, 20, 30].map { walkGutPostRequest(minutes: $0) })
+    }
+
+    /// 先読みの後に量を入れてから腸内SNS の画面を開いて引っ張って更新すると、サーバーの呼び出しは先読みの 1 回と、開いた時の量の入った依頼の 1 回だけになる。
+    @Test func openingAfterEditingGramsCallsServerOnce() async {
+        let server = CountingKingramServer(gutPostAnswer: .posts([makePost(handle: "server", minutesAgo: 1)]))
+        let source = serverSource(server: server)
+        let timeline = GutSNSTimeline()
+        await timeline.prefetch(source: source, request: mealsGutPostRequest(grams: [nil]), requestDay: testDay, delay: .zero, now: { testDay.start })
+        await timeline.load(source: source, request: mealsGutPostRequest(grams: [100]))
+        await timeline.load(source: source, request: mealsGutPostRequest(grams: [100]))
+        #expect(server.receivedRequests == [mealsGutPostRequest(grams: [nil]), mealsGutPostRequest(grams: [100])])
     }
 
     /// 待った後の今が依頼を作った日の外 (日付が変わった後) の時は、前の日の記録を次の日の投稿にしないため `source` を呼ばず、段階も変えない。
