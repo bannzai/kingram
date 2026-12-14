@@ -65,6 +65,8 @@ private final class GatedGutPostSource: GutPostSource {
     let returnsAllPostsOfDay: Bool
     /// 呼ばれた順の、止まっている受け取り
     private(set) var waitingCalls: [CheckedContinuation<[GutPost], any Error>] = []
+    /// `waitingCalls` のうち、もう結果を渡した受け取りの番号 (0 始まり)
+    private var finishedCallIndices: Set<Int> = []
 
     /// その日の投稿の全部を返すかを決めて作る。止まっている受け取りを覚えるため class にしており、class には memberwise init が無いため書いた
     init(returnsAllPostsOfDay: Bool) {
@@ -81,13 +83,23 @@ private final class GatedGutPostSource: GutPostSource {
     /// `callIndex` 番目 (0 始まり) に呼ばれた受け取りに `result` を渡して再開させる
     func finish(callIndex: Int, result: Result<[GutPost], FailingGutPostSource.Failure>) {
         waitingCalls[callIndex].resume(with: result.mapError { $0 as any Error })
+        finishedCallIndices.insert(callIndex)
     }
 
-    /// 止まっている受け取りが `count` 件になるまで待つ
-    func waitUntilWaiting(count: Int) async {
-        while waitingCalls.count < count {
+    /// まだ結果を渡していない受け取りすべてに失敗を渡して再開させる。待ちが取り消された後に、止まったままの受け取りを残さないために使う
+    func failUnfinishedCalls() {
+        for callIndex in waitingCalls.indices where !finishedCallIndices.contains(callIndex) {
+            finish(callIndex: callIndex, result: .failure(FailingGutPostSource.Failure()))
+        }
+    }
+
+    /// 止まっている受け取りが `count` 件になるまで待つ。`count` 件になれば true、その前にテストが取り消された時 (制限時間を過ぎた時) は false を返す
+    @discardableResult
+    func waitUntilWaiting(count: Int) async -> Bool {
+        while waitingCalls.count < count && !Task.isCancelled {
             await Task.yield()
         }
+        return waitingCalls.count >= count
     }
 }
 
@@ -406,14 +418,18 @@ struct GutSNSTimelineTests {
     }
 
     /// 引っ張って更新した受け取りの途中に、同じ依頼で画面を開いた時は、合流せずに `source` をもう 1 回呼ぶ
-    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、1 分で失敗を記録し、どのテストが原因かをログに出す (待ちは取り消しを見ないため、実行そのものは止まらない)
+    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、1 分で取り消して失敗にする (取り消されると待ちをやめ、止まっている受け取りを失敗で終わらせる)
     @Test(.timeLimit(.minutes(1))) func openingDoesNotJoinInFlightPullOfSameRequest() async {
         let source = GatedGutPostSource(returnsAllPostsOfDay: true)
         let timeline = GutSNSTimeline()
         let pull = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10), isPulled: true) }
         await source.waitUntilWaiting(count: 1)
         let opening = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10), isPulled: false) }
-        await source.waitUntilWaiting(count: 2)
+        guard await source.waitUntilWaiting(count: 2) else {
+            source.failUnfinishedCalls()
+            Issue.record("引っ張って更新した受け取りに合流し、source を 2 回目に呼ばなかった")
+            return
+        }
         let posts = [makePost(handle: "pulled", minutesAgo: 0)]
         source.finish(callIndex: 0, result: .success(posts))
         source.finish(callIndex: 1, result: .success(posts))
@@ -436,7 +452,7 @@ struct GutSNSTimelineTests {
     }
 
     /// 先読みの受け取りの途中に、同じ依頼で引っ張って更新した時は、合流せずに `source` をもう 1 回呼ぶ (引っ張って更新すると投稿を足すため)
-    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、1 分で失敗を記録し、どのテストが原因かをログに出す (待ちは取り消しを見ないため、実行そのものは止まらない)
+    // timeLimit: 合流の条件を壊すと 2 回目の呼び出しを待ち続けるため、1 分で取り消して失敗にする (取り消されると待ちをやめ、止まっている受け取りを失敗で終わらせる)
     @Test(.timeLimit(.minutes(1))) func pullDoesNotJoinInFlightPrefetchOfSameRequest() async {
         let source = GatedGutPostSource(returnsAllPostsOfDay: true)
         let timeline = GutSNSTimeline()
@@ -444,7 +460,11 @@ struct GutSNSTimelineTests {
         let prefetch = Task { await timeline.prefetch(source: source, request: walkGutPostRequest(minutes: 10), requestDay: testDay, delay: .zero, now: { testDay.start }) }
         await source.waitUntilWaiting(count: 1)
         let pull = Task { await timeline.load(source: source, request: walkGutPostRequest(minutes: 10), isPulled: true) }
-        await source.waitUntilWaiting(count: 2)
+        guard await source.waitUntilWaiting(count: 2) else {
+            source.failUnfinishedCalls()
+            Issue.record("引っ張って更新した受け取りが先読みに合流し、source を 2 回目に呼ばなかった")
+            return
+        }
         source.finish(callIndex: 0, result: .success([makePost(handle: "prefetched", minutesAgo: 1)]))
         await prefetch.value
         source.finish(callIndex: 1, result: .success(pulledPosts))
