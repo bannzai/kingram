@@ -60,9 +60,31 @@ struct FirebaseKingramServer: KingramServer {
         return response.status == "limitReached" ? .limitReached : .foodIDs(response.foodIDs ?? [])
     }
 
-    /// `request` を送り、作られた投稿を受け取る。ID が UUID でない投稿と、日時を読めない投稿は捨てる
-    func generateGutPosts(request: GutPostRequest) async throws -> GutPostAnswer {
-        let response: GutPostResponse = try await call(name: "generateGutPosts", request: request)
+    /// `generateGutPosts` に送る内容。`request` の項目に並べて `previousGenerationCount` を送る
+    nonisolated struct GutPostGenerationMessage: Encodable, Sendable {
+        /// その日の記録の一部
+        var request: GutPostRequest
+        /// その日に既に投稿を作ってもらった回数
+        var previousGenerationCount: Int
+
+        /// `request` と別の項目として送るキー
+        nonisolated enum CodingKeys: CodingKey {
+            /// `previousGenerationCount`
+            case previousGenerationCount
+        }
+
+        /// `request` の項目と `previousGenerationCount` を同じ階層に書く (配布済みのビルドが送る形に項目を足すだけにするため)
+        func encode(to encoder: any Encoder) throws {
+            try request.encode(to: encoder)
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(previousGenerationCount, forKey: .previousGenerationCount)
+        }
+    }
+
+    /// `request` と、その日に既に作ってもらった回数を送り、作られた投稿を受け取る。ID が UUID でない投稿と、日時を読めない投稿は捨てる
+    func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer {
+        let response: GutPostResponse = try await call(
+            name: "generateGutPosts", request: GutPostGenerationMessage(request: request, previousGenerationCount: previousGenerationCount))
         guard response.status != "limitReached" else { return .limitReached }
         return .posts(
             (response.posts ?? []).compactMap { post in

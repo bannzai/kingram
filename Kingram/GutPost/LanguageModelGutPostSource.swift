@@ -56,7 +56,8 @@ nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPos
     ].joined(separator: "\n")
 }
 
-/// 宿主の今日の記録 `request` を、モデルに渡す文にする (`functions/src/gut_posts.ts` の gutPostClaudeRequest の content と同じ形)
+/// 宿主の今日の記録 `request` を、モデルに渡す文にする (`functions/src/gut_posts.ts` の gutPostClaudeRequest の content のうち、その日の 1 回目の生成で渡す文と同じ形。
+/// 2 回目からの生成で足す話題の文は、前の投稿と入れ替えるこの道には要らないため入れない)
 nonisolated func gutPostPrompt(request: GutPostRequest) throws -> String {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.withoutEscapingSlashes]
@@ -112,8 +113,8 @@ struct LanguageModelGutPostSource: GutPostSource {
     /// 今の時刻
     var now: () -> Date = { Date() }
 
-    /// `request` を話題にモデルが書いた投稿のうち、残してよいものを新しい順に返す
-    func posts(request: GutPostRequest) async throws -> [GutPost] {
+    /// `request` を話題にモデルが書いた投稿のうち、残してよいものを新しい順に返す。受け取った投稿を置かないため、`isPulled` にかかわらず毎回モデルに書かせ、前の投稿と入れ替える
+    func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         guard let writer else { throw GutPostWriterError.unavailable }
         return allowedGutPosts(
             drafts: try await writer.drafts(instructions: try gutPostInstructions(bacteria: bacteria, samplePosts: samplePosts), prompt: try gutPostPrompt(request: request)),
