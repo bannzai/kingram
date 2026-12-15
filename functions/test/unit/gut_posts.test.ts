@@ -94,6 +94,8 @@ describe("keepAllowedGutPosts", () => {
           answerPost({ text: "ごぼうで便秘が治る" }),
           answerPost({ text: "免疫力アップ" }),
           answerPost({ authorName: "病院菌" }),
+          // 菌の個数は書かせない (issue #121)
+          answerPost({ text: "お通じで 12 匹が旅立ち" }),
           answerPost({ text: "今日も 発酵 日和" }),
         ],
       },
