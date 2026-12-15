@@ -155,11 +155,12 @@ def generated_foods(
     standard_rows: list[dict[str, str]], fiber_rows: list[dict[str, str]], common_food_numbers: set[str]
 ) -> tuple[list[dict], list[tuple[str, str, str]]]:
     """成分表から作る食材と、食物繊維を含むと書かれているが入れない食品 (番号・成分表の名前・理由) を返す。
-    入れるのは、調理済み流通食品類でなく、食物繊維総量が 0 より多い数の食品。1 品ずつ選んで入れた食材と同じ食品番号のものは作らない"""
+    入れるのは、調理済み流通食品類でなく、食物繊維総量が 0 より多い数の食品。1 品ずつ選んで入れた食材と同じ食品番号のものは作らない。
+    どちらも食品番号の順に返す (成分表の掲載の順は食品番号の順と一致しないため)"""
     fiber_by_number = {row["number"]: row for row in fiber_rows}
     foods = []
     excluded = []
-    for row in standard_rows:
+    for row in sorted(standard_rows, key=lambda row: row["number"]):
         if row["group"] == PREPARED_FOODS_GROUP or row["number"] in common_food_numbers:
             continue
         total = parse_amount(row["FIB-"])

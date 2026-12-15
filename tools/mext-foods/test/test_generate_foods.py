@@ -147,6 +147,21 @@ class GeneratedFoodsTests(unittest.TestCase):
         )
         self.assertEqual([number for number, _, _ in excluded], ["06003"])
 
+    def test_foods_and_excluded_are_in_food_number_order(self):
+        # 成分表の掲載の順 (01206 → 01207 → 01205 のように番号の順でない所がある) ではなく、食品番号の順に並べる
+        foods, excluded = generate_foods.generated_foods(
+            [
+                {"group": "01", "number": "01206", "name": "か", "FIB-": "1.0"},
+                {"group": "01", "number": "01207", "name": "き", "FIB-": "Tr"},
+                {"group": "01", "number": "01205", "name": "く", "FIB-": "1.0"},
+                {"group": "01", "number": "01204", "name": "け", "FIB-": "Tr"},
+            ],
+            [],
+            common_food_numbers=set(),
+        )
+        self.assertEqual([food["id"] for food in foods], ["food:mext-8-2023:01205", "food:mext-8-2023:01206"])
+        self.assertEqual([number for number, _, _ in excluded], ["01204", "01207"])
+
 
 class RealTablesTests(unittest.TestCase):
     """同梱の Master.json と、リポジトリに置いた成分表の Excel との突き合わせ"""
