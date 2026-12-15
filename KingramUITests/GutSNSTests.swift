@@ -87,6 +87,142 @@ final class GutSNSTests: XCTestCase {
         XCTAssertFalse(postElement(app: app, text: "受け取り 1 回目").exists, "タブを開き直した後も 1 回目の投稿が残っている")
     }
 
+    /// 記録してその日に AI へ送る内容が変わると、腸内SNS のタブを開く前に投稿を受け取っておく (issue #90)。
+    /// 何回目の受け取りかを本文に書く `GutPostSource` (起動引数 `-uiTestGutPostSource`) で、記録の後の先読みが 1 回目で、タブを開いた直後に
+    /// 読み込みの表示を挟まず、開いた時の受け取り直しが 2 回目になることを確かめる。先読みが呼ばれない実装では、開いた時の受け取りが 1 回目になり、
+    /// 「受け取り 2 回目」が出ずに落ちる (この source はすぐ返るため、読み込みの表示の有無だけでは先読みの有無を見分けられない)
+    @MainActor
+    func testRecordingPrefetchesPostsBeforeOpeningTab() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
+        app.launch()
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
+        navigationBar(app: app, title: "記録").buttons["developer_menu_open"].tap()
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
+        // 4 秒: 先読みの待ち (2 秒) の後に、先読みの受け取りが終わるまでの余裕
+        sleep(4)
+        openTab(app: app, title: "腸内SNS")
+        // 画面が出るのを待ってから (投稿は待たずに) 読み込みの表示が無いことを見る。画面が出る前に見ると、先読みが無くても通るため
+        XCTAssertTrue(navigationBar(app: app, title: "腸内SNS").waitForExistence(timeout: uiTestWaitTimeout), "腸内SNS の画面が出ない")
+        XCTAssertFalse(app.descendants(matching: .any)["gut_sns_loading"].exists, "記録の後に開いたのに読み込みの表示が出ている")
+        // 開いた時の受け取り直しが 2 回目になる (1 回目は記録の後の先読み。開いた時の受け取り直しはすぐ返るため、1 回目の投稿は確かめる前に入れ替わっていることがある)
+        XCTAssertTrue(
+            postElement(app: app, text: "受け取り 2 回目").waitForExistence(timeout: uiTestWaitTimeout), "開いた時の受け取り直しの投稿に入れ替わらない")
+    }
+
+    /// 1 週間前の日を今日として開いたままの先読み (開いたまま日をまたいだ状態) は、日付が変わった通知が届くと先読みの日を今日に求め直し、
+    /// その後の記録で先読みする (issue #90)。見本の記録 (今日から 6 日前まで) は 1 週間前の日の依頼を変えないため、求め直さない実装では先読みせず、
+    /// 開き直した時の受け取りが 2 回目になって「受け取り 3 回目」が出ずに落ちる
+    @MainActor
+    func testPrefetchFollowsDateChangeNotification() {
+        let app = launchAppWithCountingGutPostSource()
+        keepPrefetcherOnPreviousWeekAndAssertNotPrefetched(app: app)
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        // 2 回押す: CI の runner ではタップが効かないことがあり (issue #63)、この通知は 2 回目に何も変えないため
+        tapDeveloperMenuOperation(app: app, identifier: "developer_menu_post_significant_time_change")
+        tapDeveloperMenuOperation(app: app, identifier: "developer_menu_post_significant_time_change")
+        // 見本の記録を入れるボタンは開発者メニューの上の方にあるため、開き直して先頭から押す
+        closeDeveloperMenu(app: app)
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
+        assertPrefetchedBeforeReopeningTab(app: app, failureMessage: "日付が変わった通知の後の記録で先読みしない")
+    }
+
+    /// 1 週間前の日を今日として開いたままの先読みは、アプリが前に戻ると先読みの日を今日に求め直し、その後の記録で先読みする (issue #90)。
+    /// 落ちる理由は `testPrefetchFollowsDateChangeNotification` と同じ
+    @MainActor
+    func testPrefetchFollowsReturningToForeground() {
+        let app = launchAppWithCountingGutPostSource()
+        keepPrefetcherOnPreviousWeekAndAssertNotPrefetched(app: app)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
+        assertPrefetchedBeforeReopeningTab(app: app, failureMessage: "前に戻った後の記録で先読みしない")
+    }
+
+    /// 何回目の受け取りかを本文に書く `GutPostSource` (起動引数 `-uiTestGutPostSource`) と、保存しない記録でアプリを開き、記録の画面が出るまで待つ
+    @MainActor
+    private func launchAppWithCountingGutPostSource() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
+        app.launch()
+        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
+        return app
+    }
+
+    /// 開発者メニューで先読みの日を 1 週間前のままにし、見本の記録を入れても先読みしない (腸内SNS を開いた時の受け取りが 1 回目になる) ことを確かめてから、
+    /// 記録を全部消して記録の画面に戻る。1 週間前のままにする操作が効かなかった時に、後の確かめが今日のままの先読みで通ってしまわないため。
+    /// 記録を消すのは、日を求め直した後に見本の記録を入れて、今日の依頼を変えるため (見本の記録は何回入れても 1 組で、入れたままだと依頼が変わらない)
+    @MainActor
+    private func keepPrefetcherOnPreviousWeekAndAssertNotPrefetched(app: XCUIApplication) {
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        // 2 回押す: CI の runner ではタップが効かないことがあり (issue #63)、この操作は今の時刻から 1 週間前を求めるため 2 回目に何も変えない
+        tapDeveloperMenuOperation(app: app, identifier: "developer_menu_keep_gut_post_prefetcher_on_previous_week")
+        tapDeveloperMenuOperation(app: app, identifier: "developer_menu_keep_gut_post_prefetcher_on_previous_week")
+        // 見本の記録を入れるボタンは開発者メニューの上の方にあるため、開き直して先頭から押す
+        closeDeveloperMenu(app: app)
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
+        // 4 秒: testRecordingPrefetchesPostsBeforeOpeningTab と同じ。先読みがあれば受け取りが終わっている長さ
+        sleep(4)
+        openTab(app: app, title: "腸内SNS")
+        XCTAssertTrue(
+            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: uiTestWaitTimeout),
+            "先読みの日を 1 週間前のままにしたのに、見本の記録で先読みした (1 週間前のままにする操作が効いていない)")
+        openTab(app: app, title: "記録")
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        tapUntilMatches(
+            button: app.buttons["developer_menu_delete_all_records"],
+            observed: app.staticTexts["developer_menu_count_meals"],
+            condition: NSPredicate(format: "label == %@", "0 件"),
+            failureMessage: "記録を全部消すボタンを 3 回押しても食べたものが 0 件にならない"
+        )
+        closeDeveloperMenu(app: app)
+    }
+
+    /// 開いている開発者メニューで、押しても見た目の変わらない操作 `identifier` を、押せる所までなぞって押す
+    @MainActor
+    private func tapDeveloperMenuOperation(app: XCUIApplication, identifier: String) {
+        let button = app.buttons[identifier]
+        // 6 回: tapDeveloperMenuButton と同じ。調整値の全ての行の下にある操作まで、画面 2 枚分あまりをなぞる上限
+        for _ in 0..<6 where !(button.exists && button.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(button.exists && button.isHittable, "開発者メニューに \(identifier) が無い")
+        button.tap()
+    }
+
+    /// `keepPrefetcherOnPreviousWeekAndAssertNotPrefetched` の後の記録から先読みの待ちを過ぎて腸内SNS を開き直し、受け取りが 3 回目
+    /// (1 回目は先読みしないことを確かめた時に開いた分、2 回目は先読み) になることを確かめる
+    @MainActor
+    private func assertPrefetchedBeforeReopeningTab(app: XCUIApplication, failureMessage: String) {
+        // 4 秒: testRecordingPrefetchesPostsBeforeOpeningTab と同じ。先読みがあれば受け取りが終わっている長さ
+        sleep(4)
+        openTab(app: app, title: "腸内SNS")
+        XCTAssertTrue(postElement(app: app, text: "受け取り 3 回目").waitForExistence(timeout: uiTestWaitTimeout), failureMessage)
+    }
+
+    /// アプリを開いただけで何も記録しなければ、腸内SNS のタブを開く前に投稿を受け取らない (issue #90)。
+    /// 何回目の受け取りかを本文に書く `GutPostSource` で、先読みの待ち (2 秒) を過ぎてから開いた時の受け取りが 1 回目になることを確かめる。
+    /// アプリを開いた時の依頼でも先読みする実装では、開いた時の受け取りが 2 回目になって落ちる
+    @MainActor
+    func testOpeningAppWithoutRecordingDoesNotPrefetch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
+        app.launch()
+        XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: uiTestWaitTimeout), "記録の画面が出ない")
+        // 4 秒: testRecordingPrefetchesPostsBeforeOpeningTab と同じ。先読みがあれば受け取りが終わっている長さ
+        sleep(4)
+        openTab(app: app, title: "腸内SNS")
+        XCTAssertTrue(
+            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: uiTestWaitTimeout), "開いた時の受け取りが 1 回目でない (アプリを開いただけで先読みした)")
+    }
+
     /// 本文に `text` を含む投稿の行。投稿の行は中の文字を 1 つの要素にまとめて読み上げるため、行の label で探す
     @MainActor
     private func postElement(app: XCUIApplication, text: String) -> XCUIElement {

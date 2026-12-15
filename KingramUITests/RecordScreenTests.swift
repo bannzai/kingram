@@ -283,6 +283,35 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertFalse(element(app: app, identifier: "record_meal_amount_guide").exists, "目安の無いバナナの量を直す画面に目安が出ている")
     }
 
+    /// 食材を選んで記録した後の先読みは 1 回だけで、後から量を入れても先読みしない (issue #90)。
+    /// 何回目の受け取りかを本文に書く `GutPostSource` (起動引数 `-uiTestGutPostSource`) で、腸内SNS を開いた時の受け取りが 2 回目 (1 回目は先読み) になることを確かめる。
+    /// 量を入れた時にも先読みする実装では 3 回目になって落ちる
+    @MainActor
+    func testEditingGramsDoesNotPrefetchAgain() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", "-uiTestGutPostSource"]
+        app.launch()
+        XCTAssertTrue(element(app: app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        selectFood(app: app, query: "ごぼう", foodID: "food:mext-8-2023:06084")
+        // 4 秒: 先読みの待ち (2 秒) の後に、先読みの受け取りが終わるまでの余裕
+        sleep(4)
+        let gramsField = openMealAmountSheet(app: app)
+        gramsField.tap()
+        gramsField.typeText("100")
+        mealSaveButton(app: app).tap()
+        XCTAssertTrue(element(app: app, identifier: "record_meal_fiber").waitForExistence(timeout: timeout), "量を入れて保存しても食物繊維の量が出ない")
+        // 4 秒: 上と同じ。量を入れた時にも先読みする実装なら受け取りが終わっている長さ
+        sleep(4)
+        openTab(app: app, title: "腸内SNS")
+        let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
+        XCTAssertTrue(
+            posts.matching(NSPredicate(format: "label CONTAINS %@", "受け取り 2 回目")).firstMatch.waitForExistence(timeout: timeout), "開いた時の受け取りが 2 回目でない")
+        // 開いた直後は前の受け取りの投稿が出ていることがあるため、入れ替わるなら入れ替わり終わるまで待ってから見直す
+        waitForUnexpectedUpdate()
+        XCTAssertTrue(
+            posts.matching(NSPredicate(format: "label CONTAINS %@", "受け取り 2 回目")).firstMatch.exists, "量を入れた時にも先読みした (開いた時の受け取りが 3 回目になった)")
+    }
+
     /// 歩いた時間の区切りに、ヘルスケアの歩数の行が出る。起動した直後 (歩数の読み取りを頼む前) は連携をすすめるボタンが出て、
     /// 開発者メニューで見本の歩数 8,000 歩を出すと、行に「8,000 歩」と出る。アプリが前面に戻るとヘルスケアから読み直し、
     /// まだ頼んでいない simulator では連携をすすめるボタンに戻る。画面のスクリーンショットを添付する。
