@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { ClaudeJSONRequest } from "../../src/claude";
+
 import { MAX_MEAL_PHOTO_BASE64_LENGTH, analyzeMealPhoto, keepKnownFoodIDs, mealPhotoClaudeRequest } from "../../src/meal_photo";
 import { createTestAICallDependencies } from "../support/ai_call_dependencies";
 import { TEST_MASTER } from "../support/master";
@@ -63,7 +65,7 @@ describe("mealPhotoClaudeRequest", () => {
             required: ["name", "foodID"],
             properties: {
               name: { type: "string" },
-              foodID: { anyOf: [{ type: "string", enum: ["food:test:burdock", "food:test:natto"] }, { type: "null" }] },
+              foodID: { anyOf: [{ type: "string", enum: ["food:test:burdock", "food:test:natto", "food:test:generated-yam"] }, { type: "null" }] },
             },
           },
         },
@@ -90,6 +92,27 @@ describe("analyzeMealPhoto", () => {
     });
     expect(dependencies.reserveAICall).toHaveBeenCalledWith("user-1");
     expect(dependencies.callClaudeJSON).toHaveBeenCalledTimes(1);
+  });
+
+  it("Claude に渡す候補は 1 品ずつ選んだ食材 (isCommon) だけで、成分表から作った食材の ID が答えに入っても捨てる (issue #122)", async () => {
+    const dependencies = createTestAICallDependencies({
+      answer: {
+        seenFoods: [
+          { name: "長いも", foodID: "food:test:generated-yam" },
+          { name: "納豆", foodID: "food:test:natto" },
+        ],
+      },
+    });
+    await expect(analyzeMealPhoto({ uid: "user-1", data: { imageBase64: "AAAA" }, dependencies })).resolves.toEqual({
+      status: "ok",
+      foodIDs: ["food:test:natto"],
+    });
+    const [request] = dependencies.callClaudeJSON.mock.calls[0] as unknown as [ClaudeJSONRequest];
+    expect(request.schema).toMatchObject({
+      properties: { seenFoods: { items: { properties: { foodID: { anyOf: [{ enum: ["food:test:burdock", "food:test:natto"] }, { type: "null" }] } } } } },
+    });
+    expect(JSON.stringify(request.content)).not.toContain("やまのいも 塊根 生");
+    expect(JSON.stringify(request.content)).toContain("food:test:natto 納豆");
   });
 
   it("上限に達していると Claude を呼ばずに limitReached を返す", async () => {
