@@ -77,8 +77,8 @@ struct KingramWidgetTests {
             entry.rows.map { "\($0.bacterium.id)=\($0.count)" } == [
                 "bacterium:genus:bifidobacterium=6",
                 "bacterium:genus:lactobacillus=6",
-                "bacterium:genus:ruminococcus=6",
-                "bacterium:genus:blautia=6",
+                "bacterium:genus:bacteroides=6",
+                "bacterium:genus:faecalibacterium=6",
             ])
         #expect(entry.drawnBacteria.count == 24)
         #expect(entry.hasMeal)

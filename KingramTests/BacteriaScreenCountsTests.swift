@@ -100,8 +100,8 @@ struct BacteriaScreenCountsTests {
             ).map { "\($0.bacterium.id)=\($0.count)" } == [
                 "bacterium:genus:bifidobacterium=6",
                 "bacterium:genus:lactobacillus=6",
-                "bacterium:genus:ruminococcus=6",
-                "bacterium:genus:blautia=6",
+                "bacterium:genus:bacteroides=6",
+                "bacterium:genus:faecalibacterium=6",
             ])
     }
 
@@ -119,8 +119,8 @@ struct BacteriaScreenCountsTests {
             ).map { "\($0.bacterium.id)=\($0.count)" } == [
                 "bacterium:genus:bifidobacterium=7",
                 "bacterium:genus:lactobacillus=7",
-                "bacterium:genus:ruminococcus=7",
-                "bacterium:genus:blautia=7",
+                "bacterium:genus:bacteroides=7",
+                "bacterium:genus:faecalibacterium=7",
             ])
     }
 

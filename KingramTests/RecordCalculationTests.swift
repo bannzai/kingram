@@ -79,13 +79,13 @@ struct RecordCalculationTests {
     @Test func burdockWithoutGramsShowsOneOfEachBacterium() {
         #expect(
             displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: nil), master: master, tuning: tuning).map { "\($0.bacterium.id) \($0.count)" }
-                == ["bacterium:genus:bifidobacterium 1", "bacterium:genus:lactobacillus 1", "bacterium:genus:ruminococcus 1", "bacterium:genus:blautia 1"])
+                == ["bacterium:genus:bifidobacterium 1", "bacterium:genus:lactobacillus 1", "bacterium:genus:faecalibacterium 1", "bacterium:genus:bacteroides 1"])
     }
 
-    /// ごぼう 100 g → 食物繊維 5.7 g × 4 = 22.8 匹 → イヌリン (ビフィズス菌・乳酸菌) と不溶性食物繊維 (ルミノコッカス・ブラウティア) の 4 つに 5.7 匹ずつ → 四捨五入で 6 匹。線の順に並ぶ。
+    /// ごぼう 100 g → 食物繊維 5.7 g × 4 = 22.8 匹 → イヌリン (ビフィズス菌・乳酸菌・フィーカリバクテリウム) と不溶性食物繊維 (バクテロイデス・乳酸菌) の重複を除いた 4 つに 5.7 匹ずつ → 四捨五入で 6 匹。線の順に並ぶ。
     @Test func burdockShowsFourBacteriaInLinkOrder() {
         let shown = displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: 100), master: master, tuning: tuning)
-        #expect(shown.map(\.bacterium.name) == ["ビフィズス菌", "乳酸菌", "ルミノコッカス", "ブラウティア"])
+        #expect(shown.map(\.bacterium.name) == ["ビフィズス菌", "乳酸菌", "フィーカリバクテリウム", "バクテロイデス"])
         #expect(shown.map(\.count) == [6, 6, 6, 6])
     }
 

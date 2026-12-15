@@ -155,7 +155,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
     }
 
     /// 健康への作用の画面は、つながりのタブの上の切り替えで開き、タイトルが「健康への作用」に変わる。
-    /// 10 領域の全てが並び、菌の個数 (数字と「匹」) と「研究中」の印はどこにも出ない。領域を押すと、どの菌も「まだいません」で、つながる食べ物をまだ食べていないと出る。切り替えを戻すとつながりの画面に戻る。
+    /// 8 領域の全てが並び、菌の個数 (数字と「匹」) と「研究中」の印はどこにも出ない。領域を押すと、どの菌も「まだいません」で、つながる食べ物をまだ食べていないと出る。切り替えを戻すとつながりの画面に戻る。
     @MainActor
     func testHealthEffectShowsCountForEveryEffect() {
         let app = launchApp()
@@ -169,7 +169,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
             failureMessage: "切り替えを 3 回押してもタイトルが健康への作用に変わらない"
         )
         XCTAssertFalse(app.staticTexts["connection_selected_food_name"].exists, "健康への作用に切り替えたのにつながりの画面が残っている")
-        for effectID in ["digestion", "bowel-movement", "immunity", "inflammation", "gut-barrier", "vitamins", "blood-glucose", "cholesterol", "obesity", "mind-and-brain"] {
+        for effectID in ["digestion", "bowel-movement", "inflammation", "gut-barrier", "vitamins", "blood-glucose", "cholesterol", "obesity"] {
             let row = app.buttons["health_effect_row_effect:kingram:\(effectID)"]
             XCTAssertTrue(row.exists, "\(effectID) の行が無い")
             XCTAssertNil(row.label.firstMatch(of: /[0-9０-９]/), "\(effectID) に数字が出ている: \(row.label)")
