@@ -98,7 +98,7 @@
             @State private var isSampleHealthStepsWritten = false
         #endif
 
-        /// 記録・集めた菌・調整値の 3 つの区切り
+        /// 記録の件数・集めた菌・調整値などを区切りごとに並べた開発者メニュー
         var body: some View {
             NavigationStack {
                 Form {
@@ -142,7 +142,6 @@
                             tuningRow(field: field)
                         }
                     }
-                    // 調整値の後に置く: 上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("日付の変化") {
                         Button("記録の画面を前の日に開いたままにする") {
                             NotificationCenter.default.post(name: .developerMenuKeepRecordScreenOnPreviousDay, object: nil)
@@ -177,7 +176,6 @@
                                 ? "このビルドか端末では Private Cloud Compute を使えない (Xcode 27 でのビルドと iOS 27 以降が要る)"
                                 : "Private Cloud Compute は今日の記録の一部を Apple のサーバーへ送る。選んだ後は腸内SNS を引いて読み直す")
                     }
-                    // 腸内SNS の投稿を作るモデルの後に置く: 上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("ヘルスケア") {
                         Button("記録の画面に見本の歩数を出す") {
                             NotificationCenter.default.post(name: .developerMenuShowSampleHealthSteps, object: nil)
@@ -208,7 +206,6 @@
                             }
                         #endif
                     }
-                    // 最後に置く: 経過は 20 行まで伸び、上に置くと調整値の行が画面の外に押し出され、UI テストが探せなくなるため
                     Section("Widget の経過") {
                         Text(kingramWidgetDiagnostics().joined(separator: "\n"))
                             .font(.caption.monospaced())
