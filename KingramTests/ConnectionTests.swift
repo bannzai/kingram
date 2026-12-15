@@ -186,9 +186,9 @@ struct ConnectionTests {
 struct ShownConnectionSelectionTests {
     /// 食材を選んでいない時は、見ている期間に食べたものに道筋のある食材があれば集めた菌、無ければ先頭の食材
     @Test func defaultsToCollectedWhenSomethingWasEaten() {
-        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
-        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: [], firstFoodID: "f0") == .food("f0"))
-        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: [], firstFoodID: nil) == nil)
+        #expect(shownConnectionSelection(selectedFoodID: nil, tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
+        #expect(shownConnectionSelection(selectedFoodID: nil, tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: [], firstFoodID: "f0") == .food("f0"))
+        #expect(shownConnectionSelection(selectedFoodID: nil, tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: [], firstFoodID: nil) == nil)
     }
 
     /// 栄養素への線が無い食材 (同梱のデータの卵) と、同梱のデータに無い食材は、道筋のある食材に数えない
@@ -199,8 +199,14 @@ struct ShownConnectionSelectionTests {
 
     /// 食材を選んでいる時は、食べたものの有無にかかわらずその食材
     @Test func foodSelectionIsKept() {
-        #expect(shownConnectionSelection(selectedFoodID: "f2", pathFoodIDs: [], firstFoodID: "f0") == .food("f2"))
-        #expect(shownConnectionSelection(selectedFoodID: "f2", pathFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selectedFoodID: "f2", tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: [], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selectedFoodID: "f2", tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
+    }
+
+    /// 選んだ食材が食材の段から外れた時 (見ている期間に食べていない、成分表から足した食材) は、選んでいない時と同じ起点
+    @Test func foodSelectionOutsideTierFallsBack() {
+        #expect(shownConnectionSelection(selectedFoodID: "f-generated", tierFoodIDs: ["f0", "f1"], pathFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
+        #expect(shownConnectionSelection(selectedFoodID: "f-generated", tierFoodIDs: ["f0"], pathFoodIDs: [], firstFoodID: "f0") == .food("f0"))
     }
 
     /// カードの 1 行は、期間の名前を付け、食べたものが無い・道筋のある食材が無い・道筋を光らせている・光らせていない で変わる

@@ -2,11 +2,12 @@ import SwiftData
 import SwiftUI
 
 /// つながりの画面が光らせる道筋の起点を返す。
-/// 利用者が食材の段で選んだ食材 `selectedFoodID` があれば、その食材を返す。
+/// 利用者が食材の段で選んだ食材 `selectedFoodID` が食材の段に並ぶ食材 `tierFoodIDs` (`connectionTierFoods`) にあれば、その食材を返す。
+/// 選んだ食材が段から外れた時 (成分表から足した食材を選んだまま、見ている期間が変わってその食材を食べていない期間になった時) は、選んでいない時と同じにする。
 /// 選んでいない時は、見ている期間に食べたものからたどる「集めた菌」を返す。ただし、食べたもののうち道筋のある食材 `pathFoodIDs` (`foodIDsWithPath`) が 1 つも無い期間では、
 /// 光る道筋が無く画面の全部が薄くなるため、同梱のデータの先頭の食材 `firstFoodID` を返す (documents/DIRECTION.md「決めたこと」2026-12-13 の行)。食材が 1 つも無ければ nil
-func shownConnectionSelection(selectedFoodID: Food.ID?, pathFoodIDs: Set<Food.ID>, firstFoodID: Food.ID?) -> ConnectionScreen.Selection? {
-    if let selectedFoodID {
+func shownConnectionSelection(selectedFoodID: Food.ID?, tierFoodIDs: Set<Food.ID>, pathFoodIDs: Set<Food.ID>, firstFoodID: Food.ID?) -> ConnectionScreen.Selection? {
+    if let selectedFoodID, tierFoodIDs.contains(selectedFoodID) {
         return .food(selectedFoodID)
     }
     return pathFoodIDs.isEmpty ? firstFoodID.map { .food($0) } : .collected
@@ -71,7 +72,8 @@ struct ConnectionScreen: View {
         let interval = period.interval(now: now, calendar: .current)
         let periodEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
         let pathFoodIDs = foodIDsWithPath(foodIDs: periodEatenFoodIDs, master: master)
-        let shownSelection = shownConnectionSelection(selectedFoodID: selectedFoodID, pathFoodIDs: pathFoodIDs, firstFoodID: master.foods.first?.id)
+        let tierFoods = connectionTierFoods(master: master, eatenFoodIDs: periodEatenFoodIDs)
+        let shownSelection = shownConnectionSelection(selectedFoodID: selectedFoodID, tierFoodIDs: Set(tierFoods.map(\.id)), pathFoodIDs: pathFoodIDs, firstFoodID: master.foods.first?.id)
         let shownFoodIDs: Set<Food.ID> =
             switch shownSelection {
             case .food(let foodID): [foodID]
@@ -103,7 +105,7 @@ struct ConnectionScreen: View {
                 }
                 .padding(.horizontal, 4)
                 chain(
-                    tierFoods: connectionTierFoods(master: master, eatenFoodIDs: periodEatenFoodIDs),
+                    tierFoods: tierFoods,
                     litNodeIDs: reachableConnectionNodeIDs(foodIDs: shownFoodIDs, master: master),
                     shownFoodIDs: shownFoodIDs,
                     accessibilitySelectedFoodID: selectedFood?.id
