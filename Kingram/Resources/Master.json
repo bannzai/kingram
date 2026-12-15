@@ -22,7 +22,8 @@
       "fiberGramsPer100g": 1.5,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:inulin"
+        "nutrient:kingram:inulin",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 個",
@@ -52,7 +53,8 @@
       "fiberGramsPer100g": 1.8,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:inulin"
+        "nutrient:kingram:inulin",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 束",
@@ -67,8 +69,7 @@
       "fiberGramsPer100g": 1.1,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:inulin",
-        "nutrient:kingram:resistant-starch"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -78,8 +79,8 @@
       "fiberGramsPer100g": 1.4,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:pectin",
-        "nutrient:kingram:polyphenol"
+        "nutrient:kingram:polyphenol",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -89,7 +90,7 @@
       "fiberGramsPer100g": 2.6,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:pectin"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -99,8 +100,8 @@
       "fiberGramsPer100g": 3.3,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:pectin",
-        "nutrient:kingram:polyphenol"
+        "nutrient:kingram:polyphenol",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -150,7 +151,8 @@
       "fiberGramsPer100g": 9.4,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:beta-glucan"
+        "nutrient:kingram:beta-glucan",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -171,7 +173,8 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:beta-glucan",
-        "nutrient:kingram:resistant-starch"
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -181,7 +184,7 @@
       "fiberGramsPer100g": 1.5,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:resistant-starch"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "茶碗 1 杯",
@@ -196,7 +199,6 @@
       "fiberGramsPer100g": 1.4,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:resistant-starch",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
@@ -284,7 +286,7 @@
       "fiberGramsPer100g": 2.8,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:pectin"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 本",
@@ -434,7 +436,7 @@
       "fiberGramsPer100g": 5.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:pectin"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -479,7 +481,6 @@
       "fiberGramsPer100g": 2.3,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:resistant-starch",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
@@ -511,7 +512,8 @@
       "fiberGramsPer100g": 2.2,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:glucomannan"
+        "nutrient:kingram:glucomannan",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -552,7 +554,7 @@
       "fiberGramsPer100g": 4.9,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:beta-glucan"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -562,7 +564,7 @@
       "fiberGramsPer100g": 3.9,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:beta-glucan"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 袋",
@@ -577,7 +579,7 @@
       "fiberGramsPer100g": 3.5,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:beta-glucan"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 パック",
@@ -610,20 +612,14 @@
       "id": "food:mext-8-2023:09041",
       "name": "わかめ",
       "fiberGramsPer100g": 4.3,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:alginate"
-      ],
+      "nutrientIDs": [],
       "isCommon": true
     },
     {
       "id": "food:mext-8-2023:09051",
       "name": "ひじき",
       "fiberGramsPer100g": 3.7,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:alginate"
-      ],
+      "nutrientIDs": [],
       "isCommon": true
     },
     {
@@ -662,7 +658,8 @@
       "fiberGramsPer100g": 9.5,
       "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:live-natto-bacteria"
+        "nutrient:kingram:live-natto-bacteria",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -680,9 +677,9 @@
       "id": "food:mext-8-2023:17045",
       "name": "みそ",
       "fiberGramsPer100g": 4.9,
-      "role": "add",
+      "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:live-lactic-acid-bacteria"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -692,7 +689,8 @@
       "fiberGramsPer100g": 2.2,
       "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:live-lactic-acid-bacteria"
+        "nutrient:kingram:live-lactic-acid-bacteria",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -702,7 +700,8 @@
       "fiberGramsPer100g": 1.5,
       "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:live-lactic-acid-bacteria"
+        "nutrient:kingram:live-lactic-acid-bacteria",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -710,7 +709,10 @@
       "id": "food:mext-8-2023:04032",
       "name": "木綿豆腐",
       "fiberGramsPer100g": 1.1,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
       "amountGuide": {
         "unit": "1 丁",
         "grossGrams": 300,
@@ -13154,7 +13156,8 @@
       "name": "イヌリン",
       "bacteriumIDs": [
         "bacterium:genus:bifidobacterium",
-        "bacterium:genus:lactobacillus"
+        "bacterium:genus:lactobacillus",
+        "bacterium:genus:faecalibacterium"
       ]
     },
     {
@@ -13163,39 +13166,23 @@
       "bacteriumIDs": [
         "bacterium:genus:ruminococcus",
         "bacterium:genus:eubacterium",
-        "bacterium:genus:bifidobacterium"
+        "bacterium:genus:bifidobacterium",
+        "bacterium:genus:faecalibacterium"
       ]
     },
     {
       "id": "nutrient:kingram:beta-glucan",
       "name": "βグルカン",
       "bacteriumIDs": [
-        "bacterium:genus:bacteroides",
-        "bacterium:genus:blautia"
-      ]
-    },
-    {
-      "id": "nutrient:kingram:pectin",
-      "name": "ペクチン",
-      "bacteriumIDs": [
-        "bacterium:genus:bacteroides",
-        "bacterium:genus:faecalibacterium",
-        "bacterium:genus:eubacterium"
+        "bacterium:genus:bacteroides"
       ]
     },
     {
       "id": "nutrient:kingram:insoluble-fiber",
       "name": "不溶性食物繊維",
       "bacteriumIDs": [
-        "bacterium:genus:ruminococcus",
-        "bacterium:genus:blautia"
-      ]
-    },
-    {
-      "id": "nutrient:kingram:alginate",
-      "name": "アルギン酸",
-      "bacteriumIDs": [
-        "bacterium:genus:bacteroides"
+        "bacterium:genus:bacteroides",
+        "bacterium:genus:lactobacillus"
       ]
     },
     {
@@ -13203,22 +13190,23 @@
       "name": "グルコマンナン",
       "bacteriumIDs": [
         "bacterium:genus:bifidobacterium",
-        "bacterium:genus:faecalibacterium"
+        "bacterium:genus:lactobacillus",
+        "bacterium:genus:bacteroides"
       ]
     },
     {
       "id": "nutrient:kingram:polyphenol",
       "name": "ポリフェノール",
       "bacteriumIDs": [
-        "bacterium:genus:akkermansia"
+        "bacterium:genus:akkermansia",
+        "bacterium:genus:bifidobacterium"
       ]
     },
     {
       "id": "nutrient:kingram:live-lactic-acid-bacteria",
       "name": "生きた乳酸菌",
       "bacteriumIDs": [
-        "bacterium:genus:lactobacillus",
-        "bacterium:genus:bifidobacterium"
+        "bacterium:genus:lactobacillus"
       ]
     },
     {
@@ -13247,8 +13235,7 @@
       "colorHex": "#C9577A",
       "shape": "rod",
       "metaboliteIDs": [
-        "metabolite:kingram:lactate",
-        "metabolite:kingram:gaba"
+        "metabolite:kingram:lactate"
       ]
     },
     {
@@ -13267,15 +13254,6 @@
       "shape": "rod",
       "metaboliteIDs": [
         "metabolite:kingram:butyrate"
-      ]
-    },
-    {
-      "id": "bacterium:genus:blautia",
-      "name": "ブラウティア",
-      "colorHex": "#6AA84F",
-      "shape": "coccus",
-      "metaboliteIDs": [
-        "metabolite:kingram:acetate"
       ]
     },
     {
@@ -13324,17 +13302,13 @@
       "effectIDs": [
         "effect:kingram:digestion",
         "effect:kingram:bowel-movement",
-        "effect:kingram:immunity",
         "effect:kingram:obesity"
       ]
     },
     {
       "id": "metabolite:kingram:lactate",
       "name": "乳酸",
-      "effectIDs": [
-        "effect:kingram:digestion",
-        "effect:kingram:bowel-movement"
-      ]
+      "effectIDs": []
     },
     {
       "id": "metabolite:kingram:butyrate",
@@ -13342,9 +13316,7 @@
       "effectIDs": [
         "effect:kingram:gut-barrier",
         "effect:kingram:inflammation",
-        "effect:kingram:immunity",
-        "effect:kingram:blood-glucose",
-        "effect:kingram:mind-and-brain"
+        "effect:kingram:blood-glucose"
       ]
     },
     {
@@ -13369,13 +13341,6 @@
       "effectIDs": [
         "effect:kingram:vitamins"
       ]
-    },
-    {
-      "id": "metabolite:kingram:gaba",
-      "name": "GABA",
-      "effectIDs": [
-        "effect:kingram:mind-and-brain"
-      ]
     }
   ],
   "effects": [
@@ -13387,12 +13352,7 @@
     {
       "id": "effect:kingram:bowel-movement",
       "name": "排便",
-      "summary": "菌がつくる酸が 腸の動きや便のかたさに関わる"
-    },
-    {
-      "id": "effect:kingram:immunity",
-      "name": "免疫",
-      "summary": "菌と免疫の細胞がやりとりしている"
+      "summary": "菌がつくる酸と 腸の動きとの関わりが調べられている"
     },
     {
       "id": "effect:kingram:inflammation",
@@ -13423,11 +13383,6 @@
       "id": "effect:kingram:obesity",
       "name": "肥満",
       "summary": "エネルギーの代謝との関わりが調べられている"
-    },
-    {
-      "id": "effect:kingram:mind-and-brain",
-      "name": "精神・脳",
-      "summary": "腸と脳のやりとりが調べられている"
     }
   ]
 }
