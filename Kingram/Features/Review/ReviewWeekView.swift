@@ -56,6 +56,7 @@ struct ReviewWeekView: View {
         // お通じの行の高さは、1 日のお通じの回数の最大に合わせる (回数の多い日も列からはみ出さないように)。記録が無い週でも 1 回分の高さを取る
         let stoolRowHeight = CGFloat(max(1, maxStoolCountOfDay(days: days, stools: stools, calendar: calendar))) * ReviewRowHeight.stoolMark
         // 集めた菌の丸の大きさの基準 (その週の最も多い日)。日の列ごとに求め直さないよう、表で 1 回だけ求める
+        // 日が無い時は最大も無く、記録の無い週と同じ 0 匹として扱う (丸は 0 より多い日にだけ描く)
         let maxCollectedBacteria = days.map { Int(collectedBacteriaTotal(meals: meals, stools: stools, interval: dayInterval(date: $0, calendar: calendar), master: master, tuning: tuning).rounded()) }.max() ?? 0
         return HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
@@ -133,8 +134,7 @@ struct ReviewWeekView: View {
 
             Group {
                 if dayCollectedBacteria > 0 {
-                    // 10〜30pt: 最も多い日を、数を出していた時の丸と同じ 30pt (行の高さに収まる大きさ) にし、少ない日も見落とさない 10pt を下限にする
-                    let diameter = 10 + 20 * bacteriumAmountFraction(count: dayCollectedBacteria, maxCount: maxCollectedBacteria)
+                    let diameter = reviewBacteriaDotDiameter(count: dayCollectedBacteria, maxCount: maxCollectedBacteria)
                     // 0.85: 見本の丸の濃さ (少し透けて背景の色が見える)
                     Circle()
                         .fill(Palette.collectedBacteria.opacity(0.85))
@@ -279,4 +279,10 @@ private enum ReviewRowHeight {
     static let stoolMark: CGFloat = 18
     /// 実感の 1 項目の行
     static let feeling: CGFloat = 24
+}
+
+/// ふりかえりの集めた菌の行で、その日の多さを表す丸の直径 (pt) を返す。`count` はその日に集めた菌の数、`maxCount` は週の中で最も多い日の数。
+/// 10〜30pt: 最も多い日を、数を出していた時の丸と同じ 30pt (行の高さに収まる大きさ) にし、少ない日も見落とさない 10pt を下限にする。
+func reviewBacteriaDotDiameter(count: Int, maxCount: Int) -> Double {
+    10 + 20 * bacteriumAmountFraction(count: count, maxCount: maxCount)
 }

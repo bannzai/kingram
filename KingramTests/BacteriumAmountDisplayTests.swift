@@ -41,4 +41,24 @@ struct BacteriumAmountDisplayTests {
         #expect(bacteriaDepartureText(period: .today, departedCount: 0) == "今日のお通じで 旅立った菌はいません")
         #expect(bacteriaDepartureText(period: .week, departedCount: 0) == "この 1 週間のお通じで 旅立った菌はいません")
     }
+
+    /// フォロー中の腸のお通じの知らせは、旅立った菌がいれば旅立ったことだけを書き、数字を出さない。
+    @Test func stoolNoticeTextWithDepartedBacteriaHasNoCount() {
+        #expect(stoolNoticeText(departedCount: 12) == "フォロー中の腸でお通じ\n菌たちが旅立った")
+        #expect(stoolNoticeText(departedCount: 1) == "フォロー中の腸でお通じ\n菌たちが旅立った")
+    }
+
+    /// 旅立った菌が 0 匹の知らせは、お通じがあったことだけを書き、旅立ったと書かない。
+    @Test func stoolNoticeTextWithoutDepartedBacteria() {
+        #expect(stoolNoticeText(departedCount: 0) == "フォロー中の腸でお通じ")
+    }
+
+    /// ふりかえりの丸は、週で最も多い日が 30pt、半分の日が 20pt。少ない日ほど小さいが 10pt より小さくならない。
+    @Test func reviewDotDiameterGrowsWithTheAmount() {
+        #expect(reviewBacteriaDotDiameter(count: 10, maxCount: 10) == 30)
+        #expect(reviewBacteriaDotDiameter(count: 5, maxCount: 10) == 20)
+        #expect(reviewBacteriaDotDiameter(count: 1, maxCount: 100) > 10)
+        #expect(reviewBacteriaDotDiameter(count: 1, maxCount: 100) < reviewBacteriaDotDiameter(count: 2, maxCount: 100))
+        #expect(reviewBacteriaDotDiameter(count: 0, maxCount: 0) == 10)
+    }
 }

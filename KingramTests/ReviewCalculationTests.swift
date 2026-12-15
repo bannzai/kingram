@@ -59,7 +59,7 @@ struct ReviewCalculationTests {
     /// 2026/12/5 の 1 日。
     var december5: DateInterval { dayInterval(date: december(day: 5, hour: 15), calendar: calendar) }
 
-    /// Double の丸めの誤差を吸収して比べる。0.000001: 画面に出す数 (g は小数 1 桁、匹は整数) より十分小さい幅
+    /// Double の丸めの誤差を吸収して比べる。0.000001: 比べる数 (g は小数 1 桁、菌の数は整数) より十分小さい幅
     func expectClose(actual: Double, expected: Double, sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(abs(actual - expected) < 0.000001, "\(actual) != \(expected)", sourceLocation: sourceLocation)
     }

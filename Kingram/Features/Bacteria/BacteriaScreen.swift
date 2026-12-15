@@ -81,6 +81,7 @@ struct BacteriaScreen: View {
                         .accessibilityIdentifier("bacteria_no_bacteria_message")
                 } else {
                     // 棒の長さの基準 (期間で最も多い菌)。行ごとに求め直さないよう、一覧で 1 回だけ求める
+                    // この分岐では rows は空でないため、0 には落ちない。落ちても、0 は bacteriumAmountFraction が割り算をせず棒を塗らない値
                     let maxCount = rows.map(\.count).max() ?? 0
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 4) {
                         ForEach(rows, id: \.bacterium.id) { row in

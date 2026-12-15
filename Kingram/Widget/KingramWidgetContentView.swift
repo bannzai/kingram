@@ -27,6 +27,7 @@ struct KingramWidgetContentView: View {
                             .foregroundStyle(Color.secondary)
                     } else {
                         // 棒の長さの基準 (今日最も多く集めた菌。一覧は多い順のため先頭)
+                        // 一覧が空の時の 0 は、bacteriumAmountFraction が割り算をせず棒を塗らない値
                         let maxCount = kingramWidgetListedRows(rows: entry.rows).first?.count ?? 0
                         ForEach(kingramWidgetListedRows(rows: entry.rows), id: \.bacterium.id) { row in
                             // 2pt: 菌の名前と、その下の多さの棒を 1 つの行に見せる間隔

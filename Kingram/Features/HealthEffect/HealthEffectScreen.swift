@@ -27,6 +27,7 @@ struct HealthEffectScreen: View {
         let weekEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
         let effectBacteriumCountsByEffect = master.effects.map { effectBacteriumCounts(effect: $0, collected: collected, master: master) }
         // 領域の棒の長さの基準 (今週最も多く集めた領域の合計)
+        // 同梱のデータに領域が無い時の 0 は、bacteriumAmountFraction が割り算をせず棒を塗らない値
         let maxEffectCount = effectBacteriumCountsByEffect.map { $0.map(\.count).reduce(0, +) }.max() ?? 0
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -77,6 +78,7 @@ struct HealthEffectScreen: View {
     private func effectRow(effect: Effect, bacteriumCounts: [(bacterium: Bacterium, count: Int)], maxEffectCount: Int, weekEatenFoodIDs: Set<Food.ID>) -> some View {
         let isOpened = openedEffectIDs.contains(effect.id)
         // 内訳の棒の長さの基準 (この領域で最も多く集めた菌)
+        // 関わる菌が無い領域の 0 は、bacteriumAmountFraction が割り算をせず棒を塗らない値
         let maxBacteriumCount = bacteriumCounts.map(\.count).max() ?? 0
         return VStack(alignment: .leading, spacing: 0) {
             Button {
