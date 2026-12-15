@@ -77,7 +77,7 @@ struct ConnectionTests {
     @Test func bundledTierWithoutMealsHasOnlyCommonFoods() throws {
         let master = try loadBundledJSON(type: Master.self, resource: "Master")
         let tierFoods = connectionTierFoods(master: master, eatenFoodIDs: [])
-        #expect(tierFoods.map(\.id) == master.foods.filter(\.isCommon).map(\.id))
+        #expect(tierFoods.map(\.id) == master.foods.filter { $0.isCommon }.map(\.id))
         #expect(tierFoods.count < master.foods.count)
         #expect(tierFoods.first?.id == "food:mext-8-2023:06084")
     }

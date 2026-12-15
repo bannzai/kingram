@@ -21,7 +21,7 @@ struct MasterTests {
     /// 1 品ずつ選んで入れた食材が全て、成分表から作った食材より前に並ぶ (食材を選ぶ画面で先に出し、つながりの画面が先頭の食材 (ごぼう) を道筋の無い時に使うため。issue #122)。
     @Test func commonFoodsComeBeforeGeneratedFoods() {
         let firstGeneratedIndex = master.foods.firstIndex { !$0.isCommon } ?? master.foods.count
-        #expect(master.foods[..<firstGeneratedIndex].allSatisfy(\.isCommon))
+        #expect(master.foods[..<firstGeneratedIndex].allSatisfy { $0.isCommon })
         #expect(master.foods[firstGeneratedIndex...].allSatisfy { !$0.isCommon })
         #expect(firstGeneratedIndex == 68)
         #expect(master.foods.first?.id == "food:mext-8-2023:06084")
