@@ -2,11 +2,12 @@ import SwiftData
 import SwiftUI
 
 /// つながりの画面が光らせる道筋の起点を返す。
-/// 利用者が食材の段で選んだ食材 `selectedFoodID` があれば、その食材を返す。
+/// 利用者が食材の段で選んだ食材 `selectedFoodID` が食材の段に並ぶ食材 `tierFoodIDs` (`connectionTierFoods`) にあれば、その食材を返す。
+/// 選んだ食材が段から外れた時 (成分表から足した食材を選んだまま、見ている期間が変わってその食材を食べていない期間になった時) は、選んでいない時と同じにする。
 /// 選んでいない時は、見ている期間に食べたものからたどる「集めた菌」を返す。ただし、食べたもののうち道筋のある食材 `pathFoodIDs` (`foodIDsWithPath`) が 1 つも無い期間では、
 /// 光る道筋が無く画面の全部が薄くなるため、同梱のデータの先頭の食材 `firstFoodID` を返す (documents/DIRECTION.md「決めたこと」2026-12-13 の行)。食材が 1 つも無ければ nil
-func shownConnectionSelection(selectedFoodID: Food.ID?, pathFoodIDs: Set<Food.ID>, firstFoodID: Food.ID?) -> ConnectionScreen.Selection? {
-    if let selectedFoodID {
+func shownConnectionSelection(selectedFoodID: Food.ID?, tierFoodIDs: Set<Food.ID>, pathFoodIDs: Set<Food.ID>, firstFoodID: Food.ID?) -> ConnectionScreen.Selection? {
+    if let selectedFoodID, tierFoodIDs.contains(selectedFoodID) {
         return .food(selectedFoodID)
     }
     return pathFoodIDs.isEmpty ? firstFoodID.map { .food($0) } : .collected
@@ -71,7 +72,8 @@ struct ConnectionScreen: View {
         let interval = period.interval(now: now, calendar: .current)
         let periodEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
         let pathFoodIDs = foodIDsWithPath(foodIDs: periodEatenFoodIDs, master: master)
-        let shownSelection = shownConnectionSelection(selectedFoodID: selectedFoodID, pathFoodIDs: pathFoodIDs, firstFoodID: master.foods.first?.id)
+        let tierFoods = connectionTierFoods(master: master, eatenFoodIDs: periodEatenFoodIDs)
+        let shownSelection = shownConnectionSelection(selectedFoodID: selectedFoodID, tierFoodIDs: Set(tierFoods.map(\.id)), pathFoodIDs: pathFoodIDs, firstFoodID: master.foods.first?.id)
         let shownFoodIDs: Set<Food.ID> =
             switch shownSelection {
             case .food(let foodID): [foodID]
@@ -102,7 +104,12 @@ struct ConnectionScreen: View {
                         .accessibilityIdentifier("connection_selected_food_name")
                 }
                 .padding(.horizontal, 4)
-                chain(litNodeIDs: reachableConnectionNodeIDs(foodIDs: shownFoodIDs, master: master), shownFoodIDs: shownFoodIDs, accessibilitySelectedFoodID: selectedFood?.id)
+                chain(
+                    tierFoods: tierFoods,
+                    litNodeIDs: reachableConnectionNodeIDs(foodIDs: shownFoodIDs, master: master),
+                    shownFoodIDs: shownFoodIDs,
+                    accessibilitySelectedFoodID: selectedFood?.id
+                )
                 if let selectedFood {
                     fiberCard(food: selectedFood)
                 }
@@ -190,13 +197,13 @@ struct ConnectionScreen: View {
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(isSelected ? Palette.green : Color.clear, lineWidth: 2))
     }
 
-    /// 5 段の要素と段の間の線。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせ、ほかの要素を薄くする。
+    /// 5 段の要素と段の間の線。食材の段には `tierFoods` (`connectionTierFoods`) を並べる。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせ、ほかの要素を薄くする。
     /// 食材の段は、たどっている食材 `shownFoodIDs` から出る線だけを描く (食材の全ての線がほかの食材の上に重なって道筋が読めなくなるため)。
     /// 選択済みと読み上げるのは、食材を 1 つ選んでいる時のその食材 `accessibilitySelectedFoodID` だけにする (集めた菌からたどっている時は、上のカードが選択済み)。
-    private func chain(litNodeIDs: Set<String>, shownFoodIDs: Set<Food.ID>, accessibilitySelectedFoodID: Food.ID?) -> some View {
+    private func chain(tierFoods: [Food], litNodeIDs: Set<String>, shownFoodIDs: Set<Food.ID>, accessibilitySelectedFoodID: Food.ID?) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             tier(label: "食材", color: Palette.green) {
-                ForEach(master.foods) { food in
+                ForEach(tierFoods) { food in
                     Button {
                         selectedFoodID = food.id
                     } label: {
@@ -349,10 +356,11 @@ struct ConnectionFlowLayout: Layout {
 }
 
 /// 大きさ `sizes` の要素を横に並べ、幅 `width` に収まらない時は次の行へ折り返し、各行を幅の中で真ん中にそろえた時の、各要素の枠を `sizes` の順に返す。
-/// 要素の間と行の間は `spacing` 空ける。1 つで幅を超える要素は、その要素だけの行に置く。`width` が無限の時は真ん中が無いため、各行を左端から並べる。
+/// 要素の間と行の間は `spacing` 空ける。1 つで幅を超える要素は、幅を `width` に縮めてその要素だけの行に置く (成分表の食材の名前は 55 文字まであり、縮めずに置くと画面の外へはみ出すため。縮めた幅を提案された文字は 1 行に切り詰める)。
+/// `width` が無限の時は真ん中が無いため、各行を左端から並べる。
 nonisolated func flowLayoutFrames(sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> [CGRect] {
     var rows: [[CGSize]] = [[]]
-    for size in sizes {
+    for size in sizes.map({ CGSize(width: min($0.width, width), height: $0.height) }) {
         if !rows[rows.count - 1].isEmpty, rows[rows.count - 1].reduce(0, { $0 + $1.width + spacing }) + size.width > width {
             rows.append([])
         }

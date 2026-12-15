@@ -10,9 +10,9 @@ struct ConnectionTests {
     /// どの食材からも届かない菌 b4 → m3 → e3 と、無い栄養素を指す線を持つ食材 f3 もある。
     let master = Master(
         foods: [
-            Food(id: "f1", name: "食材 1", fiberGramsPer100g: 1, role: .grow, nutrientIDs: ["n1", "n2"]),
-            Food(id: "f2", name: "食材 2", fiberGramsPer100g: 1, role: .grow, nutrientIDs: ["n3"]),
-            Food(id: "f3", name: "食材 3", fiberGramsPer100g: 1, role: .grow, nutrientIDs: ["n-removed"]),
+            Food(id: "f1", name: "食材 1", fiberGramsPer100g: 1, role: .grow, nutrientIDs: ["n1", "n2"], isCommon: true),
+            Food(id: "f2", name: "食材 2", fiberGramsPer100g: 1, role: .grow, nutrientIDs: ["n3"], isCommon: true),
+            Food(id: "f3", name: "食材 3", fiberGramsPer100g: 1, role: .grow, nutrientIDs: ["n-removed"], isCommon: true),
         ],
         nutrients: [
             Nutrient(id: "n1", name: "栄養素 1", bacteriumIDs: ["b1"]),
@@ -61,6 +61,25 @@ struct ConnectionTests {
     /// 無い栄養素を指す線しか持たない食材を選ぶと、食材自身と線の先の ID のほかは光らない (描く側は無い ID の要素と線を描かない)。
     @Test func foodWithMissingNutrientLightsNothingElse() {
         #expect(reachableConnectionNodeIDs(foodIDs: ["f3"], master: master) == ["f3", "n-removed"])
+    }
+
+    /// 食材の段には、1 品ずつ選んだ食材の全てと、見ている期間に食べた成分表から作った食材だけを、同梱のデータの順で並べる。食べていない成分表から作った食材は並べない。
+    @Test func tierFoodsAreCommonFoodsAndEatenFoods() {
+        var master = master
+        master.foods.insert(Food(id: "g1", name: "成分表の食材 1", fiberGramsPer100g: 1, role: .grow, nutrientIDs: ["n1"], isCommon: false), at: 1)
+        master.foods.append(Food(id: "g2", name: "成分表の食材 2", fiberGramsPer100g: 1, role: nil, nutrientIDs: [], isCommon: false))
+        #expect(connectionTierFoods(master: master, eatenFoodIDs: []).map(\.id) == ["f1", "f2", "f3"])
+        #expect(connectionTierFoods(master: master, eatenFoodIDs: ["g2", "g1"]).map(\.id) == ["f1", "g1", "f2", "f3", "g2"])
+        #expect(connectionTierFoods(master: master, eatenFoodIDs: ["f2", "removed"]).map(\.id) == ["f1", "f2", "f3"])
+    }
+
+    /// 同梱のデータでは、何も食べていない時の食材の段は 1 品ずつ選んだ食材だけで、成分表から作った食材は並ばない。
+    @Test func bundledTierWithoutMealsHasOnlyCommonFoods() throws {
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
+        let tierFoods = connectionTierFoods(master: master, eatenFoodIDs: [])
+        #expect(tierFoods.map(\.id) == master.foods.filter { $0.isCommon }.map(\.id))
+        #expect(tierFoods.count < master.foods.count)
+        #expect(tierFoods.first?.id == "food:mext-8-2023:06084")
     }
 
     /// 同梱のデータの全ての食材で、光る要素が、同梱のデータの線 (各段の `〜IDs`) を段ごとにたどった結果と一致する。
@@ -167,9 +186,9 @@ struct ConnectionTests {
 struct ShownConnectionSelectionTests {
     /// 食材を選んでいない時は、見ている期間に食べたものに道筋のある食材があれば集めた菌、無ければ先頭の食材
     @Test func defaultsToCollectedWhenSomethingWasEaten() {
-        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
-        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: [], firstFoodID: "f0") == .food("f0"))
-        #expect(shownConnectionSelection(selectedFoodID: nil, pathFoodIDs: [], firstFoodID: nil) == nil)
+        #expect(shownConnectionSelection(selectedFoodID: nil, tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
+        #expect(shownConnectionSelection(selectedFoodID: nil, tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: [], firstFoodID: "f0") == .food("f0"))
+        #expect(shownConnectionSelection(selectedFoodID: nil, tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: [], firstFoodID: nil) == nil)
     }
 
     /// 栄養素への線が無い食材 (同梱のデータの卵) と、同梱のデータに無い食材は、道筋のある食材に数えない
@@ -180,8 +199,14 @@ struct ShownConnectionSelectionTests {
 
     /// 食材を選んでいる時は、食べたものの有無にかかわらずその食材
     @Test func foodSelectionIsKept() {
-        #expect(shownConnectionSelection(selectedFoodID: "f2", pathFoodIDs: [], firstFoodID: "f0") == .food("f2"))
-        #expect(shownConnectionSelection(selectedFoodID: "f2", pathFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selectedFoodID: "f2", tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: [], firstFoodID: "f0") == .food("f2"))
+        #expect(shownConnectionSelection(selectedFoodID: "f2", tierFoodIDs: ["f0", "f1", "f2"], pathFoodIDs: ["f1"], firstFoodID: "f0") == .food("f2"))
+    }
+
+    /// 選んだ食材が食材の段から外れた時 (見ている期間に食べていない、成分表から足した食材) は、選んでいない時と同じ起点
+    @Test func foodSelectionOutsideTierFallsBack() {
+        #expect(shownConnectionSelection(selectedFoodID: "f-generated", tierFoodIDs: ["f0", "f1"], pathFoodIDs: ["f1"], firstFoodID: "f0") == .collected)
+        #expect(shownConnectionSelection(selectedFoodID: "f-generated", tierFoodIDs: ["f0"], pathFoodIDs: [], firstFoodID: "f0") == .food("f0"))
     }
 
     /// カードの 1 行は、期間の名前を付け、食べたものが無い・道筋のある食材が無い・道筋を光らせている・光らせていない で変わる

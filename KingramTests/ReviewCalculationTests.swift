@@ -9,8 +9,8 @@ struct ReviewCalculationTests {
     /// 線: 育菌の食材 (100 g あたり食物繊維 5 g) → n1 → b1・b2、補菌の食材 (100 g あたり食物繊維 2 g) → n2 → b3。
     let master = Master(
         foods: [
-            Food(id: "food:test:grow", name: "育菌の食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: ["n1"]),
-            Food(id: "food:test:add", name: "補菌の食材", fiberGramsPer100g: 2, role: .add, nutrientIDs: ["n2"]),
+            Food(id: "food:test:grow", name: "育菌の食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: ["n1"], isCommon: true),
+            Food(id: "food:test:add", name: "補菌の食材", fiberGramsPer100g: 2, role: .add, nutrientIDs: ["n2"], isCommon: true),
         ],
         nutrients: [
             Nutrient(id: "n1", name: "栄養素 1", bacteriumIDs: ["b1", "b2"]),

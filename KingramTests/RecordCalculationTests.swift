@@ -122,9 +122,24 @@ struct RecordCalculationTests {
         #expect(matchingFoods(query: "  ", foods: master.foods).map(\.id) == master.foods.map(\.id))
     }
 
-    /// 名前の一部で絞り込む。
+    /// 名前の一部で絞り込み、同梱のデータの順 (1 品ずつ選んだ食材が先、成分表から作った食材は食品番号の順: 06085・06295・06405) のまま返す。
     @Test func queryMatchesPartOfName() {
-        #expect(matchingFoods(query: "ごぼ", foods: master.foods).map(\.name) == ["ごぼう"])
+        #expect(
+            matchingFoods(query: "ごぼ", foods: master.foods).map(\.name)
+                == ["ごぼう", "（ごぼう類） ごぼう 根 ゆで", "やまごぼう みそ漬", "（ごぼう類） 堀川ごぼう 根 生"])
+    }
+
+    /// 空白 (半角・全角) で区切った語が全て名前に含まれる食材だけに当たる。語の順は問わない。
+    @Test func queryWordsMustAllMatch() {
+        let foods = [
+            Food(id: "food:test:1", name: "じゃがいも 塊茎 皮なし 生", fiberGramsPer100g: 1, role: nil, nutrientIDs: [], isCommon: false),
+            Food(id: "food:test:2", name: "じゃがいも 塊茎 皮なし 蒸し", fiberGramsPer100g: 1, role: nil, nutrientIDs: [], isCommon: false),
+            Food(id: "food:test:3", name: "さつまいも 塊根 皮なし 生", fiberGramsPer100g: 1, role: nil, nutrientIDs: [], isCommon: false),
+        ]
+        #expect(matchingFoods(query: "じゃがいも 生", foods: foods).map(\.id) == ["food:test:1"])
+        #expect(matchingFoods(query: "生\u{3000}じゃがいも", foods: foods).map(\.id) == ["food:test:1"])
+        #expect(matchingFoods(query: " 皮なし  ", foods: foods).map(\.id) == ["food:test:1", "food:test:2", "food:test:3"])
+        #expect(matchingFoods(query: "じゃがいも 焼き", foods: foods).isEmpty)
     }
 
     /// ひらがなで入れてもカタカナの名前に当たる。
@@ -140,8 +155,8 @@ struct RecordCalculationTests {
     /// 全角と半角、大文字と小文字を区別しない。同梱のデータに英字の名前が無いため、英字の名前の食材を作って確かめる。
     @Test func queryIgnoresWidthAndCase() {
         let foods = [
-            Food(id: "food:test:1", name: "Banana", fiberGramsPer100g: 1, role: nil, nutrientIDs: []),
-            Food(id: "food:test:2", name: "ヨーグルト", fiberGramsPer100g: 0, role: nil, nutrientIDs: []),
+            Food(id: "food:test:1", name: "Banana", fiberGramsPer100g: 1, role: nil, nutrientIDs: [], isCommon: true),
+            Food(id: "food:test:2", name: "ヨーグルト", fiberGramsPer100g: 0, role: nil, nutrientIDs: [], isCommon: true),
         ]
         #expect(matchingFoods(query: "BANANA", foods: foods).map(\.id) == ["food:test:1"])
         #expect(matchingFoods(query: "ｂａｎａｎａ", foods: foods).map(\.id) == ["food:test:1"])
