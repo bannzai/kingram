@@ -2,7 +2,8 @@ import Combine
 import SwiftData
 import SwiftUI
 
-/// 菌の画面。集めた菌が腸の形の中で種類ごとの色と形で動き、下に菌ごとの数とお通じで旅立った数を出す。今日と 1 週間を切り替えられる。
+/// 菌の画面。集めた菌が腸の形の中で種類ごとの色と形で動き、下に菌ごとの多さの棒と、お通じで菌が旅立ったかを出す。今日と 1 週間を切り替えられる。
+/// 菌の個数は数字で出さない (issue #121)。
 struct BacteriaScreen: View {
     /// アプリ全体が見る調整値
     @Environment(TuningStore.self) private var tuningStore
@@ -29,7 +30,7 @@ struct BacteriaScreen: View {
         }
     }()
 
-    /// 上に期間の切り替えと合計、真ん中に腸、下に菌ごとの数の一覧
+    /// 上に期間の切り替え、真ん中に腸、下に菌ごとの多さの一覧
     var body: some View {
         let tuning = tuningStore.tuning
         let interval = period.interval(now: now, calendar: .current)
@@ -47,18 +48,6 @@ struct BacteriaScreen: View {
             .accessibilityIdentifier("bacteria_period")
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
-
-            // 文字の大きさは見本の `.total` (数 26px の太字・単位 12px)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(rows.map(\.count).reduce(0, +))")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(Color.primary)
-                Text("匹")
-                    .font(.caption)
-                    .foregroundStyle(Color.secondary)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("bacteria_total")
 
             // 描く菌は画面を作る時に 1 回だけ求める。揺らすための描き直し (毎フレーム) のたびに求め直さないため
             let drawn = drawnBacteria(rows: rows, limit: tuning.drawnBacteriaLimit)
@@ -91,22 +80,27 @@ struct BacteriaScreen: View {
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("bacteria_no_bacteria_message")
                 } else {
+                    // 棒の長さの基準 (期間で最も多い菌)。行ごとに求め直さないよう、一覧で 1 回だけ求める
+                    let maxCount = rows.map(\.count).max() ?? 0
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 4) {
                         ForEach(rows, id: \.bacterium.id) { row in
-                            HStack(spacing: 8) {
-                                Circle()
-                                    .fill(bacteriumColor(colorHex: row.bacterium.colorHex))
-                                    .frame(width: 8, height: 8)
-                                Text(row.bacterium.name)
-                                    .font(.caption)
-                                    .foregroundStyle(Color.primary)
-                                    .lineLimit(1)
-                                    // 0.8: 幅の狭い iPhone (幅 375pt) で「フィーカリバクテリウム」(11 文字) を 2 列の 1 列に収めるため
-                                    .minimumScaleFactor(0.8)
-                                Spacer(minLength: 4)
-                                Text("\(row.count)")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(Color.primary)
+                            // 2pt: 菌の名前と、その下の多さの棒を 1 つの行に見せる間隔
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 8) {
+                                    Circle()
+                                        .fill(bacteriumColor(colorHex: row.bacterium.colorHex))
+                                        .frame(width: 8, height: 8)
+                                    Text(row.bacterium.name)
+                                        .font(.caption)
+                                        .foregroundStyle(Color.primary)
+                                        .lineLimit(1)
+                                        // 0.8: 幅の狭い iPhone (幅 375pt) で「フィーカリバクテリウム」(11 文字) を 2 列の 1 列に収めるため
+                                        .minimumScaleFactor(0.8)
+                                    Spacer(minLength: 0)
+                                }
+                                // 16pt: 色の丸 (8pt) と間 (8pt) の分だけ下げ、棒を菌の名前の左端からそろえる
+                                BacteriumAmountBar(fraction: bacteriumAmountFraction(count: row.count, maxCount: maxCount), color: bacteriumColor(colorHex: row.bacterium.colorHex))
+                                    .padding(.leading, 16)
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("bacteria_count_\(row.bacterium.id)")
@@ -115,7 +109,10 @@ struct BacteriaScreen: View {
                 }
                 if hasStool(stools: stools, interval: interval) {
                     Text(
-                        "\(period == .today ? "今日" : "この 1 週間")のお通じで \(departedBacteriaCount(meals: meals, stools: stools, interval: interval, master: Self.master, tuning: tuning)) 匹が旅立った"
+                        bacteriaDepartureText(
+                            period: period,
+                            departedCount: departedBacteriaCount(meals: meals, stools: stools, interval: interval, master: Self.master, tuning: tuning)
+                        )
                     )
                     .font(.caption.bold())
                     .foregroundStyle(Palette.stool)
@@ -139,6 +136,13 @@ struct BacteriaScreen: View {
             now = date
         }
     }
+}
+
+/// 期間 `period` にお通じがあった時の、菌の画面の 1 行の文。旅立った菌の数 `departedCount` は数字で出さず、旅立ったかどうかだけを出す (issue #121)。
+/// 集めた菌より前のお通じのように 1 匹も旅立たなかった時は、旅立ったと書かない
+func bacteriaDepartureText(period: BacteriaPeriod, departedCount: Int) -> String {
+    let periodName = period == .today ? "今日" : "この 1 週間"
+    return departedCount > 0 ? "\(periodName)のお通じで 菌が旅立った" : "\(periodName)のお通じで 旅立った菌はいません"
 }
 
 /// 端末の日付が変わった時 (`NSCalendarDayChanged`) に、その時の時刻 (`currentDate` が返す値) をメインのスレッドで流す。

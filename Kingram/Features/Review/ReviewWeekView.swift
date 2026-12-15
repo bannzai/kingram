@@ -2,6 +2,7 @@ import SwiftUI
 
 /// ふりかえりの画面の中身。`today` で終わる 7 日を横に並べ、食物繊維の量・集めた菌・歩いた時間・お通じ・実感の行を日の列が縦にそろう形で出し、
 /// その下にお通じのあった日ごとの、その日までの N 日間 (N は調整値 `lookbackDaysBeforeStool`) のまとめを出す。
+/// 集めた菌は個数を数字で出さず、日ごとの丸の大きさで多い・少ないを見せる (issue #121)。
 /// 記録を並べるだけで、食事とお通じの因果を示す文・アドバイスの文は出さない (`documents/PROJECT.md` の「表現の制約」)。
 /// 文字の大きさ・余白・角丸は、見本 (`documents/design/mock-2026-12-04/index.html`) の同じ要素の px を目安にした pt の値。
 /// 記録と同梱のデータと調整値を引数で受け取り、保存データの入れ物に触れないため、テストが記録を渡して描ける。
@@ -54,11 +55,13 @@ struct ReviewWeekView: View {
         let maxFiberGrams = days.map { fiberGrams(meals: meals, interval: dayInterval(date: $0, calendar: calendar), master: master) }.max() ?? 0
         // お通じの行の高さは、1 日のお通じの回数の最大に合わせる (回数の多い日も列からはみ出さないように)。記録が無い週でも 1 回分の高さを取る
         let stoolRowHeight = CGFloat(max(1, maxStoolCountOfDay(days: days, stools: stools, calendar: calendar))) * ReviewRowHeight.stoolMark
+        // 集めた菌の丸の大きさの基準 (その週の最も多い日)。日の列ごとに求め直さないよう、表で 1 回だけ求める
+        let maxCollectedBacteria = days.map { Int(collectedBacteriaTotal(meals: meals, stools: stools, interval: dayInterval(date: $0, calendar: calendar), master: master, tuning: tuning).rounded()) }.max() ?? 0
         return HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 rowLabel(title: "", height: ReviewRowHeight.header)
                 rowLabel(title: "食物繊維 g", height: ReviewRowHeight.fiber)
-                rowLabel(title: "集めた菌 匹", height: ReviewRowHeight.bacteria)
+                rowLabel(title: "集めた菌", height: ReviewRowHeight.bacteria)
                 rowLabel(title: "歩いた 分", height: ReviewRowHeight.walk)
                 rowLabel(title: "お通じ", height: stoolRowHeight)
                 rowLabel(title: "おなかの軽さ", height: ReviewRowHeight.feeling)
@@ -68,7 +71,7 @@ struct ReviewWeekView: View {
             // 64pt: 最も長い行の名前「おなかの軽さ」が 10pt の文字で 1 行に収まる幅
             .frame(width: 64, alignment: .leading)
             ForEach(Array(days.enumerated()), id: \.element) { index, day in
-                dayColumn(day: day, index: index, maxFiberGrams: maxFiberGrams, stoolRowHeight: stoolRowHeight)
+                dayColumn(day: day, index: index, maxFiberGrams: maxFiberGrams, maxCollectedBacteria: maxCollectedBacteria, stoolRowHeight: stoolRowHeight)
                     .frame(maxWidth: .infinity)
                     .background {
                         if highlightedDays.contains(day) {
@@ -95,10 +98,11 @@ struct ReviewWeekView: View {
     }
 
     /// 1 日の列。上から曜日と日付・食物繊維の量・集めた菌・歩いた時間・お通じ・実感の 3 項目。
-    private func dayColumn(day: Date, index: Int, maxFiberGrams: Double, stoolRowHeight: CGFloat) -> some View {
+    /// 集めた菌の丸は、その週の最も多い日の数 `maxCollectedBacteria` を最も大きい丸にした大きさにする。
+    private func dayColumn(day: Date, index: Int, maxFiberGrams: Double, maxCollectedBacteria: Int, stoolRowHeight: CGFloat) -> some View {
         let interval = dayInterval(date: day, calendar: calendar)
         let dayFiberGrams = fiberGrams(meals: meals, interval: interval, master: master)
-        let dayCollectedBacteria = collectedBacteriaTotal(meals: meals, stools: stools, interval: interval, master: master, tuning: tuning)
+        let dayCollectedBacteria = Int(collectedBacteriaTotal(meals: meals, stools: stools, interval: interval, master: master, tuning: tuning).rounded())
         let dayWalkMinutes = walkMinutes(walks: walks, interval: interval)
         let dayStools = stoolsInInterval(stools: stools, interval: interval)
         let dayFeeling = feelingOfDay(feelings: feelings, day: day, calendar: calendar)
@@ -129,20 +133,19 @@ struct ReviewWeekView: View {
 
             Group {
                 if dayCollectedBacteria > 0 {
-                    Text("\(Int(dayCollectedBacteria.rounded()))")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        // 30pt: 3 桁の数が 9pt の文字で収まる丸の大きさ。0.85: 見本の丸の濃さ (少し透けて背景の色が見える)
-                        .frame(width: 30, height: 30)
-                        .background(Palette.collectedBacteria.opacity(0.85), in: Circle())
+                    // 10〜30pt: 最も多い日を、数を出していた時の丸と同じ 30pt (行の高さに収まる大きさ) にし、少ない日も見落とさない 10pt を下限にする
+                    let diameter = 10 + 20 * bacteriumAmountFraction(count: dayCollectedBacteria, maxCount: maxCollectedBacteria)
+                    // 0.85: 見本の丸の濃さ (少し透けて背景の色が見える)
+                    Circle()
+                        .fill(Palette.collectedBacteria.opacity(0.85))
+                        .frame(width: diameter, height: diameter)
                 } else {
                     emptyMark
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(Int(dayCollectedBacteria.rounded()))")
+            // 数は読み上げず、集めた日かどうかだけを読み上げる (issue #121)
+            .accessibilityLabel(dayCollectedBacteria > 0 ? "集めた" : "なし")
             .accessibilityIdentifier("review_bacteria_\(index)")
             .frame(height: ReviewRowHeight.bacteria)
 
@@ -221,24 +224,17 @@ struct ReviewWeekView: View {
         Rectangle().fill(Palette.empty).frame(width: 6, height: 2)
     }
 
-    /// お通じのあった日 `stoolDay` までの N 日間のまとめ。食物繊維の量の 1 日平均と、集めた菌の数の合計を出す。
+    /// お通じのあった日 `stoolDay` までの N 日間のまとめ。食物繊維の量の 1 日平均を出す。集めた菌は個数を出さないため (issue #121)、上の表の丸だけで見せる。
     private func lookbackCard(stoolDay: Date, dayIndex: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("\(calendar.component(.month, from: stoolDay))/\(calendar.component(.day, from: stoolDay)) (\(weekdaySymbol(day: stoolDay))) のお通じまでの \(tuning.lookbackDaysBeforeStool) 日間")
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Color.secondary)
-            HStack(spacing: 6) {
-                lookbackValue(
-                    value: String(format: "%.1f g", lookbackAverageFiberGrams(meals: meals, stoolDay: stoolDay, lookbackDays: tuning.lookbackDaysBeforeStool, master: master, calendar: calendar)),
-                    caption: "食物繊維 1 日平均",
-                    identifier: "review_lookback_fiber_\(dayIndex)"
-                )
-                lookbackValue(
-                    value: "\(lookbackCollectedBacteriaTotal(meals: meals, stools: stools, stoolDay: stoolDay, lookbackDays: tuning.lookbackDaysBeforeStool, master: master, tuning: tuning, calendar: calendar)) 匹",
-                    caption: "集めた菌",
-                    identifier: "review_lookback_bacteria_\(dayIndex)"
-                )
-            }
+            lookbackValue(
+                value: String(format: "%.1f g", lookbackAverageFiberGrams(meals: meals, stoolDay: stoolDay, lookbackDays: tuning.lookbackDaysBeforeStool, master: master, calendar: calendar)),
+                caption: "食物繊維 1 日平均",
+                identifier: "review_lookback_fiber_\(dayIndex)"
+            )
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 14)

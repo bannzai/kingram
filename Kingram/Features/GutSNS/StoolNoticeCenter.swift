@@ -88,7 +88,8 @@ struct StoolNoticeOverlay: View {
                         .animation(.spring(response: 0.35, dampingFraction: 0.4).repeatCount(3).delay(Double(index) * 0.08), value: isBouncing)
                 }
             }
-            Text("フォロー中の腸でお通じ\n菌が \(notice.departedCount) 匹 旅立った")
+            // 旅立った菌の数は数字で出さず、旅立ったかどうかだけを出す (issue #121)
+            Text(notice.departedCount > 0 ? "フォロー中の腸でお通じ\n菌たちが旅立った" : "フォロー中の腸でお通じ")
                 .font(.system(size: 14, weight: .bold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.primary)

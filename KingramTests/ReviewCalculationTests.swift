@@ -216,7 +216,7 @@ struct ReviewCalculationTests {
 
     // MARK: - お通じまでの N 日間
 
-    /// お通じの日 12/5 までの記録。12/2 に 20 g (80 匹)、12/3 に 5 g (20 匹)、12/4 に 3 g (12 匹)、12/5 に 10 g (40 匹)。
+    /// お通じの日 12/5 までの記録。12/2 に 20 g、12/3 に 5 g、12/4 に 3 g、12/5 に 10 g。
     var lookbackMeals: [MealRecord] {
         [
             MealRecord(eatenDateTime: december(day: 2, hour: 12), foodID: "food:test:grow", grams: 400),
@@ -226,46 +226,19 @@ struct ReviewCalculationTests {
         ]
     }
 
-    /// N = 3 の時は、お通じの日を含む 12/3〜12/5 の 3 日。食物繊維は (5 + 3 + 10) / 3 = 6 g、集めた菌は 20 + 12 + 40 = 72 匹。12/2 は入らない。
+    /// N = 3 の時は、お通じの日を含む 12/3〜12/5 の 3 日。食物繊維は (5 + 3 + 10) / 3 = 6 g。12/2 は入らない。
     @Test func lookbackCoversThreeDaysIncludingTheStoolDay() {
         expectClose(actual: lookbackAverageFiberGrams(meals: lookbackMeals, stoolDay: december(day: 5, hour: 21), lookbackDays: 3, master: master, calendar: calendar), expected: 6)
-        #expect(lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5, hour: 21), lookbackDays: 3, master: master, tuning: makeTuning(), calendar: calendar) == 72)
     }
 
-    /// N を変えると期間が変わる。N = 2 なら 12/4〜12/5 で、食物繊維は (3 + 10) / 2 = 6.5 g、集めた菌は 12 + 40 = 52 匹。
+    /// N を変えると期間が変わる。N = 2 なら 12/4〜12/5 で、食物繊維は (3 + 10) / 2 = 6.5 g。
     @Test func changingLookbackDaysChangesTheSummary() {
         expectClose(actual: lookbackAverageFiberGrams(meals: lookbackMeals, stoolDay: december(day: 5), lookbackDays: 2, master: master, calendar: calendar), expected: 6.5)
-        #expect(lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5), lookbackDays: 2, master: master, tuning: makeTuning(), calendar: calendar) == 52)
     }
 
-    /// まとめの集めた菌は、日ごとの列の数の和と一致する。お通じの日のお通じより前に集めた菌は、その日の列と同じく旅立ちを引いて数える。
-    /// 12/5 の 21 時のお通じで、12/5 の 40 匹は 28 匹になる → 20 + 12 + 28 = 60 匹。
-    @Test func lookbackBacteriaEqualsTheSumOfTheDayColumns() {
-        let stools = [StoolRecord(passedDateTime: december(day: 5, hour: 21), form: .banana)]
-        let total = lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: stools, stoolDay: december(day: 5), lookbackDays: 3, master: master, tuning: makeTuning(), calendar: calendar)
-        #expect(total == 60)
-        #expect(total == (3...5).reduce(0) { $0 + Int(collectedBacteriaTotal(meals: lookbackMeals, stools: stools, interval: dayInterval(date: december(day: $1), calendar: calendar), master: master, tuning: makeTuning()).rounded()) })
-    }
-
-    /// 日ごとの数に端数がある時も、まとめは列に出す整数 (日ごとに四捨五入した数) の和にする。
-    /// 12/3〜12/5 に毎日補菌の食材 50 g (3.5 匹) → 列は 4・4・4 匹で、まとめは 12 匹 (端数のまま足して丸めた 11 匹ではない)。
-    @Test func lookbackBacteriaSumsTheRoundedDayColumns() {
-        #expect(
-            lookbackCollectedBacteriaTotal(
-                meals: (3...5).map { MealRecord(eatenDateTime: december(day: $0, hour: 12), foodID: "food:test:add", grams: 50) },
-                stools: [],
-                stoolDay: december(day: 5),
-                lookbackDays: 3,
-                master: master,
-                tuning: makeTuning(),
-                calendar: calendar
-            ) == 12)
-    }
-
-    /// N が 0 の時は、まとめの数はどちらも 0。
+    /// N が 0 の時は、まとめの食物繊維は 0。
     @Test func zeroLookbackDaysGivesZero() {
         expectClose(actual: lookbackAverageFiberGrams(meals: lookbackMeals, stoolDay: december(day: 5), lookbackDays: 0, master: master, calendar: calendar), expected: 0)
-        #expect(lookbackCollectedBacteriaTotal(meals: lookbackMeals, stools: [], stoolDay: december(day: 5), lookbackDays: 0, master: master, tuning: makeTuning(), calendar: calendar) == 0)
     }
 
     /// 同じ日に実感が 2 件ある時 (記録の画面が 1 日 1 件にするため通常は起きない) は、並びの最後のものを返す。

@@ -226,7 +226,7 @@ final class RecordScreenTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
         XCTAssertTrue(element(app: app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
-        // 下で菌の札が既定の調整値の 1 匹であることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
+        // 下で菌の札が既定の調整値で 4 つ出ることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
         resetTuning(app: app)
         closeDeveloperMenu(app: app)
 
@@ -236,9 +236,9 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertTrue(row.staticTexts["ごぼう"].exists, "行に食材の名前だけの文字が無い")
         XCTAssertFalse(element(app: app, identifier: "record_meal_fiber").exists, "量の無い食べたものに食物繊維の量が出ている")
         XCTAssertEqual(count(app: app, identifier: "record_meal_bacterium"), 4)
-        // 既定の調整値では関わる菌 1 種類ごとに 1 匹
-        XCTAssertTrue(
-            element(app: app, identifier: "record_meal_bacterium").label.hasSuffix(" 1 匹"), "量の無い食べたものの菌の札が 1 匹でない: \(element(app: app, identifier: "record_meal_bacterium").label)")
+        // 菌の札には菌の名前だけを出し、個数 (数字と「匹」) を出さない (issue #121)
+        XCTAssertNil(
+            element(app: app, identifier: "record_meal_bacterium").label.firstMatch(of: /\d|匹/), "菌の札に個数が出ている: \(element(app: app, identifier: "record_meal_bacterium").label)")
         attachScreenshot(app: app, name: "record-meal-without-grams")
 
         let gramsField = openMealAmountSheet(app: app)

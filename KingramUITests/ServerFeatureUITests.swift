@@ -209,6 +209,9 @@ final class ServerFeatureUITests: XCTestCase {
 
         let notice = element(app: app, identifier: "stool_notice")
         XCTAssertTrue(notice.waitForExistence(timeout: timeout), "お通じの知らせが出ない")
+        // 旅立った菌の個数は数字で出さない (issue #121)
+        XCTAssertTrue(notice.label.contains("菌たちが旅立った"), "お通じの知らせの文が違う: \(notice.label)")
+        XCTAssertNil(notice.label.firstMatch(of: /\d/), "お通じの知らせに数字が出ている: \(notice.label)")
         attachScreenshot(app: app, name: "stool-notice")
         notice.tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: timeout), "押しても知らせが消えない")

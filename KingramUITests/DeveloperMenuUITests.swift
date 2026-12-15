@@ -144,9 +144,11 @@ final class DeveloperMenuUITests: XCTestCase {
         add(attachment)
     }
 
-    /// 見本の記録を入れて菌の画面の合計を読み、開発者メニューで調整値「食物繊維 1 g あたりに集まる菌の数」を増やすと、菌の画面の合計が増えることを確かめる。
+    /// 見本の記録を入れて菌の画面の今日の菌の行を数え、開発者メニューで調整値「食物繊維 1 g あたりに集まる菌の数」を 0 まで減らすと、
+    /// 食物繊維だけで集まる菌の行が菌の画面から消える (アプリを作り直さずに菌の画面に効く) ことを確かめる。
+    /// 菌の画面は菌の個数を数字で出さない (issue #121) ため、合計の数ではなく、0 匹になった菌の行が出なくなることで見る
     @MainActor
-    func testTuningChangesBacteriaScreenTotal() {
+    func testTuningChangesBacteriaScreenRows() {
         let app = XCUIApplication()
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
@@ -155,19 +157,26 @@ final class DeveloperMenuUITests: XCTestCase {
         insertSampleRecords(app: app)
 
         openTab(app: app, title: "菌")
-        let total = app.descendants(matching: .any)["bacteria_total"]
-        XCTAssertTrue(total.waitForExistence(timeout: uiTestWaitTimeout), "菌の画面の合計が出ない")
-        let totalBefore = leadingNumber(label: total.label) ?? 0
-        XCTAssertGreaterThan(totalBefore, 0, "見本を入れても菌の画面の合計が 0: \(total.label)")
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "bacteria_count_"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "見本を入れても菌の画面に菌の行が出ない")
+        let rowCountBefore = rows.count
 
         openTab(app: app, title: "記録")
         openDeveloperMenu(app: app, navigationBarTitle: "記録")
-        increaseBacteriaPerFiberGramInDeveloperMenu(app: app)
+        let stepper = app.steppers["developer_menu_tuning_bacteriaPerFiberGram"]
+        XCTAssertTrue(stepper.waitForExistence(timeout: uiTestWaitTimeout), "調整値の行が無い")
+        // 1 番目のボタンが減らす (ボタンの名前は端末の言語で変わるため、順で選ぶ)。下限の 0 で押せなくなるまで押す
+        let decreaseButton = stepper.buttons.element(boundBy: 0)
+        // 16 回: 既定値の 4 (Tuning.json) を 0.5 刻みで 0 にする 8 回の倍。押した後の反映が遅れて 1 回で 2 段減っても、押せなくなる前に打ち切らないため
+        for _ in 0..<16 where decreaseButton.isEnabled {
+            decreaseButton.tap()
+        }
+        XCTAssertFalse(decreaseButton.isEnabled, "調整値を下限の 0 まで減らせない")
         closeDeveloperMenu(app: app)
 
         openTab(app: app, title: "菌")
-        XCTAssertTrue(total.waitForExistence(timeout: uiTestWaitTimeout), "菌の画面の合計が出ない")
-        XCTAssertGreaterThan(leadingNumber(label: total.label) ?? 0, totalBefore, "調整値を増やしても菌の画面の合計が増えない: \(total.label)")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: uiTestWaitTimeout) || app.staticTexts["bacteria_no_bacteria_message"].exists, "菌の画面が出ない")
+        XCTAssertLessThan(rows.count, rowCountBefore, "食物繊維で集まる菌の数を 0 にしても、菌の画面の菌の行が減らない")
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "developer-menu-tuning-on-bacteria-screen"

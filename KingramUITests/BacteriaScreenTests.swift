@@ -18,10 +18,20 @@ final class BacteriaScreenTests: XCTestCase {
         closeDeveloperMenu(app: app)
     }
 
-    /// 菌ごとの数の行 (識別子が `bacteria_count_` で始まる要素)。
+    /// 菌ごとの多さの行 (識別子が `bacteria_count_` で始まる要素)。
     @MainActor
     private func bacteriumCountRows(app: XCUIApplication) -> XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "bacteria_count_"))
+    }
+
+    /// 菌の画面の一覧と旅立った行に、菌の個数 (数字と「匹」) が出ていないことを確かめる (issue #121)。
+    @MainActor
+    private func assertNoBacteriaCountShown(app: XCUIApplication) {
+        // 旅立った行の「この 1 週間」の 1 は期間の名前で、菌の個数ではないため除いて見る
+        for label in bacteriumCountRows(app: app).allElementsBoundByIndex.map(\.label) + [app.staticTexts["bacteria_departed"].label.replacingOccurrences(of: "1 週間", with: "")] {
+            XCTAssertNil(label.firstMatch(of: /\d/), "菌の画面に数字が出ている: \(label)")
+        }
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "匹")).firstMatch.exists, "菌の画面に「匹」が出ている")
     }
 
     /// 画面のスクリーンショットを `name` でテスト結果に添付する。
@@ -33,7 +43,7 @@ final class BacteriaScreenTests: XCTestCase {
         add(attachment)
     }
 
-    /// 記録が無い時は、合計が 0 匹で、菌ごとの数の一覧と旅立った行の代わりに記録を促す 1 行が出る。
+    /// 記録が無い時は、菌ごとの多さの一覧と旅立った行の代わりに記録を促す 1 行が出る。
     @MainActor
     func testEmptyStateShowsPromptLine() {
         let app = XCUIApplication()
@@ -41,13 +51,13 @@ final class BacteriaScreenTests: XCTestCase {
         app.launch()
         openBacteriaScreen(app: app)
         XCTAssertTrue(app.staticTexts["bacteria_empty_message"].waitForExistence(timeout: uiTestWaitTimeout), "記録を促す 1 行が出ない")
-        XCTAssertTrue(app.descendants(matching: .any)["bacteria_total"].label.hasPrefix("0"), "記録が無いのに合計が 0 匹でない")
         XCTAssertEqual(bacteriumCountRows(app: app).count, 0, "記録が無いのに菌の数の行が出た")
         XCTAssertFalse(app.staticTexts["bacteria_departed"].exists, "お通じが無いのに旅立った行が出た")
         attachScreenshot(app: app, name: "bacteria-1-empty")
     }
 
-    /// 見本の記録がある時は、今日の菌ごとの数の一覧とお通じで旅立った行が出る。1 週間に切り替えると合計が増える。
+    /// 見本の記録がある時は、今日の菌ごとの多さの一覧とお通じで旅立った行が出る。1 週間に切り替えると旅立った行が 1 週間の文になる。
+    /// どちらの期間も、菌の個数 (数字と「匹」) は画面のどこにも出ない (issue #121)。
     @MainActor
     func testRecordsShowCountsAndDepartureForTodayAndWeek() {
         let app = XCUIApplication()
@@ -58,23 +68,20 @@ final class BacteriaScreenTests: XCTestCase {
         XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "今日の菌の数の行が出ない")
         XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "今日のお通じで旅立った行が出ない")
         XCTAssertFalse(app.staticTexts["bacteria_empty_message"].exists, "記録があるのに記録を促す 1 行が出た")
-        let todayTotal = Int(app.descendants(matching: .any)["bacteria_total"].label.prefix { $0.isNumber }) ?? 0
-        XCTAssertGreaterThan(todayTotal, 0)
+        assertNoBacteriaCountShown(app: app)
         attachScreenshot(app: app, name: "bacteria-2-today")
 
         tapUntilMatches(
             button: app.buttons["1 週間"],
-            observed: app.descendants(matching: .any)["bacteria_total"],
-            condition: NSPredicate { _, _ in
-                (Int(app.descendants(matching: .any)["bacteria_total"].label.prefix { $0.isNumber }) ?? 0) > todayTotal
-            },
-            failureMessage: "1 週間を 3 回押しても合計が今日より増えない"
+            observed: app.staticTexts["bacteria_departed"],
+            condition: NSPredicate(format: "label BEGINSWITH %@", "この 1 週間"),
+            failureMessage: "1 週間を 3 回押しても 1 週間の旅立った行が出ない"
         )
-        XCTAssertTrue(app.staticTexts["bacteria_departed"].label.hasPrefix("この 1 週間"), "1 週間の旅立った行が出ない")
+        assertNoBacteriaCountShown(app: app)
         attachScreenshot(app: app, name: "bacteria-3-week")
     }
 
-    /// アプリを後ろに回して前に戻した時 (期間を読み直す時) も、今日の一覧と旅立った行が出たまま、合計が変わらない。
+    /// アプリを後ろに回して前に戻した時 (期間を読み直す時) も、今日の一覧と旅立った行が出たまま、一覧の菌が変わらない。
     @MainActor
     func testReturningToForegroundKeepsTodayCounts() {
         let app = XCUIApplication()
@@ -83,7 +90,7 @@ final class BacteriaScreenTests: XCTestCase {
         insertSampleRecordsFromDeveloperMenu(app: app)
         openBacteriaScreen(app: app)
         XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "今日の菌の数の行が出ない")
-        let totalBefore = app.descendants(matching: .any)["bacteria_total"].label
+        let rowIdentifiersBefore = bacteriumCountRows(app: app).allElementsBoundByIndex.map(\.identifier)
         XCUIDevice.shared.press(.home)
         // 後ろに回ったアプリは、すぐに止められて runningBackgroundSuspended になることがあるため、前に出ていないことを待つ
         // 通った run 47665109793 では Home を押してから 2.7 秒で次に進んだが、run 47671954525 では録画でホーム画面が出た後も 5 秒の間に状態が変わらなかったため、
@@ -98,6 +105,6 @@ final class BacteriaScreenTests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: uiTestWaitTimeout), "アプリが前に戻らない")
         XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "前に戻った後に今日の菌の数の行が出ない")
         XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "前に戻った後に旅立った行が出ない")
-        XCTAssertEqual(app.descendants(matching: .any)["bacteria_total"].label, totalBefore, "同じ日のうちに前に戻ったのに合計が変わった")
+        XCTAssertEqual(bacteriumCountRows(app: app).allElementsBoundByIndex.map(\.identifier), rowIdentifiersBefore, "同じ日のうちに前に戻ったのに一覧の菌が変わった")
     }
 }

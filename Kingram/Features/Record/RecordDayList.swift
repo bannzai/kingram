@@ -330,7 +330,7 @@ struct RecordDayList: View {
     }
 }
 
-/// 食べたもの 1 件の行。食材と量、食物繊維の量、育菌・補菌の印と、その食材で集まる菌と数を出す。
+/// 食べたもの 1 件の行。食材と量、食物繊維の量、育菌・補菌の印と、その食材で集まる菌を出す。菌の個数は数字で出さない (issue #121)。
 struct MealRow: View {
     /// 出す記録
     let meal: MealRecord
@@ -342,7 +342,8 @@ struct MealRow: View {
     /// 上の段に食材と量・食物繊維の量、下の段に印と菌の札
     var body: some View {
         let food = master.foods.first { $0.id == meal.foodID }
-        let bacteria = displayedCollectedBacteria(meal: meal, master: master, tuning: tuning)
+        // 札には集まる菌の名前だけを出す。四捨五入で 0 匹になる菌 (ごく少ない量) は、集まったと読めないよう札にしない
+        let bacteria = displayedCollectedBacteria(meal: meal, master: master, tuning: tuning).filter { $0.count > 0 }
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 // 同梱のデータから外した食材の記録は、名前を引けないため ID を出す。量を入れずに記録した食べたものは量を出さない
@@ -372,7 +373,7 @@ struct MealRow: View {
                             Circle()
                                 .fill(Color(hexString: item.bacterium.colorHex))
                                 .frame(width: 8, height: 8)
-                            Text("\(item.bacterium.name) \(item.count) 匹")
+                            Text(item.bacterium.name)
                                 .font(.system(size: 11))
                                 .foregroundStyle(Color.primary)
                         }
