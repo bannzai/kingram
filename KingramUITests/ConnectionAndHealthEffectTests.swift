@@ -172,7 +172,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         for effectID in ["digestion", "bowel-movement", "immunity", "inflammation", "gut-barrier", "vitamins", "blood-glucose", "cholesterol", "obesity", "mind-and-brain"] {
             let row = app.buttons["health_effect_row_effect:kingram:\(effectID)"]
             XCTAssertTrue(row.exists, "\(effectID) の行が無い")
-            XCTAssertNil(row.label.firstMatch(of: /\d/), "\(effectID) に数字が出ている: \(row.label)")
+            XCTAssertNil(row.label.firstMatch(of: /[0-9０-９]/), "\(effectID) に数字が出ている: \(row.label)")
         }
         // matching で要素そのもののラベルを見る。containing は条件に合う子孫を持つ要素を探すため、子孫の無い Text では「研究中」が出ていても当たらない
         // (https://developer.apple.com/documentation/xcuiautomation/xcuielementquery/containing(_:) )
@@ -228,7 +228,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertTrue(labels.contains { $0.contains("今週食べたもの: ") }, "今週食べたものが 1 つも出ていない: \(labels)")
         XCTAssertTrue(labels.contains { !$0.contains("まだいません") }, "見本の記録を入れても、どの菌も「まだいません」: \(labels)")
         for label in labels + [row.label] {
-            XCTAssertNil(label.firstMatch(of: /\d/), "健康への作用に数字が出ている: \(label)")
+            XCTAssertNil(label.firstMatch(of: /[0-9０-９]/), "健康への作用に数字が出ている: \(label)")
         }
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "匹")).firstMatch.exists, "「匹」が出ている")
         attachScreenshot(app: app, name: "health-effect-2-opened")

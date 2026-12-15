@@ -57,7 +57,7 @@ final class ReviewScreenTests: XCTestCase {
         for index in 0..<7 {
             let bacteria = app.descendants(matching: .any)["review_bacteria_\(index)"]
             XCTAssertTrue(bacteria.exists, "\(index) 番目の日の集めた菌の印が無い")
-            XCTAssertNil(bacteria.label.firstMatch(of: /\d/), "\(index) 番目の日の集めた菌に数字が出ている: \(bacteria.label)")
+            XCTAssertNil(bacteria.label.firstMatch(of: /[0-9０-９]/), "\(index) 番目の日の集めた菌に数字が出ている: \(bacteria.label)")
         }
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "匹")).firstMatch.exists, "ふりかえりの画面に「匹」が出ている")
 

@@ -29,7 +29,7 @@ final class BacteriaScreenTests: XCTestCase {
     private func assertNoBacteriaCountShown(app: XCUIApplication) {
         // 旅立った行の「この 1 週間」の 1 は期間の名前で、菌の個数ではないため除いて見る
         for label in bacteriumCountRows(app: app).allElementsBoundByIndex.map(\.label) + [app.staticTexts["bacteria_departed"].label.replacingOccurrences(of: "1 週間", with: "")] {
-            XCTAssertNil(label.firstMatch(of: /\d/), "菌の画面に数字が出ている: \(label)")
+            XCTAssertNil(label.firstMatch(of: /[0-9０-９]/), "菌の画面に数字が出ている: \(label)")
         }
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "匹")).firstMatch.exists, "菌の画面に「匹」が出ている")
     }

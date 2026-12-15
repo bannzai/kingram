@@ -238,7 +238,7 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertEqual(count(app: app, identifier: "record_meal_bacterium"), 4)
         // 菌の札には菌の名前だけを出し、個数 (数字と「匹」) を出さない (issue #121)
         XCTAssertNil(
-            element(app: app, identifier: "record_meal_bacterium").label.firstMatch(of: /\d|匹/), "菌の札に個数が出ている: \(element(app: app, identifier: "record_meal_bacterium").label)")
+            element(app: app, identifier: "record_meal_bacterium").label.firstMatch(of: /[0-9０-９]|匹/), "菌の札に個数が出ている: \(element(app: app, identifier: "record_meal_bacterium").label)")
         attachScreenshot(app: app, name: "record-meal-without-grams")
 
         let gramsField = openMealAmountSheet(app: app)
