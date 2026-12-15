@@ -26,10 +26,10 @@ nonisolated let maxGeneratedGutPosts = 8
 /// 投稿の文の長さの上限 (文字。`functions/src/gut_posts.ts` の MAX_GUT_POST_TEXT_LENGTH と同じ。2 つの道の投稿を同じ条件で比べるため)
 nonisolated let maxGutPostTextLength = 140
 
-/// 投稿に含めてはいけない語 (`functions/src/gut_posts.ts` の FORBIDDEN_GUT_POST_WORDS と同じ。`documents/PROJECT.md`「表現の制約」を文字列で見分けられる形にしたもの)
+/// 投稿に含めてはいけない語 (`functions/src/gut_posts.ts` の FORBIDDEN_GUT_POST_WORDS と同じ。`documents/PROJECT.md`「表現の制約」を文字列で見分けられる形にしたものと、菌の個数の単位「匹」(issue #121))
 nonisolated let forbiddenGutPostWords = [
     "治", "予防", "改善", "効く", "効い", "効果", "病", "症", "がん", "癌", "糖尿", "血圧", "血糖", "コレステロール", "肥満", "うつ", "診断",
-    "痩せ", "やせ", "ダイエット", "デトックス", "免疫力", "健康に", "便秘", "下痢",
+    "痩せ", "やせ", "ダイエット", "デトックス", "免疫力", "健康に", "便秘", "下痢", "匹",
 ]
 
 /// 投稿を書かせる指示の文を返す。`functions/src/gut_posts.ts` の gutPostClaudeRequest の system と同じ文で、菌の一覧は `bacteria`、
@@ -45,6 +45,7 @@ nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPos
         "書き手は渡された菌の一覧の中からだけ選び、authorBacteriumID にその ID を入れてください。authorName は菌の名前に @ や括弧で立場を足したもの、authorHandle は英小文字・数字・_ だけの短い名前にしてください。",
         "書き方は見本の投稿に合わせてください。句読点はなるべく使わず、改行と空白で区切ってください。",
         "次のことは書かないでください: 病名、宿主の体への効果の断定、病気の予防や体調の改善の断定、腸の状態を測ったように見える言い方、アドバイス。",
+        "菌の数 (何匹か) は書かないでください。旅立った菌の数が記録にあっても、数ではなく様子で書いてください。",
         "菌の一覧 (ID と名前):\n" + bacteria.map { "\($0.id) \($0.name)" }.joined(separator: "\n"),
         "見本の投稿:\n"
             + String(

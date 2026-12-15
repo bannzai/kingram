@@ -123,12 +123,16 @@ struct LanguageModelGutPostSourceTests {
             GutPostDraft(authorName: String(repeating: "菌", count: 40), authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: "名前 40 文字"),
             GutPostDraft(authorName: valid.authorName, authorHandle: String(repeating: "a", count: 30), authorBacteriumID: valid.authorBacteriumID, text: "handle 30 文字"),
             GutPostDraft(authorName: valid.authorName, authorHandle: "a", authorBacteriumID: valid.authorBacteriumID, text: "handle 1 文字"),
+            // 「匹」に形の似た字は残す (issue #121)
+            validDraft(text: "引き続き 発酵"),
         ]
         #expect(
             allowedGutPosts(
                 drafts: [
                     GutPostDraft(authorName: valid.authorName, authorHandle: valid.authorHandle, authorBacteriumID: "bacterium:genus:unknown", text: valid.text),
                     validDraft(text: "便秘ぎみ"),
+                    // 菌の個数は書かせない (issue #121)
+                    validDraft(text: "お通じで 12 匹が旅立ち"),
                     // 禁止する語の後ろに異体字セレクタ (U+FE0F) が付いても、サーバーの includes と同じく捨てる
                     validDraft(text: "病\u{FE0F}の話"),
                     GutPostDraft(authorName: "ビフィズス菌@病\u{FE0F}", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),

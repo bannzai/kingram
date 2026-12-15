@@ -88,7 +88,7 @@ struct StoolNoticeOverlay: View {
                         .animation(.spring(response: 0.35, dampingFraction: 0.4).repeatCount(3).delay(Double(index) * 0.08), value: isBouncing)
                 }
             }
-            Text("フォロー中の腸でお通じ\n菌が \(notice.departedCount) 匹 旅立った")
+            Text(stoolNoticeText(departedCount: notice.departedCount))
                 .font(.system(size: 14, weight: .bold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.primary)
@@ -115,4 +115,9 @@ struct StoolNoticeOverlay: View {
             onDismiss()
         }
     }
+}
+
+/// フォロー中の腸でお通じがあった知らせの文を返す。旅立った菌の数 (`departedCount`) は数字で出さず、1 匹以上なら旅立ったことだけを足す (issue #121)。
+func stoolNoticeText(departedCount: Int) -> String {
+    departedCount > 0 ? "フォロー中の腸でお通じ\n菌たちが旅立った" : "フォロー中の腸でお通じ"
 }

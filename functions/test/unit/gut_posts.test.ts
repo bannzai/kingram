@@ -94,6 +94,8 @@ describe("keepAllowedGutPosts", () => {
           answerPost({ text: "ごぼうで便秘が治る" }),
           answerPost({ text: "免疫力アップ" }),
           answerPost({ authorName: "病院菌" }),
+          // 菌の個数は書かせない (issue #121)
+          answerPost({ text: "お通じで 12 匹が旅立ち" }),
           answerPost({ text: "今日も 発酵 日和" }),
         ],
       },
@@ -109,7 +111,7 @@ describe("keepAllowedGutPosts", () => {
   });
 
   it("禁止する語に似ているが違う語は捨てない", () => {
-    const nearTexts = ["効率よく 分解中", "改札 通過", "予定どおり 発酵", "健康 的な 繊維", "うっかり 寝坊"];
+    const nearTexts = ["効率よく 分解中", "改札 通過", "予定どおり 発酵", "健康 的な 繊維", "うっかり 寝坊", "引き続き 発酵"];
     expect(
       keepAllowedGutPosts({ answer: { posts: nearTexts.map((text) => answerPost({ text })) }, bacteria: TEST_MASTER.bacteria, now }).map(
         (post) => post.text,

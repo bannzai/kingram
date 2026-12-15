@@ -101,6 +101,13 @@ struct RecordCalculationTests {
         #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 50), master: master, tuning: tuning).map(\.count) == [4])
     }
 
+    /// 四捨五入で 0 匹になる菌は返さない (札にしない)。納豆 5 g → 0.5 × 0.7 = 0.35 匹 → 0 匹。
+    /// 似ているが返す側: 納豆 10 g → 0.7 匹 → 1 匹。
+    @Test func bacteriumRoundedToZeroIsNotShown() {
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 5), master: master, tuning: tuning).isEmpty)
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 10), master: master, tuning: tuning).map(\.count) == [1])
+    }
+
     /// 印の無い食材 (鶏むね肉) と、同梱のデータに無い食材では菌を出さない。
     @Test func foodsThatCollectNothingShowNoBacteria() {
         #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:11219", grams: 100), master: master, tuning: tuning).isEmpty)
