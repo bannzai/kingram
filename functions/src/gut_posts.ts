@@ -53,7 +53,8 @@ const MAX_GUT_POST_TEXT_LENGTH = 140;
 
 /**
  * 投稿に含めてはいけない語。`documents/PROJECT.md`「表現の制約」(病名・利用者本人への効果の断定・予防や改善の断定を書かない) を
- * 文字列で見分けられる形にしたもの。含む投稿は捨てる。見本の投稿 (SampleGutPosts.json) がどれも含まないことを単体テストで確かめる
+ * 文字列で見分けられる形にしたものと、菌の個数の単位「匹」(菌の具体的な個数を画面に出さない。issue #121)。含む投稿は捨てる。
+ * 見本の投稿 (SampleGutPosts.json) がどれも含まないことを単体テストで確かめる
  */
 export const FORBIDDEN_GUT_POST_WORDS = [
   "治",
@@ -81,6 +82,7 @@ export const FORBIDDEN_GUT_POST_WORDS = [
   "健康に",
   "便秘",
   "下痢",
+  "匹",
 ] as const;
 
 /**
@@ -174,6 +176,7 @@ export function gutPostClaudeRequest({
       "書き手は渡された菌の一覧の中からだけ選び、authorBacteriumID にその ID を入れてください。authorName は菌の名前に @ や括弧で立場を足したもの、authorHandle は英小文字・数字・_ だけの短い名前にしてください。",
       "書き方は見本の投稿に合わせてください。句読点はなるべく使わず、改行と空白で区切ってください。",
       "次のことは書かないでください: 病名、宿主の体への効果の断定、病気の予防や体調の改善の断定、腸の状態を測ったように見える言い方、アドバイス。",
+      "菌の数 (何匹か) は書かないでください。旅立った菌の数が記録にあっても、数ではなく様子で書いてください。",
       `菌の一覧 (ID と名前):\n${master.bacteria.map((bacterium) => `${bacterium.id} ${bacterium.name}`).join("\n")}`,
       `見本の投稿:\n${JSON.stringify(samplePosts)}`,
     ].join("\n"),
