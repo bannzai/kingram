@@ -219,10 +219,15 @@ def render_master(master: dict, standard_rows: list[dict[str, str]], fiber_rows:
 
 def write_replacing(path: Path, text: str) -> None:
     """`text` を UTF-8・改行 LF で同じディレクトリの一時ファイルに書き終えてから `path` に置き換える。
-    Master.json は次の実行の入力でもあるため、書く途中で失敗しても前の中身を残す"""
+    Master.json は次の実行の入力でもあるため、書く途中で失敗しても前の中身を残す。失敗した時は一時ファイルを消す
+    (一時ファイルはアプリのリソースのフォルダにでき、git の ignore の対象でもないため)"""
     temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_bytes(text.encode("utf-8"))
-    temporary.replace(path)
+    try:
+        temporary.write_bytes(text.encode("utf-8"))
+        temporary.replace(path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def main() -> int:

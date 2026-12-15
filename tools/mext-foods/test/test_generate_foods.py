@@ -193,6 +193,29 @@ class MainTests(unittest.TestCase):
                 self.assertEqual(self.run_main(["--check"], **paths), 1)
 
 
+class WriteReplacingTests(unittest.TestCase):
+    """書き込みの置き換え"""
+
+    def test_failed_replace_keeps_previous_text_and_leaves_no_temporary_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "Master.json"
+            path.write_text("前の中身", encoding="utf-8")
+            original_replace = Path.replace
+
+            def failing_replace(self, target):
+                """置き換えの失敗を起こす Path.replace の差し替え。常に OSError を投げる"""
+                raise OSError("置き換えに失敗")
+
+            Path.replace = failing_replace
+            try:
+                with self.assertRaises(OSError):
+                    generate_foods.write_replacing(path, "新しい中身")
+            finally:
+                Path.replace = original_replace
+            self.assertEqual(path.read_text(encoding="utf-8"), "前の中身")
+            self.assertEqual(sorted(child.name for child in Path(directory).iterdir()), ["Master.json"])
+
+
 class GeneratedFoodsTests(unittest.TestCase):
     """成分表の行から作る食材の選び方"""
 
