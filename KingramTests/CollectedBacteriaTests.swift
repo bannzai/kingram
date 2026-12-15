@@ -10,12 +10,12 @@ struct CollectedBacteriaTests {
     /// 印はあるが線の無い食材と、無い栄養素を指す線を持つ補菌の食材もある。
     let master = Master(
         foods: [
-            Food(id: "food:test:grow", name: "育菌の食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: ["n1"]),
-            Food(id: "food:test:add", name: "補菌の食材", fiberGramsPer100g: 9, role: .add, nutrientIDs: ["n2"]),
-            Food(id: "food:test:none", name: "印の無い食材", fiberGramsPer100g: 3, role: nil, nutrientIDs: ["n1"]),
-            Food(id: "food:test:two-paths", name: "2 本の線で同じ菌に届く食材", fiberGramsPer100g: 10, role: .grow, nutrientIDs: ["n1", "n3"]),
-            Food(id: "food:test:no-links", name: "印はあるが線の無い食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: []),
-            Food(id: "food:test:missing-nutrient", name: "無い栄養素を指す線を持つ補菌の食材", fiberGramsPer100g: 0, role: .add, nutrientIDs: ["n-removed", "n2"]),
+            Food(id: "food:test:grow", name: "育菌の食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: ["n1"], isCommon: true),
+            Food(id: "food:test:add", name: "補菌の食材", fiberGramsPer100g: 9, role: .add, nutrientIDs: ["n2"], isCommon: true),
+            Food(id: "food:test:none", name: "印の無い食材", fiberGramsPer100g: 3, role: nil, nutrientIDs: ["n1"], isCommon: true),
+            Food(id: "food:test:two-paths", name: "2 本の線で同じ菌に届く食材", fiberGramsPer100g: 10, role: .grow, nutrientIDs: ["n1", "n3"], isCommon: true),
+            Food(id: "food:test:no-links", name: "印はあるが線の無い食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: [], isCommon: true),
+            Food(id: "food:test:missing-nutrient", name: "無い栄養素を指す線を持つ補菌の食材", fiberGramsPer100g: 0, role: .add, nutrientIDs: ["n-removed", "n2"], isCommon: true),
         ],
         nutrients: [
             Nutrient(id: "n1", name: "栄養素 1", bacteriumIDs: ["b1", "b2"]),

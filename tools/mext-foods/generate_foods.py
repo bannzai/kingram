@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""日本食品標準成分表 (八訂) 増補 2023 年の Excel から、同梱のデータ (Kingram/Resources/Master.json) の食材を作る。
+
+使い方 (リポジトリの直下から):
+    python3 tools/mext-foods/generate_foods.py          # Master.json と excluded-foods.tsv を書き直す
+    python3 tools/mext-foods/generate_foods.py --check  # 書き直した結果が今のファイルと違えば exit 1
+
+Master.json の食材のうち `isCommon` が true のもの (1 品ずつ選んで入れた食材) はそのまま残し、ほかの食材を作り直す。
+食材以外の段 (栄養素・菌・代謝物・作用) は読んだまま書き戻す。何回実行しても同じファイルになる。
+入れる食品と栄養素への線の決まりは tools/mext-foods/README.md。Python の標準ライブラリだけで動く。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from decimal import Decimal
+from pathlib import Path
+
+TOOL_DIRECTORY = Path(__file__).resolve().parent
+REPOSITORY_ROOT = TOOL_DIRECTORY.parent.parent
+MASTER_PATH = REPOSITORY_ROOT / "Kingram" / "Resources" / "Master.json"
+EXCLUDED_PATH = TOOL_DIRECTORY / "excluded-foods.tsv"
+STANDARD_TABLE_PATH = TOOL_DIRECTORY / "source" / "standard-tables-2023-chapter2.xlsx"
+FIBER_TABLE_PATH = TOOL_DIRECTORY / "source" / "carbohydrate-tables-2023-fiber.xlsx"
+
+FOOD_ID_PREFIX = "food:mext-8-2023:"
+INSOLUBLE_FIBER_ID = "nutrient:kingram:insoluble-fiber"
+RESISTANT_STARCH_ID = "nutrient:kingram:resistant-starch"
+# 調理済み流通食品類。料理は入れない (issue #122)
+PREPARED_FOODS_GROUP = "18"
+# 難消化性でん粉の線を引く、食物繊維総量に占める割合の下限 (documents/DIRECTION.md の 2026-12-13 の行)
+RESISTANT_STARCH_MIN_SHARE = Decimal("0.1")
+
+SPREADSHEET_NAMESPACE = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+RELATIONSHIP_NAMESPACE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+@dataclass(frozen=True)
+class Amount:
+    """成分表の 1 つの欄の値。`value` は数 (括弧付きの推計値を含む)。Tr は `is_trace`、"-" (未測定) と空欄は両方 None/False。"""
+
+    # 欄の数。Tr・未測定・空欄は None
+    value: Decimal | None
+    # 欄が Tr (最小記載量に達しない) か
+    is_trace: bool = False
+
+    @property
+    def comparable(self) -> Decimal | None:
+        """大小を比べる時の値。Tr (最小記載量に達しない) は 0 とみなす"""
+        return Decimal(0) if self.is_trace else self.value
+
+
+def parse_amount(text: str) -> Amount:
+    """成分表の欄の文字を読む。"5.7"・"(1.3)" (推計値)・"14.0†" (注の印) は数、"Tr"・"(Tr)" は痕跡、"-"・空欄・"*" は値なし"""
+    stripped = text.strip().rstrip("†")
+    if stripped in ("Tr", "(Tr)"):
+        return Amount(value=None, is_trace=True)
+    match = re.fullmatch(r"\(?(\d+(?:\.\d+)?(?:E[+-]?\d+)?)\)?", stripped)
+    if match is None:
+        return Amount(value=None)
+    # Excel の値は 1.1000000000000001 のような 2 進数の誤差を含むため、成分表の最小の桁より十分細かい 6 桁で丸める
+    return Amount(value=Decimal(f"{float(match.group(1)):.6f}").normalize())
+
+
+def column_index(reference: str) -> int:
+    """"B12" のような欄の位置から、0 始まりの列の番号を返す"""
+    number = 0
+    for letter in re.match(r"[A-Z]+", reference).group(0):
+        number = number * 26 + ord(letter) - ord("A") + 1
+    return number - 1
+
+
+def read_first_sheet_rows(path: Path) -> list[list[str]]:
+    """xlsx の最初のシート (成分表の「表全体」) の行を、欄の文字の並びで返す"""
+    with zipfile.ZipFile(path) as archive:
+        shared_strings = []
+        if "xl/sharedStrings.xml" in archive.namelist():
+            for item in ET.fromstring(archive.read("xl/sharedStrings.xml")).findall(f"{{{SPREADSHEET_NAMESPACE}}}si"):
+                shared_strings.append("".join(text.text or "" for text in item.iter(f"{{{SPREADSHEET_NAMESPACE}}}t")))
+        target = {
+            relationship.get("Id"): relationship.get("Target")
+            for relationship in ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+        }[
+            ET.fromstring(archive.read("xl/workbook.xml"))
+            .find(f"{{{SPREADSHEET_NAMESPACE}}}sheets")[0]
+            .get(f"{{{RELATIONSHIP_NAMESPACE}}}id")
+        ].lstrip("/")
+        sheet = ET.fromstring(archive.read(target if target.startswith("xl/") else f"xl/{target}"))
+    rows = []
+    for row in sheet.iter(f"{{{SPREADSHEET_NAMESPACE}}}row"):
+        cells: dict[int, str] = {}
+        for cell in row.findall(f"{{{SPREADSHEET_NAMESPACE}}}c"):
+            value = cell.find(f"{{{SPREADSHEET_NAMESPACE}}}v")
+            kind = cell.get("t")
+            if kind == "s":
+                text = shared_strings[int(value.text)] if value is not None else ""
+            elif kind == "inlineStr":
+                text = "".join(part.text or "" for part in cell.iter(f"{{{SPREADSHEET_NAMESPACE}}}t"))
+            else:
+                text = value.text if value is not None else ""
+            cells[column_index(cell.get("r"))] = text
+        if cells:
+            rows.append([cells.get(index, "") for index in range(max(cells) + 1)])
+    return rows
+
+
+def food_rows_by_identifier(rows: list[list[str]], identifiers: list[str]) -> list[dict[str, str]]:
+    """成分識別子 (例: "FIB-") が書かれた見出しの行から欄の位置を見つけ、食品の行ごとに 群・番号・名前・指定した成分識別子の欄の文字を返す"""
+    positions = {identifier: next(row for row in rows if identifier in row).index(identifier) for identifier in identifiers}
+    foods = []
+    for row in rows:
+        if len(row) > 3 and re.fullmatch(r"\d{5}", row[1]):
+            food = {"group": row[0], "number": row[1], "name": row[3]}
+            for identifier, position in positions.items():
+                food[identifier] = row[position] if position < len(row) else ""
+            foods.append(food)
+    return foods
+
+
+def display_name(source_name: str) -> str:
+    """成分表の食品名を画面に出す名前にする。先頭の大分類 (＜魚類＞ 等) を外し、全角の空白を半角にする。
+    中分類 (（かんきつ類）・［パン類］) は「パン」などの検索に当たるように残す"""
+    name = re.sub(r"^＜[^＞]*＞　", "", source_name)
+    return re.sub(r"[　 ]+", " ", name).strip()
+
+
+def nutrient_ids(fiber_row: dict[str, str] | None, total_fiber: Decimal) -> list[str]:
+    """食物繊維成分表の値から、確かめられる栄養素への線を返す (documents/DIRECTION.md の 2026-12-13 の行)。
+    難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で、不溶性が 0 より多い。
+    水溶性と不溶性は、プロスキー変法の 2 つの欄に値があればそれを、無ければ AOAC.2011.25 法 (水溶性は低分子量と高分子量の和) を使う"""
+    if fiber_row is None:
+        return []
+    links = []
+    resistant_starch = parse_amount(fiber_row["STARES"]).value
+    if resistant_starch is not None and resistant_starch >= total_fiber * RESISTANT_STARCH_MIN_SHARE:
+        links.append(RESISTANT_STARCH_ID)
+    soluble = parse_amount(fiber_row["FIBSOL"]).comparable
+    insoluble = parse_amount(fiber_row["FIBINS"]).comparable
+    if soluble is None or insoluble is None:
+        low, high = parse_amount(fiber_row["FIB-SDFS"]).comparable, parse_amount(fiber_row["FIB-SDFP"]).comparable
+        soluble = low + high if low is not None and high is not None else None
+        insoluble = parse_amount(fiber_row["FIB-IDF"]).comparable
+    if soluble is not None and insoluble is not None and insoluble > 0 and insoluble >= soluble:
+        links.append(INSOLUBLE_FIBER_ID)
+    return links
+
+
+def generated_foods(
+    standard_rows: list[dict[str, str]], fiber_rows: list[dict[str, str]], common_food_numbers: set[str]
+) -> tuple[list[dict], list[tuple[str, str, str]]]:
+    """成分表から作る食材と、食物繊維を含むと書かれているが入れない食品 (番号・成分表の名前・理由) を返す。
+    入れるのは、調理済み流通食品類でなく、食物繊維総量が 0 より多い数の食品。1 品ずつ選んで入れた食材と同じ食品番号のものは作らない"""
+    fiber_by_number = {row["number"]: row for row in fiber_rows}
+    foods = []
+    excluded = []
+    for row in standard_rows:
+        if row["group"] == PREPARED_FOODS_GROUP or row["number"] in common_food_numbers:
+            continue
+        total = parse_amount(row["FIB-"])
+        if total.is_trace:
+            excluded.append((row["number"], row["name"], "食物繊維総量が Tr (最小記載量の 0.1 g に達しない) で、量の計算に使う数が無い"))
+            continue
+        if total.value is None or total.value <= 0:
+            continue
+        links = nutrient_ids(fiber_by_number.get(row["number"]), total.value)
+        food: dict = {
+            "id": f"{FOOD_ID_PREFIX}{row['number']}",
+            "name": display_name(row["name"]),
+            "fiberGramsPer100g": float(total.value),
+        }
+        # 栄養素への線が無い食材は、菌までたどれないため育菌の印を付けない (同梱のデータの 木綿豆腐 と同じ)
+        if links:
+            food["role"] = "grow"
+        food["nutrientIDs"] = links
+        food["isCommon"] = False
+        foods.append(food)
+    return foods, excluded
+
+
+def render_master(master: dict, standard_rows: list[dict[str, str]], fiber_rows: list[dict[str, str]]) -> tuple[str, str]:
+    """今の Master.json の中身 `master` から、書き直した Master.json と excluded-foods.tsv の文字を返す"""
+    common_foods = [food for food in master["foods"] if food.get("isCommon") is True]
+    common_food_numbers = {food["id"].removeprefix(FOOD_ID_PREFIX) for food in common_foods}
+    foods, excluded = generated_foods(standard_rows, fiber_rows, common_food_numbers)
+    names = [food["name"] for food in common_foods + foods]
+    duplicated = sorted({name for name in names if names.count(name) > 1})
+    if duplicated:
+        raise ValueError(f"表示名が重なる食材がある: {duplicated}")
+    return (
+        json.dumps({**master, "foods": common_foods + foods}, ensure_ascii=False, indent=2) + "\n",
+        "\n".join(["食品番号\t成分表の食品名\t入れない理由"] + ["\t".join(item) for item in excluded]) + "\n",
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="書き直さず、今のファイルと違えば exit 1")
+
+    current_master_text = MASTER_PATH.read_text(encoding="utf-8")
+    standard_rows = food_rows_by_identifier(read_first_sheet_rows(STANDARD_TABLE_PATH), ["FIB-"])
+    fiber_rows = food_rows_by_identifier(
+        read_first_sheet_rows(FIBER_TABLE_PATH), ["FIBSOL", "FIBINS", "FIB-SDFS", "FIB-SDFP", "FIB-IDF", "STARES"]
+    )
+    master_text, excluded_text = render_master(json.loads(current_master_text), standard_rows, fiber_rows)
+
+    if parser.parse_args().check:
+        stale = [str(path.relative_to(REPOSITORY_ROOT)) for path, now, expected in [
+            (MASTER_PATH, current_master_text, master_text),
+            (EXCLUDED_PATH, EXCLUDED_PATH.read_text(encoding="utf-8") if EXCLUDED_PATH.exists() else "", excluded_text),
+        ] if now != expected]
+        if stale:
+            print(f"成分表から作った結果と違う: {', '.join(stale)}。python3 tools/mext-foods/generate_foods.py を実行して書き直す", file=sys.stderr)
+            return 1
+        return 0
+    MASTER_PATH.write_text(master_text, encoding="utf-8")
+    EXCLUDED_PATH.write_text(excluded_text, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

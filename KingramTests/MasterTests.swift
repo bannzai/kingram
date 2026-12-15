@@ -18,6 +18,36 @@ struct MasterTests {
         #expect(master.foods.count >= 60)
     }
 
+    /// 1 品ずつ選んで入れた食材が全て、成分表から作った食材より前に並ぶ (食材を選ぶ画面で先に出し、つながりの画面が先頭の食材 (ごぼう) を道筋の無い時に使うため。issue #122)。
+    @Test func commonFoodsComeBeforeGeneratedFoods() {
+        let firstGeneratedIndex = master.foods.firstIndex { !$0.isCommon } ?? master.foods.count
+        #expect(master.foods[..<firstGeneratedIndex].allSatisfy(\.isCommon))
+        #expect(master.foods[firstGeneratedIndex...].allSatisfy { !$0.isCommon })
+        #expect(firstGeneratedIndex == 68)
+        #expect(master.foods.first?.id == "food:mext-8-2023:06084")
+    }
+
+    /// 同梱の Master.json を読む時間を、成分表から作った食材を足す前の形 (1 品ずつ選んだ食材だけ) と比べて記録する (issue #122 の「読み込みの時間が延びないか」)。
+    /// 上限の 0.5 秒は、アプリが最初の画面を出すまでに読み終えてほしい長さとして置いた目安で、CI の実測 (PR 本文) より十分大きい
+    @Test func decodingTimeIsRecorded() throws {
+        let data = try Data(contentsOf: try #require(Bundle.main.url(forResource: "Master", withExtension: "json")))
+        var commonOnly = try JSONDecoder().decode(Master.self, from: data)
+        commonOnly.foods = commonOnly.foods.filter(\.isCommon)
+        let commonOnlyData = try JSONEncoder().encode(commonOnly)
+        /// `json` を 10 回読んだ 1 回あたりの秒数を返す
+        func averageDecodingSeconds(json: Data) throws -> Double {
+            let elapsed = try ContinuousClock().measure {
+                for _ in 0..<10 {
+                    _ = try JSONDecoder().decode(Master.self, from: json)
+                }
+            }
+            return Double(elapsed.components.seconds) / 10 + Double(elapsed.components.attoseconds) / 1e19
+        }
+        let full = try averageDecodingSeconds(json: data)
+        print("Master.json decoding: all \(master.foods.count) foods \(data.count) bytes \(full * 1000) ms, common \(commonOnly.foods.count) foods \(commonOnlyData.count) bytes \(try averageDecodingSeconds(json: commonOnlyData) * 1000) ms")
+        #expect(full < 0.5)
+    }
+
     /// 1.0 (9) までの版に入っていた 41 品目の ID が 1 つも欠けない (端末に保存した記録が ID で食材を指すため)。
     @Test(
         arguments: [

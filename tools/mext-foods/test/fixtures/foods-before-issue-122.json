@@ -1,0 +1,481 @@
+[
+  {
+    "id": "food:mext-8-2023:06084",
+    "name": "ごぼう",
+    "nutrientIDs": [
+      "nutrient:kingram:inulin",
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06153",
+    "name": "たまねぎ",
+    "nutrientIDs": [
+      "nutrient:kingram:inulin"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06223",
+    "name": "にんにく",
+    "nutrientIDs": [
+      "nutrient:kingram:inulin"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06007",
+    "name": "アスパラガス",
+    "nutrientIDs": [
+      "nutrient:kingram:inulin"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:07107",
+    "name": "バナナ",
+    "nutrientIDs": [
+      "nutrient:kingram:inulin",
+      "nutrient:kingram:resistant-starch"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:07148",
+    "name": "りんご",
+    "nutrientIDs": [
+      "nutrient:kingram:pectin",
+      "nutrient:kingram:polyphenol"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:07054",
+    "name": "キウイフルーツ",
+    "nutrientIDs": [
+      "nutrient:kingram:pectin"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:07124",
+    "name": "ブルーベリー",
+    "nutrientIDs": [
+      "nutrient:kingram:pectin",
+      "nutrient:kingram:polyphenol"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:07012",
+    "name": "いちご",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:07027",
+    "name": "みかん",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:07116",
+    "name": "ぶどう",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:07006",
+    "name": "アボカド",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01004",
+    "name": "オートミール",
+    "nutrientIDs": [
+      "nutrient:kingram:beta-glucan"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01006",
+    "name": "押麦",
+    "nutrientIDs": [
+      "nutrient:kingram:beta-glucan"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01170",
+    "name": "麦ごはん",
+    "nutrientIDs": [
+      "nutrient:kingram:beta-glucan",
+      "nutrient:kingram:resistant-starch"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01088",
+    "name": "ごはん",
+    "nutrientIDs": [
+      "nutrient:kingram:resistant-starch"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01085",
+    "name": "玄米ごはん",
+    "nutrientIDs": [
+      "nutrient:kingram:resistant-starch",
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01032",
+    "name": "ライ麦パン",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01026",
+    "name": "食パン",
+    "nutrientIDs": [
+      "nutrient:kingram:resistant-starch",
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01039",
+    "name": "うどん",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01128",
+    "name": "そば",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:01064",
+    "name": "スパゲッティ",
+    "nutrientIDs": [
+      "nutrient:kingram:resistant-starch",
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06263",
+    "name": "ブロッコリー",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06061",
+    "name": "キャベツ",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06214",
+    "name": "にんじん",
+    "nutrientIDs": [
+      "nutrient:kingram:pectin"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06267",
+    "name": "ほうれんそう",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06086",
+    "name": "こまつな",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06233",
+    "name": "はくさい",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06312",
+    "name": "レタス",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06182",
+    "name": "トマト",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06065",
+    "name": "きゅうり",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06191",
+    "name": "なす",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06245",
+    "name": "ピーマン",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06049",
+    "name": "かぼちゃ",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06176",
+    "name": "とうもろこし",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06016",
+    "name": "枝豆",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06291",
+    "name": "もやし",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06226",
+    "name": "長ねぎ",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06032",
+    "name": "オクラ",
+    "nutrientIDs": [
+      "nutrient:kingram:pectin"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06317",
+    "name": "れんこん",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06136",
+    "name": "切り干し大根",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06134",
+    "name": "だいこん",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:02007",
+    "name": "さつまいも",
+    "nutrientIDs": [
+      "nutrient:kingram:resistant-starch",
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:02019",
+    "name": "じゃがいも",
+    "nutrientIDs": [
+      "nutrient:kingram:resistant-starch",
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:02011",
+    "name": "さといも",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:02003",
+    "name": "こんにゃく",
+    "nutrientIDs": [
+      "nutrient:kingram:glucomannan"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:04051",
+    "name": "おから",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:04024",
+    "name": "大豆",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:04002",
+    "name": "あずき",
+    "nutrientIDs": [
+      "nutrient:kingram:resistant-starch",
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:08039",
+    "name": "しいたけ",
+    "nutrientIDs": [
+      "nutrient:kingram:beta-glucan"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:08001",
+    "name": "えのきたけ",
+    "nutrientIDs": [
+      "nutrient:kingram:beta-glucan"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:08028",
+    "name": "まいたけ",
+    "nutrientIDs": [
+      "nutrient:kingram:beta-glucan"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:08016",
+    "name": "ぶなしめじ",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:08025",
+    "name": "エリンギ",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:09041",
+    "name": "わかめ",
+    "nutrientIDs": [
+      "nutrient:kingram:alginate"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:09051",
+    "name": "ひじき",
+    "nutrientIDs": [
+      "nutrient:kingram:alginate"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:05001",
+    "name": "アーモンド",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:05014",
+    "name": "くるみ",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:05018",
+    "name": "ごま",
+    "nutrientIDs": [
+      "nutrient:kingram:insoluble-fiber"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:04046",
+    "name": "納豆",
+    "nutrientIDs": [
+      "nutrient:kingram:live-natto-bacteria"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:13025",
+    "name": "ヨーグルト",
+    "nutrientIDs": [
+      "nutrient:kingram:live-lactic-acid-bacteria"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:17045",
+    "name": "みそ",
+    "nutrientIDs": [
+      "nutrient:kingram:live-lactic-acid-bacteria"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06236",
+    "name": "キムチ",
+    "nutrientIDs": [
+      "nutrient:kingram:live-lactic-acid-bacteria"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:06068",
+    "name": "きゅうりのぬか漬け",
+    "nutrientIDs": [
+      "nutrient:kingram:live-lactic-acid-bacteria"
+    ]
+  },
+  {
+    "id": "food:mext-8-2023:04032",
+    "name": "木綿豆腐",
+    "nutrientIDs": []
+  },
+  {
+    "id": "food:mext-8-2023:12004",
+    "name": "卵",
+    "nutrientIDs": []
+  },
+  {
+    "id": "food:mext-8-2023:11219",
+    "name": "鶏むね肉",
+    "nutrientIDs": []
+  },
+  {
+    "id": "food:mext-8-2023:10134",
+    "name": "鮭",
+    "nutrientIDs": []
+  }
+]
