@@ -8,8 +8,9 @@ func fiberGramsText(meal: MealRecord, master: Master) -> String? {
     return String(format: "%.1f", fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: grams))
 }
 
-/// 食べたもの 1 件で集まる菌と、画面に出す数 (匹) を、食材 → 栄養素 → 腸内細菌 の線の順に返す。
-/// 数は `collectedBacteria(meal:master:tuning:)` の端数を四捨五入した整数。集まらない食材 (印の無い食材・同梱のデータに無い食材) は空。
+/// 食べたもの 1 件で集まる菌と、その数 (匹) を、食材 → 栄養素 → 腸内細菌 の線の順に返す。記録の画面の菌の札に使う (数は画面に出さない。issue #121)。
+/// 数は `collectedBacteria(meal:master:tuning:)` の端数を四捨五入した整数。四捨五入で 0 匹になる菌 (ごく少ない量) は、集まったと読めないよう返さない。
+/// 集まらない食材 (印の無い食材・同梱のデータに無い食材) は空。
 func displayedCollectedBacteria(meal: MealRecord, master: Master, tuning: Tuning) -> [(bacterium: Bacterium, count: Int)] {
     guard let food = master.foods.first(where: { $0.id == meal.foodID }) else {
         return []
@@ -22,6 +23,7 @@ func displayedCollectedBacteria(meal: MealRecord, master: Master, tuning: Tuning
         }
         return (bacterium, Int(count.rounded()))
     }
+    .filter { $0.count > 0 }
 }
 
 /// 食材の一覧を名前で絞り込む。空白だけの文字は絞り込まない。ひらがなとカタカナ、全角と半角、大文字と小文字を区別しない。

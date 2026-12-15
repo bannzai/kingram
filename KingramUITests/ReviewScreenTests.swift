@@ -52,7 +52,14 @@ final class ReviewScreenTests: XCTestCase {
             XCTAssertNotEqual(fiber.label, "0", "\(index) 番目の日に見本の記録の食物繊維が出ていない")
         }
         XCTAssertFalse(app.staticTexts["review_lookback_empty"].exists, "見本の記録にお通じがあるのに、まとめの代わりの説明が出ている")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'review_lookback_bacteria_'")).firstMatch.exists, "お通じの日のまとめが無い")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'review_lookback_fiber_'")).firstMatch.exists, "お通じの日のまとめが無い")
+        // 集めた菌の個数は数字で出さない (issue #121)。丸の読み上げにも数字が入らない
+        for index in 0..<7 {
+            let bacteria = app.descendants(matching: .any)["review_bacteria_\(index)"]
+            XCTAssertTrue(bacteria.exists, "\(index) 番目の日の集めた菌の印が無い")
+            XCTAssertNil(bacteria.label.firstMatch(of: /[0-9０-９]/), "\(index) 番目の日の集めた菌に数字が出ている: \(bacteria.label)")
+        }
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "匹")).firstMatch.exists, "ふりかえりの画面に「匹」が出ている")
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "review-with-sample-records"

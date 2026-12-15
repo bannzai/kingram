@@ -1,10 +1,10 @@
 import SwiftUI
 import WidgetKit
 
-/// 中の大きさの Widget の一覧に出す菌の種類の数。中の Widget の高さ (約 170pt) から見出しと合計の 2 段を除いた高さに、1 行 16pt ほどの行が収まる数
+/// 中の大きさの Widget の一覧に出す菌の種類の数。中の Widget の高さ (約 170pt) から見出しの段を除いた高さに、1 行 (菌の名前と多さの棒) 20pt ほどの行が収まる数
 let kingramWidgetListedBacteriumCount = 4
 
-/// Widget の中身。小は今日集めた菌の合計と腸の絵、中は腸の絵の横に合計と多い順の菌の一覧を出す。
+/// Widget の中身。小は見出しと腸の絵、中は腸の絵の横に見出しと多い順の菌の一覧 (多さは棒) を出す。菌の個数は数字で出さない (issue #121)。
 /// 背景は Widget の設定 (`containerBackground`) が敷くため、ここでは敷かない。
 struct KingramWidgetContentView: View {
     /// 描く中身
@@ -20,28 +20,30 @@ struct KingramWidgetContentView: View {
                 gut
                     .aspectRatio(gutCanvasSize.width / gutCanvasSize.height, contentMode: .fit)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("今日集めた菌")
-                        .font(.caption)
-                        .foregroundStyle(Color.secondary)
-                    total
+                    title
                     if let message = kingramWidgetMessage(entry: entry) {
                         Text(message)
                             .font(.caption2)
                             .foregroundStyle(Color.secondary)
                     } else {
+                        // 棒の長さの基準 (今日最も多く集めた菌。一覧は多い順のため先頭)
+                        // 一覧が空の時の 0 は、bacteriumAmountFraction が割り算をせず棒を塗らない値
+                        let maxCount = kingramWidgetListedRows(rows: entry.rows).first?.count ?? 0
                         ForEach(kingramWidgetListedRows(rows: entry.rows), id: \.bacterium.id) { row in
-                            HStack(spacing: 6) {
-                                Circle()
-                                    .fill(bacteriumColor(colorHex: row.bacterium.colorHex))
-                                    .frame(width: 8, height: 8)
-                                Text(row.bacterium.name)
-                                    .font(.caption2)
-                                    .foregroundStyle(Color.primary)
-                                    .lineLimit(1)
-                                Spacer(minLength: 4)
-                                Text("\(row.count)")
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(Color.primary)
+                            // 2pt: 菌の名前と、その下の多さの棒を 1 つの行に見せる間隔
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Circle()
+                                        .fill(bacteriumColor(colorHex: row.bacterium.colorHex))
+                                        .frame(width: 8, height: 8)
+                                    Text(row.bacterium.name)
+                                        .font(.caption2)
+                                        .foregroundStyle(Color.primary)
+                                        .lineLimit(1)
+                                }
+                                // 14pt: 色の丸 (8pt) と間 (6pt) の分だけ下げ、棒を菌の名前の左端からそろえる
+                                BacteriumAmountBar(fraction: bacteriumAmountFraction(count: row.count, maxCount: maxCount), color: bacteriumColor(colorHex: row.bacterium.colorHex))
+                                    .padding(.leading, 14)
                             }
                         }
                     }
@@ -51,7 +53,7 @@ struct KingramWidgetContentView: View {
             }
         default:
             VStack(alignment: .leading, spacing: 2) {
-                total
+                title
                 gut
                     .overlay {
                         if let message = kingramWidgetMessage(entry: entry) {
@@ -81,16 +83,11 @@ struct KingramWidgetContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// 今日集めた菌の合計 (一覧の数の和。菌の画面の上の合計と同じ数)
-    private var total: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text("\(entry.rows.map(\.count).reduce(0, +))")
-                .font(.title3.bold())
-                .foregroundStyle(Color.primary)
-            Text("匹")
-                .font(.caption2)
-                .foregroundStyle(Color.secondary)
-        }
+    /// 何を見せている Widget かの見出し。菌の個数は数字で出さず (issue #121)、多さは腸の絵の菌の多さで見せる
+    private var title: some View {
+        Text("今日集めた菌")
+            .font(.caption)
+            .foregroundStyle(Color.secondary)
     }
 }
 

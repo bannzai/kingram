@@ -67,14 +67,6 @@ func lookbackAverageFiberGrams(meals: [MealRecord], stoolDay: Date, lookbackDays
     return days.reduce(0) { $0 + fiberGrams(meals: meals, interval: dayInterval(date: $1, calendar: calendar), master: master) } / Double(days.count)
 }
 
-/// お通じのあった日 `stoolDay` までの `lookbackDays` 日間 (お通じの日を含む) に集めた菌の数 (匹) を返す。
-/// 日ごとの列に出す数 (`collectedBacteriaTotal` の 1 日分を整数に四捨五入した数) の合計で、まとめの数が並べた列の数の和と一致する (小数のまま足してから丸めると、列の和と 1 匹ずれることがあるため)。
-func lookbackCollectedBacteriaTotal(meals: [MealRecord], stools: [StoolRecord], stoolDay: Date, lookbackDays: Int, master: Master, tuning: Tuning, calendar: Calendar) -> Int {
-    consecutiveDays(lastDay: stoolDay, count: lookbackDays, calendar: calendar).reduce(0) {
-        $0 + Int(collectedBacteriaTotal(meals: meals, stools: stools, interval: dayInterval(date: $1, calendar: calendar), master: master, tuning: tuning).rounded())
-    }
-}
-
 /// `days` のうちお通じのあった日の添字を、新しい順 (添字の大きい順) に返す。まとめはこの順に並べる。
 func stoolDayIndicesNewestFirst(days: [Date], stools: [StoolRecord], calendar: Calendar) -> [Int] {
     days.indices.filter { !stoolsInInterval(stools: stools, interval: dayInterval(date: days[$0], calendar: calendar)).isEmpty }.sorted(by: >)

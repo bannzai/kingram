@@ -155,7 +155,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
     }
 
     /// 健康への作用の画面は、つながりのタブの上の切り替えで開き、タイトルが「健康への作用」に変わる。
-    /// 10 領域の全てに数を出し、「研究中」の印はどこにも出ない。領域を押すと、どの菌も 0 匹で、つながる食べ物をまだ食べていないと出る。切り替えを戻すとつながりの画面に戻る。
+    /// 10 領域の全てが並び、菌の個数 (数字と「匹」) と「研究中」の印はどこにも出ない。領域を押すと、どの菌も「まだいません」で、つながる食べ物をまだ食べていないと出る。切り替えを戻すとつながりの画面に戻る。
     @MainActor
     func testHealthEffectShowsCountForEveryEffect() {
         let app = launchApp()
@@ -172,17 +172,18 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         for effectID in ["digestion", "bowel-movement", "immunity", "inflammation", "gut-barrier", "vitamins", "blood-glucose", "cholesterol", "obesity", "mind-and-brain"] {
             let row = app.buttons["health_effect_row_effect:kingram:\(effectID)"]
             XCTAssertTrue(row.exists, "\(effectID) の行が無い")
-            XCTAssertTrue(row.label.hasSuffix(" 0 匹"), "\(effectID) に数が出ていない: \(row.label)")
+            XCTAssertNil(row.label.firstMatch(of: /[0-9０-９]/), "\(effectID) に数字が出ている: \(row.label)")
         }
         // matching で要素そのもののラベルを見る。containing は条件に合う子孫を持つ要素を探すため、子孫の無い Text では「研究中」が出ていても当たらない
         // (https://developer.apple.com/documentation/xcuiautomation/xcuielementquery/containing(_:) )
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "研究中")).firstMatch.exists, "「研究中」が出ている")
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "匹")).firstMatch.exists, "「匹」が出ている")
         attachScreenshot(app: app, name: "health-effect-1")
         app.buttons["health_effect_row_effect:kingram:digestion"].tap()
         let bacteria = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "health_effect_bacterium_effect:kingram:digestion_"))
         XCTAssertTrue(bacteria.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "押しても内訳が開かない")
         for label in bacteria.allElementsBoundByIndex.map(\.label) {
-            XCTAssertTrue(label.contains(" 0 匹"), "記録が無いのに 0 匹でない菌がある: \(label)")
+            XCTAssertTrue(label.contains("まだいません"), "記録が無いのに「まだいません」でない菌がある: \(label)")
             XCTAssertTrue(label.contains("つながる食べ物は 今週はまだ食べていません"), "記録が無いのに食べたものが出ている: \(label)")
         }
         attachScreenshot(app: app, name: "health-effect-3-opened-without-records")
@@ -196,7 +197,8 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["connection_selected_food_name"].waitForExistence(timeout: uiTestWaitTimeout), "切り替えを戻してもつながりの画面が出ない")
     }
 
-    /// 健康への作用の領域を押すと、菌ごとの数と、その菌につながる今週食べたものが開き、菌ごとの数の和が領域の数と同じになる。もう一度押すと閉じる。
+    /// 健康への作用の領域を押すと、菌ごとの多さと、その菌につながる今週食べたものが開き、見本の記録で集めた菌は「まだいません」と出ない。
+    /// 領域と内訳のどこにも菌の個数 (数字と「匹」) が出ない (issue #121)。もう一度押すと閉じる。
     @MainActor
     func testHealthEffectRowOpensBacteriaAndEatenFoods() {
         let app = launchApp()
@@ -224,12 +226,11 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertTrue(bacteria.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "押しても内訳が開かない")
         let labels = bacteria.allElementsBoundByIndex.map(\.label)
         XCTAssertTrue(labels.contains { $0.contains("今週食べたもの: ") }, "今週食べたものが 1 つも出ていない: \(labels)")
-        /// `label` の「N 匹」の N を返す
-        func count(label: String) -> Int? {
-            label.firstMatch(of: /(\d+) 匹/).flatMap { Int($0.1) }
+        XCTAssertTrue(labels.contains { !$0.contains("まだいません") }, "見本の記録を入れても、どの菌も「まだいません」: \(labels)")
+        for label in labels + [row.label] {
+            XCTAssertNil(label.firstMatch(of: /[0-9０-９]/), "健康への作用に数字が出ている: \(label)")
         }
-        XCTAssertEqual(labels.compactMap { count(label: $0) }.reduce(0, +), count(label: row.label), "菌ごとの数の和が領域の数と違う: \(row.label) / \(labels)")
-        XCTAssertGreaterThan(count(label: row.label) ?? 0, 0, "見本の記録を入れても 0 匹: \(row.label)")
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "匹")).firstMatch.exists, "「匹」が出ている")
         attachScreenshot(app: app, name: "health-effect-2-opened")
 
         row.tap()

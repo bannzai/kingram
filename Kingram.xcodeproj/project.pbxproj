@@ -65,6 +65,7 @@
 				Calculation/BacteriaScreenCounts.swift,
 				Calculation/CollectedBacteria.swift,
 				Calculation/OneWeek.swift,
+				Features/Bacteria/BacteriumAmountBar.swift,
 				Features/Bacteria/GutDrawing.swift,
 				Fiber/FiberGrams.swift,
 				Master/Bacterium.swift,
