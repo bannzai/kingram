@@ -85,6 +85,11 @@ export const FORBIDDEN_GUT_POST_WORDS = [
   "匹",
 ] as const;
 
+/** 投稿の本文か書き手の名前が、投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を 1 つでも含むかを返す。 */
+export function containsForbiddenGutPostWord({ text, authorName }: { text: string; authorName: string }): boolean {
+  return FORBIDDEN_GUT_POST_WORDS.some((word) => text.includes(word) || authorName.includes(word));
+}
+
 /**
  * その日の 2 回目からの生成で、中心に書かせる話題 (回数ごとに順に使う)。前の投稿の本文を端末から受け取って避けさせる形にしない:
  * 端末が送った文が Claude への指示に混ざり、公開の投稿に好きな文を書かせられるため。
@@ -250,7 +255,7 @@ export function keepAllowedGutPosts({
         typeof text === "string" &&
         text.trim().length > 0 &&
         text.length <= MAX_GUT_POST_TEXT_LENGTH &&
-        !FORBIDDEN_GUT_POST_WORDS.some((word) => text.includes(word) || authorName.includes(word))
+        !containsForbiddenGutPostWord({ text, authorName })
       );
     })
     .slice(0, MAX_GENERATED_GUT_POSTS)

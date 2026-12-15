@@ -269,6 +269,20 @@ describe("公開・フォロー・ブロック・削除", () => {
     expect(JSON.stringify(feed)).not.toContain("bob");
   });
 
+  it("投稿に含めてはいけない語を含む保存済みの投稿 (語を足す前に保存した「n 匹」の投稿) は返さず、似ているが含まない投稿は返す", async () => {
+    await seedFollowing();
+    await savePublishedGutPosts({
+      firestore,
+      uid: "bob",
+      posts: [
+        { id: "p-count", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "お通じで 12 匹が旅立ち", postedDateTime: "2026-12-05T12:00:00.000Z" },
+        { id: "p-hiki", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "引き続き 発酵", postedDateTime: "2026-12-05T12:30:00.000Z" },
+      ],
+      generationStartedDateTime: now,
+    });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", now })).posts.map((post) => post.text)).toEqual(["引き続き 発酵", "新しい", "古い"]);
+  });
+
   it("期限を過ぎた知らせは返さない", async () => {
     await seedFollowing();
     expect(
