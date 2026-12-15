@@ -199,6 +199,7 @@ def render_master(master: dict, standard_rows: list[dict[str, str]], fiber_rows:
 
 
 def main() -> int:
+    """成分表から Master.json と除外の一覧を書き直す。--check の時は書き直さず、今のファイルと違えば 1 を返す"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="書き直さず、今のファイルと違えば exit 1")
 

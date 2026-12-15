@@ -80,6 +80,17 @@ class NutrientIDsTests(unittest.TestCase):
         row = fiber_row(**{"FIB-SDFS": "0.6", "FIB-SDFP": "1.6", "FIB-IDF": "2.1"})
         self.assertEqual(generate_foods.nutrient_ids(row, Decimal("4.3")), [])
 
+    def test_aoac_is_used_when_one_prosky_column_is_missing(self):
+        # プロスキー変法の片方だけに値がある時は、その値を使わず AOAC.2011.25 法で比べる (水溶性 0.5 + 0.5 = 1.0 g、不溶性 2.0 g)
+        aoac = {"FIB-SDFS": "0.5", "FIB-SDFP": "0.5", "FIB-IDF": "2.0"}
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="3.0", **aoac), Decimal("3.0")), [generate_foods.INSOLUBLE_FIBER_ID])
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBINS="0.1", **aoac), Decimal("3.0")), [generate_foods.INSOLUBLE_FIBER_ID])
+
+    def test_missing_one_aoac_soluble_column_gets_no_line(self):
+        # 水溶性の低分子量と高分子量の片方が無い時は、水溶性が決まらないため線を引かない
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-SDFS": "0.1", "FIB-IDF": "2.0"}), Decimal("2.1")), [])
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-SDFP": "0.1", "FIB-IDF": "2.0"}), Decimal("2.1")), [])
+
     def test_trace_soluble_compares_as_zero(self):
         self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="Tr", FIBINS="0.3"), Decimal("0.3")), [generate_foods.INSOLUBLE_FIBER_ID])
 
