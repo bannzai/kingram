@@ -589,6 +589,34 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertFalse(element(app: app, identifier: "record_food_food:mext-8-2023:06084").exists, "「よーぐると」でごぼうが残っている")
     }
 
+    /// 成分表から足した食材 (キウイフルーツ 黄肉種 生) を、ひらがなと空白で区切った 2 語で検索して選ぶと、記録の画面に出る。
+    /// つながりの画面の食材の段には、食べたその食材が並び、食べていない成分表から足した食材 (しいたけ 菌床栽培 ゆで) は並ばない (issue #122)。画面のスクリーンショットを添付する。
+    @MainActor
+    func testGeneratedFoodCanBeSearchedRecordedAndShownInConnection() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        element(app: app, identifier: "record_add_meal").tap()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
+        searchField.tap()
+        searchField.typeText("きうい 黄肉")
+        let generatedKiwi = element(app: app, identifier: "record_food_food:mext-8-2023:07168")
+        XCTAssertTrue(generatedKiwi.waitForExistence(timeout: timeout), "「きうい 黄肉」で成分表から足したキウイフルーツが出ない")
+        XCTAssertFalse(element(app: app, identifier: "record_food_food:mext-8-2023:07054").exists, "「黄肉」を含まない 1 品ずつ選んだキウイフルーツが残っている")
+        attachScreenshot(app: app, name: "record-food-picker-generated-food")
+        generatedKiwi.tap()
+        app.buttons.matching(identifier: "record_food_picker_done").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["キウイフルーツ 黄肉種 生"].waitForExistence(timeout: timeout), "選んだ成分表の食材が記録の画面に出ない")
+        attachScreenshot(app: app, name: "record-generated-food")
+
+        openTab(app: app, title: "つながり")
+        XCTAssertTrue(app.buttons["connection_food_food:mext-8-2023:07168"].waitForExistence(timeout: timeout), "食べた成分表の食材がつながりの画面の食材の段に無い")
+        XCTAssertTrue(app.buttons["connection_food_food:mext-8-2023:06084"].exists, "1 品ずつ選んだ食材 (ごぼう) が食材の段に無い")
+        XCTAssertFalse(app.buttons["connection_food_food:mext-8-2023:08040"].exists, "食べていない成分表の食材が食材の段に並んでいる")
+        attachScreenshot(app: app, name: "connection-with-generated-food")
+    }
+
     /// 食材を選ぶ画面は押しても閉じず、押した食材に印が付き、もう一度押すと外れる。下へなぞって閉じると、印の残っている食材だけが量なしで記録される。画面のスクリーンショットを添付する。
     @MainActor
     func testFoodPickerRecordsAllMarkedFoodsWhenSwipedDown() {

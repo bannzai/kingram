@@ -24,17 +24,21 @@ func displayedCollectedBacteria(meal: MealRecord, master: Master, tuning: Tuning
     }
 }
 
-/// 食材の一覧を名前で絞り込む。空白だけの文字は絞り込まない。ひらがなとカタカナ、全角と半角、大文字と小文字を区別しない。
+/// 食材の一覧を名前で絞り込み、`foods` の順のまま返す。空白 (全角を含む) で区切った語が全て名前に含まれる食材に当たる (「じゃがいも 生」で「じゃがいも 塊茎 皮なし 生」に当たるように)。
+/// 空白だけの文字は絞り込まない。ひらがなとカタカナ、全角と半角、大文字と小文字を区別しない。
 func matchingFoods(query: String, foods: [Food]) -> [Food] {
-    let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmedQuery.isEmpty else {
-        return foods
-    }
     /// ひらがなをカタカナに寄せた文字を返す (「よーぐると」で「ヨーグルト」を見つけるため)
     func katakanaNormalized(text: String) -> String {
         text.applyingTransform(.hiraganaToKatakana, reverse: false) ?? text
     }
-    return foods.filter { katakanaNormalized(text: $0.name).range(of: katakanaNormalized(text: trimmedQuery), options: [.caseInsensitive, .widthInsensitive]) != nil }
+    let words = query.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.map { katakanaNormalized(text: $0) }
+    guard !words.isEmpty else {
+        return foods
+    }
+    return foods.filter { food in
+        let name = katakanaNormalized(text: food.name)
+        return words.allSatisfy { name.range(of: $0, options: [.caseInsensitive, .widthInsensitive]) != nil }
+    }
 }
 
 /// 食べた量の上限 (g)。1 回の食事で 1 つの食材を 10 kg より多く食べることは無く、菌の数を整数にする時に Int の範囲を超えない大きさに抑えるため
