@@ -1,7 +1,10 @@
 """tools/mext-foods/generate_foods.py のテスト。リポジトリの直下から python3 -m unittest discover -s tools/mext-foods/test で動かす。"""
 
+import contextlib
+import io
 import json
 import sys
+import tempfile
 import unittest
 from decimal import Decimal
 from pathlib import Path
@@ -114,6 +117,82 @@ class DisplayNameTests(unittest.TestCase):
         self.assertEqual(generate_foods.display_name("こむぎ　［パン類］　食パン"), "こむぎ ［パン類］ 食パン")
 
 
+class RichTextTests(unittest.TestCase):
+    """xlsx の文字列の要素の読み方"""
+
+    NAMESPACE = generate_foods.SPREADSHEET_NAMESPACE
+
+    def test_phonetic_reading_is_not_part_of_the_text(self):
+        element = generate_foods.ET.fromstring(
+            f'<si xmlns="{self.NAMESPACE}"><t>低カロリータイプ</t><rPh sb="0" eb="1"><t>カラダ</t></rPh></si>'
+        )
+        self.assertEqual(generate_foods.rich_text(element), "低カロリータイプ")
+
+    def test_formatted_runs_are_joined_in_order(self):
+        element = generate_foods.ET.fromstring(
+            f'<is xmlns="{self.NAMESPACE}"><r><t>じゃがいも</t></r><r><t>　生</t></r><rPh><t>ジャガイモ</t></rPh></is>'
+        )
+        self.assertEqual(generate_foods.rich_text(element), "じゃがいも　生")
+
+    def test_missing_element_is_empty(self):
+        self.assertEqual(generate_foods.rich_text(None), "")
+
+
+class RenderMasterTests(unittest.TestCase):
+    """今の Master.json の検査"""
+
+    def test_food_without_boolean_is_common_stops_before_writing(self):
+        master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": []}]}
+        with self.assertRaisesRegex(ValueError, "food:kingram:egg"):
+            generate_foods.render_master(master, [], [])
+
+    def test_string_is_common_stops_before_writing(self):
+        master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": [], "isCommon": "true"}]}
+        with self.assertRaisesRegex(ValueError, "food:kingram:egg"):
+            generate_foods.render_master(master, [], [])
+
+    def test_boolean_is_common_is_accepted(self):
+        master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": [], "isCommon": True}]}
+        master_text, _ = generate_foods.render_master(master, [], [])
+        self.assertEqual([food["id"] for food in json.loads(master_text)["foods"]], ["food:kingram:egg"])
+
+
+class MainTests(unittest.TestCase):
+    """コマンドの入口"""
+
+    def run_main(self, arguments: list[str], **paths: Path) -> int:
+        """generate_foods の置き場所の定数を `paths` に差し替え、`arguments` で main を実行した exit code を返す"""
+        originals = {name: getattr(generate_foods, name) for name in paths}
+        original_argv = sys.argv
+        try:
+            for name, path in paths.items():
+                setattr(generate_foods, name, path)
+            sys.argv = ["generate_foods.py", *arguments]
+            return generate_foods.main()
+        finally:
+            for name, path in originals.items():
+                setattr(generate_foods, name, path)
+            sys.argv = original_argv
+
+    def test_help_is_shown_without_reading_workbooks(self):
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as raised:
+                self.run_main(["--help"], STANDARD_TABLE_PATH=Path(directory) / "missing.xlsx", FIBER_TABLE_PATH=Path(directory) / "missing.xlsx")
+        self.assertEqual(raised.exception.code, 0)
+
+    def test_check_fails_when_only_line_endings_differ(self):
+        with tempfile.TemporaryDirectory() as directory:
+            master_path = Path(directory) / "Master.json"
+            excluded_path = Path(directory) / "excluded-foods.tsv"
+            master_path.write_bytes(generate_foods.MASTER_PATH.read_bytes())
+            excluded_path.write_bytes(generate_foods.EXCLUDED_PATH.read_bytes())
+            paths = {"MASTER_PATH": master_path, "EXCLUDED_PATH": excluded_path, "REPOSITORY_ROOT": Path(directory)}
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(self.run_main(["--check"], **paths), 0)
+                excluded_path.write_bytes(excluded_path.read_bytes().replace(b"\n", b"\r\n"))
+                self.assertEqual(self.run_main(["--check"], **paths), 1)
+
+
 class GeneratedFoodsTests(unittest.TestCase):
     """成分表の行から作る食材の選び方"""
 
@@ -185,8 +264,9 @@ class RealTablesTests(unittest.TestCase):
 
     def test_master_and_excluded_list_are_up_to_date(self):
         master_text, excluded_text = generate_foods.render_master(self.master, self.standard_rows, self.fiber_rows)
-        self.assertEqual(generate_foods.MASTER_PATH.read_text(encoding="utf-8"), master_text, "generate_foods.py を実行し直していない")
-        self.assertEqual(generate_foods.EXCLUDED_PATH.read_text(encoding="utf-8"), excluded_text, "generate_foods.py を実行し直していない")
+        # 改行の違い (CRLF) も差分として扱うため、バイト列で比べる
+        self.assertEqual(generate_foods.MASTER_PATH.read_bytes(), master_text.encode("utf-8"), "generate_foods.py を実行し直していない")
+        self.assertEqual(generate_foods.EXCLUDED_PATH.read_bytes(), excluded_text.encode("utf-8"), "generate_foods.py を実行し直していない")
 
     def test_every_food_with_fiber_outside_prepared_foods_is_in_master_or_excluded_with_a_reason(self):
         excluded_numbers = {

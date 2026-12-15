@@ -76,13 +76,27 @@ def column_index(reference: str) -> int:
     return number - 1
 
 
+def rich_text(element: ET.Element | None) -> str:
+    """文字列の要素 (共有文字列の `si`・インライン文字列の `is`) の表示の文字を返す。直下の `t` と書式付きの区間 `r` の `t` だけを順に読み、
+    ふりがな (`rPh`) は読まない (食品番号 17118 の「低カロリータイプ」に、ふりがなの「カラダ」が付いているため)"""
+    if element is None:
+        return ""
+    parts = []
+    for child in element:
+        if child.tag == f"{{{SPREADSHEET_NAMESPACE}}}t":
+            parts.append(child.text or "")
+        elif child.tag == f"{{{SPREADSHEET_NAMESPACE}}}r":
+            parts.extend(text.text or "" for text in child.findall(f"{{{SPREADSHEET_NAMESPACE}}}t"))
+    return "".join(parts)
+
+
 def read_first_sheet_rows(path: Path) -> list[list[str]]:
     """xlsx の最初のシート (成分表の「表全体」) の行を、欄の文字の並びで返す"""
     with zipfile.ZipFile(path) as archive:
         shared_strings = []
         if "xl/sharedStrings.xml" in archive.namelist():
             for item in ET.fromstring(archive.read("xl/sharedStrings.xml")).findall(f"{{{SPREADSHEET_NAMESPACE}}}si"):
-                shared_strings.append("".join(text.text or "" for text in item.iter(f"{{{SPREADSHEET_NAMESPACE}}}t")))
+                shared_strings.append(rich_text(item))
         target = {
             relationship.get("Id"): relationship.get("Target")
             for relationship in ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
@@ -101,7 +115,7 @@ def read_first_sheet_rows(path: Path) -> list[list[str]]:
             if kind == "s":
                 text = shared_strings[int(value.text)] if value is not None else ""
             elif kind == "inlineStr":
-                text = "".join(part.text or "" for part in cell.iter(f"{{{SPREADSHEET_NAMESPACE}}}t"))
+                text = rich_text(cell.find(f"{{{SPREADSHEET_NAMESPACE}}}is"))
             else:
                 text = value.text if value is not None else ""
             cells[column_index(cell.get("r"))] = text
@@ -185,7 +199,11 @@ def generated_foods(
 
 
 def render_master(master: dict, standard_rows: list[dict[str, str]], fiber_rows: list[dict[str, str]]) -> tuple[str, str]:
-    """今の Master.json の中身 `master` から、書き直した Master.json と excluded-foods.tsv の文字を返す"""
+    """今の Master.json の中身 `master` から、書き直した Master.json と excluded-foods.tsv の文字を返す。
+    `isCommon` が真偽値でない食材があれば ValueError (欠けた食材を生成し直す食材と取り違えて消さないため)"""
+    malformed = [food.get("id") for food in master["foods"] if not isinstance(food.get("isCommon"), bool)]
+    if malformed:
+        raise ValueError(f"isCommon が true か false でない食材がある: {malformed}")
     common_foods = [food for food in master["foods"] if food.get("isCommon") is True]
     common_food_numbers = {food["id"].removeprefix(FOOD_ID_PREFIX) for food in common_foods}
     foods, excluded = generated_foods(standard_rows, fiber_rows, common_food_numbers)
@@ -199,29 +217,38 @@ def render_master(master: dict, standard_rows: list[dict[str, str]], fiber_rows:
     )
 
 
+def write_replacing(path: Path, text: str) -> None:
+    """`text` を UTF-8・改行 LF で同じディレクトリの一時ファイルに書き終えてから `path` に置き換える。
+    Master.json は次の実行の入力でもあるため、書く途中で失敗しても前の中身を残す"""
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_bytes(text.encode("utf-8"))
+    temporary.replace(path)
+
+
 def main() -> int:
-    """成分表から Master.json と除外の一覧を書き直す。--check の時は書き直さず、今のファイルと違えば 1 を返す"""
+    """成分表から Master.json と除外の一覧を書き直す。--check の時は書き直さず、今のファイルとバイト列で違えば 1 を返す"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="書き直さず、今のファイルと違えば exit 1")
+    arguments = parser.parse_args()
 
-    current_master_text = MASTER_PATH.read_text(encoding="utf-8")
+    current_master_bytes = MASTER_PATH.read_bytes()
     standard_rows = food_rows_by_identifier(read_first_sheet_rows(STANDARD_TABLE_PATH), ["FIB-"])
     fiber_rows = food_rows_by_identifier(
         read_first_sheet_rows(FIBER_TABLE_PATH), ["FIBSOL", "FIBINS", "FIB-SDFS", "FIB-SDFP", "FIB-IDF", "STARES"]
     )
-    master_text, excluded_text = render_master(json.loads(current_master_text), standard_rows, fiber_rows)
+    master_text, excluded_text = render_master(json.loads(current_master_bytes.decode("utf-8")), standard_rows, fiber_rows)
 
-    if parser.parse_args().check:
+    if arguments.check:
         stale = [str(path.relative_to(REPOSITORY_ROOT)) for path, now, expected in [
-            (MASTER_PATH, current_master_text, master_text),
-            (EXCLUDED_PATH, EXCLUDED_PATH.read_text(encoding="utf-8") if EXCLUDED_PATH.exists() else "", excluded_text),
-        ] if now != expected]
+            (MASTER_PATH, current_master_bytes, master_text),
+            (EXCLUDED_PATH, EXCLUDED_PATH.read_bytes() if EXCLUDED_PATH.exists() else b"", excluded_text),
+        ] if now != expected.encode("utf-8")]
         if stale:
             print(f"成分表から作った結果と違う: {', '.join(stale)}。python3 tools/mext-foods/generate_foods.py を実行して書き直す", file=sys.stderr)
             return 1
         return 0
-    MASTER_PATH.write_text(master_text, encoding="utf-8")
-    EXCLUDED_PATH.write_text(excluded_text, encoding="utf-8")
+    write_replacing(MASTER_PATH, master_text)
+    write_replacing(EXCLUDED_PATH, excluded_text)
     return 0
 
 
