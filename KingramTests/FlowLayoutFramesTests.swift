@@ -33,12 +33,12 @@ struct FlowLayoutFramesTests {
             ])
     }
 
-    /// 1 つで幅を超える要素は、その要素だけの行に左端から置き、前後の要素は別の行にする。
+    /// 1 つで幅を超える要素は、幅を行の幅に縮めてその要素だけの行に置き、前後の要素は別の行にする。
     @Test func elementWiderThanWidthTakesItsOwnRow() {
         #expect(
             flowLayoutFrames(sizes: [CGSize(width: 20, height: 10), CGSize(width: 150, height: 10), CGSize(width: 20, height: 10)], width: 100, spacing: 6) == [
                 CGRect(x: 40, y: 0, width: 20, height: 10),
-                CGRect(x: 0, y: 16, width: 150, height: 10),
+                CGRect(x: 0, y: 16, width: 100, height: 10),
                 CGRect(x: 40, y: 32, width: 20, height: 10),
             ])
     }

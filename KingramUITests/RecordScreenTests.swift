@@ -617,6 +617,31 @@ final class RecordScreenTests: XCTestCase {
         attachScreenshot(app: app, name: "connection-with-generated-food")
     }
 
+    /// 名前の長い成分表の食材 (55 文字) を食べても、つながりの画面の食材の段の要素が画面の幅からはみ出さない。画面のスクリーンショットを添付する。
+    @MainActor
+    func testLongGeneratedFoodNameFitsInConnectionTier() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        element(app: app, identifier: "record_add_meal").tap()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
+        searchField.tap()
+        searchField.typeText("カップめん しょうゆ 添付")
+        let longNameFood = element(app: app, identifier: "record_food_food:mext-8-2023:01200")
+        XCTAssertTrue(longNameFood.waitForExistence(timeout: timeout), "名前の長い成分表の食材が検索で出ない")
+        longNameFood.tap()
+        app.buttons.matching(identifier: "record_food_picker_done").firstMatch.tap()
+
+        openTab(app: app, title: "つながり")
+        let tierFood = app.buttons["connection_food_food:mext-8-2023:01200"]
+        XCTAssertTrue(tierFood.waitForExistence(timeout: timeout), "食べた名前の長い食材が食材の段に無い")
+        let windowFrame = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(tierFood.frame.minX, windowFrame.minX, "食材の段の要素が画面の左にはみ出している: \(tierFood.frame)")
+        XCTAssertLessThanOrEqual(tierFood.frame.maxX, windowFrame.maxX, "食材の段の要素が画面の右にはみ出している: \(tierFood.frame)")
+        attachScreenshot(app: app, name: "connection-with-long-generated-food-name")
+    }
+
     /// 食材を選ぶ画面は押しても閉じず、押した食材に印が付き、もう一度押すと外れる。下へなぞって閉じると、印の残っている食材だけが量なしで記録される。画面のスクリーンショットを添付する。
     @MainActor
     func testFoodPickerRecordsAllMarkedFoodsWhenSwipedDown() {
