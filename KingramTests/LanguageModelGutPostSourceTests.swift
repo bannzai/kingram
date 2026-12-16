@@ -191,7 +191,7 @@ struct LanguageModelGutPostSourceTests {
                 bacteria: bacteria,
                 foods: foods,
                 now: now
-            ).map(\.authorName) == ["ビフィズス菌@とうがん好き"])
+            ).map(\.author.name) == ["ビフィズス菌@とうがん好き"])
     }
 
     /// 残す投稿は多くても 8 件 (gut_posts.ts の MAX_GENERATED_GUT_POSTS と同じ)
