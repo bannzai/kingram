@@ -300,6 +300,22 @@ struct ConnectionScreen: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Palette.green)
             }
+            // 種類ごとの量は成分表に値のある種類だけ並べる。食材ごとに光る道筋が違う理由を、種類ごとの量で見せるため (issue #123)
+            ForEach(
+                [("水溶性", food.solubleFiberGramsPer100g), ("不溶性", food.insolubleFiberGramsPer100g), ("難消化性でんぷん", food.resistantStarchGramsPer100g)]
+                    .compactMap { name, grams in grams.map { (name: name, grams: $0) } },
+                id: \.name
+            ) { fiberType in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(fiberType.name)
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundStyle(Color.secondary)
+                    Spacer()
+                    Text("\(fiberType.grams, format: .number.precision(.fractionLength(1))) g")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.secondary)
+                }
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

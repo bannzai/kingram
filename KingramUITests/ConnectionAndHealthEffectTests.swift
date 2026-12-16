@@ -48,6 +48,39 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         attachScreenshot(app: app, name: "connection-3-natto-scrolled")
     }
 
+    /// 食物繊維の種類が違う食材は、光る道筋が違う。押麦 (水溶性が多い) を押すと水溶性食物繊維が光って不溶性食物繊維は薄く、
+    /// キャベツ (不溶性が多い) を押すとその逆になる。食物繊維のカードに、成分表の種類ごとの量 (水溶性・不溶性) が出る。
+    @MainActor
+    func testFoodsWithDifferentFiberTypesLightDifferentPaths() {
+        let app = launchApp()
+        openTab(app: app, title: "つながり")
+        let selectedFoodName = app.staticTexts["connection_selected_food_name"]
+        XCTAssertTrue(selectedFoodName.waitForExistence(timeout: uiTestWaitTimeout))
+        let soluble = app.staticTexts["connection_node_nutrient:kingram:soluble-fiber"]
+        let insoluble = app.staticTexts["connection_node_nutrient:kingram:insoluble-fiber"]
+        let fiberCard = app.descendants(matching: .any)["connection_fiber_card"]
+
+        app.buttons["connection_food_food:mext-8-2023:01006"].tap()
+        XCTAssertEqual(selectedFoodName.label, "押麦")
+        XCTAssertEqual(soluble.value as? String, "光っている")
+        XCTAssertEqual(insoluble.value as? String, "薄い")
+        XCTAssertTrue(fiberCard.label.contains("水溶性") && fiberCard.label.contains("4.3 g"), "食物繊維のカードに水溶性の量が出ない: \(fiberCard.label)")
+        attachScreenshot(app: app, name: "connection-6-barley")
+        // 食物繊維のカードは 5 段の道筋の下にあり、最初の画面に収まらないため、押せる位置に来るまで送ってから撮る。
+        // 5 回: 道筋の 5 段は画面 2 つ分ほどの高さで、1 回の swipeUp で送れる量より十分多い回数にした
+        for _ in 0..<5 where !fiberCard.isHittable {
+            app.swipeUp()
+        }
+        attachScreenshot(app: app, name: "connection-6-barley-fiber-card")
+
+        app.buttons["connection_food_food:mext-8-2023:06061"].tap()
+        XCTAssertEqual(selectedFoodName.label, "キャベツ")
+        XCTAssertEqual(soluble.value as? String, "薄い")
+        XCTAssertEqual(insoluble.value as? String, "光っている")
+        XCTAssertTrue(fiberCard.label.contains("不溶性") && fiberCard.label.contains("1.4 g"), "食物繊維のカードに不溶性の量が出ない: \(fiberCard.label)")
+        attachScreenshot(app: app, name: "connection-7-cabbage")
+    }
+
     /// 今週食べたものがある時、つながりの画面は今週の「集めた菌」を選んだ状態で開き、食べたものの全てからの道筋が光る。食材はどれも選択済みと読み上げない。
     /// 今日に切り替えると、今日食べたものだけからの道筋と種類の数に変わる。食材を押すとその食材だけが選択済みになり、カードを押しても、期間を切り替えても、集めた菌に戻る。
     @MainActor
