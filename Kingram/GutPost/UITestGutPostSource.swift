@@ -43,7 +43,7 @@
     /// UI テストが、開発者メニューで Private Cloud Compute を選んだ時に端末のモデルの道 (`LanguageModelGutPostSource`) で投稿を受け取ることを、
     /// Private Cloud Compute が答えるかどうかに左右されずに確かめるための `GutPostWriter`。DEBUG ビルドだけにある (issue #126)
     nonisolated struct UITestGutPostWriter: GutPostWriter {
-        /// 書き手にする菌の ID。`allowedGutPosts(drafts:bacteria:now:makeID:)` で捨てられないよう、同梱の菌の ID を渡す
+        /// 書き手にする菌の ID。`allowedGutPosts(drafts:bacteria:foods:now:makeID:)` で捨てられないよう、同梱の菌の ID を渡す
         var authorBacteriumID: String
 
         /// `instructions` と `prompt` にかかわらず、`uiTestGutPostWriterText` の本文の下書きを 1 件返す

@@ -134,7 +134,7 @@ export const reportGut = onCall(callableOptions, async (request) => {
 
 /** フォロー中の投稿と、期限の内側のお通じの知らせを返す (issue #30) */
 export const fetchFollowingFeed = onCall(callableOptions, (request) =>
-  fetchFollowingFeedWith({ firestore, uid: requireUID(request), now: new Date() }),
+  fetchFollowingFeedWith({ firestore, uid: requireUID(request), foods: aiCallDependencies.master.foods, now: new Date() }),
 );
 
 /** 自分のデータを全部消す (issue #30) */
