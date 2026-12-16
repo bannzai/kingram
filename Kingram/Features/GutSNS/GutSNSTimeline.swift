@@ -20,6 +20,8 @@ import Observation
     private(set) var latestLoadNumber = 0
     /// 最後に始めた `load(source:request:requestDay:isPulled:)` の依頼。まだ始めていない時は nil
     private var latestRequest: GutPostRequest?
+    /// 最後に始めた `load(source:request:requestDay:isPulled:)` の依頼を作った日の区間。まだ始めていない時は nil
+    private var latestRequestDay: DateInterval?
     /// 最後に始めた `load(source:request:requestDay:isPulled:)` の `source` が、その日の投稿の全部を返すか (`GutPostSource.returnsAllPostsOfDay`)。`source` が無い時は false
     // false: まだ受け取りを始めていない時は、その日の投稿の全部を持つ受け取りが無いため
     private var latestSourceReturnsAllPostsOfDay = false
@@ -31,14 +33,16 @@ import Observation
     /// 引っ張って更新した時でなく、同じ `request` の引っ張って更新していない受け取りが途中の時は、`source` を呼ばずにその受け取りの答えを使う。引っ張って更新した時は、投稿を足すために `source` を呼ぶ。
     /// 引っ張って更新した受け取りの途中は、同じ `request` でも合流せずに `source` を呼ぶ (引っ張って更新した受け取りが投稿を足し終わるのを待たずに、今の `source` の投稿を出すため)。
     /// `source` の種類が途中の受け取りと違う時も合流しない (開発者メニューで投稿を作るモデルを切り替えた後は、切り替えた先の `source` の投稿を出すため)。
+    /// `requestDay` が途中の受け取りと違う時も合流しない (前の日の受け取りの途中に日付が変わり、次の日に同じ内容の依頼で開いた時に、前の日の受け取りの答えを使わないため。issue #131)。
     /// 投稿を出している間の受け取り直しでは `loading` に戻さない (引っ張って更新する時は、iOS の更新の印が読み込み中を表すため)。
     /// 受け取りの途中で次の `load(source:request:requestDay:isPulled:)` が始まった時は、この呼び出しの結果を捨てる (古い結果を出さないため)。
-    /// この呼び出しと最後に始めた呼び出しの `source` が両方ともその日の投稿の全部を返す (`GutPostSource.returnsAllPostsOfDay`) なら、受け取った投稿に今出していない投稿がある時だけは捨てずに出す
+    /// この呼び出しと最後に始めた呼び出しの `source` が両方ともその日の投稿の全部を返し (`GutPostSource.returnsAllPostsOfDay`)、`requestDay` も同じなら、受け取った投稿に今出していない投稿がある時だけは捨てずに出す
     /// (捨てると、足した投稿や、見本の代わりに受け取った投稿が画面に出ないため。今出している投稿だけの時は、後から始めた受け取りが足した投稿の無い、先に読んだ一覧のため。issue #114)。
     /// `source` が nil (アプリの入口で渡していない) の時は失敗にする。
     func load(source: (any GutPostSource)?, request: GutPostRequest, requestDay: DateInterval, isPulled: Bool) async {
         latestLoadNumber += 1
         latestRequest = request
+        latestRequestDay = requestDay
         let loadNumber = latestLoadNumber
         // false: source が無い時は失敗を出し、先に始めた受け取りの投稿で失敗の表示を隠さないため
         latestSourceReturnsAllPostsOfDay = source?.returnsAllPostsOfDay ?? false
@@ -48,7 +52,9 @@ import Observation
         }
         let receiving: Task<[GutPost]?, Never>
         let sourceType = ObjectIdentifier(type(of: source))
-        if !isPulled, let inFlightReceiving, !inFlightReceiving.isPulled, inFlightReceiving.sourceType == sourceType, inFlightReceiving.request == request {
+        if !isPulled, let inFlightReceiving, !inFlightReceiving.isPulled, inFlightReceiving.sourceType == sourceType, inFlightReceiving.requestDay == requestDay,
+            inFlightReceiving.request == request
+        {
             receiving = inFlightReceiving.task
         } else {
             receiving = Task { try? await source.posts(request: request, isPulled: isPulled) }
@@ -60,7 +66,7 @@ import Observation
         }
         guard
             loadNumber == latestLoadNumber
-                || (source.returnsAllPostsOfDay && latestSourceReturnsAllPostsOfDay
+                || (source.returnsAllPostsOfDay && latestSourceReturnsAllPostsOfDay && requestDay == latestRequestDay
                     && receivedPosts.map { hasPostsNotShown(receivedPosts: $0) } == true)
         else { return }
         phase = receivedPosts.map(Phase.loaded) ?? .failed
