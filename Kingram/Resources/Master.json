@@ -759,7 +759,8 @@
       "solubleFiberGramsPer100g": 4.3,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:alginate"
+        "nutrient:kingram:alginate",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": true
     },
@@ -4116,7 +4117,10 @@
       "name": "（砂糖類） てんさい含蜜糖",
       "fiberGramsPer100g": 8.3,
       "solubleFiberGramsPer100g": 8.3,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:soluble-fiber"
+      ],
       "isCommon": false
     },
     {
@@ -13263,7 +13267,10 @@
       "name": "（こんぶ類） まこんぶ 素干し 乾",
       "fiberGramsPer100g": 32.1,
       "insolubleFiberGramsPer100g": 32.1,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
       "isCommon": false
     },
     {
@@ -13418,7 +13425,10 @@
       "name": "わかめ 乾燥わかめ 素干し",
       "fiberGramsPer100g": 29.8,
       "solubleFiberGramsPer100g": 29.7,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:soluble-fiber"
+      ],
       "isCommon": false
     },
     {
@@ -13440,7 +13450,10 @@
       "name": "わかめ カットわかめ 乾",
       "fiberGramsPer100g": 39.2,
       "solubleFiberGramsPer100g": 39.2,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:soluble-fiber"
+      ],
       "isCommon": false
     },
     {
@@ -13448,7 +13461,10 @@
       "name": "わかめ 湯通し塩蔵わかめ 塩抜き 生",
       "fiberGramsPer100g": 2.9,
       "insolubleFiberGramsPer100g": 2.9,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
       "isCommon": false
     },
     {
@@ -13512,7 +13528,10 @@
       "name": "（こんぶ類） まこんぶ 素干し 水煮",
       "fiberGramsPer100g": 8.7,
       "insolubleFiberGramsPer100g": 8.7,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
       "isCommon": false
     },
     {
@@ -13520,7 +13539,10 @@
       "name": "わかめ 湯通し塩蔵わかめ 塩抜き ゆで",
       "fiberGramsPer100g": 1.1,
       "insolubleFiberGramsPer100g": 1.1,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
       "isCommon": false
     },
     {
@@ -13528,7 +13550,10 @@
       "name": "わかめ カットわかめ 水煮 （沸騰水で短時間加熱したもの）",
       "fiberGramsPer100g": 3.2,
       "solubleFiberGramsPer100g": 3.2,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:soluble-fiber"
+      ],
       "isCommon": false
     },
     {

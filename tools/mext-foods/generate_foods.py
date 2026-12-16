@@ -182,7 +182,9 @@ def fiber_type_grams(fiber_row: dict[str, str] | None) -> dict[str, float]:
 def nutrient_ids(fiber_row: dict[str, str] | None, total_fiber: Decimal) -> list[str]:
     """食物繊維成分表の値から、確かめられる栄養素への線を返す (documents/DIRECTION.md の 2026-12-13 と 2026-12-16 の行)。
     難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で、不溶性が 0 より多い。
-    水溶性食物繊維: 水溶性が水溶性と不溶性の和の 3 割以上で、0 より多い。水溶性と不溶性の量は soluble_and_insoluble"""
+    水溶性食物繊維: 水溶性が水溶性と不溶性の和の 3 割以上で、0 より多い。水溶性と不溶性の量は soluble_and_insoluble。
+    片方の量しか表に無い食品 (乾燥わかめ等) は、無い方の種類の線を引かず、有る方の線は、無い方を食物繊維総量から有る方を引いた量
+    (無い方が取りうる最大の量) と置いても当たる時だけ引く。測っていない量で線を増やさないため"""
     if fiber_row is None:
         return []
     links = []
@@ -190,9 +192,13 @@ def nutrient_ids(fiber_row: dict[str, str] | None, total_fiber: Decimal) -> list
     if resistant_starch is not None and resistant_starch >= total_fiber * RESISTANT_STARCH_MIN_SHARE:
         links.append(RESISTANT_STARCH_ID)
     soluble, insoluble = soluble_and_insoluble(fiber_row)
-    if soluble is not None and insoluble is not None and insoluble > 0 and insoluble >= soluble:
+    if insoluble is not None and insoluble > 0 and insoluble >= (soluble if soluble is not None else max(total_fiber - insoluble, Decimal(0))):
         links.append(INSOLUBLE_FIBER_ID)
-    if soluble is not None and insoluble is not None and soluble > 0 and soluble >= (soluble + insoluble) * SOLUBLE_FIBER_MIN_SHARE:
+    if (
+        soluble is not None
+        and soluble > 0
+        and soluble >= (soluble + (insoluble if insoluble is not None else max(total_fiber - soluble, Decimal(0)))) * SOLUBLE_FIBER_MIN_SHARE
+    ):
         links.append(SOLUBLE_FIBER_ID)
     return links
 
