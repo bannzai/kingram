@@ -14,6 +14,7 @@ func shownConnectionSelection(selectedFoodID: Food.ID?, tierFoodIDs: Set<Food.ID
 }
 
 /// 食材 `foodIDs` のうち、栄養素への線があり、菌までの道筋をたどれるものを返す。線の無い食材 (卵・鶏むね肉等) と、同梱のデータから消えた食材は入れない。
+/// 菌が減る方向の線だけを持つ食材 (牛肉・ベーコン等) も入れない。この一覧は集めた菌の起点で、減る方向は集めた菌に数えないため (`documents/DIRECTION.md` の 2026-12-17 の行)
 func foodIDsWithPath(foodIDs: Set<Food.ID>, master: Master) -> Set<Food.ID> {
     Set(master.foods.filter { foodIDs.contains($0.id) && !$0.nutrientIDs.isEmpty }.map(\.id))
 }
@@ -67,7 +68,7 @@ struct ConnectionScreen: View {
     /// アプリが前にあるか。前に戻った時に `now` を更新するために見る
     @Environment(\.scenePhase) private var scenePhase
 
-    /// 集めた菌のカード、選んでいる起点の名前、5 段のつながり、選んでいる食材の食物繊維の量。画面の名前はつながりのタブのナビゲーションバー (`ConnectionTabScreen`) が出す
+    /// 集めた菌のカード、選んでいる起点の名前、5 段のつながり、選んでいる食材の食物繊維の量と、その食材に菌が減る方向の線があれば減る方向の報告のカード。画面の名前はつながりのタブのナビゲーションバー (`ConnectionTabScreen`) が出す
     var body: some View {
         let interval = period.interval(now: now, calendar: .current)
         let periodEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)

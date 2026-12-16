@@ -57,8 +57,8 @@ class ConnectionSourcesTests(unittest.TestCase):
         }
 
     def test_every_line_has_sources_and_every_sourced_line_is_drawn(self):
-        """Master.json の線のうち出典の一覧に無いものが、成分表の値に決まり (nutrient_ids) を当てて引ける食材 → 難消化でんぷん・不溶性食物繊維の線だけで、
-        出典の一覧の線がどれも Master.json にあることを確かめる。決まりに当たらないのに手で残した線は、出典の一覧に書く"""
+        """菌が増える方向の線について、Master.json の線のうち出典の一覧に無いものが、成分表の値に決まり (nutrient_ids) を当てて引ける食材 → 難消化でんぷん・不溶性食物繊維の線だけで、
+        出典の一覧の線がどれも Master.json にあることを確かめる。決まりに当たらないのに手で残した線は、出典の一覧に書く。菌が減る方向の線は下の別のテストで確かめる"""
         drawn = set(master_links(self.master))
         sourced = {(link["from"], link["to"]) for link in self.sources["links"] if link.get("direction") != "decrease"}
         self.assertEqual(sorted(line for line in drawn - sourced if line not in self.table_rule_lines), [], "出典の無い線がある")
