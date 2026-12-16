@@ -245,15 +245,15 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         self.assertEqual(food["nutrientIDs"], [])
         self.assertNotIn("role", food)
 
-    def test_add_role_is_kept_even_with_table_links(self):
-        # 似ているが残る側: 補菌の印は手で書いたまま残す (納豆のように線が成分表からも付く食材)
+    def test_add_food_keeps_hand_written_links_and_role(self):
+        # 似ているが引き直さない側: 補菌の食材 (納豆) は不溶性が多くても成分表の線を付けず (前に付いていれば外し)、納豆菌の取り分を減らさない
         food = generate_foods.common_food_with_table_links(
-            {**self.BURDOCK, "role": "add", "nutrientIDs": ["nutrient:kingram:live-natto-bacteria"]},
+            {**self.BURDOCK, "role": "add", "nutrientIDs": ["nutrient:kingram:live-natto-bacteria", generate_foods.INSOLUBLE_FIBER_ID]},
             {"FIB-": "6.7"},
             fiber_row(FIBSOL="2.3", FIBINS="4.4"),
         )
         self.assertEqual(food["role"], "add")
-        self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:live-natto-bacteria", generate_foods.INSOLUBLE_FIBER_ID])
+        self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:live-natto-bacteria"])
 
     def test_food_missing_from_tables_keeps_only_hand_written_links(self):
         food = generate_foods.common_food_with_table_links(self.BURDOCK, None, None)
@@ -377,7 +377,7 @@ class RealTablesTests(unittest.TestCase):
         standard_by_number = {row["number"]: row for row in self.standard_rows}
         fiber_by_number = {row["number"]: row for row in self.fiber_rows}
         for food in self.master["foods"]:
-            if not food["isCommon"]:
+            if not food["isCommon"] or food.get("role") == "add":
                 continue
             number = food["id"].removeprefix(generate_foods.FOOD_ID_PREFIX)
             total = generate_foods.parse_amount(standard_by_number[number]["FIB-"]).value

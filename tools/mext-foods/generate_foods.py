@@ -171,12 +171,16 @@ def nutrient_ids(fiber_row: dict[str, str] | None, total_fiber: Decimal) -> list
 def common_food_with_table_links(food: dict, standard_row: dict[str, str] | None, fiber_row: dict[str, str] | None) -> dict:
     """1 品ずつ選んで入れた食材 `food` の、成分表の値から決める線を、成分表から作る食材と同じ決まり (nutrient_ids) で引き直したものを返す。
     手で書いた線 (イヌリン等、資料で確かめた栄養素。documents/connection-sources.json) は前に残す。
-    補菌の印 ("add") は手で書いたまま残し、それ以外は線があれば育菌の印を付け、無ければ外す (成分表から作る食材と同じ)"""
+    補菌の印 ("add") の食材は、成分表の決まりの線を外し、手で書いたほかの線と印をそのまま返す。補菌の食材は食べた量で集まる数が決まり、たどれる菌に等分するため、
+    成分表の線を足すと食材に含まれる菌 (納豆菌等) の取り分が減るため。
+    それ以外は線があれば育菌の印を付け、無ければ外す (成分表から作る食材と同じ)"""
+    if food.get("role") == "add":
+        return {**food, "nutrientIDs": [link for link in food["nutrientIDs"] if link not in TABLE_LINK_IDS]}
     total = parse_amount(standard_row["FIB-"]).value if standard_row is not None else None
     links = [link for link in food["nutrientIDs"] if link not in TABLE_LINK_IDS] + (
         nutrient_ids(fiber_row, total) if total is not None and total > 0 else []
     )
-    role = "add" if food.get("role") == "add" else "grow" if links else None
+    role = "grow" if links else None
     # 鍵の並びは成分表から作る食材と同じ (id・name・fiberGramsPer100g・role・nutrientIDs・amountGuide・isCommon)
     return {
         "id": food["id"],

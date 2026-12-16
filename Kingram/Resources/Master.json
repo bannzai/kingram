@@ -658,8 +658,7 @@
       "fiberGramsPer100g": 9.5,
       "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:live-natto-bacteria",
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:live-natto-bacteria"
       ],
       "isCommon": true
     },
@@ -689,8 +688,7 @@
       "fiberGramsPer100g": 2.2,
       "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:live-lactic-acid-bacteria",
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:live-lactic-acid-bacteria"
       ],
       "isCommon": true
     },
@@ -700,8 +698,7 @@
       "fiberGramsPer100g": 1.5,
       "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:live-lactic-acid-bacteria",
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:live-lactic-acid-bacteria"
       ],
       "isCommon": true
     },
