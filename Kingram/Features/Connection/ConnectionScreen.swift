@@ -302,7 +302,7 @@ struct ConnectionScreen: View {
             }
             // 種類ごとの量は成分表に値のある種類だけ並べる。食材ごとに光る道筋が違う理由を、種類ごとの量で見せるため (issue #123)
             ForEach(
-                [("水溶性", food.solubleFiberGramsPer100g), ("不溶性", food.insolubleFiberGramsPer100g), ("難消化性でんぷん", food.resistantStarchGramsPer100g)]
+                [("水溶性", food.solubleFiberGramsPer100g), ("不溶性", food.insolubleFiberGramsPer100g), ("難消化でんぷん", food.resistantStarchGramsPer100g)]
                     .compactMap { name, grams in grams.map { (name: name, grams: $0) } },
                 id: \.name
             ) { fiberType in
