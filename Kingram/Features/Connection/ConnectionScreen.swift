@@ -41,6 +41,7 @@ func collectedCardMessage(period: BacteriaPeriod, eatenFoodCount: Int, pathFoodC
 
 /// つながりの画面。食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の 5 段を上から並べて線でつなぎ、
 /// 選んだ食材 (または見ている期間に食べた食材の全て) から線をたどって届く要素と線だけを光らせ、ほかの要素を薄くする。
+/// 例外として、その食材から出る菌が減る方向の線は破線で描き、線の先の菌は光っていなくても薄くせず減る方向の色の破線の枠で出す。
 /// 上に、今日か今週に集めた菌の種類の数を出し、開いた時は今週集めた菌を選んでいる (今週食べたものに道筋のある食材が無い時は、先頭の食材)。段の中は画面の幅で折り返し、5 段が画面に収まらない時は縦にスクロールする。
 struct ConnectionScreen: View {
     /// 光らせる道筋の起点。
@@ -201,7 +202,7 @@ struct ConnectionScreen: View {
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(isSelected ? Palette.green : Color.clear, lineWidth: 2))
     }
 
-    /// 5 段の要素と段の間の線。食材の段には `tierFoods` (`connectionTierFoods`) を並べる。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせ、ほかの要素を薄くする。
+    /// 5 段の要素と段の間の線。食材の段には `tierFoods` (`connectionTierFoods`) を並べる。`litNodeIDs` に入る要素と、`litNodeIDs` に入る要素から出る線を光らせ、ほかの要素を薄くする (菌が減る方向の線の先の菌を除く。下の行)。
     /// 食材の段は、たどっている食材 `shownFoodIDs` から出る線だけを描く (食材の全ての線がほかの食材の上に重なって道筋が読めなくなるため)。
     /// 選択済みと読み上げるのは、食材を 1 つ選んでいる時のその食材 `accessibilitySelectedFoodID` だけにする (集めた菌からたどっている時は、上のカードが選択済み)。
     /// たどっている食材から出る菌が減る方向の線 (`drawnConnectionDecreaseLines`) は、食材から腸内細菌へ破線で描き、線の先の菌を光らない時も減る方向の色の破線の枠で出す (増える方向の道筋と見分けるため)。
@@ -289,19 +290,20 @@ struct ConnectionScreen: View {
     /// どちらでもない時は白地に薄い枠で、全体を不透明度 `dimmedOpacity` で薄くして出す。線を描くために位置を `ConnectionNodeBoundsKey` で渡す。
     /// `isDecreased` の既定の false は、菌が減る方向の線の先になるのが腸内細菌の段だけで、ほかの段は渡さないため
     private func node(id: String, name: String, color: Color, isLit: Bool, dimmedOpacity: Double, isDecreased: Bool = false) -> some View {
+        let appearance = connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased)
         // 文字の大きさと要素の高さは見本の `renderChain` (文字 10.5px・高さ 22px の角丸) に合わせ、左右の余白は 4 の刻みに寄せた
-        Text(name)
+        return Text(name)
             .font(.system(size: 10.5, weight: isLit ? .bold : .regular))
-            .foregroundStyle(nodeTextColor(appearance: connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased)))
+            .foregroundStyle(nodeTextColor(appearance: appearance))
             .lineLimit(1)
             .padding(.horizontal, 8)
             .frame(height: 22)
             .background(Capsule().fill(isLit ? color : Color(.secondarySystemGroupedBackground)))
-            .overlay(nodeBorder(appearance: connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased), tierColor: color))
-            .opacity(connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased) == .dimmed ? dimmedOpacity : 1)
+            .overlay(nodeBorder(appearance: appearance, tierColor: color))
+            .opacity(appearance == .dimmed ? dimmedOpacity : 1)
             .anchorPreference(key: ConnectionNodeBoundsKey.self, value: .bounds) { [id: $0] }
             .accessibilityIdentifier("connection_node_\(id)")
-            .accessibilityValue(nodeAccessibilityValue(appearance: connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased)))
+            .accessibilityValue(nodeAccessibilityValue(appearance: appearance))
     }
 
     /// 段の要素の見え方 `appearance` ごとの文字の色。
@@ -375,7 +377,7 @@ struct ConnectionScreen: View {
     /// 選んでいる食材の菌が減る方向の線の先の腸内細菌 `bacteria` を、研究で報告された一般的な傾向として紹介するカード。
     /// 利用者本人の腸がどうなるかは書かず、菌の個数も出さない (issue #123・#121。リポジトリの CLAUDE.md の「判断の根拠」の表現の制約)
     private func decreaseCard(bacteria: [Bacterium]) -> some View {
-        // 文字の大きさ・余白・角丸は食物繊維のカード (`fiberCard`) にそろえた
+        // 見出し (12.5)・項目 (13)・余白・角丸は食物繊維のカード (`fiberCard`) に、説明の 1 行 (11) は集めた菌のカードの説明の 1 行にそろえた
         VStack(alignment: .leading, spacing: 4) {
             Text("菌が減る方向の報告")
                 .font(.system(size: 12.5, weight: .semibold))
