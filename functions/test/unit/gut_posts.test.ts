@@ -6,6 +6,7 @@ import {
   FORBIDDEN_GUT_POST_WORDS,
   GUT_POST_REQUEST_LIMITS,
   MAX_GENERATED_GUT_POSTS,
+  foodNameWordsContainingForbiddenWord,
   generateGutPosts,
   gutPostClaudeRequest,
   keepAllowedGutPosts,
@@ -252,5 +253,37 @@ describe("同梱のデータでの依頼の大きさと見本", () => {
     expect(Buffer.byteLength(request.system + JSON.stringify(request.content) + JSON.stringify(request.schema))).toBeLessThanOrEqual(
       MAX_TEXT_INPUT_BYTES,
     );
+  });
+});
+
+describe("同梱の食材の名前の中の禁止する語 (issue #127)", () => {
+  const master = loadMaster();
+  const now = new Date("2026-12-05T12:00:00Z");
+
+  /** `texts` を本文にした投稿を、同梱の食材の一覧で残す判定に当て、残った本文を返す */
+  function keptTexts(texts: string[]): string[] {
+    return keepAllowedGutPosts({ answer: { posts: texts.map((text) => answerPost({ text })) }, bacteria: TEST_MASTER.bacteria, foods: master.foods, now }).map(
+      (post) => post.text,
+    );
+  }
+
+  it("禁止する語を数えない食材の名前の語は、同梱の食材の名前を空白で区切った語のうち禁止する語を含むものだけ (食材を足して増えた時はここで気づく)", () => {
+    expect([...foodNameWordsContainingForbiddenWord(master.foods)].sort()).toEqual(
+      ["がんもどき", "とうがん", "もろこしらくがん", "らくがん", "りゅうがん", "麦らくがん"].sort(),
+    );
+  });
+
+  it("がんもどき・とうがん・りゅうがん・らくがんを本文に書いた投稿は残す", () => {
+    const texts = ["がんもどき きた", "とうがん\nうまい", "りゅうがん 甘い", "らくがん 食べた", "麦らくがん と もろこしらくがん", "がんもどき\nとうがん\nらくがん"];
+    expect(keptTexts(texts)).toEqual(texts);
+  });
+
+  it("病名の「がん」は、食材の名前と並んでいても、食材の名前に似ていても捨てる", () => {
+    expect(keptTexts(["とうがん 食べて がんが 消えた", "がんもどきで がん予防", "胃がん", "乳がん", "がんに なる", "らくがんで 病気 知らず"])).toEqual([]);
+  });
+
+  it("食材の名前を消した前後の字をつなげて、禁止する語にしない", () => {
+    // 「効」+「らくがん」+「果」: 食材の名前を空の文字にするとつながって「効果」になる
+    expect(keptTexts(["効らくがん果"])).toEqual(["効らくがん果"]);
   });
 });
