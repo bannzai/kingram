@@ -95,7 +95,8 @@ struct KingramWidgetTests {
         let entry = kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: limitedTuning)
         #expect(entry.rows.map(\.count).reduce(0, +) == 24)
         #expect(entry.drawnBacteria.count <= 10)
-        #expect(entry.drawnBacteria.count >= 8)
+        // 6 つの菌の 4 匹ずつに 10 / 24 を掛けて切り捨て、1 匹ずつ描く
+        #expect(entry.drawnBacteria.count == 6)
     }
 
     // MARK: - 記録が無い時の文
