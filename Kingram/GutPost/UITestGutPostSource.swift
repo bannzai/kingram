@@ -40,6 +40,21 @@
         }
     }
 
+    /// UI テストが、開発者メニューで Private Cloud Compute を選んだ時に端末のモデルの道 (`LanguageModelGutPostSource`) で投稿を受け取ることを、
+    /// Private Cloud Compute が答えるかどうかに左右されずに確かめるための `GutPostWriter`。DEBUG ビルドだけにある (issue #126)
+    nonisolated struct UITestGutPostWriter: GutPostWriter {
+        /// 書き手にする菌の ID。`allowedGutPosts(drafts:bacteria:now:makeID:)` で捨てられないよう、同梱の菌の ID を渡す
+        var authorBacteriumID: String
+
+        /// `instructions` と `prompt` にかかわらず、`uiTestGutPostWriterText` の本文の下書きを 1 件返す
+        func drafts(instructions: String, prompt: String) async throws -> [GutPostDraft] {
+            [GutPostDraft(authorName: "UI テストの菌", authorHandle: "ui_test", authorBacteriumID: authorBacteriumID, text: uiTestGutPostWriterText)]
+        }
+    }
+
+    /// `UITestGutPostWriter` が書く投稿の本文。サーバーの道と同梱の見本の投稿には無い文にし、端末のモデルの道を通ったことを UI テストから見分ける
+    nonisolated let uiTestGutPostWriterText = "端末のモデルの道で書いた UI テストの投稿"
+
     /// UI テストが、最初の受け取りを待っている間の画面の表示を確かめるための `GutPostSource`。DEBUG ビルドだけにある。
     struct UITestNeverReturningGutPostSource: GutPostSource {
         /// 取り消されるまで返さない
