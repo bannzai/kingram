@@ -1268,7 +1268,7 @@
     {
       "from": "food:mext-8-2023:02003",
       "to": "nutrient:kingram:glucomannan",
-      "evidence": "こんにゃく芋 (Amorphophallus konjac の球茎) はグルコマンナンに富む、と書いた総説。食品の『こんにゃく』がこの球茎から作られることは資料に直接は書かれていない。",
+      "evidence": "食品のこんにゃく (成分表の 02003) は成分表で「板こんにゃく 精粉こんにゃく」、つまりこんにゃく芋の精粉から作る板こんにゃくと書かれている。総説が、こんにゃく芋の球茎がグルコマンナンに富み、精粉がグルコマンナン (KGM) を高い割合で含むと書く。2 つの資料をつないだ線で、板こんにゃくそのもののグルコマンナンの量を測った資料ではない。",
       "sources": [
         {
           "title": "Amorphophallus konjac: traditional uses, bioactive potential, and emerging health applications.",
@@ -1280,7 +1280,15 @@
           "pmcid": "PMC11885276",
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11885276/",
           "studyType": "food-composition",
-          "quote": "The nutritional composition of A. konjac corms is noteworthy, as they are rich in glucomannan, starch, and various inorganic elements, contributing to their value as a dietary component"
+          "quote": "The refined konjac flour, which contains a high percentage of KGM, has been introduced into Western markets as a food additive and dietary supplement"
+        },
+        {
+          "title": "日本食品標準成分表（八訂）増補2023年 第2章",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_02.xlsx",
+          "studyType": "food-composition",
+          "quote": "＜いも類＞　こんにゃく　板こんにゃく　精粉こんにゃく (食品番号 02003)"
         }
       ]
     },
