@@ -18,6 +18,8 @@ func feltDate(dateTime: Date, timeZone: TimeZone) -> Date {
 }
 
 /// 実感を、その日の 1 件として保存する。同じ `feltDate` の記録があれば 3 つの値を書き換え (ID は変えない)、無ければ新しい記録を足す。
+/// ただし開発者メニューのあるビルドで、書き換える記録が見本の実感 (`sampleFeelingID`) の時は、新しい ID にして利用者の実感にする。
+/// 見本と同じ値で付け直しても、見本の入れ直し (`replaceSampleRecords`) が見本とみなして消さないようにするため。
 /// `feltDate` には `feltDate(dateTime:timeZone:)` で求めた値を渡す。同じ日について何回呼んでも、記録は 1 件のまま。保存に失敗した時は投げる。
 /// 保存できたら Widget に描き直しを頼む。実感は Widget の数に効かないが、前に保存に失敗して文脈に残っていた食べたもの・お通じの変更が、この保存で一緒に書かれることがあるため。
 // reloadWidgets の既定値 reloadKingramWidgets: 画面から呼ぶ時は本物の Widget に頼むため (テストは呼ばれたかを数える関数を渡す)
@@ -28,6 +30,11 @@ func saveFeeling(
         sameDayRecord.bellyLightness = bellyLightness
         sameDayRecord.skinCondition = skinCondition
         sameDayRecord.mood = mood
+        #if DEVELOPER_MENU
+            if sameDayRecord.id == sampleFeelingID(feltDate: feltDate) {
+                sameDayRecord.id = FeelingRecord.ID()
+            }
+        #endif
     } else {
         context.insert(FeelingRecord(feltDate: feltDate, bellyLightness: bellyLightness, skinCondition: skinCondition, mood: mood))
     }
