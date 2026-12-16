@@ -167,14 +167,17 @@ final class RecordScreenTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        // 下で菌の札が既定の調整値で 6 つ出ることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
+        resetTuning(app: app)
+        closeDeveloperMenu(app: app)
         deleteAllRows(app: app)
 
         // ごぼう (100 g あたり食物繊維 5.7 g) を 100 g → 食物繊維 5.7 g
         addMeal(app: app, query: "ごぼう", foodID: "food:mext-8-2023:06084", grams: "100")
         XCTAssertTrue(element(app: app, identifier: "record_meal_row").waitForExistence(timeout: timeout), "食べたものの行が出ない")
         XCTAssertEqual(element(app: app, identifier: "record_meal_fiber").label, "5.7 g")
-        // ごぼうは 4 つの菌につながる (同梱のデータの線: イヌリン → 2 つ、不溶性食物繊維 → 2 つ)
-        XCTAssertEqual(count(app: app, identifier: "record_meal_bacterium"), 4)
+        // ごぼうは 6 つの菌につながる (同梱のデータの線: イヌリン → 3 つ、不溶性食物繊維 → 4 つ。乳酸菌は両方から届くが 1 つに数える)
+        XCTAssertEqual(count(app: app, identifier: "record_meal_bacterium"), 6)
 
         addWalk(app: app, minutes: "30")
         XCTAssertTrue(element(app: app, identifier: "record_walk_row").waitForExistence(timeout: timeout), "歩いた記録の行が出ない")
@@ -226,16 +229,16 @@ final class RecordScreenTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
         XCTAssertTrue(element(app: app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
-        // 下で菌の札が既定の調整値で 4 つ出ることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
+        // 下で菌の札が既定の調整値で 6 つ出ることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
         resetTuning(app: app)
         closeDeveloperMenu(app: app)
 
         selectFood(app: app, query: "ごぼう", foodID: "food:mext-8-2023:06084")
-        // ごぼうは 4 つの菌につながる (同梱のデータの線: イヌリン → 2 つ、不溶性食物繊維 → 2 つ)
+        // ごぼうは 6 つの菌につながる (同梱のデータの線: イヌリン → 3 つ、不溶性食物繊維 → 4 つ。乳酸菌は両方から届くが 1 つに数える)
         let row = element(app: app, identifier: "record_meal_row")
         XCTAssertTrue(row.staticTexts["ごぼう"].exists, "行に食材の名前だけの文字が無い")
         XCTAssertFalse(element(app: app, identifier: "record_meal_fiber").exists, "量の無い食べたものに食物繊維の量が出ている")
-        XCTAssertEqual(count(app: app, identifier: "record_meal_bacterium"), 4)
+        XCTAssertEqual(count(app: app, identifier: "record_meal_bacterium"), 6)
         // 菌の札には菌の名前だけを出し、個数 (数字と「匹」) を出さない (issue #121)
         XCTAssertNil(
             element(app: app, identifier: "record_meal_bacterium").label.firstMatch(of: /[0-9０-９]|匹/), "菌の札に個数が出ている: \(element(app: app, identifier: "record_meal_bacterium").label)")
