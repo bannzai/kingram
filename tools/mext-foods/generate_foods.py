@@ -41,7 +41,7 @@ PREPARED_FOODS_GROUP = "18"
 # 難消化性でん粉の線を引く、食物繊維総量に占める割合の下限 (documents/DIRECTION.md の 2026-12-13 の行)
 RESISTANT_STARCH_MIN_SHARE = Decimal("0.1")
 # 水溶性と不溶性の和に占める水溶性の割合の下限。成分表の食品の約 3 分の 2 は水溶性が 3 割に届かないため、
-# 3 割にすると水溶性の線の有る食材と無い食材に分かれ、食材ごとに光る道筋が変わる (2026-12-16 に Master.json の食材 1,297 品で数えた。documents/DIRECTION.md の 2026-12-16 の行)
+# 3 割にすると水溶性の線の有る食材と無い食材に分かれ、食材ごとに光る道筋が変わる (2026-12-16 に Master.json の食材のうち水溶性の値のある 1,297 品で数えた。documents/DIRECTION.md の 2026-12-16 の行)
 SOLUBLE_FIBER_MIN_SHARE = Decimal("0.3")
 
 SPREADSHEET_NAMESPACE = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"

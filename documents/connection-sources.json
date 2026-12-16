@@ -1,11 +1,12 @@
 {
-  "about": "同梱のデータ (Kingram/Resources/Master.json) のつながりの線の出典。issue https://github.com/bannzai/kingram/issues/123 で、agent が論文・資料を開いて、線の内容が書いてある箇所を quote に写した。食材 -> 不溶性食物繊維・難消化でんぷん の線は tableRule の規則で成分表の値から引く。裏付けの強さ (研究の種類、ヒトの試験で変わらなかった、出典なし等) は線ごとの evidence に書き、弱い線も owner の決定で残す (documents/DIRECTION.md の 2026-12-16 の行)",
+  "about": "同梱のデータ (Kingram/Resources/Master.json) のつながりの線の出典。issue https://github.com/bannzai/kingram/issues/123 で、agent が論文・資料を開いて、線の内容が書いてある箇所を quote に写した。食材 -> 不溶性食物繊維・水溶性食物繊維・難消化でんぷん の線は tableRule の規則で成分表の値から引く。裏付けの強さ (研究の種類、ヒトの試験で変わらなかった、出典なし等) は線ごとの evidence に書き、弱い線も owner の決定で残す (documents/DIRECTION.md の 2026-12-16 の行)",
   "tableRule": {
     "nutrientIDs": [
       "nutrient:kingram:resistant-starch",
-      "nutrient:kingram:insoluble-fiber"
+      "nutrient:kingram:insoluble-fiber",
+      "nutrient:kingram:soluble-fiber"
     ],
-    "rule": "tools/mext-foods/generate_foods.py の nutrient_ids。難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で 0 より多い",
+    "rule": "tools/mext-foods/generate_foods.py の nutrient_ids。難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で 0 より多い。水溶性食物繊維: 水溶性が水溶性と不溶性の和の 3 割以上で 0 より多い。水溶性と不溶性を分けて測っていない食品には不溶性と水溶性の線を引かない",
     "sources": [
       {
         "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
