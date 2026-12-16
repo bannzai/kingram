@@ -5,6 +5,7 @@ import { HttpsError } from "firebase-functions/v2/https";
 
 import { deleteUserKeepingDailyAICall } from "./ai_call_limit";
 import { containsForbiddenGutPostWord, type GeneratedGutPost } from "./gut_posts";
+import type { Food } from "./master";
 
 // 腸の公開・フォロー・お通じの知らせ・通報・ブロック・データの削除 (issue #30)。保存する形は owner が承認した型 (issue #30 の本文) のとおり。
 // アプリは Firestore を直接読み書きせず、ここの関数を callable で呼ぶ (index.ts)。アプリにはフォローの ID (followCode) だけを見せ、uid は見せない。
@@ -415,9 +416,20 @@ export async function reportGut({ firestore, uid, data, now }: { firestore: Fire
  * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)。同じ公開の間に ID を選び直した人は、前の ID でフォローした人にも出す。
  * 投稿と知らせも、今の公開に向けて保存したものだけを入れる: 親と下の文書を別々に読むため、
  * 親を読んだ後・下を読む前に公開し直して書かれた投稿と知らせを、前のフォロワーに見せないため。答えのフォローの ID は今の ID にする
- * 投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を含む投稿も入れない: 語を足す前に保存した投稿 (菌の個数「n 匹」を書いたもの等。issue #121) を出さないため
+ * 投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を含む投稿も入れない: 語を足す前に保存した投稿 (菌の個数「n 匹」を書いたもの等。issue #121) を出さないため。
+ * `foods` の名前の中の禁止する語は、投稿を作る時 (`keepAllowedGutPosts`) と同じく数えない (issue #127)
  */
-export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<FollowingFeed> {
+export async function fetchFollowingFeed({
+  firestore,
+  uid,
+  foods,
+  now,
+}: {
+  firestore: Firestore;
+  uid: string;
+  foods: Food[];
+  now: Date;
+}): Promise<FollowingFeed> {
   const userReference = firestore.collection("users").doc(uid);
   const [followingSnapshot, blocksSnapshot] = await Promise.all([
     userReference.collection("following").get(),
@@ -445,7 +457,7 @@ export async function fetchFollowingFeed({ firestore, uid, now }: { firestore: F
           .filter(
             (document) =>
               belongsToPublication({ document, publicGut: publicGutSnapshot }) &&
-              !containsForbiddenGutPostWord({ text: document.get("text") as string, authorName: document.get("authorName") as string }),
+              !containsForbiddenGutPostWord({ text: document.get("text") as string, authorName: document.get("authorName") as string, foods }),
           )
           .map((document) => ({
             id: document.id,

@@ -84,6 +84,7 @@ describe("keepAllowedGutPosts", () => {
     expect(keepAllowedGutPosts({
       answer: { posts: [answerPost(), answerPost({ authorBacteriumID: "bacterium:unknown:x", text: "知らない菌" })] },
       bacteria: TEST_MASTER.bacteria,
+      foods: TEST_MASTER.foods,
       now,
     }).map((post) => post.text)).toEqual(["ごぼう きた"]);
   });
@@ -101,20 +102,21 @@ describe("keepAllowedGutPosts", () => {
         ],
       },
       bacteria: TEST_MASTER.bacteria,
+      foods: TEST_MASTER.foods,
       now,
     }).map((post) => post.text)).toEqual(["今日も 発酵 日和"]);
   });
 
   it("禁止する語は、どれも 1 語だけで投稿を捨てさせる", () => {
     for (const word of FORBIDDEN_GUT_POST_WORDS) {
-      expect(keepAllowedGutPosts({ answer: { posts: [answerPost({ text: `きょうは ${word}` })] }, bacteria: TEST_MASTER.bacteria, now }), word).toEqual([]);
+      expect(keepAllowedGutPosts({ answer: { posts: [answerPost({ text: `きょうは ${word}` })] }, bacteria: TEST_MASTER.bacteria, foods: TEST_MASTER.foods, now }), word).toEqual([]);
     }
   });
 
   it("禁止する語に似ているが違う語は捨てない", () => {
     const nearTexts = ["効率よく 分解中", "改札 通過", "予定どおり 発酵", "健康 的な 繊維", "うっかり 寝坊", "引き続き 発酵"];
     expect(
-      keepAllowedGutPosts({ answer: { posts: nearTexts.map((text) => answerPost({ text })) }, bacteria: TEST_MASTER.bacteria, now }).map(
+      keepAllowedGutPosts({ answer: { posts: nearTexts.map((text) => answerPost({ text })) }, bacteria: TEST_MASTER.bacteria, foods: TEST_MASTER.foods, now }).map(
         (post) => post.text,
       ),
     ).toEqual(nearTexts);
@@ -132,6 +134,7 @@ describe("keepAllowedGutPosts", () => {
         ],
       },
       bacteria: TEST_MASTER.bacteria,
+      foods: TEST_MASTER.foods,
       now,
     })).toEqual([]);
   });
@@ -140,6 +143,7 @@ describe("keepAllowedGutPosts", () => {
     const posts = keepAllowedGutPosts({
       answer: { posts: Array.from({ length: MAX_GENERATED_GUT_POSTS + 2 }, (_, index) => answerPost({ text: `投稿 ${index}` })) },
       bacteria: TEST_MASTER.bacteria,
+      foods: TEST_MASTER.foods,
       now,
     });
     expect(posts).toHaveLength(MAX_GENERATED_GUT_POSTS);
