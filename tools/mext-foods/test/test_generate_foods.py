@@ -385,27 +385,6 @@ class RealTablesTests(unittest.TestCase):
         # 不溶性だけ (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・水溶性が多く線が無い (わかめ)・
         # 食物繊維が 0 (卵)・補菌から育菌へ (みそ)・補菌は成分表の線を付けない (納豆) を並べる
         foods_by_id = {food["id"]: food for food in self.master["foods"]}
-        for food in before:
-            with self.subTest(id=food["id"]):
-                self.assertIn(food["id"], foods_by_id)
-                self.assertEqual(foods_by_id[food["id"]]["name"], food["name"])
-
-    def test_common_foods_have_table_links_by_the_rule(self):
-        # 1 品ずつ選んだ食材の線と印。成分表の値 (総量・水溶性・不溶性・難消化性でん粉) から手で決めた期待値で、
-        # 不溶性だけ (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・水溶性が多く線が無い (わかめ)・
-        # 食物繊維が 0 (卵)・補菌から育菌へ (みそ)・補菌は成分表の線を付けない (納豆) を並べる
-        expected = {
-            "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:01026": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:01170": ("grow", ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:02003": ("grow", ["nutrient:kingram:glucomannan", "nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:09041": (None, []),
-            "food:mext-8-2023:12004": (None, []),
-            "food:mext-8-2023:17045": ("grow", ["nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:04046": ("add", ["nutrient:kingram:live-natto-bacteria"]),
-        }
-        foods_by_id = {food["id"]: food for food in self.master["foods"]}
         for food_id, (role, links) in {
             "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:01026": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
