@@ -108,9 +108,10 @@ struct RecordCalculationTests {
         #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 10), master: master, tuning: tuning).map(\.count) == [1])
     }
 
-    /// 印の無い食材 (鶏むね肉) と、同梱のデータに無い食材では菌を出さない。
+    /// 印の無い食材 (鶏むね肉)、菌が減る方向の線だけを持つ食材 (牛肉) と、同梱のデータに無い食材では菌を出さない (減る方向の線は集めた菌に数えない)。
     @Test func foodsThatCollectNothingShowNoBacteria() {
         #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:11219", grams: 100), master: master, tuning: tuning).isEmpty)
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:11051", grams: 100), master: master, tuning: tuning).isEmpty)
         #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:test:removed", grams: 100), master: master, tuning: tuning).isEmpty)
     }
 

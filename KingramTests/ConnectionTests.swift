@@ -63,6 +63,19 @@ struct ConnectionTests {
         #expect(reachableConnectionNodeIDs(foodIDs: ["f3"], master: master) == ["f3", "n-removed"])
     }
 
+    /// 菌が減る方向の線は、たどっている食材から出るものだけを食材の順で返し、たどっていない食材の線は返さない。
+    /// 減る方向の線は光る道筋 (`reachableConnectionNodeIDs`) にも、増える方向の線 (`connectionLines`) にも入らない (集めた菌に数えないため)。
+    @Test func decreaseLinesAreDrawnOnlyFromShownFoodsAndDoNotLightPath() {
+        var master = master
+        master.foods.append(Food(id: "meat", name: "肉", fiberGramsPer100g: 0, role: nil, nutrientIDs: [], decreasedBacteriumIDs: ["b2", "b4"], isCommon: true))
+        #expect(drawnConnectionDecreaseLines(master: master, shownFoodIDs: ["meat", "f1"]).map { "\($0.from)>\($0.to)" } == ["meat>b2", "meat>b4"])
+        // 似ているが返さない側: 肉をたどっていない時 (食材 1 だけ・何も選んでいない時) は、肉の減る方向の線を返さない
+        #expect(drawnConnectionDecreaseLines(master: master, shownFoodIDs: ["f1"]).isEmpty)
+        #expect(drawnConnectionDecreaseLines(master: master, shownFoodIDs: []).isEmpty)
+        #expect(reachableConnectionNodeIDs(foodIDs: ["meat"], master: master) == ["meat"])
+        #expect(!connectionLines(master: master).contains { $0.from == "meat" })
+    }
+
     /// 食材の段には、1 品ずつ選んだ食材の全てと、見ている期間に食べた成分表から作った食材だけを、同梱のデータの順で並べる。食べていない成分表から作った食材は並べない。
     @Test func tierFoodsAreCommonFoodsAndEatenFoods() {
         var master = master

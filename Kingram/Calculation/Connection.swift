@@ -35,6 +35,14 @@ func drawnConnectionLines(master: Master, shownFoodIDs: Set<Food.ID>) -> [(from:
     return connectionLines(master: master).filter { line in shownFoodIDs.contains(line.from) || !foodIDs.contains(line.from) }
 }
 
+/// 菌が減る方向の線 (`Food.decreasedBacteriumIDs`) のうち、たどっている食材 `shownFoodIDs` から出るものを、同梱のデータの食材の順で返す。`from` は食材の ID、`to` は腸内細菌の ID。
+/// `connectionLines(master:)` に入れないのは、光る道筋 (`reachableConnectionNodeIDs`) と集めた菌に数えないため。
+func drawnConnectionDecreaseLines(master: Master, shownFoodIDs: Set<Food.ID>) -> [(from: Food.ID, to: Bacterium.ID)] {
+    master.foods
+        .filter { shownFoodIDs.contains($0.id) }
+        .flatMap { food in (food.decreasedBacteriumIDs ?? []).map { (from: food.id, to: $0) } }
+}
+
 /// つながりの画面の食材の段に並べる食材を、同梱のデータの順で返す。1 品ずつ選んで入れた食材 (`Food.isCommon`) の全てと、見ている期間に食べた食材 `eatenFoodIDs` を並べる。
 /// 成分表から作った食材の全てを並べないのは、1,300 品目を超える名前が 1 つの画面に並んで読めなくなるため (`documents/DIRECTION.md` の 2026-12-15 の行)。
 func connectionTierFoods(master: Master, eatenFoodIDs: Set<Food.ID>) -> [Food] {

@@ -620,6 +620,53 @@ final class RecordScreenTests: XCTestCase {
         attachScreenshot(app: app, name: "connection-with-generated-food")
     }
 
+    /// 菌が減る方向の食材 (ベーコン) を食材を選ぶ画面で選んで記録できる。つながりの画面でベーコンを押すと、減る方向の線の先の菌 (ユーバクテリウム) が「減る方向」になり、
+    /// 研究の報告として紹介するカードが出る。似ているが減る方向の線を持たない食材 (ごぼう) を押すと、その菌は「減る方向」でなくなり、カードも消える (issue #123)。画面のスクリーンショットを添付する。
+    @MainActor
+    func testDecreaseFoodCanBeRecordedAndShowsDecreasePathInConnection() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        element(app: app, identifier: "record_add_meal").tap()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
+        searchField.tap()
+        searchField.typeText("べーこん")
+        let bacon = element(app: app, identifier: "record_food_food:mext-8-2023:11183")
+        XCTAssertTrue(bacon.waitForExistence(timeout: timeout), "「べーこん」でベーコンが出ない")
+        attachScreenshot(app: app, name: "record-food-picker-bacon")
+        bacon.tap()
+        app.buttons.matching(identifier: "record_food_picker_done").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["ベーコン"].waitForExistence(timeout: timeout), "選んだベーコンが記録の画面に出ない")
+
+        openTab(app: app, title: "つながり")
+        let baconInTier = app.buttons["connection_food_food:mext-8-2023:11183"]
+        XCTAssertTrue(baconInTier.waitForExistence(timeout: timeout), "ベーコンがつながりの画面の食材の段に無い")
+        baconInTier.tap()
+        let eubacterium = app.staticTexts["connection_node_bacterium:genus:eubacterium"]
+        XCTAssertEqual(eubacterium.value as? String, "減る方向")
+        XCTAssertEqual(app.staticTexts["connection_node_bacterium:genus:ruminococcus"].value as? String, "減る方向")
+        XCTAssertEqual(app.staticTexts["connection_node_bacterium:genus:bifidobacterium"].value as? String, "薄い")
+        let decreaseCard = app.descendants(matching: .any)["connection_decrease_card"]
+        XCTAssertTrue(decreaseCard.waitForExistence(timeout: timeout), "菌が減る方向のカードが出ない")
+        XCTAssertTrue(decreaseCard.label.contains("ユーバクテリウム") && decreaseCard.label.contains("報告されています"), "カードに減る方向の菌と報告の文が出ない: \(decreaseCard.label)")
+        attachScreenshot(app: app, name: "connection-bacon-decrease")
+        // カードは 5 段の道筋の下にあり最初の画面に収まらないため、見える位置まで送ってから撮る。
+        // 5 回: 道筋の 5 段は画面 2 つ分ほどの高さで、1 回の swipeUp で送れる量より十分多い回数にした
+        for _ in 0..<5 where !decreaseCard.isHittable {
+            app.swipeUp()
+        }
+        attachScreenshot(app: app, name: "connection-bacon-decrease-card")
+
+        // 食材の段は画面の上にあるため、押す前に戻す。5 回は上と同じ理由
+        for _ in 0..<5 where !app.buttons["connection_food_food:mext-8-2023:06084"].isHittable {
+            app.swipeDown()
+        }
+        app.buttons["connection_food_food:mext-8-2023:06084"].tap()
+        XCTAssertNotEqual(eubacterium.value as? String, "減る方向", "ごぼうを選んでもユーバクテリウムが減る方向のまま")
+        XCTAssertFalse(decreaseCard.exists, "ごぼうを選んでも菌が減る方向のカードが残っている")
+    }
+
     /// 名前の長い成分表の食材 (55 文字) を食べても、つながりの画面の食材の段の要素が画面の幅からはみ出さない。画面のスクリーンショットを添付する。
     @MainActor
     func testLongGeneratedFoodNameFitsInConnectionTier() {
