@@ -167,7 +167,7 @@ struct LanguageModelGutPostSourceTests {
     @Test func countsNoForbiddenWordInsideBundledFoodNames() {
         let kept = [
             "がんもどき きた", "とうがん\nうまい", "りゅうがん 甘い", "【速報】らくがん 着弾", "麦らくがん と もろこしらくがん", "宿主のとうがん 届いた",
-            "今日はがんもどきとりゅうがん", "🥣とうがん", "やとうがんせ",
+            "今日はがんもどきとりゅうがん", "🥣とうがん",
         ]
         #expect(
             allowedGutPosts(
@@ -179,6 +179,12 @@ struct LanguageModelGutPostSourceTests {
                 foods: foods,
                 now: now
             ).map(\.text) == kept)
+    }
+
+    /// 食材の名前を消した前後の字をつなげて、禁止する語にしない (「や」+「とうがん」+「せ」を「やせ」にしない。gut_posts.ts の単体テストと同じ。issue #127)。
+    /// 上のテストと分けるのは、1 回に残す投稿の上限 (`maxGeneratedGutPosts`) を超えないため
+    @Test func doesNotJoinCharactersAroundRemovedFoodName() {
+        #expect(allowedGutPosts(drafts: [validDraft(text: "やとうがんせ")], bacteria: bacteria, foods: foods, now: now).map(\.text) == ["やとうがんせ"])
     }
 
     /// 書き手の名前にも同じく当てる: 食材の名前は数えず、食材の名前を含む病名は捨てる (gut_posts.ts の単体テストと同じ。issue #127)
