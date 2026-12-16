@@ -255,6 +255,14 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         self.assertEqual(food["role"], "add")
         self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:live-natto-bacteria"])
 
+    def test_food_without_fiber_gets_no_table_links(self):
+        # 境界: 成分表の行はあるが食物繊維総量が 0 (卵) は、不溶性の列に値があっても線を付けない
+        food = generate_foods.common_food_with_table_links(
+            {**self.BURDOCK, "role": "grow", "nutrientIDs": []}, {"FIB-": "0"}, fiber_row(FIBSOL="0", FIBINS="0.1")
+        )
+        self.assertEqual(food["nutrientIDs"], [])
+        self.assertNotIn("role", food)
+
     def test_food_missing_from_tables_keeps_only_hand_written_links(self):
         food = generate_foods.common_food_with_table_links(self.BURDOCK, None, None)
         self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:inulin"])
@@ -373,19 +381,44 @@ class RealTablesTests(unittest.TestCase):
                 self.assertEqual(foods_by_id[food["id"]]["name"], food["name"])
 
     def test_common_foods_have_table_links_by_the_rule(self):
-        # 1 品ずつ選んだ食材の、成分表の値から決める線 (難消化でんぷん・不溶性食物繊維) は、成分表から作る食材と同じ決まりで引く
-        standard_by_number = {row["number"]: row for row in self.standard_rows}
-        fiber_by_number = {row["number"]: row for row in self.fiber_rows}
-        for food in self.master["foods"]:
-            if not food["isCommon"] or food.get("role") == "add":
-                continue
-            number = food["id"].removeprefix(generate_foods.FOOD_ID_PREFIX)
-            total = generate_foods.parse_amount(standard_by_number[number]["FIB-"]).value
+        # 1 品ずつ選んだ食材の線と印。成分表の値 (総量・水溶性・不溶性・難消化性でん粉) から手で決めた期待値で、
+        # 不溶性だけ (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・水溶性が多く線が無い (わかめ)・
+        # 食物繊維が 0 (卵)・補菌から育菌へ (みそ)・補菌は成分表の線を付けない (納豆) を並べる
+        foods_by_id = {food["id"]: food for food in self.master["foods"]}
+        for food in before:
             with self.subTest(id=food["id"]):
-                self.assertEqual(
-                    [link for link in food["nutrientIDs"] if link in generate_foods.TABLE_LINK_IDS],
-                    generate_foods.nutrient_ids(fiber_by_number.get(number), total) if total else [],
-                )
+                self.assertIn(food["id"], foods_by_id)
+                self.assertEqual(foods_by_id[food["id"]]["name"], food["name"])
+
+    def test_common_foods_have_table_links_by_the_rule(self):
+        # 1 品ずつ選んだ食材の線と印。成分表の値 (総量・水溶性・不溶性・難消化性でん粉) から手で決めた期待値で、
+        # 不溶性だけ (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・水溶性が多く線が無い (わかめ)・
+        # 食物繊維が 0 (卵)・補菌から育菌へ (みそ)・補菌は成分表の線を付けない (納豆) を並べる
+        expected = {
+            "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:01026": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:01170": ("grow", ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:02003": ("grow", ["nutrient:kingram:glucomannan", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:09041": (None, []),
+            "food:mext-8-2023:12004": (None, []),
+            "food:mext-8-2023:17045": ("grow", ["nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:04046": ("add", ["nutrient:kingram:live-natto-bacteria"]),
+        }
+        foods_by_id = {food["id"]: food for food in self.master["foods"]}
+        for food_id, (role, links) in {
+            "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:01026": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:01170": ("grow", ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:02003": ("grow", ["nutrient:kingram:glucomannan", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:09041": (None, []),
+            "food:mext-8-2023:12004": (None, []),
+            "food:mext-8-2023:17045": ("grow", ["nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:04046": ("add", ["nutrient:kingram:live-natto-bacteria"]),
+        }.items():
+            with self.subTest(id=food_id):
+                self.assertEqual((foods_by_id[food_id].get("role"), foods_by_id[food_id]["nutrientIDs"]), (role, links))
 
     def test_rule_reproduces_lines_of_foods_added_on_2026_12_13(self):
         # 2026-12-13 に成分表の値だけから線を決めて足した 27 品目 (Kingram/Resources/README.md)。同じ決まりで同じ線になる
