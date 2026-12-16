@@ -68,26 +68,42 @@ class NutrientIDsTests(unittest.TestCase):
         row = fiber_row(STARES="0.3")
         self.assertEqual(generate_foods.nutrient_ids(row, Decimal("3.0")), [generate_foods.RESISTANT_STARCH_ID])
 
-    def test_equal_soluble_and_insoluble_gets_insoluble_fiber(self):
-        # みかん (07027)。水溶性 0.5 g と不溶性 0.5 g
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="0.5", FIBINS="0.5"), Decimal("1.0")), [generate_foods.INSOLUBLE_FIBER_ID])
+    def test_equal_soluble_and_insoluble_gets_both_fibers(self):
+        # みかん (07027)。水溶性 0.5 g と不溶性 0.5 g で、不溶性が水溶性以上・水溶性が和の 3 割以上
+        self.assertEqual(
+            generate_foods.nutrient_ids(fiber_row(FIBSOL="0.5", FIBINS="0.5"), Decimal("1.0")),
+            [generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID],
+        )
 
-    def test_soluble_dominant_gets_no_line(self):
+    def test_soluble_dominant_gets_only_soluble_fiber(self):
         # にんにく (06223)。水溶性 4.1 g が不溶性 2.1 g より多い
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="4.1", FIBINS="2.1"), Decimal("6.2")), [])
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="4.1", FIBINS="2.1"), Decimal("6.2")), [generate_foods.SOLUBLE_FIBER_ID])
+
+    def test_soluble_exactly_three_tenths_gets_soluble_fiber(self):
+        # 境界: 水溶性 0.3 g が和 1.0 g のちょうど 3 割で線が付き、0.29 g (3 割未満) では付かない
+        self.assertEqual(
+            generate_foods.nutrient_ids(fiber_row(FIBSOL="0.3", FIBINS="0.7"), Decimal("1.0")),
+            [generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID],
+        )
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="0.29", FIBINS="0.71"), Decimal("1.0")), [generate_foods.INSOLUBLE_FIBER_ID])
+
+    def test_zero_soluble_and_insoluble_gets_no_fiber_line(self):
+        # 境界: 水溶性も不溶性も Tr (0 とみなす) の時は、和の 3 割 (0) 以上でも水溶性の線を付けない
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="Tr", FIBINS="Tr"), Decimal("0.1")), [])
 
     def test_aoac_is_used_when_prosky_is_missing(self):
         # 水溶性は低分子量と高分子量の和 (0.6 + 1.5 = 2.1) で、不溶性 2.1 g と等しい
         row = fiber_row(**{"FIB-SDFS": "0.6", "FIB-SDFP": "1.5", "FIB-IDF": "2.1"})
-        self.assertEqual(generate_foods.nutrient_ids(row, Decimal("4.2")), [generate_foods.INSOLUBLE_FIBER_ID])
+        self.assertEqual(generate_foods.nutrient_ids(row, Decimal("4.2")), [generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID])
         row = fiber_row(**{"FIB-SDFS": "0.6", "FIB-SDFP": "1.6", "FIB-IDF": "2.1"})
-        self.assertEqual(generate_foods.nutrient_ids(row, Decimal("4.3")), [])
+        self.assertEqual(generate_foods.nutrient_ids(row, Decimal("4.3")), [generate_foods.SOLUBLE_FIBER_ID])
 
     def test_aoac_is_used_when_one_prosky_column_is_missing(self):
-        # プロスキー変法の片方だけに値がある時は、その値を使わず AOAC.2011.25 法で比べる (水溶性 0.5 + 0.5 = 1.0 g、不溶性 2.0 g)
+        # プロスキー変法の片方だけに値がある時は、その値を使わず AOAC.2011.25 法で比べる (水溶性 0.5 + 0.5 = 1.0 g、不溶性 2.0 g。水溶性は和の 3 割以上)
         aoac = {"FIB-SDFS": "0.5", "FIB-SDFP": "0.5", "FIB-IDF": "2.0"}
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="3.0", **aoac), Decimal("3.0")), [generate_foods.INSOLUBLE_FIBER_ID])
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBINS="0.1", **aoac), Decimal("3.0")), [generate_foods.INSOLUBLE_FIBER_ID])
+        both = [generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID]
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="3.0", **aoac), Decimal("3.0")), both)
+        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBINS="0.1", **aoac), Decimal("3.0")), both)
 
     def test_missing_one_aoac_soluble_column_gets_no_line(self):
         # 水溶性の低分子量と高分子量の片方が無い時は、水溶性が決まらないため線を引かない
@@ -230,29 +246,42 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
 
     def test_hand_written_links_stay_first_and_table_links_are_added(self):
         """手で書いた線を前に残し、成分表の決まりの線を後ろに足すことを確かめる。"""
-        # 手で書いた難消化でんぷんは成分表の決まりに合わない (総量 5.7 g の 1 割未満) が、owner の決定 (2026-12-16) で消さずに残り、不溶性食物繊維が後ろに付く
+        # 手で書いた難消化でんぷんは成分表の決まりに合わない (総量 5.7 g の 1 割未満) が、owner の決定 (2026-12-16) で消さずに残り、
+        # 不溶性食物繊維と水溶性食物繊維 (2.3 g が和 5.7 g の 3 割以上) が後ろに付く
         food = generate_foods.common_food_with_table_links(
             self.BURDOCK, {"FIB-": "5.7"}, fiber_row(FIBSOL="2.3", FIBINS="3.4", STARES="0.1")
         )
-        self.assertEqual(food["nutrientIDs"], [generate_foods.RESISTANT_STARCH_ID, "nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID])
+        self.assertEqual(
+            food["nutrientIDs"],
+            [generate_foods.RESISTANT_STARCH_ID, "nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID],
+        )
         self.assertEqual(food["role"], "grow")
-        self.assertEqual(list(food), ["id", "name", "fiberGramsPer100g", "role", "nutrientIDs", "amountGuide", "isCommon"])
+        self.assertEqual(
+            list(food),
+            [
+                "id", "name", "fiberGramsPer100g", "solubleFiberGramsPer100g", "insolubleFiberGramsPer100g", "resistantStarchGramsPer100g",
+                "role", "nutrientIDs", "amountGuide", "isCommon",
+            ],
+        )
+        self.assertEqual(
+            (food["solubleFiberGramsPer100g"], food["insolubleFiberGramsPer100g"], food["resistantStarchGramsPer100g"]), (2.3, 3.4, 0.1)
+        )
 
     def test_table_link_already_written_is_not_added_twice(self):
         """成分表の決まりに当たる線が手で書いてある時、同じ線を 2 本にしないことを確かめる。"""
         # 境界: 決まりに当たる不溶性食物繊維が既に書いてある (前回の実行で足した) 食材を、もう一度通しても同じ結果になる
         food = generate_foods.common_food_with_table_links(
-            {**self.BURDOCK, "nutrientIDs": ["nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID]},
+            {**self.BURDOCK, "nutrientIDs": ["nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID]},
             {"FIB-": "5.7"},
             fiber_row(FIBSOL="2.3", FIBINS="3.4"),
         )
-        self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID])
+        self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID])
 
     def test_food_without_any_link_loses_grow_role(self):
         """線が 1 本も無くなった食材から育菌の印が外れることを確かめる。"""
-        # 水溶性が多い食材 (わかめのように手で書いた線も無い) は線が無くなり、育菌の印も外れる
+        # 水溶性と不溶性の値が無い食材 (手で書いた線も無い) は線が無くなり、育菌の印も外れる
         food = generate_foods.common_food_with_table_links(
-            {**self.BURDOCK, "role": "grow", "nutrientIDs": []}, {"FIB-": "3.6"}, fiber_row(FIBSOL="3.0", FIBINS="0.6")
+            {**self.BURDOCK, "role": "grow", "nutrientIDs": []}, {"FIB-": "3.6"}, fiber_row()
         )
         self.assertEqual(food["nutrientIDs"], [])
         self.assertNotIn("role", food)
@@ -267,6 +296,7 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         )
         self.assertEqual(food["role"], "add")
         self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:live-natto-bacteria"])
+        self.assertEqual((food["solubleFiberGramsPer100g"], food["insolubleFiberGramsPer100g"]), (2.3, 4.4))
 
     def test_food_without_fiber_gets_no_table_links(self):
         """食物繊維総量が 0 の食材に成分表の決まりの線を付けないことを確かめる。"""
@@ -298,7 +328,7 @@ class GeneratedFoodsTests(unittest.TestCase):
                 {"group": "18", "number": "18001", "name": "料理", "FIB-": "3.0"},
                 {"group": "06", "number": "06084", "name": "ごぼう　根　生", "FIB-": "5.7"},
             ],
-            [{"number": "06001", **fiber_row(FIBSOL="0.5", FIBINS="1.5")}],
+            [{"number": "06001", **fiber_row(FIBSOL="0.5", FIBINS="1.5", STARES="Tr")}],
             common_food_numbers={"06084"},
         )
         self.assertEqual(
@@ -308,6 +338,9 @@ class GeneratedFoodsTests(unittest.TestCase):
                     "id": "food:mext-8-2023:06001",
                     "name": "あ 生",
                     "fiberGramsPer100g": 2.0,
+                    "solubleFiberGramsPer100g": 0.5,
+                    "insolubleFiberGramsPer100g": 1.5,
+                    "resistantStarchGramsPer100g": 0.0,
                     "role": "grow",
                     "nutrientIDs": [generate_foods.INSOLUBLE_FIBER_ID],
                     "isCommon": False,
@@ -405,8 +438,11 @@ class RealTablesTests(unittest.TestCase):
         for food_id, (role, links) in {
             "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:01026": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:01170": ("grow", ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:01170": (
+                "grow",
+                ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"],
+            ),
+            "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"]),
             "food:mext-8-2023:02003": ("grow", ["nutrient:kingram:glucomannan", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:09041": ("grow", ["nutrient:kingram:alginate"]),
             "food:mext-8-2023:12004": (None, []),
