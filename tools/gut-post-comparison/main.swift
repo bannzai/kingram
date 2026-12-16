@@ -48,8 +48,8 @@ func writeJSONFile(value: some Encodable, path: String) throws {
 }
 
 /// 下書きを残す判定に当て、残した数と捨てた本文を返す
-func judge(drafts: [GutPostDraft], bacteria: [Bacterium]) -> (keptCount: Int, droppedTexts: [String]) {
-    let kept = allowedGutPosts(drafts: drafts, bacteria: bacteria, now: Date())
+func judge(drafts: [GutPostDraft], master: Master) -> (keptCount: Int, droppedTexts: [String]) {
+    let kept = allowedGutPosts(drafts: drafts, bacteria: master.bacteria, foods: master.foods, now: Date())
     // 上限 (8 件) を超えて捨てた分も捨てた側に数えるため、残した本文を前から 1 件ずつ消していく
     var remaining = kept.map(\.text)
     return (
@@ -85,8 +85,8 @@ guard arguments.count >= 7 else {
 }
 /// pcc (PCC で作る) か filter (Claude の道の答えに残す判定を当てる)
 let mode = arguments[1]
-/// 書き手にしてよい菌の一覧
-let bacteria = try decodeJSONFile(type: Master.self, path: arguments[3]).bacteria
+/// 同梱のデータ (書き手にしてよい菌の一覧と、名前を禁止する語に数えない食材の一覧)
+let master = try decodeJSONFile(type: Master.self, path: arguments[3])
 /// 書き方の見本
 let samplePosts = try decodeJSONFile(type: [GutPost].self, path: arguments[4])
 /// 見本の記録
@@ -103,7 +103,7 @@ case "pcc":
         exit(2)
     }
     // 2 つの道へ同じ文を渡すため、指示の文と記録の文をファイルにも書く (run-claude.sh が Claude の道に渡す)
-    try gutPostInstructions(bacteria: bacteria, samplePosts: samplePosts).write(toFile: "\(outDirectory)/instructions.txt", atomically: true, encoding: .utf8)
+    try gutPostInstructions(bacteria: master.bacteria, samplePosts: samplePosts).write(toFile: "\(outDirectory)/instructions.txt", atomically: true, encoding: .utf8)
     for comparisonRequest in requests {
         try gutPostPrompt(request: comparisonRequest.request).write(toFile: "\(outDirectory)/prompt-\(comparisonRequest.id).txt", atomically: true, encoding: .utf8)
     }
@@ -117,8 +117,8 @@ case "pcc":
             let start = Date()
             do {
                 let drafts = try await writer.drafts(
-                    instructions: try gutPostInstructions(bacteria: bacteria, samplePosts: samplePosts), prompt: try gutPostPrompt(request: comparisonRequest.request))
-                let result = judge(drafts: drafts, bacteria: bacteria)
+                    instructions: try gutPostInstructions(bacteria: master.bacteria, samplePosts: samplePosts), prompt: try gutPostPrompt(request: comparisonRequest.request))
+                let result = judge(drafts: drafts, master: master)
                 runs.append(
                     ComparisonRun(
                         requestID: comparisonRequest.id, attempt: attempt, seconds: Date().timeIntervalSince(start),
@@ -137,7 +137,7 @@ case "pcc":
 case "filter":
     // Claude の道の答え (run-claude.sh が書いた、実行ごとの下書きか失敗の文) に、同じ残す判定を当てる
     let runs = try decodeJSONFile(type: [ClaudeAnswer].self, path: arguments[2]).map { answer in
-        let result = judge(drafts: answer.drafts ?? [], bacteria: bacteria)
+        let result = judge(drafts: answer.drafts ?? [], master: master)
         return ComparisonRun(
             requestID: answer.requestID, attempt: answer.attempt, seconds: answer.seconds, drafts: answer.drafts ?? [], keptCount: result.keptCount,
             droppedTexts: result.droppedTexts, error: answer.error)

@@ -99,7 +99,7 @@ struct KingramApp: App {
                 cache: gutPostCache)
         case .privateCloudCompute:
             LanguageModelGutPostSource(
-                writer: uiTestGutPostWriter ?? makePrivateCloudComputeGutPostWriter(), bacteria: master.bacteria, samplePosts: sampleGutPosts)
+                writer: uiTestGutPostWriter ?? makePrivateCloudComputeGutPostWriter(), bacteria: master.bacteria, foods: master.foods, samplePosts: sampleGutPosts)
         }
     }
 }

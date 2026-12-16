@@ -4,7 +4,7 @@ import { HttpsError } from "firebase-functions/v2/https";
 
 import { type AICallDependencies, isAICallAvailable, type LimitReachedResult } from "./ai_call_dependencies";
 import type { ClaudeJSONRequest } from "./claude";
-import type { Bacterium, Master } from "./master";
+import type { Bacterium, Food, Master } from "./master";
 
 /**
  * 投稿の生成の依頼 (callable `generateGutPosts` の data)。その日の記録の一部で、送る情報は owner の決定 (issue #21) のとおり。
@@ -53,7 +53,8 @@ const MAX_GUT_POST_TEXT_LENGTH = 140;
 
 /**
  * 投稿に含めてはいけない語。`documents/PROJECT.md`「表現の制約」(病名・利用者本人への効果の断定・予防や改善の断定を書かない) を
- * 文字列で見分けられる形にしたものと、菌の個数の単位「匹」(菌の具体的な個数を画面に出さない。issue #121)。含む投稿は捨てる。
+ * 文字列で見分けられる形にしたものと、菌の個数の単位「匹」(菌の具体的な個数を画面に出さない。issue #121)。含む投稿は捨てる
+ * (同梱の食材の名前の中のもの (がんもどきの「がん」等) は数えない。`containsForbiddenGutPostWord`)。
  * 見本の投稿 (SampleGutPosts.json) がどれも含まないことを単体テストで確かめる
  */
 export const FORBIDDEN_GUT_POST_WORDS = [
@@ -85,9 +86,53 @@ export const FORBIDDEN_GUT_POST_WORDS = [
   "匹",
 ] as const;
 
-/** 投稿の本文か書き手の名前が、投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を 1 つでも含むかを返す。 */
-export function containsForbiddenGutPostWord({ text, authorName }: { text: string; authorName: string }): boolean {
-  return FORBIDDEN_GUT_POST_WORDS.some((word) => text.includes(word) || authorName.includes(word));
+/**
+ * `foods` の名前を空白で区切った語のうち、投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を含むものを、重なりなく長い順に返す
+ * (例: 同梱の「とうがん 果実 生」の「とうがん」)。投稿の本文に食材の名前を書く時は区切った語の形で書くため (issue #127)。
+ * 長い順なのは、長い語 (麦らくがん) の中の短い語 (らくがん) を先に見ると、直前の字 (麦) で食材の名前と見なせなくなるため。
+ * 同じ長さの語は UTF-16 の並びの順にする (端末の道と同じ順にするため)
+ */
+export function foodNameWordsContainingForbiddenWord(foods: Food[]): string[] {
+  return [...new Set(foods.flatMap((food) => food.name.split(/\s+/)))]
+    .filter((word) => FORBIDDEN_GUT_POST_WORDS.some((forbiddenWord) => word.includes(forbiddenWord)))
+    .sort((left, right) => right.length - left.length || Number(left > right) - Number(left < right));
+}
+
+/**
+ * 食材の名前の語の直前にあってよいひらがな (助詞)。これ以外のひらがな・漢字・カタカナが直前にある時は、病名の一部 (いんとうがん・乳がんもどき) と
+ * 区別できないため、食材の名前と見なさない (issue #127)。見本の投稿 (SampleGutPosts.json) は食材の名前を行頭・空白・記号・助詞の後に書く
+ */
+const PARTICLES_BEFORE_FOOD_NAME = "はのをがでにともやへ";
+
+/**
+ * `preceding` (語の前に書いた文字列) の後ろに書いた語を、食材の名前と見なしてよいかを返す。
+ * 最後の字はコードポイントで見る (絵文字 🥣 のようなサロゲートの対を、後ろ半分の 1 単位だけで見ると記号と分からないため)
+ */
+function canPrecedeFoodNameWord(preceding: string): boolean {
+  return preceding === "" || /[\s\p{P}\p{S}]$/u.test(preceding) || PARTICLES_BEFORE_FOOD_NAME.includes(preceding.at(-1) ?? "");
+}
+
+/**
+ * `value` の中の `foodNameWord` のうち、直前の字が `canPrecedeFoodNameWord` に当たるものを空白 1 つに置き換えた文字列を返す。
+ * 空白にするのは、空の文字にすると前後の字がつながり、別の禁止する語 (「や」+「せ」) ができるため
+ */
+function replacingFoodNameWord(value: string, foodNameWord: string): string {
+  return value
+    .split(foodNameWord)
+    .reduce((result, part, index) => (index === 0 ? part : result + (canPrecedeFoodNameWord(result) ? " " : foodNameWord) + part), "");
+}
+
+/**
+ * 投稿の本文か書き手の名前が、投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を 1 つでも含むかを返す。
+ * `foods` の名前の語 (`foodNameWordsContainingForbiddenWord`) のうち、行頭・空白・記号・助詞の後に書いたものの中にある禁止する語は数えない
+ * (がんもどきの「がん」を病名として扱わないため。issue #127)
+ */
+export function containsForbiddenGutPostWord({ text, authorName, foods }: { text: string; authorName: string; foods: Food[] }): boolean {
+  const foodNameWords = foodNameWordsContainingForbiddenWord(foods);
+  return [text, authorName].some((value) => {
+    const valueWithoutFoodNames = foodNameWords.reduce(replacingFoodNameWord, value);
+    return FORBIDDEN_GUT_POST_WORDS.some((word) => valueWithoutFoodNames.includes(word));
+  });
 }
 
 /**
@@ -222,16 +267,18 @@ export function gutPostClaudeRequest({
 
 /**
  * Claude の答えの `posts` から、残してよい投稿だけを答えの順で返す (多くても MAX_GENERATED_GUT_POSTS 件)。
- * 捨てる投稿: 書き手の菌の ID が同梱の一覧に無い、禁止する語を含む、名前・本文が空か長すぎる、形が違う。
+ * 捨てる投稿: 書き手の菌の ID が同梱の一覧に無い、禁止する語を含む (`foods` の名前の中のものは数えない)、名前・本文が空か長すぎる、形が違う。
  * 投稿の ID と日時を付ける。日時は答えの順に `now` から 1 分ずつ前にする (タイムラインを答えの順のまま新しい順に並べるため)
  */
 export function keepAllowedGutPosts({
   answer,
   bacteria,
+  foods,
   now,
 }: {
   answer: unknown;
   bacteria: Bacterium[];
+  foods: Food[];
   now: Date;
 }): GeneratedGutPost[] {
   const posts = (answer as { posts?: unknown } | null)?.posts;
@@ -255,7 +302,7 @@ export function keepAllowedGutPosts({
         typeof text === "string" &&
         text.trim().length > 0 &&
         text.length <= MAX_GUT_POST_TEXT_LENGTH &&
-        !containsForbiddenGutPostWord({ text, authorName })
+        !containsForbiddenGutPostWord({ text, authorName, foods })
       );
     })
     .slice(0, MAX_GENERATED_GUT_POSTS)
@@ -296,7 +343,7 @@ export async function generateGutPosts({
   if (answer === null) {
     throw new HttpsError("aborted", "Claude declined to write posts");
   }
-  const posts = keepAllowedGutPosts({ answer, bacteria: dependencies.master.bacteria, now: dependencies.now() });
+  const posts = keepAllowedGutPosts({ answer, bacteria: dependencies.master.bacteria, foods: dependencies.master.foods, now: dependencies.now() });
   await savePublishedGutPosts(uid, posts, generationStartedDateTime);
   return { status: "ok", posts };
 }

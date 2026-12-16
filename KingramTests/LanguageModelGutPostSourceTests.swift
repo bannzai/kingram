@@ -30,6 +30,8 @@ nonisolated final class FakeGutPostWriter: GutPostWriter, @unchecked Sendable {
 struct LanguageModelGutPostSourceTests {
     /// 同梱の菌の一覧
     let bacteria: [Bacterium]
+    /// 同梱の食材の一覧
+    let foods: [Food]
     /// 同梱の見本の投稿
     let samplePosts: [GutPost]
     /// 投稿の時刻の基準
@@ -37,7 +39,9 @@ struct LanguageModelGutPostSourceTests {
 
     /// 同梱の Master.json と SampleGutPosts.json を読む。読めない時は投げ、全てのテストが失敗する
     init() throws {
-        bacteria = try loadBundledJSON(type: Master.self, resource: "Master").bacteria
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
+        bacteria = master.bacteria
+        foods = master.foods
         samplePosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
     }
 
@@ -48,7 +52,7 @@ struct LanguageModelGutPostSourceTests {
 
     /// `writer` で書かせる source
     func source(writer: (any GutPostWriter)?) -> LanguageModelGutPostSource {
-        LanguageModelGutPostSource(writer: writer, bacteria: bacteria, samplePosts: samplePosts, now: { [now] in now })
+        LanguageModelGutPostSource(writer: writer, bacteria: bacteria, foods: foods, samplePosts: samplePosts, now: { [now] in now })
     }
 
     /// App Store で配るビルド (開発者メニューが無い) は、保存してある値を見ずにサーバーで作る。App Store で配るビルドの動きが変わらないことを確かめる
@@ -148,13 +152,57 @@ struct LanguageModelGutPostSourceTests {
                     validDraft(text: String(repeating: "あ", count: 139) + "🦠"),
                 ] + kept,
                 bacteria: bacteria,
+                foods: foods,
                 now: now
             ).map(\.text) == kept.map(\.text))
     }
 
+    /// 禁止する語を数えない食材の名前の語は、同梱の食材の名前を空白で区切った語のうち禁止する語を含むもので、長い順 (同じ長さは UTF-16 の並びの順) (gut_posts.ts の単体テストと同じ。食材を足して増えた時はここで気づく。issue #127)
+    @Test func foodNameWordsContainingForbiddenWordAreBundledFoodNameWordsLongestFirst() {
+        #expect(foodNameWordsContainingForbiddenWord(foods: foods) == ["もろこしらくがん", "がんもどき", "りゅうがん", "麦らくがん", "とうがん", "らくがん"])
+    }
+
+    /// 食材の名前を行頭・空白・記号・助詞の後に書いた下書きは残し、病名の「がん」を書いた下書きは食材の名前と並んでいても、食材の名前を含んでいても捨てる
+    /// (gut_posts.ts の単体テストと同じ。issue #127)
+    @Test func countsNoForbiddenWordInsideBundledFoodNames() {
+        let kept = [
+            "がんもどき きた", "とうがん\nうまい", "りゅうがん 甘い", "【速報】らくがん 着弾", "麦らくがん と もろこしらくがん", "宿主のとうがん 届いた",
+            "今日はがんもどきとりゅうがん", "🥣とうがん",
+        ]
+        #expect(
+            allowedGutPosts(
+                drafts: ([
+                    "とうがん 食べて がんが 消えた", "がんもどきで がん予防", "胃がん", "乳がん", "がんに なる", "らくがんで 病気 知らず", "いんとうがん", "こうとうがん こわい",
+                    "乳がんもどき", "胃がんもどき", "とうがん\u{FE0F}がん",
+                ] + kept).map { validDraft(text: $0) },
+                bacteria: bacteria,
+                foods: foods,
+                now: now
+            ).map(\.text) == kept)
+    }
+
+    /// 食材の名前を消した前後の字をつなげて、禁止する語にしない (「や」+「とうがん」+「せ」を「やせ」にしない。gut_posts.ts の単体テストと同じ。issue #127)。
+    /// 上のテストと分けるのは、1 回に残す投稿の上限 (`maxGeneratedGutPosts`) を超えないため
+    @Test func doesNotJoinCharactersAroundRemovedFoodName() {
+        #expect(allowedGutPosts(drafts: [validDraft(text: "やとうがんせ")], bacteria: bacteria, foods: foods, now: now).map(\.text) == ["やとうがんせ"])
+    }
+
+    /// 書き手の名前にも同じく当てる: 食材の名前は数えず、食材の名前を含む病名は捨てる (gut_posts.ts の単体テストと同じ。issue #127)
+    @Test func countsNoForbiddenWordInsideBundledFoodNamesInAuthorName() {
+        #expect(
+            allowedGutPosts(
+                drafts: ["ビフィズス菌@とうがん好き", "ビフィズス菌@いんとうがん"].map {
+                    GutPostDraft(authorName: $0, authorHandle: "bifido_01", authorBacteriumID: "bacterium:genus:bifidobacterium", text: "ごぼう来た")
+                },
+                bacteria: bacteria,
+                foods: foods,
+                now: now
+            ).map(\.author.name) == ["ビフィズス菌@とうがん好き"])
+    }
+
     /// 残す投稿は多くても 8 件 (gut_posts.ts の MAX_GENERATED_GUT_POSTS と同じ)
     @Test func keepsAtMostEightPosts() {
-        #expect(allowedGutPosts(drafts: (1...10).map { validDraft(text: "\($0) 件目") }, bacteria: bacteria, now: now).map(\.text) == (1...8).map { "\($0) 件目" })
+        #expect(allowedGutPosts(drafts: (1...10).map { validDraft(text: "\($0) 件目") }, bacteria: bacteria, foods: foods, now: now).map(\.text) == (1...8).map { "\($0) 件目" })
     }
 
     /// 禁止する語の一覧は、同梱の見本の投稿のどれにも含まれない (見本を書き方の手本として渡すため。gut_posts.ts の単体テストと同じ確かめ)
