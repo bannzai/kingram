@@ -37,6 +37,7 @@ jobs:
       - run: bash scripts/test/test-google-service-info-plist.sh
       - run: bash scripts/test/test-mask-signing-identity.sh
       - run: bash scripts/test/test-check-developer-menu-in-app.sh
+      - run: bash scripts/test/test-ci-python-isolated.sh
       # 同梱の食材が成分表から作った結果と同じかと、作り方の決まりのテスト (tools/mext-foods/README.md)
       - run: python3 -m unittest discover -s tools/mext-foods/test -v
       - run: python3 tools/mext-foods/generate_foods.py --check
