@@ -3,9 +3,10 @@
   "tableRule": {
     "nutrientIDs": [
       "nutrient:kingram:resistant-starch",
-      "nutrient:kingram:insoluble-fiber"
+      "nutrient:kingram:insoluble-fiber",
+      "nutrient:kingram:soluble-fiber"
     ],
-    "rule": "tools/mext-foods/generate_foods.py の nutrient_ids。難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で 0 より多い",
+    "rule": "tools/mext-foods/generate_foods.py の nutrient_ids。水溶性と不溶性は AOAC.2011.25 法の値 (水溶性は低分子量と高分子量の和) があればそれを、無ければプロスキー変法の値を使う。難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で 0 より多い。水溶性食物繊維: 水溶性が水溶性と不溶性の和の 3 割以上で 0 より多い。片方の量しか無い食品は、無い方を食物繊維総量から有る方を引いた量と置いても当たる時だけ有る方の線を引く",
     "sources": [
       {
         "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
@@ -2155,6 +2156,66 @@
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6384127/",
           "studyType": "human-observational",
           "quote": "By coupling 16S rRNA sequencing with fMRI imaging in patients with Major Depressive Disorder (MDD), a disease associated with an altered GABAergic response, we found that relative abundance levels of fecal Bacteroides are negatively correlated with brain signatures associated with depression."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01039",
+      "to": "nutrient:kingram:insoluble-fiber",
+      "evidence": "うどんは成分表のプロスキー変法の値で不溶性食物繊維 0.6 g が水溶性 0.2 g 以上 (可食部 100 g あたり)。AOAC.2011.25 法の値では水溶性の方が多く、成分表の決まりだけでは線が引かれないが、前から引いていた線を残す。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
+          "studyType": "food-composition",
+          "quote": "食品番号 01039 の列 FIBSOL (水溶性食物繊維) 0.2・FIBINS (不溶性食物繊維) 0.6 (tools/mext-foods/source/carbohydrate-tables-2023-fiber.xlsx)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01128",
+      "to": "nutrient:kingram:insoluble-fiber",
+      "evidence": "そばは成分表のプロスキー変法の値で不溶性食物繊維 1.5 g が水溶性 0.5 g 以上 (可食部 100 g あたり)。AOAC.2011.25 法の値では水溶性の方が多く、成分表の決まりだけでは線が引かれないが、前から引いていた線を残す。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
+          "studyType": "food-composition",
+          "quote": "食品番号 01128 の列 FIBSOL (水溶性食物繊維) 0.5・FIBINS (不溶性食物繊維) 1.5 (tools/mext-foods/source/carbohydrate-tables-2023-fiber.xlsx)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01088",
+      "to": "nutrient:kingram:insoluble-fiber",
+      "evidence": "ごはんは成分表のプロスキー変法の値で不溶性食物繊維 0.3 g が水溶性 0 g 以上 (可食部 100 g あたり)。AOAC.2011.25 法の値では水溶性の方が多く、成分表の決まりだけでは線が引かれないが、前から引いていた線を残す。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
+          "studyType": "food-composition",
+          "quote": "食品番号 01088 の列 FIBSOL (水溶性食物繊維) 0・FIBINS (不溶性食物繊維) 0.3 (tools/mext-foods/source/carbohydrate-tables-2023-fiber.xlsx)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04032",
+      "to": "nutrient:kingram:insoluble-fiber",
+      "evidence": "木綿豆腐は成分表のプロスキー変法の値で不溶性食物繊維 0.3 g が水溶性 0.1 g 以上 (可食部 100 g あたり)。AOAC.2011.25 法の値では水溶性の方が多く、成分表の決まりだけでは線が引かれないが、前から引いていた線を残す。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
+          "studyType": "food-composition",
+          "quote": "食品番号 04032 の列 FIBSOL (水溶性食物繊維) 0.1・FIBINS (不溶性食物繊維) 0.3 (tools/mext-foods/source/carbohydrate-tables-2023-fiber.xlsx)"
         }
       ]
     }

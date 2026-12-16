@@ -109,8 +109,8 @@ struct ConnectionTests {
         #expect(!lit.contains(where: { $0.hasPrefix("food:") && $0 != "food:mext-8-2023:06084" }))
     }
 
-    /// 同梱のデータで食物繊維の種類が違う食材は、光る道筋が違う。押麦 (水溶性 4.3 g が不溶性 3.6 g より多い) は水溶性食物繊維を通ってビフィズス菌に届き、
-    /// キャベツ (水溶性 0.4 g が水溶性と不溶性の和 1.8 g の 3 割に届かない) は不溶性食物繊維だけを通り、ビフィズス菌に届かない。
+    /// 同梱のデータで食物繊維の種類が違う食材は、光る道筋が違う。押麦 (水溶性 6.7 g が不溶性 5.5 g より多い) は水溶性食物繊維を通ってビフィズス菌に届き、
+    /// キャベツ (水溶性 0.3 g が水溶性と不溶性の和 1.8 g の 3 割に届かない) は不溶性食物繊維だけを通り、ビフィズス菌に届かない。
     @Test func bundledFoodsWithDifferentFiberTypesLightDifferentPaths() throws {
         let master = try loadBundledJSON(type: Master.self, resource: "Master")
         let barley = reachableConnectionNodeIDs(foodIDs: ["food:mext-8-2023:01006"], master: master)

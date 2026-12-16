@@ -198,8 +198,8 @@
       "id": "food:mext-8-2023:01006",
       "name": "押麦",
       "fiberGramsPer100g": 12.2,
-      "solubleFiberGramsPer100g": 4.3,
-      "insolubleFiberGramsPer100g": 3.6,
+      "solubleFiberGramsPer100g": 6.7,
+      "insolubleFiberGramsPer100g": 5.5,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
@@ -228,13 +228,14 @@
       "id": "food:mext-8-2023:01088",
       "name": "ごはん",
       "fiberGramsPer100g": 1.5,
-      "solubleFiberGramsPer100g": 0.0,
-      "insolubleFiberGramsPer100g": 0.3,
+      "solubleFiberGramsPer100g": 0.9,
+      "insolubleFiberGramsPer100g": 0.6,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch",
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "amountGuide": {
         "unit": "茶碗 1 杯",
@@ -273,13 +274,14 @@
       "id": "food:mext-8-2023:01026",
       "name": "食パン",
       "fiberGramsPer100g": 4.2,
-      "solubleFiberGramsPer100g": 0.4,
-      "insolubleFiberGramsPer100g": 1.9,
+      "solubleFiberGramsPer100g": 1.9,
+      "insolubleFiberGramsPer100g": 2.3,
       "resistantStarchGramsPer100g": 1.1,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch",
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": true
     },
@@ -287,12 +289,13 @@
       "id": "food:mext-8-2023:01039",
       "name": "うどん",
       "fiberGramsPer100g": 1.3,
-      "solubleFiberGramsPer100g": 0.2,
-      "insolubleFiberGramsPer100g": 0.6,
+      "solubleFiberGramsPer100g": 1.0,
+      "insolubleFiberGramsPer100g": 0.3,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": true
     },
@@ -300,12 +303,13 @@
       "id": "food:mext-8-2023:01128",
       "name": "そば",
       "fiberGramsPer100g": 2.9,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 1.5,
+      "solubleFiberGramsPer100g": 1.7,
+      "insolubleFiberGramsPer100g": 1.2,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": true
     },
@@ -313,13 +317,14 @@
       "id": "food:mext-8-2023:01064",
       "name": "スパゲッティ",
       "fiberGramsPer100g": 3.0,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 1.2,
+      "solubleFiberGramsPer100g": 1.4,
+      "insolubleFiberGramsPer100g": 1.7,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch",
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": true
     },
@@ -344,8 +349,8 @@
       "id": "food:mext-8-2023:06061",
       "name": "キャベツ",
       "fiberGramsPer100g": 1.8,
-      "solubleFiberGramsPer100g": 0.4,
-      "insolubleFiberGramsPer100g": 1.4,
+      "solubleFiberGramsPer100g": 0.3,
+      "insolubleFiberGramsPer100g": 1.5,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
@@ -356,8 +361,8 @@
       "id": "food:mext-8-2023:06214",
       "name": "にんじん",
       "fiberGramsPer100g": 2.8,
-      "solubleFiberGramsPer100g": 0.8,
-      "insolubleFiberGramsPer100g": 1.9,
+      "solubleFiberGramsPer100g": 0.7,
+      "insolubleFiberGramsPer100g": 2.0,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:pectin",
@@ -604,8 +609,8 @@
       "id": "food:mext-8-2023:02019",
       "name": "じゃがいも",
       "fiberGramsPer100g": 3.1,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 1.1,
+      "solubleFiberGramsPer100g": 1.4,
+      "insolubleFiberGramsPer100g": 1.7,
       "resistantStarchGramsPer100g": 0.5,
       "role": "grow",
       "nutrientIDs": [
@@ -657,8 +662,8 @@
       "id": "food:mext-8-2023:04024",
       "name": "大豆",
       "fiberGramsPer100g": 8.5,
-      "solubleFiberGramsPer100g": 0.9,
-      "insolubleFiberGramsPer100g": 5.8,
+      "solubleFiberGramsPer100g": 2.2,
+      "insolubleFiberGramsPer100g": 6.4,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
@@ -669,8 +674,8 @@
       "id": "food:mext-8-2023:04002",
       "name": "あずき",
       "fiberGramsPer100g": 8.7,
-      "solubleFiberGramsPer100g": 0.8,
-      "insolubleFiberGramsPer100g": 11.3,
+      "solubleFiberGramsPer100g": 2.5,
+      "insolubleFiberGramsPer100g": 6.2,
       "resistantStarchGramsPer100g": 1.1,
       "role": "grow",
       "nutrientIDs": [
@@ -683,8 +688,8 @@
       "id": "food:mext-8-2023:08039",
       "name": "しいたけ",
       "fiberGramsPer100g": 4.9,
-      "solubleFiberGramsPer100g": 0.4,
-      "insolubleFiberGramsPer100g": 4.1,
+      "solubleFiberGramsPer100g": 0.8,
+      "insolubleFiberGramsPer100g": 4.2,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:beta-glucan",
@@ -732,8 +737,8 @@
       "id": "food:mext-8-2023:08016",
       "name": "ぶなしめじ",
       "fiberGramsPer100g": 3.0,
-      "solubleFiberGramsPer100g": 0.3,
-      "insolubleFiberGramsPer100g": 3.2,
+      "solubleFiberGramsPer100g": 0.5,
+      "insolubleFiberGramsPer100g": 2.5,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
@@ -814,8 +819,8 @@
       "id": "food:mext-8-2023:04046",
       "name": "納豆",
       "fiberGramsPer100g": 9.5,
-      "solubleFiberGramsPer100g": 2.3,
-      "insolubleFiberGramsPer100g": 4.4,
+      "solubleFiberGramsPer100g": 3.9,
+      "insolubleFiberGramsPer100g": 5.6,
       "role": "add",
       "nutrientIDs": [
         "nutrient:kingram:live-natto-bacteria"
@@ -872,12 +877,13 @@
       "id": "food:mext-8-2023:04032",
       "name": "木綿豆腐",
       "fiberGramsPer100g": 1.1,
-      "solubleFiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.7,
       "insolubleFiberGramsPer100g": 0.3,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 丁",
@@ -1026,12 +1032,13 @@
       "id": "food:mext-8-2023:01012",
       "name": "こむぎ ［玄穀］ 国産 普通",
       "fiberGramsPer100g": 14.0,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 10.0,
+      "solubleFiberGramsPer100g": 5.1,
+      "insolubleFiberGramsPer100g": 8.9,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -1178,13 +1185,12 @@
       "id": "food:mext-8-2023:01028",
       "name": "こむぎ ［パン類］ コッペパン",
       "fiberGramsPer100g": 3.9,
-      "solubleFiberGramsPer100g": 1.1,
-      "insolubleFiberGramsPer100g": 1.1,
+      "solubleFiberGramsPer100g": 2.9,
+      "insolubleFiberGramsPer100g": 1.0,
       "resistantStarchGramsPer100g": 0.6,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch",
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -1282,12 +1288,11 @@
       "id": "food:mext-8-2023:01038",
       "name": "こむぎ ［うどん・そうめん類］ うどん 生",
       "fiberGramsPer100g": 3.6,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 0.7,
+      "solubleFiberGramsPer100g": 2.8,
+      "insolubleFiberGramsPer100g": 0.8,
       "resistantStarchGramsPer100g": 0.3,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -1371,12 +1376,11 @@
       "id": "food:mext-8-2023:01047",
       "name": "こむぎ ［中華めん類］ 中華めん 生",
       "fiberGramsPer100g": 5.4,
-      "solubleFiberGramsPer100g": 0.7,
-      "insolubleFiberGramsPer100g": 1.4,
+      "solubleFiberGramsPer100g": 4.4,
+      "insolubleFiberGramsPer100g": 1.0,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -1385,12 +1389,11 @@
       "id": "food:mext-8-2023:01048",
       "name": "こむぎ ［中華めん類］ 中華めん ゆで",
       "fiberGramsPer100g": 2.8,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 0.8,
+      "solubleFiberGramsPer100g": 2.4,
+      "insolubleFiberGramsPer100g": 0.5,
       "resistantStarchGramsPer100g": 0.2,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -1399,13 +1402,12 @@
       "id": "food:mext-8-2023:01049",
       "name": "こむぎ ［中華めん類］ 蒸し中華めん 蒸し中華めん",
       "fiberGramsPer100g": 3.1,
-      "solubleFiberGramsPer100g": 0.7,
-      "insolubleFiberGramsPer100g": 1.1,
+      "solubleFiberGramsPer100g": 1.8,
+      "insolubleFiberGramsPer100g": 1.3,
       "resistantStarchGramsPer100g": 0.8,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch",
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -1414,8 +1416,8 @@
       "id": "food:mext-8-2023:01050",
       "name": "こむぎ ［中華めん類］ 干し中華めん 乾",
       "fiberGramsPer100g": 6.0,
-      "solubleFiberGramsPer100g": 1.6,
-      "insolubleFiberGramsPer100g": 1.3,
+      "solubleFiberGramsPer100g": 4.5,
+      "insolubleFiberGramsPer100g": 1.4,
       "resistantStarchGramsPer100g": 0.3,
       "role": "grow",
       "nutrientIDs": [
@@ -1427,13 +1429,12 @@
       "id": "food:mext-8-2023:01051",
       "name": "こむぎ ［中華めん類］ 干し中華めん ゆで",
       "fiberGramsPer100g": 2.6,
-      "solubleFiberGramsPer100g": 0.7,
-      "insolubleFiberGramsPer100g": 0.9,
+      "solubleFiberGramsPer100g": 1.6,
+      "insolubleFiberGramsPer100g": 1.0,
       "resistantStarchGramsPer100g": 0.5,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch",
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -1527,12 +1528,11 @@
       "id": "food:mext-8-2023:01060",
       "name": "こむぎ ［即席めん類］ 中華スタイル即席カップめん 油揚げ 焼きそば 乾 （添付調味料等を含むもの）",
       "fiberGramsPer100g": 5.7,
-      "solubleFiberGramsPer100g": 1.1,
-      "insolubleFiberGramsPer100g": 1.1,
+      "solubleFiberGramsPer100g": 3.8,
+      "insolubleFiberGramsPer100g": 1.9,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -1541,8 +1541,8 @@
       "id": "food:mext-8-2023:01061",
       "name": "こむぎ ［即席めん類］ 中華スタイル即席カップめん 非油揚げ 乾 （添付調味料等を含むもの）",
       "fiberGramsPer100g": 6.4,
-      "solubleFiberGramsPer100g": 1.6,
-      "insolubleFiberGramsPer100g": 1.1,
+      "solubleFiberGramsPer100g": 4.4,
+      "insolubleFiberGramsPer100g": 2.0,
       "resistantStarchGramsPer100g": 0.5,
       "role": "grow",
       "nutrientIDs": [
@@ -1554,8 +1554,8 @@
       "id": "food:mext-8-2023:01062",
       "name": "こむぎ ［即席めん類］ 和風スタイル即席カップめん 油揚げ 乾 （添付調味料等を含むもの）",
       "fiberGramsPer100g": 6.0,
-      "solubleFiberGramsPer100g": 1.3,
-      "insolubleFiberGramsPer100g": 0.6,
+      "solubleFiberGramsPer100g": 4.6,
+      "insolubleFiberGramsPer100g": 1.4,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
@@ -1567,12 +1567,11 @@
       "id": "food:mext-8-2023:01063",
       "name": "こむぎ ［マカロニ・スパゲッティ類］ マカロニ・スパゲッティ 乾",
       "fiberGramsPer100g": 5.4,
-      "solubleFiberGramsPer100g": 1.4,
-      "insolubleFiberGramsPer100g": 1.6,
+      "solubleFiberGramsPer100g": 3.5,
+      "insolubleFiberGramsPer100g": 2.0,
       "resistantStarchGramsPer100g": 0.2,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -1758,8 +1757,8 @@
       "id": "food:mext-8-2023:01079",
       "name": "こむぎ ［その他］ パン粉 乾燥",
       "fiberGramsPer100g": 6.5,
-      "solubleFiberGramsPer100g": 1.4,
-      "insolubleFiberGramsPer100g": 2.1,
+      "solubleFiberGramsPer100g": 3.2,
+      "insolubleFiberGramsPer100g": 3.4,
       "resistantStarchGramsPer100g": 1.1,
       "role": "grow",
       "nutrientIDs": [
@@ -2290,12 +2289,11 @@
       "id": "food:mext-8-2023:01127",
       "name": "そば そば 生",
       "fiberGramsPer100g": 6.0,
-      "solubleFiberGramsPer100g": 1.0,
-      "insolubleFiberGramsPer100g": 1.7,
+      "solubleFiberGramsPer100g": 3.4,
+      "insolubleFiberGramsPer100g": 2.6,
       "resistantStarchGramsPer100g": 0.2,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -2794,8 +2792,8 @@
       "id": "food:mext-8-2023:01171",
       "name": "こむぎ ［小麦粉］ プレミックス粉 天ぷら用 バッター",
       "fiberGramsPer100g": 1.9,
-      "solubleFiberGramsPer100g": 0.6,
-      "insolubleFiberGramsPer100g": 0.4,
+      "solubleFiberGramsPer100g": 1.4,
+      "insolubleFiberGramsPer100g": 0.5,
       "resistantStarchGramsPer100g": 0.3,
       "role": "grow",
       "nutrientIDs": [
@@ -2821,13 +2819,14 @@
       "id": "food:mext-8-2023:01173",
       "name": "こむぎ ［マカロニ・スパゲッティ類］ マカロニ・スパゲッティ ソテー",
       "fiberGramsPer100g": 2.9,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 1.2,
+      "solubleFiberGramsPer100g": 1.2,
+      "insolubleFiberGramsPer100g": 1.6,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:resistant-starch",
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -2962,12 +2961,12 @@
       "id": "food:mext-8-2023:01185",
       "name": "こめ ［水稲軟めし］ 精白米",
       "fiberGramsPer100g": 1.1,
-      "solubleFiberGramsPer100g": 0.0,
-      "insolubleFiberGramsPer100g": 0.3,
+      "solubleFiberGramsPer100g": 0.7,
+      "insolubleFiberGramsPer100g": 0.4,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -2975,12 +2974,11 @@
       "id": "food:mext-8-2023:01186",
       "name": "こむぎ ［うどん・そうめん類］ うどん 半生うどん",
       "fiberGramsPer100g": 4.1,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 0.8,
+      "solubleFiberGramsPer100g": 3.2,
+      "insolubleFiberGramsPer100g": 0.9,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -2989,12 +2987,11 @@
       "id": "food:mext-8-2023:01187",
       "name": "こむぎ ［中華めん類］ 半生中華めん",
       "fiberGramsPer100g": 6.2,
-      "solubleFiberGramsPer100g": 0.8,
-      "insolubleFiberGramsPer100g": 1.6,
+      "solubleFiberGramsPer100g": 5.1,
+      "insolubleFiberGramsPer100g": 1.1,
       "resistantStarchGramsPer100g": 0.5,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -3128,12 +3125,11 @@
       "id": "food:mext-8-2023:01197",
       "name": "そば そば 半生そば",
       "fiberGramsPer100g": 6.9,
-      "solubleFiberGramsPer100g": 1.1,
-      "insolubleFiberGramsPer100g": 2.0,
+      "solubleFiberGramsPer100g": 4.0,
+      "insolubleFiberGramsPer100g": 3.0,
       "resistantStarchGramsPer100g": 0.3,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -3436,8 +3432,8 @@
       "id": "food:mext-8-2023:02008",
       "name": "（さつまいも類） さつまいも 塊根 皮なし 焼き",
       "fiberGramsPer100g": 4.5,
-      "solubleFiberGramsPer100g": 1.1,
-      "insolubleFiberGramsPer100g": 2.4,
+      "solubleFiberGramsPer100g": 2.1,
+      "insolubleFiberGramsPer100g": 2.3,
       "resistantStarchGramsPer100g": 0.5,
       "role": "grow",
       "nutrientIDs": [
@@ -3451,8 +3447,8 @@
       "id": "food:mext-8-2023:02009",
       "name": "（さつまいも類） さつまいも 蒸し切干",
       "fiberGramsPer100g": 8.2,
-      "solubleFiberGramsPer100g": 2.4,
-      "insolubleFiberGramsPer100g": 3.5,
+      "solubleFiberGramsPer100g": 3.9,
+      "insolubleFiberGramsPer100g": 4.3,
       "resistantStarchGramsPer100g": 0.8,
       "role": "grow",
       "nutrientIDs": [
@@ -3478,12 +3474,11 @@
       "id": "food:mext-8-2023:02012",
       "name": "（さといも類） さといも 球茎 冷凍",
       "fiberGramsPer100g": 8.7,
-      "solubleFiberGramsPer100g": 0.8,
-      "insolubleFiberGramsPer100g": 1.2,
+      "solubleFiberGramsPer100g": 5.3,
+      "insolubleFiberGramsPer100g": 3.3,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -3541,12 +3536,11 @@
       "id": "food:mext-8-2023:02017",
       "name": "じゃがいも 塊茎 皮なし 生",
       "fiberGramsPer100g": 8.9,
-      "solubleFiberGramsPer100g": 0.4,
-      "insolubleFiberGramsPer100g": 0.8,
+      "solubleFiberGramsPer100g": 4.9,
+      "insolubleFiberGramsPer100g": 4.0,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -3555,8 +3549,8 @@
       "id": "food:mext-8-2023:02018",
       "name": "じゃがいも 塊茎 皮なし 蒸し",
       "fiberGramsPer100g": 3.5,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 1.1,
+      "solubleFiberGramsPer100g": 1.3,
+      "insolubleFiberGramsPer100g": 2.2,
       "resistantStarchGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
@@ -4044,8 +4038,8 @@
       "id": "food:mext-8-2023:02066",
       "name": "じゃがいも 塊茎 皮なし 電子レンジ調理",
       "fiberGramsPer100g": 3.5,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 1.1,
+      "solubleFiberGramsPer100g": 1.3,
+      "insolubleFiberGramsPer100g": 2.2,
       "resistantStarchGramsPer100g": 0.5,
       "role": "grow",
       "nutrientIDs": [
@@ -4153,12 +4147,13 @@
       "id": "food:mext-8-2023:04001",
       "name": "あずき 全粒 乾",
       "fiberGramsPer100g": 24.8,
-      "solubleFiberGramsPer100g": 1.0,
-      "insolubleFiberGramsPer100g": 14.2,
+      "solubleFiberGramsPer100g": 7.7,
+      "insolubleFiberGramsPer100g": 17.1,
       "resistantStarchGramsPer100g": 0.6,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -4406,8 +4401,8 @@
       "id": "food:mext-8-2023:04023",
       "name": "だいず ［全粒・全粒製品］ 全粒 黄大豆 国産 乾",
       "fiberGramsPer100g": 21.5,
-      "solubleFiberGramsPer100g": 1.5,
-      "insolubleFiberGramsPer100g": 16.4,
+      "solubleFiberGramsPer100g": 6.1,
+      "insolubleFiberGramsPer100g": 15.4,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
@@ -4502,12 +4497,12 @@
       "id": "food:mext-8-2023:04033",
       "name": "だいず ［豆腐・油揚げ類］ 絹ごし豆腐",
       "fiberGramsPer100g": 0.9,
-      "solubleFiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.7,
       "insolubleFiberGramsPer100g": 0.3,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -4577,11 +4572,11 @@
       "id": "food:mext-8-2023:04039",
       "name": "だいず ［豆腐・油揚げ類］ 生揚げ",
       "fiberGramsPer100g": 0.8,
-      "solubleFiberGramsPer100g": 0.2,
-      "insolubleFiberGramsPer100g": 0.5,
+      "solubleFiberGramsPer100g": 0.5,
+      "insolubleFiberGramsPer100g": 0.3,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -4702,8 +4697,8 @@
       "id": "food:mext-8-2023:04052",
       "name": "だいず ［その他］ 豆乳 豆乳",
       "fiberGramsPer100g": 0.9,
-      "solubleFiberGramsPer100g": 0.2,
-      "insolubleFiberGramsPer100g": 0.0,
+      "solubleFiberGramsPer100g": 0.8,
+      "insolubleFiberGramsPer100g": 0.1,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
@@ -4715,8 +4710,8 @@
       "id": "food:mext-8-2023:04053",
       "name": "だいず ［その他］ 豆乳 調製豆乳",
       "fiberGramsPer100g": 1.1,
-      "solubleFiberGramsPer100g": 0.2,
-      "insolubleFiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 1.1,
+      "insolubleFiberGramsPer100g": 0.0,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
@@ -4728,7 +4723,7 @@
       "id": "food:mext-8-2023:04054",
       "name": "だいず ［その他］ 豆乳 豆乳飲料・麦芽コーヒー",
       "fiberGramsPer100g": 1.0,
-      "solubleFiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 1.1,
       "insolubleFiberGramsPer100g": 0.0,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
@@ -5007,8 +5002,8 @@
       "id": "food:mext-8-2023:04077",
       "name": "だいず ［全粒・全粒製品］ 全粒 黒大豆 国産 乾",
       "fiberGramsPer100g": 20.6,
-      "solubleFiberGramsPer100g": 1.4,
-      "insolubleFiberGramsPer100g": 14.6,
+      "solubleFiberGramsPer100g": 5.8,
+      "insolubleFiberGramsPer100g": 14.8,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
@@ -5056,11 +5051,12 @@
       "id": "food:mext-8-2023:04081",
       "name": "だいず ［全粒・全粒製品］ 蒸し大豆 黄大豆",
       "fiberGramsPer100g": 10.6,
-      "solubleFiberGramsPer100g": 2.3,
+      "solubleFiberGramsPer100g": 4.2,
       "insolubleFiberGramsPer100g": 6.5,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -5254,12 +5250,12 @@
       "id": "food:mext-8-2023:04097",
       "name": "だいず ［豆腐・油揚げ類］ 木綿豆腐 （凝固剤：塩化マグネシウム）",
       "fiberGramsPer100g": 1.1,
-      "solubleFiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.7,
       "insolubleFiberGramsPer100g": 0.3,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -5267,12 +5263,12 @@
       "id": "food:mext-8-2023:04098",
       "name": "だいず ［豆腐・油揚げ類］ 木綿豆腐 （凝固剤：硫酸カルシウム）",
       "fiberGramsPer100g": 1.1,
-      "solubleFiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.7,
       "insolubleFiberGramsPer100g": 0.3,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -5280,12 +5276,12 @@
       "id": "food:mext-8-2023:04099",
       "name": "だいず ［豆腐・油揚げ類］ 絹ごし豆腐 （凝固剤：塩化マグネシウム）",
       "fiberGramsPer100g": 0.9,
-      "solubleFiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.7,
       "insolubleFiberGramsPer100g": 0.3,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -5293,12 +5289,12 @@
       "id": "food:mext-8-2023:04100",
       "name": "だいず ［豆腐・油揚げ類］ 絹ごし豆腐 （凝固剤：硫酸カルシウム）",
       "fiberGramsPer100g": 0.9,
-      "solubleFiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.7,
       "insolubleFiberGramsPer100g": 0.3,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -5751,8 +5747,8 @@
       "id": "food:mext-8-2023:05027",
       "name": "ひまわり フライ 味付け",
       "fiberGramsPer100g": 7.9,
-      "solubleFiberGramsPer100g": 0.8,
-      "insolubleFiberGramsPer100g": 6.1,
+      "solubleFiberGramsPer100g": 2.2,
+      "insolubleFiberGramsPer100g": 5.7,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
@@ -5836,8 +5832,8 @@
       "id": "food:mext-8-2023:05034",
       "name": "らっかせい 大粒種 乾",
       "fiberGramsPer100g": 8.5,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 7.0,
+      "solubleFiberGramsPer100g": 1.3,
+      "insolubleFiberGramsPer100g": 7.2,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
@@ -5849,8 +5845,8 @@
       "id": "food:mext-8-2023:05035",
       "name": "らっかせい 大粒種 いり",
       "fiberGramsPer100g": 11.4,
-      "solubleFiberGramsPer100g": 0.3,
-      "insolubleFiberGramsPer100g": 6.9,
+      "solubleFiberGramsPer100g": 1.5,
+      "insolubleFiberGramsPer100g": 9.8,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
@@ -5862,8 +5858,8 @@
       "id": "food:mext-8-2023:05036",
       "name": "らっかせい バターピーナッツ",
       "fiberGramsPer100g": 9.5,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 6.4,
+      "solubleFiberGramsPer100g": 1.6,
+      "insolubleFiberGramsPer100g": 7.9,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
@@ -5875,8 +5871,8 @@
       "id": "food:mext-8-2023:05037",
       "name": "らっかせい ピーナッツバター",
       "fiberGramsPer100g": 7.6,
-      "solubleFiberGramsPer100g": 0.6,
-      "insolubleFiberGramsPer100g": 5.5,
+      "solubleFiberGramsPer100g": 1.6,
+      "insolubleFiberGramsPer100g": 6.0,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
@@ -6110,12 +6106,13 @@
       "id": "food:mext-8-2023:06011",
       "name": "いんげんまめ さやいんげん 若ざや ゆで",
       "fiberGramsPer100g": 3.9,
-      "solubleFiberGramsPer100g": 0.6,
-      "insolubleFiberGramsPer100g": 2.0,
+      "solubleFiberGramsPer100g": 1.7,
+      "insolubleFiberGramsPer100g": 2.2,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -6267,8 +6264,8 @@
       "id": "food:mext-8-2023:06025",
       "name": "（えんどう類） グリンピース 冷凍",
       "fiberGramsPer100g": 9.3,
-      "solubleFiberGramsPer100g": 0.6,
-      "insolubleFiberGramsPer100g": 5.3,
+      "solubleFiberGramsPer100g": 2.3,
+      "insolubleFiberGramsPer100g": 7.1,
       "resistantStarchGramsPer100g": 1.2,
       "role": "grow",
       "nutrientIDs": [
@@ -6353,8 +6350,8 @@
       "id": "food:mext-8-2023:06033",
       "name": "オクラ 果実 ゆで",
       "fiberGramsPer100g": 5.4,
-      "solubleFiberGramsPer100g": 1.6,
-      "insolubleFiberGramsPer100g": 3.6,
+      "solubleFiberGramsPer100g": 1.7,
+      "insolubleFiberGramsPer100g": 3.7,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber",
@@ -6523,11 +6520,12 @@
       "id": "food:mext-8-2023:06047",
       "name": "（かぼちゃ類） 日本かぼちゃ 果実 ゆで",
       "fiberGramsPer100g": 3.0,
-      "solubleFiberGramsPer100g": 0.8,
-      "insolubleFiberGramsPer100g": 2.8,
+      "solubleFiberGramsPer100g": 1.2,
+      "insolubleFiberGramsPer100g": 1.8,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -7995,8 +7993,8 @@
       "id": "food:mext-8-2023:06178",
       "name": "（とうもろこし類） スイートコーン 未熟種子 カーネル 冷凍",
       "fiberGramsPer100g": 4.8,
-      "solubleFiberGramsPer100g": 0.2,
-      "insolubleFiberGramsPer100g": 2.6,
+      "solubleFiberGramsPer100g": 0.7,
+      "insolubleFiberGramsPer100g": 4.1,
       "resistantStarchGramsPer100g": 0.2,
       "role": "grow",
       "nutrientIDs": [
@@ -8422,13 +8420,12 @@
       "id": "food:mext-8-2023:06216",
       "name": "（にんじん類） にんじん 根 冷凍",
       "fiberGramsPer100g": 4.1,
-      "solubleFiberGramsPer100g": 1.0,
-      "insolubleFiberGramsPer100g": 1.8,
+      "solubleFiberGramsPer100g": 1.2,
+      "insolubleFiberGramsPer100g": 2.9,
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber",
-        "nutrient:kingram:soluble-fiber"
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": false
     },
@@ -10204,8 +10201,8 @@
       "id": "food:mext-8-2023:06372",
       "name": "ほうれんそう 葉 冷凍 ゆで",
       "fiberGramsPer100g": 4.5,
-      "solubleFiberGramsPer100g": 0.8,
-      "insolubleFiberGramsPer100g": 4.0,
+      "solubleFiberGramsPer100g": 1.3,
+      "insolubleFiberGramsPer100g": 3.1,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
@@ -12684,8 +12681,8 @@
       "id": "food:mext-8-2023:08017",
       "name": "（しめじ類） ぶなしめじ ゆで",
       "fiberGramsPer100g": 4.2,
-      "solubleFiberGramsPer100g": 0.1,
-      "insolubleFiberGramsPer100g": 4.0,
+      "solubleFiberGramsPer100g": 0.3,
+      "insolubleFiberGramsPer100g": 3.9,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
@@ -12986,7 +12983,7 @@
       "name": "（しめじ類） ぶなしめじ 油いため",
       "fiberGramsPer100g": 3.7,
       "solubleFiberGramsPer100g": 0.3,
-      "insolubleFiberGramsPer100g": 4.0,
+      "insolubleFiberGramsPer100g": 3.4,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
@@ -14930,6 +14927,7 @@
       "id": "food:mext-8-2023:15107",
       "name": "ゼリーキャンデー",
       "fiberGramsPer100g": 0.9,
+      "insolubleFiberGramsPer100g": 0.0,
       "nutrientIDs": [],
       "isCommon": false
     },
@@ -14995,12 +14993,12 @@
       "id": "food:mext-8-2023:15123",
       "name": "五平もち",
       "fiberGramsPer100g": 1.3,
-      "solubleFiberGramsPer100g": 0.0,
-      "insolubleFiberGramsPer100g": 0.8,
+      "solubleFiberGramsPer100g": 0.8,
+      "insolubleFiberGramsPer100g": 0.5,
       "resistantStarchGramsPer100g": 0.1,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
     },
@@ -16191,8 +16189,8 @@
       "id": "food:mext-8-2023:17051",
       "name": "（ルウ類） カレールウ",
       "fiberGramsPer100g": 6.4,
-      "solubleFiberGramsPer100g": 1.2,
-      "insolubleFiberGramsPer100g": 2.5,
+      "solubleFiberGramsPer100g": 2.9,
+      "insolubleFiberGramsPer100g": 3.4,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber",
