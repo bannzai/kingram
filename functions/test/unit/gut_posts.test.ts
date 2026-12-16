@@ -264,30 +264,58 @@ describe("同梱の食材の名前の中の禁止する語 (issue #127)", () => 
   const master = loadMaster();
   const now = new Date("2026-12-05T12:00:00Z");
 
-  /** `texts` を本文にした投稿を、同梱の食材の一覧で残す判定に当て、残った本文を返す */
-  function keptTexts(texts: string[]): string[] {
-    return keepAllowedGutPosts({ answer: { posts: texts.map((text) => answerPost({ text })) }, bacteria: TEST_MASTER.bacteria, foods: master.foods, now }).map(
-      (post) => post.text,
-    );
+  /** `posts` (本文か書き手の名前を変えた投稿) を、同梱の食材の一覧で残す判定に当て、残った投稿を返す */
+  function kept(posts: Record<string, unknown>[]) {
+    return keepAllowedGutPosts({ answer: { posts: posts.map((post) => answerPost(post)) }, bacteria: TEST_MASTER.bacteria, foods: master.foods, now });
   }
 
-  it("禁止する語を数えない食材の名前の語は、同梱の食材の名前を空白で区切った語のうち禁止する語を含むものだけ (食材を足して増えた時はここで気づく)", () => {
-    expect([...foodNameWordsContainingForbiddenWord(master.foods)].sort()).toEqual(
-      ["がんもどき", "とうがん", "もろこしらくがん", "らくがん", "りゅうがん", "麦らくがん"].sort(),
-    );
+  /** `texts` を本文にした投稿のうち、残ったものの本文を返す */
+  function keptTexts(texts: string[]): string[] {
+    return kept(texts.map((text) => ({ text }))).map((post) => post.text);
+  }
+
+  it("禁止する語を数えない食材の名前の語は、同梱の食材の名前を空白で区切った語のうち禁止する語を含むもので、長い順 (同じ長さは UTF-16 の並びの順) (食材を足して増えた時はここで気づく)", () => {
+    expect(foodNameWordsContainingForbiddenWord(master.foods)).toEqual(["もろこしらくがん", "がんもどき", "りゅうがん", "麦らくがん", "とうがん", "らくがん"]);
   });
 
-  it("がんもどき・とうがん・りゅうがん・らくがんを本文に書いた投稿は残す", () => {
-    const texts = ["がんもどき きた", "とうがん\nうまい", "りゅうがん 甘い", "らくがん 食べた", "麦らくがん と もろこしらくがん", "がんもどき\nとうがん\nらくがん"];
+  it("がんもどき・とうがん・りゅうがん・らくがんを、行頭・空白・改行・記号・助詞の後に書いた投稿は残す", () => {
+    const texts = [
+      "がんもどき きた",
+      "とうがん\nうまい",
+      "りゅうがん 甘い",
+      "【速報】らくがん 着弾",
+      "麦らくがん と もろこしらくがん",
+      "宿主のとうがん 届いた",
+      "今日はがんもどきとりゅうがん",
+    ];
     expect(keptTexts(texts)).toEqual(texts);
   });
 
-  it("病名の「がん」は、食材の名前と並んでいても、食材の名前に似ていても捨てる", () => {
-    expect(keptTexts(["とうがん 食べて がんが 消えた", "がんもどきで がん予防", "胃がん", "乳がん", "がんに なる", "らくがんで 病気 知らず"])).toEqual([]);
+  it("病名の「がん」は、食材の名前と並んでいても、食材の名前を含んでいても捨てる", () => {
+    expect(
+      keptTexts([
+        "とうがん 食べて がんが 消えた",
+        "がんもどきで がん予防",
+        "胃がん",
+        "乳がん",
+        "がんに なる",
+        "らくがんで 病気 知らず",
+        "いんとうがん",
+        "こうとうがん こわい",
+        "乳がんもどき",
+        "胃がんもどき",
+      ]),
+    ).toEqual([]);
   });
 
   it("食材の名前を消した前後の字をつなげて、禁止する語にしない", () => {
-    // 「効」+「らくがん」+「果」: 食材の名前を空の文字にするとつながって「効果」になる
-    expect(keptTexts(["効らくがん果"])).toEqual(["効らくがん果"]);
+    // 「や」+「とうがん」+「せ」: 食材の名前を空の文字にするとつながって「やせ」になる
+    expect(keptTexts(["やとうがんせ"])).toEqual(["やとうがんせ"]);
+  });
+
+  it("書き手の名前にも同じく当てる: 食材の名前は数えず、食材の名前を含む病名は捨てる", () => {
+    expect(kept([{ authorName: "ビフィズス菌@とうがん好き" }, { authorName: "ビフィズス菌@いんとうがん" }]).map((post) => post.authorName)).toEqual([
+      "ビフィズス菌@とうがん好き",
+    ]);
   });
 });

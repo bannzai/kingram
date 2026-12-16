@@ -33,26 +33,60 @@ nonisolated let forbiddenGutPostWords = [
     "痩せ", "やせ", "ダイエット", "デトックス", "免疫力", "健康に", "便秘", "下痢", "匹",
 ]
 
-/// `foods` の名前を空白で区切った語のうち、投稿に含めてはいけない語 (`forbiddenGutPostWords`) を含むものを、長い順に重なりなく返す
+/// `foods` の名前を空白で区切った語のうち、投稿に含めてはいけない語 (`forbiddenGutPostWords`) を含むものを、重なりなく長い順 (同じ長さは UTF-16 の並びの順) に返す
 /// (`functions/src/gut_posts.ts` の foodNameWordsContainingForbiddenWord と同じ。例: 同梱の「とうがん 果実 生」の「とうがん」。issue #127)
 nonisolated func foodNameWordsContainingForbiddenWord(foods: [Food]) -> [String] {
     // 区切りは gut_posts.ts の split(/\s+/) と同じく空白と改行 (全角の空白を含む)
     Set(foods.flatMap { $0.name.split(whereSeparator: \.isWhitespace).map(String.init) })
         .filter { word in forbiddenGutPostWords.contains { word.utf16.contains($0.utf16) } }
-        .sorted { $0.utf16.count > $1.utf16.count }
+        .sorted { left, right in
+            left.utf16.count != right.utf16.count ? left.utf16.count > right.utf16.count : left.utf16.lexicographicallyPrecedes(right.utf16)
+        }
+}
+
+/// 食材の名前の語の直前にあってよいひらがな (助詞。`functions/src/gut_posts.ts` の PARTICLES_BEFORE_FOOD_NAME と同じ)
+nonisolated let particlesBeforeFoodName = Set("はのをがでにともやへ".utf16)
+
+/// `unit` (UTF-16 の 1 単位。文字列の先頭なら nil) の後ろに書いた語を、食材の名前と見なしてよいかを返す
+/// (`functions/src/gut_posts.ts` の canPrecedeFoodNameWord の /[\s\p{P}\p{S}]/u と同じ。サロゲートは当たらない)
+nonisolated func canPrecedeFoodNameWord(_ unit: UTF16.CodeUnit?) -> Bool {
+    guard let unit else { return true }
+    guard let scalar = Unicode.Scalar(unit) else { return false }
+    // JavaScript の \s は Unicode の White_Space から U+0085 を除き U+FEFF を足したもの
+    if (scalar.properties.isWhitespace && scalar != "\u{85}") || scalar == "\u{FEFF}" || particlesBeforeFoodName.contains(unit) {
+        return true
+    }
+    switch scalar.properties.generalCategory {
+    case .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation, .initialPunctuation, .finalPunctuation, .otherPunctuation,
+        .mathSymbol, .currencySymbol, .modifierSymbol, .otherSymbol:
+        return true
+    default:
+        return false
+    }
+}
+
+/// `value` の中の `foodNameWord` のうち、直前の単位が `canPrecedeFoodNameWord(_:)` に当たるものを空白 1 つに置き換えた並びを返す
+/// (`functions/src/gut_posts.ts` の replacingFoodNameWord と同じく、左から重ならずに探す)
+nonisolated func replacingFoodNameWord(_ value: [UTF16.CodeUnit], _ foodNameWord: [UTF16.CodeUnit]) -> [UTF16.CodeUnit] {
+    var result: [UTF16.CodeUnit] = []
+    var rest = value[...]
+    while let range = rest.firstRange(of: foodNameWord) {
+        result += rest[..<range.lowerBound]
+        result += canPrecedeFoodNameWord(result.last) ? Array(" ".utf16) : foodNameWord
+        rest = rest[range.upperBound...]
+    }
+    return result + rest
 }
 
 /// 投稿の本文 `text` か書き手の名前 `authorName` が、投稿に含めてはいけない語 (`forbiddenGutPostWords`) を 1 つでも含むかを返す
-/// (`functions/src/gut_posts.ts` の containsForbiddenGutPostWord と同じ条件)。`foods` の名前の語 (`foodNameWordsContainingForbiddenWord(foods:)`) の中にある禁止する語は数えない。
-/// 食材の名前の語は空白 1 つに置き換えてから探す: 空の文字にすると前後の字がつながり、別の禁止する語 (「効」+「果」) ができるため
+/// (`functions/src/gut_posts.ts` の containsForbiddenGutPostWord と同じ条件)。`foods` の名前の語 (`foodNameWordsContainingForbiddenWord(foods:)`) のうち、
+/// 行頭・空白・記号・助詞の後に書いたものの中にある禁止する語は数えない
 nonisolated func containsForbiddenGutPostWord(text: String, authorName: String, foods: [Food]) -> Bool {
     let foodNameWords = foodNameWordsContainingForbiddenWord(foods: foods)
     return [text, authorName].contains { value in
         // gut_posts.ts の split と includes と同じく UTF-16 の並びで探して置き換える。String の比べ方は文字 (書記素) の単位のため、
         // 「病」の後ろに異体字セレクタ (U+FE0F) が付いた本文を見逃す (2026-12-13 に Xcode 27 の Swift と Node で実測)
-        let valueWithoutFoodNames = foodNameWords.reduce(Array(value.utf16)) { rest, foodNameWord in
-            rest.replacing(Array(foodNameWord.utf16), with: Array(" ".utf16))
-        }
+        let valueWithoutFoodNames = foodNameWords.reduce(Array(value.utf16)) { replacingFoodNameWord($0, Array($1.utf16)) }
         return forbiddenGutPostWords.contains { valueWithoutFoodNames.contains(Array($0.utf16)) }
     }
 }

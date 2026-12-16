@@ -87,24 +87,47 @@ export const FORBIDDEN_GUT_POST_WORDS = [
 ] as const;
 
 /**
- * `foods` の名前を空白で区切った語のうち、投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を含むものを、長い順に重なりなく返す
- * (例: 同梱の「とうがん 果実 生」の「とうがん」)。投稿の本文に食材の名前を書く時は区切った語の形で書くため (issue #127)
+ * `foods` の名前を空白で区切った語のうち、投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を含むものを、重なりなく長い順に返す
+ * (例: 同梱の「とうがん 果実 生」の「とうがん」)。投稿の本文に食材の名前を書く時は区切った語の形で書くため (issue #127)。
+ * 長い順なのは、長い語 (麦らくがん) の中の短い語 (らくがん) を先に見ると、直前の字 (麦) で食材の名前と見なせなくなるため。
+ * 同じ長さの語は UTF-16 の並びの順にする (端末の道と同じ順にするため)
  */
 export function foodNameWordsContainingForbiddenWord(foods: Food[]): string[] {
   return [...new Set(foods.flatMap((food) => food.name.split(/\s+/)))]
     .filter((word) => FORBIDDEN_GUT_POST_WORDS.some((forbiddenWord) => word.includes(forbiddenWord)))
-    .sort((left, right) => right.length - left.length);
+    .sort((left, right) => right.length - left.length || Number(left > right) - Number(left < right));
+}
+
+/**
+ * 食材の名前の語の直前にあってよいひらがな (助詞)。これ以外のひらがな・漢字・カタカナが直前にある時は、病名の一部 (いんとうがん・乳がんもどき) と
+ * 区別できないため、食材の名前と見なさない (issue #127)。見本の投稿 (SampleGutPosts.json) は食材の名前を行頭・空白・記号・助詞の後に書く
+ */
+const PARTICLES_BEFORE_FOOD_NAME = "はのをがでにともやへ";
+
+/** `character` (UTF-16 の 1 単位。文字列の先頭なら undefined) の後ろに書いた語を、食材の名前と見なしてよいかを返す */
+function canPrecedeFoodNameWord(character: string | undefined): boolean {
+  return character === undefined || /[\s\p{P}\p{S}]/u.test(character) || PARTICLES_BEFORE_FOOD_NAME.includes(character);
+}
+
+/**
+ * `value` の中の `foodNameWord` のうち、直前の字が `canPrecedeFoodNameWord` に当たるものを空白 1 つに置き換えた文字列を返す。
+ * 空白にするのは、空の文字にすると前後の字がつながり、別の禁止する語 (「や」+「せ」) ができるため
+ */
+function replacingFoodNameWord(value: string, foodNameWord: string): string {
+  return value
+    .split(foodNameWord)
+    .reduce((result, part, index) => (index === 0 ? part : result + (canPrecedeFoodNameWord(result.at(-1)) ? " " : foodNameWord) + part), "");
 }
 
 /**
  * 投稿の本文か書き手の名前が、投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を 1 つでも含むかを返す。
- * `foods` の名前の語 (`foodNameWordsContainingForbiddenWord`) の中にある禁止する語は数えない (がんもどきの「がん」を病名として扱わないため。issue #127)。
- * 食材の名前の語は空白 1 つに置き換えてから探す: 空の文字にすると前後の字がつながり、別の禁止する語 (「効」+「果」) ができるため
+ * `foods` の名前の語 (`foodNameWordsContainingForbiddenWord`) のうち、行頭・空白・記号・助詞の後に書いたものの中にある禁止する語は数えない
+ * (がんもどきの「がん」を病名として扱わないため。issue #127)
  */
 export function containsForbiddenGutPostWord({ text, authorName, foods }: { text: string; authorName: string; foods: Food[] }): boolean {
   const foodNameWords = foodNameWordsContainingForbiddenWord(foods);
   return [text, authorName].some((value) => {
-    const valueWithoutFoodNames = foodNameWords.reduce((rest, foodNameWord) => rest.split(foodNameWord).join(" "), value);
+    const valueWithoutFoodNames = foodNameWords.reduce(replacingFoodNameWord, value);
     return FORBIDDEN_GUT_POST_WORDS.some((word) => valueWithoutFoodNames.includes(word));
   });
 }

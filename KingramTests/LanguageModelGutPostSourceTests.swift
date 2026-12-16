@@ -157,22 +157,41 @@ struct LanguageModelGutPostSourceTests {
             ).map(\.text) == kept.map(\.text))
     }
 
-    /// 禁止する語を数えない食材の名前の語は、同梱の食材の名前を空白で区切った語のうち禁止する語を含むものだけ (gut_posts.ts の単体テストと同じ。食材を足して増えた時はここで気づく。issue #127)
-    @Test func foodNameWordsContainingForbiddenWordAreOnlyBundledFoodNameWords() {
-        #expect(foodNameWordsContainingForbiddenWord(foods: foods).sorted() == ["がんもどき", "とうがん", "もろこしらくがん", "らくがん", "りゅうがん", "麦らくがん"].sorted())
+    /// 禁止する語を数えない食材の名前の語は、同梱の食材の名前を空白で区切った語のうち禁止する語を含むもので、長い順 (同じ長さは UTF-16 の並びの順) (gut_posts.ts の単体テストと同じ。食材を足して増えた時はここで気づく。issue #127)
+    @Test func foodNameWordsContainingForbiddenWordAreBundledFoodNameWordsLongestFirst() {
+        #expect(foodNameWordsContainingForbiddenWord(foods: foods) == ["もろこしらくがん", "がんもどき", "りゅうがん", "麦らくがん", "とうがん", "らくがん"])
     }
 
-    /// がんもどき・とうがん・りゅうがん・らくがんを本文に書いた下書きは残し、病名の「がん」を書いた下書きは食材の名前と並んでいても捨てる (gut_posts.ts の単体テストと同じ。issue #127)
+    /// 食材の名前を行頭・空白・記号・助詞の後に書いた下書きは残し、病名の「がん」を書いた下書きは食材の名前と並んでいても、食材の名前を含んでいても捨てる
+    /// (gut_posts.ts の単体テストと同じ。issue #127)
     @Test func countsNoForbiddenWordInsideBundledFoodNames() {
-        let kept = ["がんもどき きた", "とうがん\nうまい", "りゅうがん 甘い", "らくがん 食べた", "麦らくがん と もろこしらくがん", "がんもどき\nとうがん\nらくがん", "効らくがん果"]
+        let kept = [
+            "がんもどき きた", "とうがん\nうまい", "りゅうがん 甘い", "【速報】らくがん 着弾", "麦らくがん と もろこしらくがん", "宿主のとうがん 届いた",
+            "今日はがんもどきとりゅうがん", "やとうがんせ",
+        ]
         #expect(
             allowedGutPosts(
-                drafts: ["とうがん 食べて がんが 消えた", "がんもどきで がん予防", "胃がん", "乳がん", "がんに なる", "らくがんで 病気 知らず", "とうがん\u{FE0F}がん"].map { validDraft(text: $0) }
-                    + kept.map { validDraft(text: $0) },
+                drafts: ([
+                    "とうがん 食べて がんが 消えた", "がんもどきで がん予防", "胃がん", "乳がん", "がんに なる", "らくがんで 病気 知らず", "いんとうがん", "こうとうがん こわい",
+                    "乳がんもどき", "胃がんもどき", "とうがん\u{FE0F}がん",
+                ] + kept).map { validDraft(text: $0) },
                 bacteria: bacteria,
                 foods: foods,
                 now: now
             ).map(\.text) == kept)
+    }
+
+    /// 書き手の名前にも同じく当てる: 食材の名前は数えず、食材の名前を含む病名は捨てる (gut_posts.ts の単体テストと同じ。issue #127)
+    @Test func countsNoForbiddenWordInsideBundledFoodNamesInAuthorName() {
+        #expect(
+            allowedGutPosts(
+                drafts: ["ビフィズス菌@とうがん好き", "ビフィズス菌@いんとうがん"].map {
+                    GutPostDraft(authorName: $0, authorHandle: "bifido_01", authorBacteriumID: "bacterium:genus:bifidobacterium", text: "ごぼう来た")
+                },
+                bacteria: bacteria,
+                foods: foods,
+                now: now
+            ).map(\.authorName) == ["ビフィズス菌@とうがん好き"])
     }
 
     /// 残す投稿は多くても 8 件 (gut_posts.ts の MAX_GENERATED_GUT_POSTS と同じ)
