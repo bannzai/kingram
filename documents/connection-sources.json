@@ -1225,6 +1225,17 @@
           "url": "https://pubmed.ncbi.nlm.nih.gov/21296446/",
           "studyType": "human-intervention",
           "quote": "The fecal numbers of B. animalis subsp. lactis and LA-5 significantly increased in the two probiotic treatments compared to the placebo treatment. Viable counts of fecal lactobacilli were significantly higher (P=0.05) and those of enterococci were significantly lower (P=0.04) after the intervention when compared to placebo."
+        },
+        {
+          "title": "Are probiotics detectable in human feces after oral uptake by healthy volunteers?",
+          "authors": "Prilassnig M et al.",
+          "year": 2007,
+          "journal": "Wien Klin Wochenschr",
+          "doi": "10.1007/s00508-007-0808-1",
+          "pmid": "17721765",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/17721765/",
+          "studyType": "human-intervention",
+          "quote": "In contrast, with only one exception, ingested lactobacilli and bifidobacteria could not be detected in human feces."
         }
       ]
     },
@@ -1434,7 +1445,7 @@
           "quote": "The major fermentation products of R. bromii are acetate, H 2 , and CO 2 , but not butyrate ( 35 ), so there must be cross-feeding of a butyrogenic microbe."
         }
       ],
-      "evidence": ""
+      "evidence": "2 つとも R. bromii (ルミノコッカスの 1 種) について、主な発酵産物が酢酸と書く総説・論文の記述で、どちらもこの論文の中で酢酸の産生を測ったものではなく、以前の培養の報告を引いている。ルミノコッカスの全体ではなく R. bromii の性質。"
     },
     {
       "from": "bacterium:genus:eubacterium",

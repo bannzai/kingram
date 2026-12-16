@@ -65,7 +65,8 @@ class ConnectionSourcesTests(unittest.TestCase):
         self.assertEqual(len(pairs), len(set(pairs)))
 
     def test_every_source_has_url_title_and_quote(self):
-        """出典の 1 件ずつが URL・題・引用を持ち、出典の無い線は evidence が「出典なし」で始まることを確かめる。"""
+        """出典の 1 件ずつが URL・題・引用を持ち、どの線にも研究の強さを書いた evidence があり、出典の無い線は evidence が「出典なし」で始まることを確かめる。"""
+        self.assertEqual([(link["from"], link["to"]) for link in self.sources["links"] if not link.get("evidence", "").strip()], [], "evidence が空の線がある")
         for link in [*self.sources["links"], self.sources["tableRule"]]:
             # 出典が見つからなかった線も owner の決定で残す (documents/DIRECTION.md の 2026-12-16 の行)。その時は理由を evidence に書く
             if not link["sources"]:

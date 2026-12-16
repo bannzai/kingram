@@ -167,6 +167,9 @@ final class RecordScreenTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        // 下で菌の札が既定の調整値で 6 つ出ることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
+        resetTuning(app: app)
+        closeDeveloperMenu(app: app)
         deleteAllRows(app: app)
 
         // ごぼう (100 g あたり食物繊維 5.7 g) を 100 g → 食物繊維 5.7 g
@@ -226,7 +229,7 @@ final class RecordScreenTests: XCTestCase {
         app.launchArguments = ["-inMemoryStore"]
         app.launch()
         XCTAssertTrue(element(app: app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
-        // 下で菌の札が既定の調整値で 4 つ出ることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
+        // 下で菌の札が既定の調整値で 6 つ出ることを確かめるため、前の UI テストや手で変えた調整値の上書きを消す
         resetTuning(app: app)
         closeDeveloperMenu(app: app)
 
