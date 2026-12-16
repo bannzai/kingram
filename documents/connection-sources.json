@@ -848,6 +848,37 @@
       ]
     },
     {
+      "from": "metabolite:kingram:acetate",
+      "to": "effect:kingram:immunity",
+      "evidence": "弱い線 (owner の決定で残した)。酢酸が免疫の細胞に働くという研究はマウスの細胞・マウスのモデルのもので、ヒトでの直接の研究は見つからなかった。ヒトの総説は、菌がつくる短鎖脂肪酸の受容体が免疫の細胞にあると書く。説明文「菌と免疫の細胞がやりとりしている」の水準なら言える。",
+      "sources": [
+        {
+          "title": "Short Chain Fatty Acids (SCFAs)-Mediated Gut Epithelial and Immune Regulation and Its Relevance for Inflammatory Bowel Diseases",
+          "authors": "Parada Venegas D et al.",
+          "year": 2019,
+          "journal": "Front Immunol",
+          "doi": "10.3389/fimmu.2019.00277",
+          "pmid": "30915065",
+          "pmcid": "PMC6421268",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6421268/",
+          "studyType": "animal",
+          "quote": "In the same way, LPS-induced TNF-α secretion in mouse-derived peripheral blood mononuclear cells (PBMCs) was suppressed by acetate and reversed by an anti-GPR43 antibody, confirming that acetate/GPR43 signaling mediates anti-inflammatory effects ( 110 )."
+        },
+        {
+          "title": "Formation of short chain fatty acids by the gut microbiota and their impact on human metabolism",
+          "authors": "Morrison DJ et al.",
+          "year": 2016,
+          "journal": "Gut Microbes",
+          "doi": "10.1080/19490976.2015.1134082",
+          "pmid": "26963409",
+          "pmcid": "PMC4939913",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4939913/",
+          "studyType": "review-human",
+          "quote": "The discovery that SCFA appear to be the natural ligands for free fatty acid receptor 2 and 3 (FFAR 2/3), found on a wide range of cell types, including enteroendocrine and immune cells, has led to renewed interest in the role of SCFA in human health."
+        }
+      ]
+    },
+    {
       "from": "metabolite:kingram:butyrate",
       "to": "effect:kingram:gut-barrier",
       "evidence": "ヒトの手術標本から取った大腸の細胞で、酪酸が酸素消費の 7 割以上をまかなうと測った研究 (Roediger 1980。PMC は紙面の画像で、保存した文字は抄録)。総説も酪酸を大腸の細胞の主なエネルギー源と書く。説明文「酪酸は腸の壁の細胞のエネルギー源になる」はそのまま言える。",
@@ -925,6 +956,68 @@
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6441384/",
           "studyType": "human-observational",
           "quote": "Using bidirectional Mendelian Randomization (MR) analyses to assess causality 3 , we found that host genetic-driven increase in gut production of the SCFA butyrate is associated with improved insulin response following an oral glucose test ( P = 9.8 × 10 −5 ), while abnormalities in production or absorption of another SCFA, propionate, are causally related to increased risk of T2D ( P = 0.004)."
+        }
+      ]
+    },
+    {
+      "from": "metabolite:kingram:butyrate",
+      "to": "effect:kingram:immunity",
+      "evidence": "弱い線 (owner の決定で残した)。総説が、酪酸が制御性 T 細胞に働くことを、マウスの研究と、体の外で育てたヒトの制御性 T 細胞の研究から紹介している。ヒトの体の中での研究ではない。",
+      "sources": [
+        {
+          "title": "Short Chain Fatty Acids (SCFAs)-Mediated Gut Epithelial and Immune Regulation and Its Relevance for Inflammatory Bowel Diseases",
+          "authors": "Parada Venegas D et al.",
+          "year": 2019,
+          "journal": "Front Immunol",
+          "doi": "10.3389/fimmu.2019.00277",
+          "pmid": "30915065",
+          "pmcid": "PMC6421268",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6421268/",
+          "studyType": "review-human",
+          "quote": "In addition, butyrate increases IL-10 production by ex vivo -differentiated human Tregs with GPR43-agonists further increasing the suppressive capacity of human Tregs ( 116 ), reinforcing the previous evidence of tolerance induction by SCFA in animal models."
+        },
+        {
+          "title": "Formation of short chain fatty acids by the gut microbiota and their impact on human metabolism",
+          "authors": "Morrison DJ et al.",
+          "year": 2016,
+          "journal": "Gut Microbes",
+          "doi": "10.1080/19490976.2015.1134082",
+          "pmid": "26963409",
+          "pmcid": "PMC4939913",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4939913/",
+          "studyType": "review-human",
+          "quote": "The extra-thymic conditioning of regulatory T cell response by SCFA suggests that these molecules are an important link in the cross-talk between the microbiome and the immune system."
+        }
+      ]
+    },
+    {
+      "from": "metabolite:kingram:butyrate",
+      "to": "effect:kingram:mind-and-brain",
+      "evidence": "弱い線 (owner の決定で残した)。酪酸が気分や認知に関わるという研究はマウス・ラットのものだけで、ヒトについては総説が直接の研究は少ないと書く。説明文「腸と脳のやりとりが調べられている」(研究中) の水準にとどまる。",
+      "sources": [
+        {
+          "title": "The Role of Short-Chain Fatty Acids From Gut Microbiota in Gut-Brain Communication",
+          "authors": "Silva YP et al.",
+          "year": 2020,
+          "journal": "Front Endocrinol (Lausanne)",
+          "doi": "10.3389/fendo.2020.00025",
+          "pmid": "32082260",
+          "pmcid": "PMC7005631",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7005631/",
+          "studyType": "animal",
+          "quote": "Moreover, current knowledge shows that butyrate possesses an antidepressant-like effect that reverses behavioral alterations in mouse models, such as low energy ( 126 , 152 ), anhedonia ( 153 ), and cognitive and sociability impairments ( 154 )."
+        },
+        {
+          "title": "The role of short-chain fatty acids in microbiota-gut-brain communication",
+          "authors": "Dalile B et al.",
+          "year": 2019,
+          "journal": "Nat Rev Gastroenterol Hepatol",
+          "doi": "10.1038/s41575-019-0157-3",
+          "pmid": "31123355",
+          "pmcid": "",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31123355/",
+          "studyType": "review-human",
+          "quote": "Furthermore, research directly exploring the role of SCFAs as potential mediators of the effects of microbiota-targeted interventions on affective and cognitive functioning is sparse, especially in humans."
         }
       ]
     },

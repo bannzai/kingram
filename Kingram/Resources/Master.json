@@ -13299,6 +13299,7 @@
       "effectIDs": [
         "effect:kingram:digestion",
         "effect:kingram:bowel-movement",
+        "effect:kingram:immunity",
         "effect:kingram:obesity"
       ]
     },
@@ -13313,7 +13314,9 @@
       "effectIDs": [
         "effect:kingram:gut-barrier",
         "effect:kingram:inflammation",
-        "effect:kingram:blood-glucose"
+        "effect:kingram:immunity",
+        "effect:kingram:blood-glucose",
+        "effect:kingram:mind-and-brain"
       ]
     },
     {
@@ -13352,6 +13355,11 @@
       "summary": "菌がつくる酸と 腸の動きとの関わりが調べられている"
     },
     {
+      "id": "effect:kingram:immunity",
+      "name": "免疫",
+      "summary": "菌と免疫の細胞がやりとりしている"
+    },
+    {
       "id": "effect:kingram:inflammation",
       "name": "炎症",
       "summary": "菌がつくる酪酸と 炎症の仕組みとの関わり"
@@ -13380,6 +13388,11 @@
       "id": "effect:kingram:obesity",
       "name": "肥満",
       "summary": "エネルギーの代謝との関わりが調べられている"
+    },
+    {
+      "id": "effect:kingram:mind-and-brain",
+      "name": "精神・脳",
+      "summary": "腸と脳のやりとりが調べられている"
     }
   ]
 }

@@ -43,10 +43,10 @@ struct HealthEffectCountTests {
         #expect(interval.duration == 7 * 24 * 60 * 60 - 60 * 60)
     }
 
-    /// 同梱のデータの 8 領域の全てに、内訳として開く菌が 1 つ以上ある (押しても何も出ない領域が無い)。
+    /// 同梱のデータの 10 領域の全てに、内訳として開く菌が 1 つ以上ある (押しても何も出ない領域が無い)。
     @Test func bundledEffectsAllHaveBacteria() throws {
         let master = try loadBundledJSON(type: Master.self, resource: "Master")
-        #expect(master.effects.count == 8)
+        #expect(master.effects.count == 10)
         for effect in master.effects {
             #expect(!effectBacteriumCounts(effect: effect, collected: [:], master: master).isEmpty, "\(effect.name) に関わる菌が無い")
         }

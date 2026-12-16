@@ -138,9 +138,9 @@ struct MasterTests {
         }
     }
 
-    /// 健康への作用は、出典のある線が届く 8 領域。
-    @Test func eightEffects() {
-        #expect(master.effects.count == 8)
+    /// 健康への作用は 10 領域。
+    @Test func tenEffects() {
+        #expect(master.effects.count == 10)
     }
 
     /// どの領域にも、代謝物からの線が 1 本以上ある (関わる菌が数えられない領域を作らない)。
