@@ -100,8 +100,8 @@ private struct GutPostDayPrefetcher: View {
 }
 
 /// 先読みの画面が見ている「日の区間をキーにしたその日の依頼」が `compared` から `new` に変わり、その日の記録が足されている時に、先読みする日の区間と依頼 (`new`) を返す。
-/// 2 つの日が違う時 (日付が変わった時の評価) は nil を返し、比較の基準を新しい日に移すだけにする。
-/// 日付が変わると、今日の記録が変わっていなくても今日の依頼は前の日の依頼と違って見えるため。
+/// 2 つの日が違う時は nil を返す (違う日の依頼どうしは、記録が変わっていなくても違って見えるため)。
+/// 先読みの画面 (`GutPostDayPrefetcher`) は日ごとに作り直すため、今の呼び出し元では 2 つの日は同じになる。
 /// 量の直しと記録の削除だけの時も nil を返す (食べたものは量を入れずに記録して後から量を入れる。直すたびに先読みすると、その日に腸内SNS を開かない人の分まで AI を呼ぶため)
 func addedRecordGutPostRequest(compared: [DateInterval: GutPostRequest], new: [DateInterval: GutPostRequest]) -> [DateInterval: GutPostRequest]? {
     guard compared.keys == new.keys, let comparedRequest = compared.values.first, let newRequest = new.values.first else { return nil }
