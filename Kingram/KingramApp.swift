@@ -14,6 +14,8 @@ struct KingramApp: App {
     private let sampleGutPosts: [GutPost]
     /// UI テストが起動引数で頼んだ時だけ使う、画面の段階ごとの表示を確かめるための `GutPostSource`。頼んでいない時は nil
     private let uiTestGutPostSource: (any GutPostSource)?
+    /// UI テストが起動引数で頼んだ時だけ、Private Cloud Compute の代わりに端末のモデルの道で使う `GutPostWriter`。頼んでいない時は nil
+    private let uiTestGutPostWriter: (any GutPostWriter)?
     /// サーバー。UI テストが起動引数で頼んだ時は差し替え、Firebase の設定の無いビルドでは nil
     private let server: (any KingramServer)?
     /// 起動時にメンテナンス中かを読むか。本番のサーバーを使う時と、UI テストがメンテナンス中の画面を頼んだ時だけ読む (ほかの UI テストの結果を外の状態で変えないため)
@@ -56,6 +58,7 @@ struct KingramApp: App {
             master = try loadBundledJSON(type: Master.self, resource: "Master")
             sampleGutPosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
             uiTestGutPostSource = makeUITestGutPostSourceIfRequested()
+            uiTestGutPostWriter = makeUITestGutPostWriterIfRequested(bacteria: master.bacteria)
         } catch {
             // 保存データの入れ物と同梱の調整値・データ・見本の投稿は、アプリの作りが正しければ必ず用意できる (壊れた上書きは makeTuningStoreAtLaunch が消して読み直す)。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")
@@ -95,9 +98,22 @@ struct KingramApp: App {
                 sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
                 cache: gutPostCache)
         case .privateCloudCompute:
-            LanguageModelGutPostSource(writer: makePrivateCloudComputeGutPostWriter(), bacteria: master.bacteria, samplePosts: sampleGutPosts)
+            LanguageModelGutPostSource(
+                writer: uiTestGutPostWriter ?? makePrivateCloudComputeGutPostWriter(), bacteria: master.bacteria, samplePosts: sampleGutPosts)
         }
     }
+}
+
+/// UI テストが起動引数 `-uiTestGutPostWriter` を渡した時だけ、`bacteria` の最初の菌を書き手にする `UITestGutPostWriter` を作る。頼んでいない時と菌が無い時は nil。
+/// Private Cloud Compute が投稿を返すかは実行する環境と時刻で変わり、UI テストの結果が揺れるため差し替える (issue #126)。
+/// 開発者メニューで差し替えると、画面を開いた時の 1 回目の受け取りを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
+private func makeUITestGutPostWriterIfRequested(bacteria: [Bacterium]) -> (any GutPostWriter)? {
+    #if DEBUG
+        guard ProcessInfo.processInfo.arguments.contains("-uiTestGutPostWriter"), let bacterium = bacteria.first else { return nil }
+        return UITestGutPostWriter(authorBacteriumID: bacterium.id)
+    #else
+        return nil
+    #endif
 }
 
 /// UI テストが起動引数 `-inMemoryStore` を渡した時だけ、保存データを端末に書かない入れ物にする。腸内SNS の投稿の置き場所も起動ごとに分ける。

@@ -266,12 +266,22 @@ final class GutSNSTests: XCTestCase {
     }
 
     /// 開発者メニューで Private Cloud Compute を選んだ状態では、サーバーの道ではなく端末のモデルの道で投稿を受け取る。
-    /// CI (xcode-27 の runner の Simulator) では Private Cloud Compute のモデルから投稿を受け取れず、見本の投稿で埋めずに失敗の表示が出る
-    /// (実測: https://github.com/bannzai/kingram/actions/runs/49051797634 でこのテストが通った)。受け取れない理由は確かめていない。
+    /// Private Cloud Compute が投稿を返すかは実行する環境と時刻で変わる (issue #126) ため、`-uiTestGutPostWriter` で端末のモデルの道の
+    /// モデルだけを決まった投稿を書くものに差し替え、その投稿だけが並ぶことを確かめる。サーバーの道と同梱の見本の投稿にはこの本文が無いため、
+    /// 選んだモデルに関わらずサーバーの道を通る実装では落ちる。
     /// 選んだ状態は UserDefaults の起動引数 (`-<キー> <値>`) で渡す。この渡し方はその起動の間だけ効いて保存されず、
     /// 開発者メニューで選び直すと端末に選択が残ってほかのテストが Private Cloud Compute の道で動くため
     @MainActor
     func testPrivateCloudComputeSelectionUsesLanguageModelPath() {
-        assertOnlyPhaseShown(launchArguments: ["-selectedGutPostModel", "privateCloudCompute"], identifier: "gut_sns_failed")
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore", "-uiTestGutPostWriter", "-selectedGutPostModel", "privateCloudCompute"]
+        app.launch()
+        openTab(app: app, title: "腸内SNS")
+        // KingramApp の UITestGutPostWriter が書く本文 (uiTestGutPostWriterText)。UI テストのターゲットからアプリの定義を読めないため書き写す
+        XCTAssertTrue(
+            postElement(app: app, text: "端末のモデルの道で書いた UI テストの投稿").waitForExistence(timeout: uiTestWaitTimeout),
+            "端末のモデルの道で書いた投稿が並ばない (サーバーの道を通った)")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 1)
+        XCTAssertFalse(app.descendants(matching: .any)["gut_sns_failed"].exists, "失敗の表示が出ている")
     }
 }
