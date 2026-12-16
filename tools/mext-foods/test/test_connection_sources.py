@@ -31,6 +31,7 @@ class ConnectionSourcesTests(unittest.TestCase):
         cls.table_nutrient_ids = set(cls.sources["tableRule"]["nutrientIDs"])
 
     def test_every_line_has_sources_and_every_sourced_line_is_drawn(self):
+        """成分表の決まりの線を除く Master.json の線と、出典の一覧の線が過不足なく一致することを確かめる。"""
         # 成分表の決まりで引く線 (食材 → 難消化でんぷん・不溶性食物繊維) を除く全ての線が、出典の一覧と過不足なく一致する
         drawn = {(source, target) for source, target in master_links(self.master) if target not in self.table_nutrient_ids}
         sourced = {(link["from"], link["to"]) for link in self.sources["links"]}
@@ -38,18 +39,23 @@ class ConnectionSourcesTests(unittest.TestCase):
         self.assertEqual(sorted(sourced - drawn), [], "Master.json に無い線の出典がある")
 
     def test_sourced_lines_are_not_duplicated(self):
+        """出典の一覧に、同じ (元, 先) の線が 2 回書かれていないことを確かめる。"""
         pairs = [(link["from"], link["to"]) for link in self.sources["links"]]
         self.assertEqual(len(pairs), len(set(pairs)))
 
     def test_table_rule_lines_start_from_foods_only(self):
+        """成分表の決まりの栄養素から菌への線は、出典の一覧の線と一致することを確かめる。"""
         # 似ているが出典の一覧で確かめる側: 成分表の決まりの栄養素から菌への線は、決まりでなく出典で確かめる
         for nutrient in self.master["nutrients"]:
             if nutrient["id"] in self.table_nutrient_ids:
                 with self.subTest(id=nutrient["id"]):
-                    sourced = {link["to"] for link in self.sources["links"] if link["from"] == nutrient["id"]}
-                    self.assertEqual(sorted(sourced), sorted(nutrient["bacteriumIDs"]))
+                    self.assertEqual(
+                        sorted({link["to"] for link in self.sources["links"] if link["from"] == nutrient["id"]}),
+                        sorted(nutrient["bacteriumIDs"]),
+                    )
 
     def test_every_source_has_url_title_and_quote(self):
+        """出典の 1 件ずつが URL・題・引用を持つことを確かめる。"""
         for link in [*self.sources["links"], self.sources["tableRule"]]:
             self.assertTrue(link["sources"], f"{link.get('from')} → {link.get('to')} に出典が無い")
             for source in link["sources"]:
@@ -60,6 +66,7 @@ class ConnectionSourcesTests(unittest.TestCase):
                     self.assertTrue(source.get("quote"))
 
     def test_every_node_is_reachable_from_some_food(self):
+        """栄養素・菌・代謝物・健康への作用のどれもが、いずれかの食材から線をたどって届くことを確かめる。"""
         # 線を消したことで、どの食材からも届かなくなった要素を残さない
         reached = {food["id"] for food in self.master["foods"]}
         for source, target in master_links(self.master):

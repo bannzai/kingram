@@ -229,6 +229,7 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
     }
 
     def test_hand_written_links_stay_first_and_table_links_are_redrawn(self):
+        """手で書いた線を前に残し、成分表の決まりの線を引き直すことを確かめる。"""
         # 手で書いた難消化でんぷんは成分表の決まりに合わない (総量 5.7 g の 1 割未満) ため外れ、不溶性食物繊維が後ろに付く
         food = generate_foods.common_food_with_table_links(
             self.BURDOCK, {"FIB-": "5.7"}, fiber_row(FIBSOL="2.3", FIBINS="3.4", STARES="0.1")
@@ -238,6 +239,7 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         self.assertEqual(list(food), ["id", "name", "fiberGramsPer100g", "role", "nutrientIDs", "amountGuide", "isCommon"])
 
     def test_food_without_any_link_loses_grow_role(self):
+        """線が 1 本も無くなった食材から育菌の印が外れることを確かめる。"""
         # 水溶性が多い食材 (わかめのように手で書いた線も無い) は線が無くなり、育菌の印も外れる
         food = generate_foods.common_food_with_table_links(
             {**self.BURDOCK, "role": "grow", "nutrientIDs": []}, {"FIB-": "3.6"}, fiber_row(FIBSOL="3.0", FIBINS="0.6")
@@ -246,6 +248,7 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         self.assertNotIn("role", food)
 
     def test_add_food_keeps_hand_written_links_and_role(self):
+        """補菌の食材に成分表の決まりの線を付けず、印と手で書いた線を残すことを確かめる。"""
         # 似ているが引き直さない側: 補菌の食材 (納豆) は不溶性が多くても成分表の線を付けず (前に付いていれば外し)、納豆菌の取り分を減らさない
         food = generate_foods.common_food_with_table_links(
             {**self.BURDOCK, "role": "add", "nutrientIDs": ["nutrient:kingram:live-natto-bacteria", generate_foods.INSOLUBLE_FIBER_ID]},
@@ -256,6 +259,7 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:live-natto-bacteria"])
 
     def test_food_without_fiber_gets_no_table_links(self):
+        """食物繊維総量が 0 の食材に成分表の決まりの線を付けないことを確かめる。"""
         # 境界: 成分表の行はあるが食物繊維総量が 0 (卵) は、不溶性の列に値があっても線を付けない
         food = generate_foods.common_food_with_table_links(
             {**self.BURDOCK, "role": "grow", "nutrientIDs": []}, {"FIB-": "0"}, fiber_row(FIBSOL="0", FIBINS="0.1")
@@ -264,6 +268,7 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         self.assertNotIn("role", food)
 
     def test_food_missing_from_tables_keeps_only_hand_written_links(self):
+        """成分表に行の無い食材は、手で書いた線だけを残すことを確かめる。"""
         food = generate_foods.common_food_with_table_links(self.BURDOCK, None, None)
         self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:inulin"])
         self.assertEqual(food["role"], "grow")
@@ -370,6 +375,7 @@ class RealTablesTests(unittest.TestCase):
         )
 
     def test_foods_before_issue_122_keep_id_and_name(self):
+        """起票の時点の 68 品目の ID と名前が変わっていないことを確かめる。"""
         # 起票の時点 (origin/main 5cb58de) の 68 品目の ID と名前。保存した記録が ID で参照するため変えない。
         # 栄養素への線は #123 で出典と成分表の決まりに合わせて引き直したため比べない (documents/connection-sources.json)
         before = json.loads((FIXTURE_DIRECTORY / "foods-before-issue-122.json").read_text(encoding="utf-8"))
@@ -381,6 +387,7 @@ class RealTablesTests(unittest.TestCase):
                 self.assertEqual(foods_by_id[food["id"]]["name"], food["name"])
 
     def test_common_foods_have_table_links_by_the_rule(self):
+        """1 品ずつ選んだ代表の食材の印と線が、成分表の値から決めた期待値と一致することを確かめる。"""
         # 1 品ずつ選んだ食材の線と印。成分表の値 (総量・水溶性・不溶性・難消化性でん粉) から手で決めた期待値で、
         # 不溶性だけ (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・水溶性が多く線が無い (わかめ)・
         # 食物繊維が 0 (卵)・補菌から育菌へ (みそ)・補菌は成分表の線を付けない (納豆) を並べる
