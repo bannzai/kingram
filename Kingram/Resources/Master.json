@@ -22,7 +22,8 @@
       "fiberGramsPer100g": 1.5,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:inulin"
+        "nutrient:kingram:inulin",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 個",
@@ -52,7 +53,8 @@
       "fiberGramsPer100g": 1.8,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:inulin"
+        "nutrient:kingram:inulin",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 束",
@@ -68,7 +70,8 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:inulin",
-        "nutrient:kingram:resistant-starch"
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -79,7 +82,8 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:pectin",
-        "nutrient:kingram:polyphenol"
+        "nutrient:kingram:polyphenol",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -89,7 +93,8 @@
       "fiberGramsPer100g": 2.6,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:pectin"
+        "nutrient:kingram:pectin",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -100,7 +105,8 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:pectin",
-        "nutrient:kingram:polyphenol"
+        "nutrient:kingram:polyphenol",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -150,7 +156,8 @@
       "fiberGramsPer100g": 9.4,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:beta-glucan"
+        "nutrient:kingram:beta-glucan",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -171,7 +178,8 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:beta-glucan",
-        "nutrient:kingram:resistant-starch"
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -181,7 +189,8 @@
       "fiberGramsPer100g": 1.5,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:resistant-starch"
+        "nutrient:kingram:resistant-starch",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "茶碗 1 杯",
@@ -284,7 +293,8 @@
       "fiberGramsPer100g": 2.8,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:pectin"
+        "nutrient:kingram:pectin",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 本",
@@ -434,7 +444,8 @@
       "fiberGramsPer100g": 5.0,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:pectin"
+        "nutrient:kingram:pectin",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -511,7 +522,8 @@
       "fiberGramsPer100g": 2.2,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:glucomannan"
+        "nutrient:kingram:glucomannan",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -552,7 +564,8 @@
       "fiberGramsPer100g": 4.9,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:beta-glucan"
+        "nutrient:kingram:beta-glucan",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
     },
@@ -562,7 +575,8 @@
       "fiberGramsPer100g": 3.9,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:beta-glucan"
+        "nutrient:kingram:beta-glucan",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 袋",
@@ -577,7 +591,8 @@
       "fiberGramsPer100g": 3.5,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:beta-glucan"
+        "nutrient:kingram:beta-glucan",
+        "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
         "unit": "1 パック",
@@ -710,7 +725,10 @@
       "id": "food:mext-8-2023:04032",
       "name": "木綿豆腐",
       "fiberGramsPer100g": 1.1,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
       "amountGuide": {
         "unit": "1 丁",
         "grossGrams": 300,
@@ -13154,7 +13172,8 @@
       "name": "イヌリン",
       "bacteriumIDs": [
         "bacterium:genus:bifidobacterium",
-        "bacterium:genus:lactobacillus"
+        "bacterium:genus:lactobacillus",
+        "bacterium:genus:faecalibacterium"
       ]
     },
     {
@@ -13163,7 +13182,8 @@
       "bacteriumIDs": [
         "bacterium:genus:ruminococcus",
         "bacterium:genus:eubacterium",
-        "bacterium:genus:bifidobacterium"
+        "bacterium:genus:bifidobacterium",
+        "bacterium:genus:faecalibacterium"
       ]
     },
     {
@@ -13188,7 +13208,9 @@
       "name": "不溶性食物繊維",
       "bacteriumIDs": [
         "bacterium:genus:ruminococcus",
-        "bacterium:genus:blautia"
+        "bacterium:genus:blautia",
+        "bacterium:genus:bacteroides",
+        "bacterium:genus:lactobacillus"
       ]
     },
     {
@@ -13203,14 +13225,17 @@
       "name": "グルコマンナン",
       "bacteriumIDs": [
         "bacterium:genus:bifidobacterium",
-        "bacterium:genus:faecalibacterium"
+        "bacterium:genus:faecalibacterium",
+        "bacterium:genus:lactobacillus",
+        "bacterium:genus:bacteroides"
       ]
     },
     {
       "id": "nutrient:kingram:polyphenol",
       "name": "ポリフェノール",
       "bacteriumIDs": [
-        "bacterium:genus:akkermansia"
+        "bacterium:genus:akkermansia",
+        "bacterium:genus:bifidobacterium"
       ]
     },
     {
@@ -13387,7 +13412,7 @@
     {
       "id": "effect:kingram:bowel-movement",
       "name": "排便",
-      "summary": "菌がつくる酸が 腸の動きや便のかたさに関わる"
+      "summary": "菌がつくる酸と 腸の動きとの関わりが調べられている"
     },
     {
       "id": "effect:kingram:immunity",

@@ -5,7 +5,8 @@
     python3 tools/mext-foods/generate_foods.py          # Master.json と excluded-foods.tsv を書き直す
     python3 tools/mext-foods/generate_foods.py --check  # 書き直した結果が今のファイルと違えば exit 1
 
-Master.json の食材のうち `isCommon` が true のもの (1 品ずつ選んで入れた食材) はそのまま残し、ほかの食材を作り直す。
+Master.json の食材のうち `isCommon` が true のもの (1 品ずつ選んで入れた食材) は、手で書いた線を残したまま成分表の値から決める線
+(不溶性食物繊維・難消化でんぷん) を足し、育菌の印を付け直して残す (補菌の食材は成分表の線を外す)。ほかの食材は作り直す。
 食材以外の段 (栄養素・菌・代謝物・作用) は読んだまま書き戻す。何回実行しても同じファイルになる。
 入れる食品と栄養素への線の決まりは tools/mext-foods/README.md。Python の標準ライブラリだけで動く。
 """
@@ -32,6 +33,8 @@ FIBER_TABLE_PATH = TOOL_DIRECTORY / "source" / "carbohydrate-tables-2023-fiber.x
 FOOD_ID_PREFIX = "food:mext-8-2023:"
 INSOLUBLE_FIBER_ID = "nutrient:kingram:insoluble-fiber"
 RESISTANT_STARCH_ID = "nutrient:kingram:resistant-starch"
+# 成分表の値から決める線の先。ほかの栄養素への線は 1 品ずつ選んだ食材に手で書く
+TABLE_LINK_IDS = (RESISTANT_STARCH_ID, INSOLUBLE_FIBER_ID)
 # 調理済み流通食品類。料理は入れない (issue #122)
 PREPARED_FOODS_GROUP = "18"
 # 難消化性でん粉の線を引く、食物繊維総量に占める割合の下限 (documents/DIRECTION.md の 2026-12-13 の行)
@@ -165,6 +168,32 @@ def nutrient_ids(fiber_row: dict[str, str] | None, total_fiber: Decimal) -> list
     return links
 
 
+def common_food_with_table_links(food: dict, standard_row: dict[str, str] | None, fiber_row: dict[str, str] | None) -> dict:
+    """1 品ずつ選んで入れた食材 `food` に、成分表から作る食材と同じ決まり (nutrient_ids) の線を足したものを返す。
+    手で書いた線 (イヌリン等。出典は documents/connection-sources.json) は前に残す。決まりに当たらない難消化でんぷん・不溶性食物繊維の線も、
+    手で書いたものは消さない (owner の決定。documents/DIRECTION.md の 2026-12-16 の行)。
+    補菌の印 ("add") の食材は、成分表の決まりの線を外し、手で書いたほかの線と印をそのまま返す。補菌の食材は食べた量で集まる数が決まり、たどれる菌に等分するため、
+    成分表の線を足すと食材に含まれる菌 (納豆菌等) の取り分が減るため。
+    それ以外は線があれば育菌の印を付け、無ければ外す (成分表から作る食材と同じ)"""
+    if food.get("role") == "add":
+        return {**food, "nutrientIDs": [link for link in food["nutrientIDs"] if link not in TABLE_LINK_IDS]}
+    total = parse_amount(standard_row["FIB-"]).value if standard_row is not None else None
+    links = food["nutrientIDs"] + [
+        link for link in (nutrient_ids(fiber_row, total) if total is not None and total > 0 else []) if link not in food["nutrientIDs"]
+    ]
+    role = "grow" if links else None
+    # 鍵の並びは成分表から作る食材と同じ (id・name・fiberGramsPer100g・role・nutrientIDs・amountGuide・isCommon)
+    return {
+        "id": food["id"],
+        "name": food["name"],
+        "fiberGramsPer100g": food["fiberGramsPer100g"],
+        **({"role": role} if role else {}),
+        "nutrientIDs": links,
+        **({"amountGuide": food["amountGuide"]} if "amountGuide" in food else {}),
+        "isCommon": True,
+    }
+
+
 def generated_foods(
     standard_rows: list[dict[str, str]], fiber_rows: list[dict[str, str]], common_food_numbers: set[str]
 ) -> tuple[list[dict], list[tuple[str, str, str]]]:
@@ -204,7 +233,15 @@ def render_master(master: dict, standard_rows: list[dict[str, str]], fiber_rows:
     malformed = [food.get("id") for food in master["foods"] if not isinstance(food.get("isCommon"), bool)]
     if malformed:
         raise ValueError(f"isCommon が true か false でない食材がある: {malformed}")
-    common_foods = [food for food in master["foods"] if food.get("isCommon") is True]
+    standard_by_number = {row["number"]: row for row in standard_rows}
+    fiber_by_number = {row["number"]: row for row in fiber_rows}
+    common_foods = [
+        common_food_with_table_links(
+            food, standard_by_number.get(food["id"].removeprefix(FOOD_ID_PREFIX)), fiber_by_number.get(food["id"].removeprefix(FOOD_ID_PREFIX))
+        )
+        for food in master["foods"]
+        if food.get("isCommon") is True
+    ]
     common_food_numbers = {food["id"].removeprefix(FOOD_ID_PREFIX) for food in common_foods}
     foods, excluded = generated_foods(standard_rows, fiber_rows, common_food_numbers)
     names = [food["name"] for food in common_foods + foods]
