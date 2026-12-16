@@ -1,5 +1,5 @@
 {
-  "about": "同梱のデータ (Kingram/Resources/Master.json) のつながりの線の出典。issue https://github.com/bannzai/kingram/issues/123 で、agent が論文・資料を開いて、線の内容が書いてある箇所を quote に写した。食材 -> 不溶性食物繊維・難消化でんぷん の線は tableRule の規則で成分表の値から引く",
+  "about": "同梱のデータ (Kingram/Resources/Master.json) のつながりの線の出典。issue https://github.com/bannzai/kingram/issues/123 で、agent が論文・資料を開いて、線の内容が書いてある箇所を quote に写した。食材 -> 不溶性食物繊維・難消化でんぷん の線は tableRule の規則で成分表の値から引く。裏付けの強さ (研究の種類、ヒトの試験で変わらなかった、出典なし等) は線ごとの evidence に書き、弱い線も owner の決定で残す (documents/DIRECTION.md の 2026-12-16 の行)",
   "tableRule": {
     "nutrientIDs": [
       "nutrient:kingram:resistant-starch",
@@ -18,6 +18,621 @@
     ]
   },
   "links": [
+    {
+      "from": "food:mext-8-2023:06084",
+      "to": "nutrient:kingram:inulin",
+      "evidence": "ごぼうの根を乾かした粉のイヌリンを測り、乾燥重量の約 36〜43% と報告。同じ論文はほかの研究の約 50% (Megazyme のフルクタン測定) も引いている。",
+      "sources": [
+        {
+          "title": "Ultrasound-Assisted Aqueous Extraction of Chlorogenic Acid and Cynarin with the Impact of Inulin from Burdock (Arctium lappa L.) Roots.",
+          "authors": "Chen Y et al.",
+          "year": 2022,
+          "journal": "Antioxidants (Basel)",
+          "doi": "10.3390/antiox11071219",
+          "pmid": "35883710",
+          "pmcid": "PMC9311675",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9311675/",
+          "studyType": "food-composition",
+          "quote": "Besides, the order of inulin content in DBR was U-120 (42.89% of g-DBR) &gt; U-40 (40.42% of g-DBR) &gt; S-120 (36.49% of g-DBR), but with an insignificant difference."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06153",
+      "to": "nutrient:kingram:inulin",
+      "evidence": "たまねぎの鱗茎はフルクタン (イヌリン型を含むフルクトースの重合体) を貯蔵炭水化物としてためる、と 2 品種の含有量を測った論文が書いている。",
+      "sources": [
+        {
+          "title": "Variation of Fructan and Its Metabolizing Enzymes in Onions with Different Storage Characteristics.",
+          "authors": "Ueno K et al.",
+          "year": 2025,
+          "journal": "J Appl Glycosci (1999)",
+          "doi": "10.5458/jag.7202103",
+          "pmid": "40502375",
+          "pmcid": "PMC12149520",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12149520/",
+          "studyType": "food-composition",
+          "quote": "Onions ( Allium cepa L.) accumulate fructans, which are fructose polymers, in their bulbs as reserve carbohydrates and as a source of energy for sprouting."
+        },
+        {
+          "title": "Presence of inulin and oligofructose in the diets of Americans.",
+          "authors": "Moshfegh AJ et al.",
+          "year": 1999,
+          "journal": "J Nutr",
+          "doi": "10.1093/jn/129.7.1407S",
+          "pmid": "10395608",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10395608/",
+          "studyType": "food-composition",
+          "quote": "Major food sources of naturally occurring inulin and \noligofructose in American diets were wheat, which provided about 70% of these \ncomponents, and onions, which provided about 25% of these components."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06223",
+      "to": "nutrient:kingram:inulin",
+      "evidence": "にんにくの主成分はフルクタンで乾燥重量の 70〜80%、イヌリン型 (neokestose 系) と確かめられている、と書いた論文。",
+      "sources": [
+        {
+          "title": "In vitro Prebiotic Properties of Garlic Polysaccharides and Its Oligosaccharide Mixtures Obtained by Acid Hydrolysis.",
+          "authors": "Lu X et al.",
+          "year": 2021,
+          "journal": "Front Nutr",
+          "doi": "10.3389/fnut.2021.798450",
+          "pmid": "34957191",
+          "pmcid": "PMC8695971",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8695971/",
+          "studyType": "food-composition",
+          "quote": "Many of the biological effects are mainly due to the presence of organosulphur-containing compounds, although the major component of garlic is fructans, accounting for 70–80% of dry matter. They have been confirmed to be inulin-type and belong to the neokestose family"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06007",
+      "to": "nutrient:kingram:inulin",
+      "evidence": "食べる部分 (穂先と茎の下側) にもイヌリンを約 1.5 g/100 g 測っている (根は 14.92 g/100 g)。",
+      "sources": [
+        {
+          "title": "Composition and Functional Properties of the Edible Spear and By-Products from Asparagus officinalis L. and Their Potential Prebiotic Effect.",
+          "authors": "Goñi I et al.",
+          "year": 2024,
+          "journal": "Foods",
+          "doi": "10.3390/foods13081154",
+          "pmid": "38672827",
+          "pmcid": "PMC11049112",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11049112/",
+          "studyType": "food-composition",
+          "quote": "Inulin was found in all of them, but only in the root was it possible to quantify small amounts of DP4 and DP3. In this same portion of the root, a significant amount of inulin was quantified (14.92 g/100 g) unlike the basal part of the spear (1.52 g/100 g) and the apical area (1.48 g/100 g)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07107",
+      "to": "nutrient:kingram:inulin",
+      "evidence": "弱い線 (owner の決定で残した)。完熟したバナナ 8 品種すべてで短いフルクタン (FOS の 1-kestose) を測った。ただし量は乾物 1 g あたり 297〜1600 µg と少なく、著者は『バナナは FOS のよい供給源とは言えない』と結論している。長い鎖のイヌリンは測っていない。",
+      "sources": [
+        {
+          "title": "Identification of fructooligosaccharides in different banana cultivars.",
+          "authors": "Der Agopian RG et al.",
+          "year": 2008,
+          "journal": "J Agric Food Chem",
+          "doi": "10.1021/jf073011l",
+          "pmid": "18393435",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/18393435/",
+          "studyType": "food-composition",
+          "quote": "An initial screening of eight cultivars (Ouro, Nanicão, Prata, Maçã, \nMysore, Pacovan, Terra, and Figo) in a full-ripe stage showed that 1-kestose, \nthe first member of the FOS series (amounts between 297 and 1600 microg/g of \nDM), was accumulated in all of them."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07107",
+      "to": "nutrient:kingram:resistant-starch",
+      "evidence": "成分表の決まり (tableRule) には当たらない線 (owner の決定で残した)。成分表に難消化性でん粉の値が無い (未測定)。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
+          "studyType": "food-composition",
+          "quote": "バナナ　生: STARES (難消化性でん粉) は - (未測定)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07148",
+      "to": "nutrient:kingram:pectin",
+      "evidence": "消した要素を owner の決定で戻したため戻した線。りんご 3 品種の果肉の細胞壁を分画し、水溶性ペクチンなどの量を測っている。",
+      "sources": [
+        {
+          "title": "Cultivar-Dependent Thermal Flesh Breakdown in Apple Associated with Cell Wall Polysaccharide Modification, with Pronounced Effects in Cooking Apple 'Bramley's Seedling'.",
+          "authors": "Nakagomi M et al.",
+          "year": 2026,
+          "journal": "Foods",
+          "doi": "10.3390/foods15081375",
+          "pmid": "42073263",
+          "pmcid": "PMC13115144",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13115144/",
+          "studyType": "food-composition",
+          "quote": "The water-soluble pectin content in unheated flesh was similar among the three cultivars, and heating treatment induced an increase in this fraction."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07148",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『りんご (生食用・皮付き・生)』の表に、エピカテキン・プロシアニジン B2 などの量がある。",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Apple [Dessert], whole, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/23",
+          "studyType": "food-composition",
+          "quote": "Fruits and fruit products - Fruits - Pomes - Apple [Dessert], whole, raw Flavonoids Anthocyanins Cyanidin 3-O-arabinoside 0.06 mg/100 g FW"
+        },
+        {
+          "title": "Identification of the 100 richest dietary sources of polyphenols: an application of the Phenol-Explorer database.",
+          "authors": "Pérez-Jiménez J et al.",
+          "year": 2010,
+          "journal": "Eur J Clin Nutr",
+          "doi": "10.1038/ejcn.2010.221",
+          "pmid": "21045839",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/21045839/",
+          "studyType": "food-composition",
+          "quote": "Advanced queries in the Phenol-Explorer database \n(www.phenol-explorer.eu) allowed retrieval of information on the content of 502 \npolyphenol glycosides, esters and aglycones in 452 foods."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07054",
+      "to": "nutrient:kingram:pectin",
+      "evidence": "消した要素を owner の決定で戻したため戻した線。ゴールドキウイ (Actinidia chinensis) の果実からペクチンを取り出し、ガラクツロン酸の割合を測った。緑のキウイ (ヘイワード) の量を直接書いた資料は今回開いていない。",
+      "sources": [
+        {
+          "title": "Characterization of gold kiwifruit pectin from fruit of different maturities and extraction methods.",
+          "authors": "Yuliarti O et al.",
+          "year": 2015,
+          "journal": "Food Chem",
+          "doi": "10.1016/j.foodchem.2014.06.055",
+          "pmid": "25053083",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/25053083/",
+          "studyType": "food-composition",
+          "quote": "Pectins isolated from MHF were higher in galacturonic acid content (52-59% w/w) \nand weight-average molecular weights (Mw, 1.7-3.8 × 10(6)g/mol) compared with \nEHF pectins (29-49% w/w and 0.2-1.7 × 10(6)g/mol respectively)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07124",
+      "to": "nutrient:kingram:pectin",
+      "evidence": "消した要素を owner の決定で戻したため戻した線。ブルーベリーから 3 種類のペクチン多糖を精製し構造を調べた。",
+      "sources": [
+        {
+          "title": "Structural characterization, antioxidant and antibacterial activity of three pectin polysaccharides from blueberry.",
+          "authors": "Qiao Y et al.",
+          "year": 2024,
+          "journal": "Int J Biol Macromol",
+          "doi": "10.1016/j.ijbiomac.2024.129707",
+          "pmid": "38272416",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/38272416/",
+          "studyType": "food-composition",
+          "quote": "In this study, three pectin polysaccharides BP1, BP2 and BP3, were purified from \nblueberries."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07124",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer の『ハイブッシュブルーベリー (生)』の表に、アントシアニン (デルフィニジン・マルビジンの配糖体など) の量がある。",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Highbush blueberry, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/95",
+          "studyType": "food-composition",
+          "quote": "Fruits and fruit products - Fruits - Berries - Highbush blueberry, raw Flavonoids Anthocyanins"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01004",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "えん麦は水溶性食物繊維、主に βグルカンのよい供給源で、βグルカンは粒の糊粉層と胚乳の細胞壁にある、と書いた論文 (えん麦の βグルカン量の測り方の研究)。",
+      "sources": [
+        {
+          "title": "Rapid Determination of β-Glucan Content of Hulled and Naked Oats Using near Infrared Spectroscopy Combined with Chemometrics.",
+          "authors": "Meenu M et al.",
+          "year": 2021,
+          "journal": "Foods",
+          "doi": "10.3390/foods11010043",
+          "pmid": "35010172",
+          "pmcid": "PMC8750250",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8750250/",
+          "studyType": "food-composition",
+          "quote": "Oats are a rich source of soluble fibers, mainly, β -glucan [ 3 ]. Primarily, β -glucan is present in the cell walls of the aleurone layer and starchy endosperm of oat grains [ 4 ]."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01006",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "押麦 (rolled barley) を炊飯器で炊いて調べ、押麦と大麦は米より βグルカンが多かった。",
+      "sources": [
+        {
+          "title": "Studies of the texture, functional components and in vitro starch digestibility of rolled barley.",
+          "authors": "Tamura M et al.",
+          "year": 2019,
+          "journal": "Food Chem",
+          "doi": "10.1016/j.foodchem.2018.09.016",
+          "pmid": "30372993",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30372993/",
+          "studyType": "food-composition",
+          "quote": "Rolled barley and \nbarley had higher β-glucan and polyphenol contents and less starch hydrolysis \nduring in vitro digestion than rice."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01170",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "精麦した大麦を家庭の加熱 (圧力鍋・ゆでる等) で調理した後の抽出できる βグルカンを測り、生の 4.24 g/100 g に対し圧力鍋で 6.40 g/100 g。炊いた後も βグルカンが残ることを示す。",
+      "sources": [
+        {
+          "title": "Differential Effects of Household Thermal Processing on Extractable β-Glucan and Total Resistant Starch Across Processed Barley Forms.",
+          "authors": "Shivanand SS et al.",
+          "year": 2026,
+          "journal": "Foods",
+          "doi": "10.3390/foods15173089",
+          "pmid": "42737333",
+          "pmcid": "PMC13564649",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13564649/",
+          "studyType": "food-composition",
+          "quote": "Pressure cooking produced the highest observed extractable β-glucan in pearled barley (6.40 ± 0.22 vs. raw 4.24 ± 0.17 g/100 g) and grits (5.80 ± 0.17 vs. raw 5.31 ± 0.27 g/100 g)"
+        },
+        {
+          "title": "Studies of the texture, functional components and in vitro starch digestibility of rolled barley.",
+          "authors": "Tamura M et al.",
+          "year": 2019,
+          "journal": "Food Chem",
+          "doi": "10.1016/j.foodchem.2018.09.016",
+          "pmid": "30372993",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30372993/",
+          "studyType": "food-composition",
+          "quote": "Rolled barley and \nbarley had higher β-glucan and polyphenol contents and less starch hydrolysis \nduring in vitro digestion than rice."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01088",
+      "to": "nutrient:kingram:resistant-starch",
+      "evidence": "成分表の決まり (tableRule) には当たらない線 (owner の決定で残した)。成分表の難消化性でん粉は食物繊維総量の 1 割に届かない。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
+          "studyType": "food-composition",
+          "quote": "こめ　［水稲めし］　精白米　うるち米: STARES (難消化性でん粉) は 0.1 g、食物繊維総量は 1.5 g (第2章)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01085",
+      "to": "nutrient:kingram:resistant-starch",
+      "evidence": "成分表の決まり (tableRule) には当たらない線 (owner の決定で残した)。成分表に難消化性でん粉の値が無い (未測定)。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
+          "studyType": "food-composition",
+          "quote": "こめ　［水稲めし］　玄米: STARES (難消化性でん粉) は - (未測定)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06214",
+      "to": "nutrient:kingram:pectin",
+      "evidence": "消した要素を owner の決定で戻したため戻した線。にんじんの細胞壁からペクチンを酸で抽出した残りを調べた論文で、にんじんのペクチンは枝分かれが多いと書いている。",
+      "sources": [
+        {
+          "title": "Microstructural and Texturizing Properties of Partially Pectin-Depleted Cell Wall Material: The Role of Botanical Origin and High-Pressure Homogenization.",
+          "authors": "Van Audenhove J et al.",
+          "year": 2021,
+          "journal": "Foods",
+          "doi": "10.3390/foods10112644",
+          "pmid": "34828925",
+          "pmcid": "PMC8621128",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8621128/",
+          "studyType": "food-composition",
+          "quote": "Since both apple [ 36 , 37 , 44 ] and carrot [ 39 , 43 , 44 , 47 , 48 ] have rather branched pectin, implying a relatively high amount of Ara and Gal, the high amounts of Ara and Gal in the apple and carrot AcUF could mainly be attributed to the residual pectin."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06032",
+      "to": "nutrient:kingram:pectin",
+      "evidence": "消した要素を owner の決定で戻したため戻した線。赤オクラのさやに粗ペクチンが約 40% 含まれる、と同じ研究室の先行研究を引いて書き、そのペクチンを精製して調べている。品種は赤オクラ。",
+      "sources": [
+        {
+          "title": "Physicochemical Properties of Low-Molecular-Weight Homogalacturonan Pectin from Enzyme-Hydrolyzed Red Okra.",
+          "authors": "Son SA et al.",
+          "year": 2024,
+          "journal": "Foods",
+          "doi": "10.3390/foods13213353",
+          "pmid": "39517137",
+          "pmcid": "PMC11545615",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11545615/",
+          "studyType": "food-composition",
+          "quote": "It was confirmed that red okra pods contain about 40% crude pectin, making them a good source of pectin [ 5 ]."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:02007",
+      "to": "nutrient:kingram:resistant-starch",
+      "evidence": "成分表の決まり (tableRule) には当たらない線 (owner の決定で残した)。成分表に難消化性でん粉の値が無い (未測定)。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
+          "studyType": "food-composition",
+          "quote": "＜いも類＞　（さつまいも類）　さつまいも　塊根　皮なし　蒸し: STARES (難消化性でん粉) は - (未測定)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:02003",
+      "to": "nutrient:kingram:glucomannan",
+      "evidence": "食品のこんにゃく (成分表の 02003) は成分表で「板こんにゃく 精粉こんにゃく」、つまりこんにゃく芋の精粉から作る板こんにゃくと書かれている。総説が、こんにゃく芋の球茎がグルコマンナンに富み、精粉がグルコマンナン (KGM) を高い割合で含むと書く。2 つの資料をつないだ線で、板こんにゃくそのもののグルコマンナンの量を測った資料ではない。",
+      "sources": [
+        {
+          "title": "Amorphophallus konjac: traditional uses, bioactive potential, and emerging health applications.",
+          "authors": "Jain A et al.",
+          "year": 2025,
+          "journal": "Front Plant Sci",
+          "doi": "10.3389/fpls.2025.1530814",
+          "pmid": "40061034",
+          "pmcid": "PMC11885276",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11885276/",
+          "studyType": "food-composition",
+          "quote": "The refined konjac flour, which contains a high percentage of KGM, has been introduced into Western markets as a food additive and dietary supplement"
+        },
+        {
+          "title": "日本食品標準成分表（八訂）増補2023年 第2章",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_02.xlsx",
+          "studyType": "food-composition",
+          "quote": "＜いも類＞　こんにゃく　板こんにゃく　精粉こんにゃく (食品番号 02003)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:08039",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "弱い線 (owner の決定で残した)。菌の側の出典は大麦のβグルカンのもので、構造の違うきのこのβグルカンの出典は取れていない。食用きのこ 6 種 (Lentinus edodes を含む) の子実体から熱水とアルカリで抽出した (1→3)-β-D-グルカンを測り、すべてで検出した。抄録だけを確かめ、きのこごとの量は見ていない。",
+      "sources": [
+        {
+          "title": "Quantification of β-Glucan from Culinary-Medicinal Mushrooms Using Novel Artificial β-Glucan Recognition Protein.",
+          "authors": "Kanno T et al.",
+          "year": 2020,
+          "journal": "Int J Med Mushrooms",
+          "doi": "10.1615/IntJMedMushrooms.2020034003",
+          "pmid": "32479021",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32479021/",
+          "studyType": "food-composition",
+          "quote": "The glucans were extracted using hot water and alkaline \nsolution from the fruit body of the following edible mushrooms: Pleurotus \nostreatus, Grifola frondosa, Lentinus edodes, Hypsizygus marmoreus, Flammulina \nvelutipes, and Auricularia polytricha. All BGs extracted from edible mushrooms \nwere detectable"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:08001",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "弱い線 (owner の決定で残した)。菌の側の出典は大麦のβグルカンのもので、構造の違うきのこのβグルカンの出典は取れていない。食用きのこ 6 種 (Flammulina velutipes を含む) の子実体から熱水とアルカリで抽出した (1→3)-β-D-グルカンを測り、すべてで検出した。抄録だけを確かめ、きのこごとの量は見ていない。",
+      "sources": [
+        {
+          "title": "Quantification of β-Glucan from Culinary-Medicinal Mushrooms Using Novel Artificial β-Glucan Recognition Protein.",
+          "authors": "Kanno T et al.",
+          "year": 2020,
+          "journal": "Int J Med Mushrooms",
+          "doi": "10.1615/IntJMedMushrooms.2020034003",
+          "pmid": "32479021",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32479021/",
+          "studyType": "food-composition",
+          "quote": "The glucans were extracted using hot water and alkaline \nsolution from the fruit body of the following edible mushrooms: Pleurotus \nostreatus, Grifola frondosa, Lentinus edodes, Hypsizygus marmoreus, Flammulina \nvelutipes, and Auricularia polytricha. All BGs extracted from edible mushrooms \nwere detectable"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:08028",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "弱い線 (owner の決定で残した)。菌の側の出典は大麦のβグルカンのもので、構造の違うきのこのβグルカンの出典は取れていない。食用きのこ 6 種 (Grifola frondosa を含む) の子実体から熱水とアルカリで抽出した (1→3)-β-D-グルカンを測り、すべてで検出した。抄録だけを確かめ、きのこごとの量は見ていない。",
+      "sources": [
+        {
+          "title": "Quantification of β-Glucan from Culinary-Medicinal Mushrooms Using Novel Artificial β-Glucan Recognition Protein.",
+          "authors": "Kanno T et al.",
+          "year": 2020,
+          "journal": "Int J Med Mushrooms",
+          "doi": "10.1615/IntJMedMushrooms.2020034003",
+          "pmid": "32479021",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32479021/",
+          "studyType": "food-composition",
+          "quote": "The glucans were extracted using hot water and alkaline \nsolution from the fruit body of the following edible mushrooms: Pleurotus \nostreatus, Grifola frondosa, Lentinus edodes, Hypsizygus marmoreus, Flammulina \nvelutipes, and Auricularia polytricha. All BGs extracted from edible mushrooms \nwere detectable"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:09041",
+      "to": "nutrient:kingram:alginate",
+      "evidence": "消した要素を owner の決定で戻したため戻した線。わかめ (Undaria pinnatifida) のアルギン酸を測り、生の試料で最大 36.60% (乾燥重量)。",
+      "sources": [
+        {
+          "title": "Differences in Lead Content and Macronutrients in Undaria pinnatifida Edible Seaweed at Harvest and Compositional Changes During Blanching and Salting.",
+          "authors": "Chang J et al.",
+          "year": 2026,
+          "journal": "Foods",
+          "doi": "10.3390/foods15213998",
+          "pmid": "43027629",
+          "pmcid": "PMC13763532",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13763532/",
+          "studyType": "food-composition",
+          "quote": "The maximum protein and alginate contents in fresh samples were 21.95% and 36.60% (dry weight), respectively, with a corresponding Pb content of 0.235 mg/kg."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:09051",
+      "to": "nutrient:kingram:alginate",
+      "evidence": "消した要素を owner の決定で戻したため戻した線。Sargassum fusiforme (ひじきの学名) の産地・部位ごとのアルギン酸などの含有量の違いを測った。資料は『ひじき』の語を使っていない。",
+      "sources": [
+        {
+          "title": "Unveiling bioactive components in Sargassum fusiforme via phytochemical and biological evaluation: A heterogeneous information ensemble approach.",
+          "authors": "Zhu Y et al.",
+          "year": 2025,
+          "journal": "Chin Herb Med",
+          "doi": "10.1016/j.chmed.2025.08.002",
+          "pmid": "41399786",
+          "pmcid": "PMC12702432",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12702432/",
+          "studyType": "food-composition",
+          "quote": "The variations in the content of amino acids, fucoidan, alginate, phlorotannin, alkaloids, terpenoids, etc. were observed in SF from different origins and botanical parts."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04046",
+      "to": "nutrient:kingram:live-natto-bacteria",
+      "evidence": "市販の納豆 3 銘柄で生きた菌を培養で数え、8.73〜8.82 log CFU/mL。納豆菌は Bacillus subtilis var. natto を種菌にして作る (別の論文)。",
+      "sources": [
+        {
+          "title": "Development of a rapid comQ-targeted quantitative polymerase chain reaction assay for specific identification and quantification of Bacillus subtilis subsp. natto.",
+          "authors": "Takizawa M et al.",
+          "year": 2026,
+          "journal": "PLoS One",
+          "doi": "10.1371/journal.pone.0355394",
+          "pmid": "42546033",
+          "pmcid": "PMC13432125",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13432125/",
+          "studyType": "food-composition",
+          "quote": "This assay was applied to total DNA extracted from three commercial natto brands ( Table 4 ) with viable cell counts ranging from 8.73 to 8.82 log 10 CFU/mL."
+        },
+        {
+          "title": "Bacillus subtilis var. natto bacteremia: A case series and review.",
+          "authors": "Ishizawa H et al.",
+          "year": 2026,
+          "journal": "IDCases",
+          "doi": "10.1016/j.idcr.2026.e02687",
+          "pmid": "42569355",
+          "pmcid": "PMC13449995",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13449995/",
+          "studyType": "review-human",
+          "quote": "Natto is a traditional fermented soybean food produced using B. subtilis var. natto as the starter culture, and the final product contains high concentrations of viable B. subtilis var. natto spores."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:13025",
+      "to": "nutrient:kingram:live-lactic-acid-bacteria",
+      "evidence": "ヨーグルトはスターター (Streptococcus thermophilus と Lactobacillus delbrueckii subsp. bulgaricus) で作り、生きた菌を含む、と書いた総説。市販品の生菌数を測った資料は今回開いていない。",
+      "sources": [
+        {
+          "title": "Yogurt as a modulator of gut and beyond gut: Mechanisms, health effects, and clinical translation.",
+          "authors": "Yang D et al.",
+          "year": 2026,
+          "journal": "AIMS Microbiol",
+          "doi": "10.3934/microbiol.2026017",
+          "pmid": "42459398",
+          "pmcid": "PMC13370263",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13370263/",
+          "studyType": "review-human",
+          "quote": "Traditional yogurt inherently contains live bacteria and fermentation-derived metabolites that may transiently interact with the resident gut microbiota [13] ."
+        },
+        {
+          "title": "Yogurt as a modulator of gut and beyond gut: Mechanisms, health effects, and clinical translation.",
+          "authors": "Yang D et al.",
+          "year": 2026,
+          "journal": "AIMS Microbiol",
+          "doi": "10.3934/microbiol.2026017",
+          "pmid": "42459398",
+          "pmcid": "PMC13370263",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13370263/",
+          "studyType": "review-human",
+          "quote": "traditional yogurt produced with traditional starter cultures ( Streptococcus thermophilus and Lactobacillus delbrueckii subsp. bulgaricus )"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:17045",
+      "to": "nutrient:kingram:live-lactic-acid-bacteria",
+      "evidence": "弱い線 (owner の決定で残した)。みそから好塩性の乳酸菌 Tetragenococcus halophilus を培養で分離した (56 株を選別)。みその主な乳酸菌は Lactobacillus ではなく Tetragenococcus。調べたみそに生きた菌がいたことは示すが、市販のみそ全般に生きた菌がいるかは確かめていない。",
+      "sources": [
+        {
+          "title": "Isolation of immune-regulatory Tetragenococcus halophilus from miso.",
+          "authors": "Kumazawa T et al.",
+          "year": 2018,
+          "journal": "PLoS One",
+          "doi": "10.1371/journal.pone.0208821",
+          "pmid": "30586377",
+          "pmcid": "PMC6306251",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6306251/",
+          "studyType": "food-composition",
+          "quote": "Tetragenococcus halophilus is a halophilic lactic acid bacterium that exists in the traditional Japanese seasoning miso—a fermented soy paste. Considering the popularity of miso as a component of healthy diet, we attempted to evaluate the immunoregulatory functions of T . halophilus spices isolated from miso."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06236",
+      "to": "nutrient:kingram:live-lactic-acid-bacteria",
+      "evidence": "キムチは主に乳酸菌 (Leuconostoc・Weissella・Lactobacillus) で発酵し、1 g あたり約 9〜10 log CFU (培養で数えた生きた菌) に達する、と書いた総説。",
+      "sources": [
+        {
+          "title": "Does kimchi deserve the status of a probiotic food?",
+          "authors": "Cha J et al.",
+          "year": 2024,
+          "journal": "Crit Rev Food Sci Nutr",
+          "doi": "10.1080/10408398.2023.2170319",
+          "pmid": "36718547",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36718547/",
+          "studyType": "review-human",
+          "quote": "Numerous LAB, \nincluding the genera Leuconostoc, Weissella, and Lactobacillus, participate in \nkimchi fermentation, reaching approximately 9-10 log colony forming units per \ngram or milliliter of food."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06068",
+      "to": "nutrient:kingram:live-lactic-acid-bacteria",
+      "evidence": "きゅうり・キャベツ・大根をぬか床で漬けた実験で、ぬか漬けの乳酸菌は 8 日後から約 6 log CFU/mL で一定、ぬか漬けとぬか床では Lactiplantibacillus plantarum が優勢。",
+      "sources": [
+        {
+          "title": "Impact of vegetables on the microbiota of the rice bran pickling bed Nukadoko.",
+          "authors": "Sugiura S et al.",
+          "year": 2024,
+          "journal": "Biosci Microbiota Food Health",
+          "doi": "10.12938/bmfh.2023-104",
+          "pmid": "39364126",
+          "pmcid": "PMC11444858",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11444858/",
+          "studyType": "food-composition",
+          "quote": "Although the number of LAB differed among the raw vegetables, it was constant at approximately 6 log cfu/mL in nukazukes after 8 days of fermentation in the nukadoko"
+        },
+        {
+          "title": "Impact of vegetables on the microbiota of the rice bran pickling bed Nukadoko.",
+          "authors": "Sugiura S et al.",
+          "year": 2024,
+          "journal": "Biosci Microbiota Food Health",
+          "doi": "10.12938/bmfh.2023-104",
+          "pmid": "39364126",
+          "pmcid": "PMC11444858",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11444858/",
+          "studyType": "food-composition",
+          "quote": "Particularly, Lactiplantibacillus plantarum was dominant among all pairs of pickled vegetables and matured nukadoko"
+        }
+      ]
+    },
     {
       "from": "nutrient:kingram:inulin",
       "to": "bacterium:genus:bifidobacterium",
@@ -248,6 +863,191 @@
       ]
     },
     {
+      "from": "nutrient:kingram:beta-glucan",
+      "to": "bacterium:genus:blautia",
+      "evidence": "弱い線 (owner の決定で残した)。試験管の研究だけ。βグルカン単体でブラウティアが増えたヒトの試験は見つからない。菌株 (Blautia producta) が混合結合βグルカンを使える試験管の研究だけがある。ヒトでは押し麦・全粒大麦という食品でブラウティアが増えた報告があり、線を『大麦 (食品) -> ブラウティア』にするなら総説が裏付けになる。",
+      "sources": [
+        {
+          "title": "Utilization of dietary mixed-linkage β-glucans by the Firmicute Blautia producta",
+          "authors": "Singh RP et al.",
+          "year": 2023,
+          "journal": "J Biol Chem",
+          "doi": "10.1016/j.jbc.2023.104806",
+          "pmid": "37172725",
+          "pmcid": "PMC10318527",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/37172725/",
+          "studyType": "in-vitro",
+          "quote": "In this study, we used Blautia producta ATCC 27340 as a model organism to develop an understanding of MLG utilization."
+        },
+        {
+          "title": "Effect of Barley and Oat Consumption on Immune System, Inflammation and Gut Microbiota: A Systematic Review of Randomized Controlled Trials",
+          "authors": "Cortijo-Alfonso ME et al.",
+          "year": 2024,
+          "journal": "Curr Nutr Rep",
+          "doi": "10.1007/s13668-024-00543-x",
+          "pmid": "38789888",
+          "pmcid": "PMC11327181",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11327181/",
+          "studyType": "review-human",
+          "quote": "Similarly , Goto et al. [ 30 ] assessed the effect of pearled barley intake (which lacks the bran and germ) in healthy subjects during 4 weeks, observing a significant increase in microbial genera that belong to the family Lachnospiraceae, such as Blautia, Agathobacter , and Fusicatenibacter compared to baseline."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:pectin",
+      "to": "bacterium:genus:bacteroides",
+      "evidence": "弱い線 (owner の決定で残した)。ヒト便を使った試験管の発酵では増えるが、ヒトの RCT (テンサイペクチン 15 g/日・4 週・100 人) では便の菌の組成は変わらなかった。",
+      "sources": [
+        {
+          "title": "The Potential of Pectins to Modulate the Human Gut Microbiota Evaluated by In Vitro Fermentation: A Systematic Review",
+          "authors": "Pascale N et al.",
+          "year": 2022,
+          "journal": "Nutrients",
+          "doi": "10.3390/nu14173629",
+          "pmid": "36079886",
+          "pmcid": "PMC9460662",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36079886/",
+          "studyType": "in-vitro",
+          "quote": "Their fermentation, either directly or by cross-feeding interactions, results in the increased abundances of gut bacterial communities such as the family of Ruminococcaceae, the Bacteroides and Lachnospira genera, and species such as Lachnospira eligens and Faecalibacterium prausnitzii, where the specific stimulation of Lachnospira and L. eligens is unique to pectic substrates."
+        },
+        {
+          "title": "Sugar Beet Pectin Supplementation Did Not Alter Profiles of Fecal Microbiota and Exhaled Breath in Healthy Young Adults and Healthy Elderly",
+          "authors": "An R et al.",
+          "year": 2019,
+          "journal": "Nutrients",
+          "doi": "10.3390/nu11092193",
+          "pmid": "31547291",
+          "pmcid": "PMC6770243",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31547291/",
+          "studyType": "human-intervention",
+          "quote": "Pectin supplementation did not significantly alter fecal microbiota, SCFA or exhaled VOC profiles in elderly or young adults."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:pectin",
+      "to": "bacterium:genus:faecalibacterium",
+      "evidence": "弱い線 (owner の決定で残した)。試験管の発酵とヒト由来の菌株の培養では F. prausnitzii がペクチンを使って増えるが、ヒトの RCT では便の菌の組成は変わらなかった。",
+      "sources": [
+        {
+          "title": "The Potential of Pectins to Modulate the Human Gut Microbiota Evaluated by In Vitro Fermentation: A Systematic Review",
+          "authors": "Pascale N et al.",
+          "year": 2022,
+          "journal": "Nutrients",
+          "doi": "10.3390/nu14173629",
+          "pmid": "36079886",
+          "pmcid": "PMC9460662",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36079886/",
+          "studyType": "in-vitro",
+          "quote": "Their fermentation, either directly or by cross-feeding interactions, results in the increased abundances of gut bacterial communities such as the family of Ruminococcaceae, the Bacteroides and Lachnospira genera, and species such as Lachnospira eligens and Faecalibacterium prausnitzii, where the specific stimulation of Lachnospira and L. eligens is unique to pectic substrates."
+        },
+        {
+          "title": "Sugar Beet Pectin Supplementation Did Not Alter Profiles of Fecal Microbiota and Exhaled Breath in Healthy Young Adults and Healthy Elderly",
+          "authors": "An R et al.",
+          "year": 2019,
+          "journal": "Nutrients",
+          "doi": "10.3390/nu11092193",
+          "pmid": "31547291",
+          "pmcid": "PMC6770243",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31547291/",
+          "studyType": "human-intervention",
+          "quote": "Pectin supplementation did not significantly alter fecal microbiota, SCFA or exhaled VOC profiles in elderly or young adults."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:pectin",
+      "to": "bacterium:genus:eubacterium",
+      "evidence": "弱い線 (owner の決定で残した)。Eubacterium eligens (今の分類は Lachnospira eligens) がペクチンを使うことは菌株の培養と試験管の発酵で示されているが、ヒトの介入で増えた出典は見つからず、ヒトの RCT は菌の組成の変化なし。",
+      "sources": [
+        {
+          "title": "Prebiotic potential of pectin and pectic oligosaccharides to promote anti-inflammatory commensal bacteria in the human colon",
+          "authors": "Chung WSF et al.",
+          "year": 2017,
+          "journal": "FEMS Microbiol Ecol",
+          "doi": "10.1093/femsec/fix127",
+          "pmid": "29029078",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29029078/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "One Firmicutes species promoted by pectin is Eubacterium eligens. Eubacterium eligens DSM3376 utilises apple pectin and encodes a broad repertoire of pectinolytic enzymes, including a highly abundant pectate lyase of around 200 kDa that is expressed constitutively."
+        },
+        {
+          "title": "Sugar Beet Pectin Supplementation Did Not Alter Profiles of Fecal Microbiota and Exhaled Breath in Healthy Young Adults and Healthy Elderly",
+          "authors": "An R et al.",
+          "year": 2019,
+          "journal": "Nutrients",
+          "doi": "10.3390/nu11092193",
+          "pmid": "31547291",
+          "pmcid": "PMC6770243",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31547291/",
+          "studyType": "human-intervention",
+          "quote": "Pectin supplementation did not significantly alter fecal microbiota, SCFA or exhaled VOC profiles in elderly or young adults."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:insoluble-fiber",
+      "to": "bacterium:genus:ruminococcus",
+      "evidence": "裏付けの取れなかった線 (owner の決定で残した)。小麦ふすまを足した食事 (NSP 食) の厳密な管理の介入 (14 人) で、R. bromii の仲間は普段の食事 6.5% に対し 3.8% で増えず、難消化性でんぷんの食事でだけ 17% に増えた。同じ試験の別の解析でも、ふすまの食事で Ruminococcaceae は減った。今のアプリの線はヒトでは裏付けられず、ルミノコッカスにつながるのは難消化性でんぷんの方。",
+      "sources": [
+        {
+          "title": "Dominant and diet-responsive groups of bacteria within the human colonic microbiota",
+          "authors": "Walker AW et al.",
+          "year": 2011,
+          "journal": "ISME J",
+          "doi": "10.1038/ismej.2010.118",
+          "pmid": "20686513",
+          "pmcid": "PMC3105703",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3105703/",
+          "studyType": "human-intervention",
+          "quote": "Relatives of Ruminococcus bromii (R-ruminococci) increased in most volunteers on the RS diet, accounting for a mean of 17% of total bacteria compared with 3.8% on the NSP diet, whereas the uncultured Oscillibacter group increased on the RS and WL diets."
+        },
+        {
+          "title": "Impact of diet and individual variation on intestinal microbiota composition and fermentation products in obese men",
+          "authors": "Salonen A et al.",
+          "year": 2014,
+          "journal": "ISME J",
+          "doi": "10.1038/ismej.2014.63",
+          "pmid": "24763370",
+          "pmcid": "PMC4992075",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4992075/",
+          "studyType": "human-intervention",
+          "quote": "On the other hand, representatives of Ruminococcaceae such as C. leptum, C. cellulosi, Oscillospira spp. and Sprorobacter spp. that were increased after the RS diet, were notably reduced after the NSP diet."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:insoluble-fiber",
+      "to": "bacterium:genus:blautia",
+      "evidence": "裏付けの取れなかった線 (owner の決定で残した)。小麦ふすま・セルロース等の不溶性の繊維で Blautia がヒトで増えたとする報告は見つからなかった。ふすまの食事では Lachnospiraceae (Blautia を含む科) の複数の菌が増えたが、論文は Blautia を名指ししていない。試験管で小麦ふすまに集まったのも Blautia ではなく E. xylanophilum・Butyrivibrio の仲間だった。今のアプリの線は裏付けが取れない。",
+      "sources": [
+        {
+          "title": "Impact of diet and individual variation on intestinal microbiota composition and fermentation products in obese men",
+          "authors": "Salonen A et al.",
+          "year": 2014,
+          "journal": "ISME J",
+          "doi": "10.1038/ismej.2014.63",
+          "pmid": "24763370",
+          "pmcid": "PMC4992075",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4992075/",
+          "studyType": "human-intervention",
+          "quote": "Several members of the family Lachnospiraceae increased on the NSP diet compared with the M diet and especially to the RS diet ( Figures 3 and 4 )."
+        },
+        {
+          "title": "Wheat bran promotes enrichment within the human colonic microbiota of butyrate-producing bacteria that release ferulic acid",
+          "authors": "Duncan SH et al.",
+          "year": 2016,
+          "journal": "Environ Microbiol",
+          "doi": "10.1111/1462-2920.13158",
+          "pmid": "26636660",
+          "pmcid": "PMC4949515",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4949515/",
+          "studyType": "in-vitro",
+          "quote": "In particular, OTUs corresponding to uncultured L achnospiraceae ( F irmicutes) related to E ubacterium xylanophilum and B utyrivibrio spp. were strongly enriched (by five to 160 fold) over 48 h in four independent experiments performed with different faecal inocula"
+        }
+      ]
+    },
+    {
       "from": "nutrient:kingram:insoluble-fiber",
       "to": "bacterium:genus:bacteroides",
       "evidence": "小麦ふすまの食事 (14 人) で Bacteroides vulgatus の仲間が増えた。ただし同じ試験の qPCR では Bacteroides/Prevotella 全体は変わっておらず (27.8% と 25.7%)、根拠は 1 件で小さい。",
@@ -286,6 +1086,36 @@
       ]
     },
     {
+      "from": "nutrient:kingram:alginate",
+      "to": "bacterium:genus:bacteroides",
+      "evidence": "弱い線 (owner の決定で残した)。試験管の研究だけ。ヒト便の試験管の発酵とヒト由来のバクテロイデス属の菌株の研究だけ。アルギン酸を食べたヒトで便のバクテロイデスが増えた出典は見つからなかった。",
+      "sources": [
+        {
+          "title": "Fermentation of Alginate and Its Oligosaccharides by the Human Gut Microbiota: Structure-Property Relationships and New Findings Focusing on Bacteroides xylanisolvens",
+          "authors": "Li J et al.",
+          "year": 2025,
+          "journal": "Nutrients",
+          "doi": "10.3390/nu17091424",
+          "pmid": "40362733",
+          "pmcid": "PMC12074081",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12074081/",
+          "studyType": "in-vitro",
+          "quote": "In addition, specific microbes from the human gut, such as Bacteroides xylanisolvens , Bacteroides ovatus , Bacteroides finegoldii , Bacteroides uniformis , and Bacteroides thetaiotaomicron have all been illustrated to be able to utilize and ferment alginate and AOS"
+        },
+        {
+          "title": "The specific use of alginate from Laminaria japonica by Bacteroides species determined its modulation of the Bacteroides community",
+          "authors": "Ai C et al.",
+          "year": 2019,
+          "journal": "Food Funct",
+          "doi": "10.1039/c9fo00289h",
+          "pmid": "31270523",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31270523/",
+          "studyType": "in-vitro",
+          "quote": "LJP-A increased the relative abundance of some Bacteroidaceae members, e.g. Bacteroides species."
+        }
+      ]
+    },
+    {
       "from": "nutrient:kingram:glucomannan",
       "to": "bacterium:genus:bifidobacterium",
       "evidence": "こんにゃくグルコマンナン 4.5 g/日の小さな対照つき試験 (健康な成人 8 人、便秘の成人 7 人) で、便のビフィズス菌の 1 日の排出量が増えた。人数が少ない。",
@@ -313,6 +1143,12 @@
           "quote": "fecal concentration (log counts/g wet feces) of lactobacilli, and the daily output (log counts/d) of bifidobacteria, lactobacilli and total bacteria in this diet-controlled study."
         }
       ]
+    },
+    {
+      "from": "nutrient:kingram:glucomannan",
+      "to": "bacterium:genus:faecalibacterium",
+      "evidence": "出典なし (owner の決定で残した)。グルコマンナンを食べたヒトで Faecalibacterium が増えたという出典は見つからなかった。ヒトの試験で増えたと書かれていたのは乳酸菌・ビフィズス菌・バクテロイデス等。",
+      "sources": []
     },
     {
       "from": "nutrient:kingram:glucomannan",
@@ -425,6 +1261,36 @@
           "url": "https://pubmed.ncbi.nlm.nih.gov/21296446/",
           "studyType": "human-intervention",
           "quote": "The fecal numbers of B. animalis subsp. lactis and LA-5 significantly increased in the two probiotic treatments compared to the placebo treatment. Viable counts of fecal lactobacilli were significantly higher (P=0.05) and those of enterococci were significantly lower (P=0.04) after the intervention when compared to placebo."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:live-lactic-acid-bacteria",
+      "to": "bacterium:genus:bifidobacterium",
+      "evidence": "弱い線 (owner の決定で残した)。根拠の研究のヨーグルトにはビフィズス菌 (BB-12) が足されていて、乳酸菌だけの働きとは言えない。ヨーグルトの RCT で便の B. animalis subsp. lactis が増え、英国の 1000 人超の観察研究でもヨーグルトを食べる人の便に B. animalis subsp. lactis が多かった。観察研究は、増え方は一時的と書く。",
+      "sources": [
+        {
+          "title": "Impact of Bifidobacterium animalis subsp. lactis BB-12 and, Lactobacillus acidophilus LA-5-containing yoghurt, on fecal bacterial counts of healthy adults",
+          "authors": "Savard P et al.",
+          "year": 2011,
+          "journal": "Int J Food Microbiol",
+          "doi": "10.1016/j.ijfoodmicro.2010.12.026",
+          "pmid": "21296446",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/21296446/",
+          "studyType": "human-intervention",
+          "quote": "The fecal numbers of B. animalis subsp. lactis and LA-5 significantly increased in the two probiotic treatments compared to the placebo treatment."
+        },
+        {
+          "title": "Yoghurt consumption is associated with changes in the composition of the human gut microbiome and metabolome",
+          "authors": "Le Roy CI et al.",
+          "year": 2022,
+          "journal": "BMC Microbiol",
+          "doi": "10.1186/s12866-021-02364-2",
+          "pmid": "35114943",
+          "pmcid": "PMC8812230",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/35114943/",
+          "studyType": "human-observational",
+          "quote": "More specifically, we identified higher abundance of species used as yoghurt starters Streptococcus thermophilus (beta = 0.41 ± 0.051; P = 6.14x10-12) and sometimes added Bifidobacterium animalis subsp. lactis (beta = 0.30 ± 0.052; P = 1.49x10-8) in the gut of yoghurt consumers."
         }
       ]
     },
@@ -558,6 +1424,24 @@
       ]
     },
     {
+      "from": "bacterium:genus:lactobacillus",
+      "to": "metabolite:kingram:gaba",
+      "evidence": "弱い線 (owner の決定で残した)。91 株のうち 1 株の性質で、乳酸菌一般の性質とは言えない。ヒトの腸から取った株の培養の研究。グルタミン酸ナトリウムを加えた培地で調べた Lactobacillus のうち GABA をつくったのは 1 株 (L. brevis DPC6108) だけで、株によって決まる。ヒトの腸の中でつくることは、便の培養系で確かめただけ。",
+      "sources": [
+        {
+          "title": "γ-Aminobutyric acid production by culturable bacteria from the human intestine",
+          "authors": "Barrett E et al.",
+          "year": 2012,
+          "journal": "J Appl Microbiol",
+          "doi": "10.1111/j.1365-2672.2012.05344.x",
+          "pmid": "22612585",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/22612585/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "Of 91 intestinally derived bacteria assessed, one Lactobacillus strain and four strains of Bifidobacterium produced GABA."
+        }
+      ]
+    },
+    {
       "from": "bacterium:genus:ruminococcus",
       "to": "metabolite:kingram:acetate",
       "sources": [
@@ -615,6 +1499,25 @@
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC92037/",
           "studyType": "culture-of-human-isolates",
           "quote": "Eighty percent of the butyrate-producing isolates fell within the XIVa cluster of gram-positive bacteria as defined by M. D. Collins et al. (Int. J. Syst. Bacteriol. 44:812–826, 1994) and A. Willems et al. (Int. J. Syst. Bacteriol. 46:195–199, 1996), with the most abundant group (10 of 24 or 42%) clustering with Eubacterium rectale , Eubacterium ramulus , and Roseburia cecicola ."
+        }
+      ]
+    },
+    {
+      "from": "bacterium:genus:blautia",
+      "to": "metabolite:kingram:acetate",
+      "evidence": "消した要素を owner の決定で戻したため戻した線。Blautia の総説が、ブドウ糖の発酵の産物を酢酸・コハク酸・乳酸・エタノールとし、腸のよくある酢酸の産生菌と書く。",
+      "sources": [
+        {
+          "title": "Blautia—a new functional genus with potential probiotic properties?",
+          "authors": "Liu X et al.",
+          "year": 2021,
+          "journal": "Gut Microbes",
+          "doi": "10.1080/19490976.2021.1875796",
+          "pmid": "33525961",
+          "pmcid": "PMC7872077",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7872077/",
+          "studyType": "review-human",
+          "quote": "The final products of glucose fermentation by Blautia are acetic acid, succinic acid, lactic acid, and ethanol, and the main biochemical tests have revealed negative results for lecithin, lipase, catalase, and indole."
         }
       ]
     },
@@ -818,6 +1721,37 @@
     },
     {
       "from": "metabolite:kingram:acetate",
+      "to": "effect:kingram:immunity",
+      "evidence": "弱い線 (owner の決定で残した)。酢酸が免疫の細胞に働くという研究はマウスの細胞・マウスのモデルのもので、ヒトでの直接の研究は見つからなかった。ヒトの総説は、菌がつくる短鎖脂肪酸の受容体が免疫の細胞にあると書く。説明文「菌と免疫の細胞がやりとりしている」の水準なら言える。",
+      "sources": [
+        {
+          "title": "Short Chain Fatty Acids (SCFAs)-Mediated Gut Epithelial and Immune Regulation and Its Relevance for Inflammatory Bowel Diseases",
+          "authors": "Parada Venegas D et al.",
+          "year": 2019,
+          "journal": "Front Immunol",
+          "doi": "10.3389/fimmu.2019.00277",
+          "pmid": "30915065",
+          "pmcid": "PMC6421268",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6421268/",
+          "studyType": "animal",
+          "quote": "In the same way, LPS-induced TNF-α secretion in mouse-derived peripheral blood mononuclear cells (PBMCs) was suppressed by acetate and reversed by an anti-GPR43 antibody, confirming that acetate/GPR43 signaling mediates anti-inflammatory effects ( 110 )."
+        },
+        {
+          "title": "Formation of short chain fatty acids by the gut microbiota and their impact on human metabolism",
+          "authors": "Morrison DJ et al.",
+          "year": 2016,
+          "journal": "Gut Microbes",
+          "doi": "10.1080/19490976.2015.1134082",
+          "pmid": "26963409",
+          "pmcid": "PMC4939913",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4939913/",
+          "studyType": "review-human",
+          "quote": "The discovery that SCFA appear to be the natural ligands for free fatty acid receptor 2 and 3 (FFAR 2/3), found on a wide range of cell types, including enteroendocrine and immune cells, has led to renewed interest in the role of SCFA in human health."
+        }
+      ]
+    },
+    {
+      "from": "metabolite:kingram:acetate",
       "to": "effect:kingram:obesity",
       "evidence": "酢酸と体重・脂肪の代謝の総説 (ヒトの注入試験の表を含む)。ヒトでの長期の研究は無く、主に動物とヒトの横断研究にもとづくと総説自身が書いている。「研究中」の言い方なら合う。説明文「エネルギーの代謝との関わりが調べられている」は同じ総説で言える。",
       "sources": [
@@ -848,33 +1782,40 @@
       ]
     },
     {
-      "from": "metabolite:kingram:acetate",
-      "to": "effect:kingram:immunity",
-      "evidence": "弱い線 (owner の決定で残した)。酢酸が免疫の細胞に働くという研究はマウスの細胞・マウスのモデルのもので、ヒトでの直接の研究は見つからなかった。ヒトの総説は、菌がつくる短鎖脂肪酸の受容体が免疫の細胞にあると書く。説明文「菌と免疫の細胞がやりとりしている」の水準なら言える。",
+      "from": "metabolite:kingram:lactate",
+      "to": "effect:kingram:digestion",
+      "evidence": "裏付けの取れなかった線 (owner の決定で残した)。乳酸は健康な大人の便ではほぼ残らず、ほかの菌が酪酸やプロピオン酸に変える (乳酸そのものではなく、変えた先の酸が体に使われる) という記述しか見つからなかった。乳酸から消化・吸収への直接の線は支持できない。線を残すなら「乳酸 → 酪酸・プロピオン酸 (菌が変える)」の形が近い。",
       "sources": [
         {
-          "title": "Short Chain Fatty Acids (SCFAs)-Mediated Gut Epithelial and Immune Regulation and Its Relevance for Inflammatory Bowel Diseases",
-          "authors": "Parada Venegas D et al.",
-          "year": 2019,
-          "journal": "Front Immunol",
-          "doi": "10.3389/fimmu.2019.00277",
-          "pmid": "30915065",
-          "pmcid": "PMC6421268",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6421268/",
-          "studyType": "animal",
-          "quote": "In the same way, LPS-induced TNF-α secretion in mouse-derived peripheral blood mononuclear cells (PBMCs) was suppressed by acetate and reversed by an anti-GPR43 antibody, confirming that acetate/GPR43 signaling mediates anti-inflammatory effects ( 110 )."
-        },
-        {
-          "title": "Formation of short chain fatty acids by the gut microbiota and their impact on human metabolism",
-          "authors": "Morrison DJ et al.",
-          "year": 2016,
-          "journal": "Gut Microbes",
-          "doi": "10.1080/19490976.2015.1134082",
-          "pmid": "26963409",
-          "pmcid": "PMC4939913",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4939913/",
+          "title": "Gut microbiota functions: metabolism of nutrients and other food components",
+          "authors": "Rowland I et al.",
+          "year": 2018,
+          "journal": "Eur J Nutr",
+          "doi": "10.1007/s00394-017-1445-8",
+          "pmid": "28393285",
+          "pmcid": "PMC5847071",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5847071/",
           "studyType": "review-human",
-          "quote": "The discovery that SCFA appear to be the natural ligands for free fatty acid receptor 2 and 3 (FFAR 2/3), found on a wide range of cell types, including enteroendocrine and immune cells, has led to renewed interest in the role of SCFA in human health."
+          "quote": "For example, lactate is typically converted into either propionate or butyrate by other bacteria, and is thus present at negligible levels in adult faeces."
+        }
+      ]
+    },
+    {
+      "from": "metabolite:kingram:lactate",
+      "to": "effect:kingram:bowel-movement",
+      "evidence": "裏付けの取れなかった線 (owner の決定で残した)。ヒトで報告されているのは、下痢の病気・抗菌薬の後・潰瘍性大腸炎などで便の乳酸がたまるという病気の状態との関連だけで、乳酸が普段の排便 (腸の動きや便のかたさ) に関わるという記述は見つからなかった。アプリの線の意味では支持できない。",
+      "sources": [
+        {
+          "title": "Microbial lactate utilisation and the stability of the gut microbiome",
+          "authors": "Louis P et al.",
+          "year": 2022,
+          "journal": "Gut Microbiome (Camb)",
+          "doi": "10.1017/gmb.2022.3",
+          "pmid": "39295779",
+          "pmcid": "PMC11406415",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11406415/",
+          "studyType": "review-human",
+          "quote": "In all age groups, lactate accumulation is associated with surgical removal of portions of the small and large intestine in humans (Kowlgi and Chhabra, 2015 ), and with gut disorders such as the IBDs, Crohn’s disease and ulcerative colitis (Hove et al., 1994 )."
         }
       ]
     },
@@ -942,25 +1883,6 @@
     },
     {
       "from": "metabolite:kingram:butyrate",
-      "to": "effect:kingram:blood-glucose",
-      "evidence": "ヒトの遺伝の情報を使った研究 (メンデルランダム化) で、酪酸をつくる働きが遺伝的に高い人ほど糖を飲んだ後のインスリンの反応がよいという関連が出た。説明文「糖の代謝との関わりが調べられている」は同じ出典で言える。",
-      "sources": [
-        {
-          "title": "Causal relationships among the gut microbiome, short-chain fatty acids and metabolic diseases",
-          "authors": "Sanna S et al.",
-          "year": 2019,
-          "journal": "Nat Genet",
-          "doi": "10.1038/s41588-019-0350-x",
-          "pmid": "30778224",
-          "pmcid": "PMC6441384",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6441384/",
-          "studyType": "human-observational",
-          "quote": "Using bidirectional Mendelian Randomization (MR) analyses to assess causality 3 , we found that host genetic-driven increase in gut production of the SCFA butyrate is associated with improved insulin response following an oral glucose test ( P = 9.8 × 10 −5 ), while abnormalities in production or absorption of another SCFA, propionate, are causally related to increased risk of T2D ( P = 0.004)."
-        }
-      ]
-    },
-    {
-      "from": "metabolite:kingram:butyrate",
       "to": "effect:kingram:immunity",
       "evidence": "弱い線 (owner の決定で残した)。総説が、酪酸が制御性 T 細胞に働くことを、マウスの研究と、体の外で育てたヒトの制御性 T 細胞の研究から紹介している。ヒトの体の中での研究ではない。",
       "sources": [
@@ -987,6 +1909,25 @@
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4939913/",
           "studyType": "review-human",
           "quote": "The extra-thymic conditioning of regulatory T cell response by SCFA suggests that these molecules are an important link in the cross-talk between the microbiome and the immune system."
+        }
+      ]
+    },
+    {
+      "from": "metabolite:kingram:butyrate",
+      "to": "effect:kingram:blood-glucose",
+      "evidence": "ヒトの遺伝の情報を使った研究 (メンデルランダム化) で、酪酸をつくる働きが遺伝的に高い人ほど糖を飲んだ後のインスリンの反応がよいという関連が出た。説明文「糖の代謝との関わりが調べられている」は同じ出典で言える。",
+      "sources": [
+        {
+          "title": "Causal relationships among the gut microbiome, short-chain fatty acids and metabolic diseases",
+          "authors": "Sanna S et al.",
+          "year": 2019,
+          "journal": "Nat Genet",
+          "doi": "10.1038/s41588-019-0350-x",
+          "pmid": "30778224",
+          "pmcid": "PMC6441384",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6441384/",
+          "studyType": "human-observational",
+          "quote": "Using bidirectional Mendelian Randomization (MR) analyses to assess causality 3 , we found that host genetic-driven increase in gut production of the SCFA butyrate is associated with improved insulin response following an oral glucose test ( P = 9.8 × 10 −5 ), while abnormalities in production or absorption of another SCFA, propionate, are causally related to increased risk of T2D ( P = 0.004)."
         }
       ]
     },
@@ -1164,335 +2105,33 @@
       ]
     },
     {
-      "from": "food:mext-8-2023:06084",
-      "to": "nutrient:kingram:inulin",
-      "evidence": "ごぼうの根を乾かした粉のイヌリンを測り、乾燥重量の約 36〜43% と報告。同じ論文はほかの研究の約 50% (Megazyme のフルクタン測定) も引いている。",
+      "from": "metabolite:kingram:gaba",
+      "to": "effect:kingram:mind-and-brain",
+      "evidence": "弱い線 (owner の決定で残した)。腸の菌がつくる GABA と心の状態の関わりを調べた観察の研究。ヒトの腸の菌 (Bacteroides) が GABA をつくることを示し、うつ病の患者 23 人で、便の Bacteroides が多いほどうつ病に関わる脳の活動の特徴が弱いという関連を見た研究。GABA の量と脳を直接結んだわけではなく、菌の量との相関に留まる。「腸と脳のやりとりが調べられている」(研究中) の言い方なら合う。",
       "sources": [
         {
-          "title": "Ultrasound-Assisted Aqueous Extraction of Chlorogenic Acid and Cynarin with the Impact of Inulin from Burdock (Arctium lappa L.) Roots.",
-          "authors": "Chen Y et al.",
-          "year": 2022,
-          "journal": "Antioxidants (Basel)",
-          "doi": "10.3390/antiox11071219",
-          "pmid": "35883710",
-          "pmcid": "PMC9311675",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9311675/",
-          "studyType": "food-composition",
-          "quote": "Besides, the order of inulin content in DBR was U-120 (42.89% of g-DBR) &gt; U-40 (40.42% of g-DBR) &gt; S-120 (36.49% of g-DBR), but with an insignificant difference."
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:06153",
-      "to": "nutrient:kingram:inulin",
-      "evidence": "たまねぎの鱗茎はフルクタン (イヌリン型を含むフルクトースの重合体) を貯蔵炭水化物としてためる、と 2 品種の含有量を測った論文が書いている。",
-      "sources": [
-        {
-          "title": "Variation of Fructan and Its Metabolizing Enzymes in Onions with Different Storage Characteristics.",
-          "authors": "Ueno K et al.",
-          "year": 2025,
-          "journal": "J Appl Glycosci (1999)",
-          "doi": "10.5458/jag.7202103",
-          "pmid": "40502375",
-          "pmcid": "PMC12149520",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12149520/",
-          "studyType": "food-composition",
-          "quote": "Onions ( Allium cepa L.) accumulate fructans, which are fructose polymers, in their bulbs as reserve carbohydrates and as a source of energy for sprouting."
-        },
-        {
-          "title": "Presence of inulin and oligofructose in the diets of Americans.",
-          "authors": "Moshfegh AJ et al.",
-          "year": 1999,
-          "journal": "J Nutr",
-          "doi": "10.1093/jn/129.7.1407S",
-          "pmid": "10395608",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/10395608/",
-          "studyType": "food-composition",
-          "quote": "Major food sources of naturally occurring inulin and \noligofructose in American diets were wheat, which provided about 70% of these \ncomponents, and onions, which provided about 25% of these components."
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:06223",
-      "to": "nutrient:kingram:inulin",
-      "evidence": "にんにくの主成分はフルクタンで乾燥重量の 70〜80%、イヌリン型 (neokestose 系) と確かめられている、と書いた論文。",
-      "sources": [
-        {
-          "title": "In vitro Prebiotic Properties of Garlic Polysaccharides and Its Oligosaccharide Mixtures Obtained by Acid Hydrolysis.",
-          "authors": "Lu X et al.",
-          "year": 2021,
-          "journal": "Front Nutr",
-          "doi": "10.3389/fnut.2021.798450",
-          "pmid": "34957191",
-          "pmcid": "PMC8695971",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8695971/",
-          "studyType": "food-composition",
-          "quote": "Many of the biological effects are mainly due to the presence of organosulphur-containing compounds, although the major component of garlic is fructans, accounting for 70–80% of dry matter. They have been confirmed to be inulin-type and belong to the neokestose family"
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:06007",
-      "to": "nutrient:kingram:inulin",
-      "evidence": "食べる部分 (穂先と茎の下側) にもイヌリンを約 1.5 g/100 g 測っている (根は 14.92 g/100 g)。",
-      "sources": [
-        {
-          "title": "Composition and Functional Properties of the Edible Spear and By-Products from Asparagus officinalis L. and Their Potential Prebiotic Effect.",
-          "authors": "Goñi I et al.",
-          "year": 2024,
-          "journal": "Foods",
-          "doi": "10.3390/foods13081154",
-          "pmid": "38672827",
-          "pmcid": "PMC11049112",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11049112/",
-          "studyType": "food-composition",
-          "quote": "Inulin was found in all of them, but only in the root was it possible to quantify small amounts of DP4 and DP3. In this same portion of the root, a significant amount of inulin was quantified (14.92 g/100 g) unlike the basal part of the spear (1.52 g/100 g) and the apical area (1.48 g/100 g)."
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:07148",
-      "to": "nutrient:kingram:polyphenol",
-      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『りんご (生食用・皮付き・生)』の表に、エピカテキン・プロシアニジン B2 などの量がある。",
-      "sources": [
-        {
-          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Apple [Dessert], whole, raw",
-          "authors": "Phenol-Explorer",
-          "journal": "Phenol-Explorer database",
-          "url": "http://phenol-explorer.eu/contents/food/23",
-          "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Pomes - Apple [Dessert], whole, raw Flavonoids Anthocyanins Cyanidin 3-O-arabinoside 0.06 mg/100 g FW"
-        },
-        {
-          "title": "Identification of the 100 richest dietary sources of polyphenols: an application of the Phenol-Explorer database.",
-          "authors": "Pérez-Jiménez J et al.",
-          "year": 2010,
-          "journal": "Eur J Clin Nutr",
-          "doi": "10.1038/ejcn.2010.221",
-          "pmid": "21045839",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/21045839/",
-          "studyType": "food-composition",
-          "quote": "Advanced queries in the Phenol-Explorer database \n(www.phenol-explorer.eu) allowed retrieval of information on the content of 502 \npolyphenol glycosides, esters and aglycones in 452 foods."
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:07124",
-      "to": "nutrient:kingram:polyphenol",
-      "evidence": "Phenol-Explorer の『ハイブッシュブルーベリー (生)』の表に、アントシアニン (デルフィニジン・マルビジンの配糖体など) の量がある。",
-      "sources": [
-        {
-          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Highbush blueberry, raw",
-          "authors": "Phenol-Explorer",
-          "journal": "Phenol-Explorer database",
-          "url": "http://phenol-explorer.eu/contents/food/95",
-          "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Berries - Highbush blueberry, raw Flavonoids Anthocyanins"
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:01004",
-      "to": "nutrient:kingram:beta-glucan",
-      "evidence": "えん麦は水溶性食物繊維、主に βグルカンのよい供給源で、βグルカンは粒の糊粉層と胚乳の細胞壁にある、と書いた論文 (えん麦の βグルカン量の測り方の研究)。",
-      "sources": [
-        {
-          "title": "Rapid Determination of β-Glucan Content of Hulled and Naked Oats Using near Infrared Spectroscopy Combined with Chemometrics.",
-          "authors": "Meenu M et al.",
-          "year": 2021,
-          "journal": "Foods",
-          "doi": "10.3390/foods11010043",
-          "pmid": "35010172",
-          "pmcid": "PMC8750250",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8750250/",
-          "studyType": "food-composition",
-          "quote": "Oats are a rich source of soluble fibers, mainly, β -glucan [ 3 ]. Primarily, β -glucan is present in the cell walls of the aleurone layer and starchy endosperm of oat grains [ 4 ]."
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:01006",
-      "to": "nutrient:kingram:beta-glucan",
-      "evidence": "押麦 (rolled barley) を炊飯器で炊いて調べ、押麦と大麦は米より βグルカンが多かった。",
-      "sources": [
-        {
-          "title": "Studies of the texture, functional components and in vitro starch digestibility of rolled barley.",
-          "authors": "Tamura M et al.",
+          "title": "GABA-modulating bacteria of the human gut microbiota",
+          "authors": "Strandwitz P et al.",
           "year": 2019,
-          "journal": "Food Chem",
-          "doi": "10.1016/j.foodchem.2018.09.016",
-          "pmid": "30372993",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/30372993/",
-          "studyType": "food-composition",
-          "quote": "Rolled barley and \nbarley had higher β-glucan and polyphenol contents and less starch hydrolysis \nduring in vitro digestion than rice."
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:01170",
-      "to": "nutrient:kingram:beta-glucan",
-      "evidence": "精麦した大麦を家庭の加熱 (圧力鍋・ゆでる等) で調理した後の抽出できる βグルカンを測り、生の 4.24 g/100 g に対し圧力鍋で 6.40 g/100 g。炊いた後も βグルカンが残ることを示す。",
-      "sources": [
-        {
-          "title": "Differential Effects of Household Thermal Processing on Extractable β-Glucan and Total Resistant Starch Across Processed Barley Forms.",
-          "authors": "Shivanand SS et al.",
-          "year": 2026,
-          "journal": "Foods",
-          "doi": "10.3390/foods15173089",
-          "pmid": "42737333",
-          "pmcid": "PMC13564649",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13564649/",
-          "studyType": "food-composition",
-          "quote": "Pressure cooking produced the highest observed extractable β-glucan in pearled barley (6.40 ± 0.22 vs. raw 4.24 ± 0.17 g/100 g) and grits (5.80 ± 0.17 vs. raw 5.31 ± 0.27 g/100 g)"
+          "journal": "Nat Microbiol",
+          "doi": "10.1038/s41564-018-0307-3",
+          "pmid": "30531975",
+          "pmcid": "PMC6384127",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6384127/",
+          "studyType": "human-observational",
+          "quote": "These transcripts were successfully mapped to the nearest type strains of some of our GABA producing panel, suggesting Bacteroides and Parabacteroides species produce GABA in humans ( Supplemental Information Table 7 )."
         },
         {
-          "title": "Studies of the texture, functional components and in vitro starch digestibility of rolled barley.",
-          "authors": "Tamura M et al.",
+          "title": "GABA-modulating bacteria of the human gut microbiota",
+          "authors": "Strandwitz P et al.",
           "year": 2019,
-          "journal": "Food Chem",
-          "doi": "10.1016/j.foodchem.2018.09.016",
-          "pmid": "30372993",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/30372993/",
-          "studyType": "food-composition",
-          "quote": "Rolled barley and \nbarley had higher β-glucan and polyphenol contents and less starch hydrolysis \nduring in vitro digestion than rice."
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:02003",
-      "to": "nutrient:kingram:glucomannan",
-      "evidence": "食品のこんにゃく (成分表の 02003) は成分表で「板こんにゃく 精粉こんにゃく」、つまりこんにゃく芋の精粉から作る板こんにゃくと書かれている。総説が、こんにゃく芋の球茎がグルコマンナンに富み、精粉がグルコマンナン (KGM) を高い割合で含むと書く。2 つの資料をつないだ線で、板こんにゃくそのもののグルコマンナンの量を測った資料ではない。",
-      "sources": [
-        {
-          "title": "Amorphophallus konjac: traditional uses, bioactive potential, and emerging health applications.",
-          "authors": "Jain A et al.",
-          "year": 2025,
-          "journal": "Front Plant Sci",
-          "doi": "10.3389/fpls.2025.1530814",
-          "pmid": "40061034",
-          "pmcid": "PMC11885276",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11885276/",
-          "studyType": "food-composition",
-          "quote": "The refined konjac flour, which contains a high percentage of KGM, has been introduced into Western markets as a food additive and dietary supplement"
-        },
-        {
-          "title": "日本食品標準成分表（八訂）増補2023年 第2章",
-          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
-          "year": 2023,
-          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_02.xlsx",
-          "studyType": "food-composition",
-          "quote": "＜いも類＞　こんにゃく　板こんにゃく　精粉こんにゃく (食品番号 02003)"
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:13025",
-      "to": "nutrient:kingram:live-lactic-acid-bacteria",
-      "evidence": "ヨーグルトはスターター (Streptococcus thermophilus と Lactobacillus delbrueckii subsp. bulgaricus) で作り、生きた菌を含む、と書いた総説。市販品の生菌数を測った資料は今回開いていない。",
-      "sources": [
-        {
-          "title": "Yogurt as a modulator of gut and beyond gut: Mechanisms, health effects, and clinical translation.",
-          "authors": "Yang D et al.",
-          "year": 2026,
-          "journal": "AIMS Microbiol",
-          "doi": "10.3934/microbiol.2026017",
-          "pmid": "42459398",
-          "pmcid": "PMC13370263",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13370263/",
-          "studyType": "review-human",
-          "quote": "Traditional yogurt inherently contains live bacteria and fermentation-derived metabolites that may transiently interact with the resident gut microbiota [13] ."
-        },
-        {
-          "title": "Yogurt as a modulator of gut and beyond gut: Mechanisms, health effects, and clinical translation.",
-          "authors": "Yang D et al.",
-          "year": 2026,
-          "journal": "AIMS Microbiol",
-          "doi": "10.3934/microbiol.2026017",
-          "pmid": "42459398",
-          "pmcid": "PMC13370263",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13370263/",
-          "studyType": "review-human",
-          "quote": "traditional yogurt produced with traditional starter cultures ( Streptococcus thermophilus and Lactobacillus delbrueckii subsp. bulgaricus )"
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:06236",
-      "to": "nutrient:kingram:live-lactic-acid-bacteria",
-      "evidence": "キムチは主に乳酸菌 (Leuconostoc・Weissella・Lactobacillus) で発酵し、1 g あたり約 9〜10 log CFU (培養で数えた生きた菌) に達する、と書いた総説。",
-      "sources": [
-        {
-          "title": "Does kimchi deserve the status of a probiotic food?",
-          "authors": "Cha J et al.",
-          "year": 2024,
-          "journal": "Crit Rev Food Sci Nutr",
-          "doi": "10.1080/10408398.2023.2170319",
-          "pmid": "36718547",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/36718547/",
-          "studyType": "review-human",
-          "quote": "Numerous LAB, \nincluding the genera Leuconostoc, Weissella, and Lactobacillus, participate in \nkimchi fermentation, reaching approximately 9-10 log colony forming units per \ngram or milliliter of food."
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:06068",
-      "to": "nutrient:kingram:live-lactic-acid-bacteria",
-      "evidence": "きゅうり・キャベツ・大根をぬか床で漬けた実験で、ぬか漬けの乳酸菌は 8 日後から約 6 log CFU/mL で一定、ぬか漬けとぬか床では Lactiplantibacillus plantarum が優勢。",
-      "sources": [
-        {
-          "title": "Impact of vegetables on the microbiota of the rice bran pickling bed Nukadoko.",
-          "authors": "Sugiura S et al.",
-          "year": 2024,
-          "journal": "Biosci Microbiota Food Health",
-          "doi": "10.12938/bmfh.2023-104",
-          "pmid": "39364126",
-          "pmcid": "PMC11444858",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11444858/",
-          "studyType": "food-composition",
-          "quote": "Although the number of LAB differed among the raw vegetables, it was constant at approximately 6 log cfu/mL in nukazukes after 8 days of fermentation in the nukadoko"
-        },
-        {
-          "title": "Impact of vegetables on the microbiota of the rice bran pickling bed Nukadoko.",
-          "authors": "Sugiura S et al.",
-          "year": 2024,
-          "journal": "Biosci Microbiota Food Health",
-          "doi": "10.12938/bmfh.2023-104",
-          "pmid": "39364126",
-          "pmcid": "PMC11444858",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11444858/",
-          "studyType": "food-composition",
-          "quote": "Particularly, Lactiplantibacillus plantarum was dominant among all pairs of pickled vegetables and matured nukadoko"
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:04046",
-      "to": "nutrient:kingram:live-natto-bacteria",
-      "evidence": "市販の納豆 3 銘柄で生きた菌を培養で数え、8.73〜8.82 log CFU/mL。納豆菌は Bacillus subtilis var. natto を種菌にして作る (別の論文)。",
-      "sources": [
-        {
-          "title": "Development of a rapid comQ-targeted quantitative polymerase chain reaction assay for specific identification and quantification of Bacillus subtilis subsp. natto.",
-          "authors": "Takizawa M et al.",
-          "year": 2026,
-          "journal": "PLoS One",
-          "doi": "10.1371/journal.pone.0355394",
-          "pmid": "42546033",
-          "pmcid": "PMC13432125",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13432125/",
-          "studyType": "food-composition",
-          "quote": "This assay was applied to total DNA extracted from three commercial natto brands ( Table 4 ) with viable cell counts ranging from 8.73 to 8.82 log 10 CFU/mL."
-        },
-        {
-          "title": "Bacillus subtilis var. natto bacteremia: A case series and review.",
-          "authors": "Ishizawa H et al.",
-          "year": 2026,
-          "journal": "IDCases",
-          "doi": "10.1016/j.idcr.2026.e02687",
-          "pmid": "42569355",
-          "pmcid": "PMC13449995",
-          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13449995/",
-          "studyType": "review-human",
-          "quote": "Natto is a traditional fermented soybean food produced using B. subtilis var. natto as the starter culture, and the final product contains high concentrations of viable B. subtilis var. natto spores."
+          "journal": "Nat Microbiol",
+          "doi": "10.1038/s41564-018-0307-3",
+          "pmid": "30531975",
+          "pmcid": "PMC6384127",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6384127/",
+          "studyType": "human-observational",
+          "quote": "By coupling 16S rRNA sequencing with fMRI imaging in patients with Major Depressive Disorder (MDD), a disease associated with an altered GABAergic response, we found that relative abundance levels of fecal Bacteroides are negatively correlated with brain signatures associated with depression."
         }
       ]
     }

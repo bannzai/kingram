@@ -8,7 +8,7 @@ import Testing
 
 /// 菌の画面に出す数 (期間・菌ごとの数の一覧・旅立った数・描く菌) と、腸の形・菌の揺れのテスト。
 struct BacteriaScreenCountsTests {
-    /// 同梱のデータ。見本のごぼう 100 g が 4 つの菌に 5.7 匹ずつ届く (`CollectedBacteriaTests.burdockWithBundledMaster`)
+    /// 同梱のデータ。見本のごぼう 100 g が 6 つの菌に 3.8 匹ずつ届く (`CollectedBacteriaTests.burdockWithBundledMaster`)
     let master: Master
     /// 計算に効く値を、`documents/DIRECTION.md` の「調整値」の仮の既定値にした調整値。同梱の Tuning.json を後で調整してもテストの期待値が変わらないよう、ここに書く
     let tuning = Tuning(
@@ -89,7 +89,7 @@ struct BacteriaScreenCountsTests {
         }
     }
 
-    /// 見本のごぼう 100 g だけの今日は、4 つの菌が 5.7 匹 → 6 匹ずつ並ぶ。
+    /// 見本のごぼう 100 g だけの今日は、6 つの菌が 3.8 匹 → 4 匹ずつ、同梱のデータの菌の順に並ぶ。
     @Test func burdockRowsAreRoundedPerBacterium() {
         #expect(
             bacteriumCountRows(
@@ -98,14 +98,16 @@ struct BacteriaScreenCountsTests {
                     stools: [], interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning),
                 master: master
             ).map { "\($0.bacterium.id)=\($0.count)" } == [
-                "bacterium:genus:bifidobacterium=6",
-                "bacterium:genus:lactobacillus=6",
-                "bacterium:genus:bacteroides=6",
-                "bacterium:genus:faecalibacterium=6",
+                "bacterium:genus:bifidobacterium=4",
+                "bacterium:genus:lactobacillus=4",
+                "bacterium:genus:ruminococcus=4",
+                "bacterium:genus:blautia=4",
+                "bacterium:genus:bacteroides=4",
+                "bacterium:genus:faecalibacterium=4",
             ])
     }
 
-    /// 量を入れずに記録したごぼうがある今日は、ごぼう 100 g の 6 匹ずつに、量の無いごぼうの 1 匹ずつ (既定の調整値) を足して 7 匹ずつ並ぶ。
+    /// 量を入れずに記録したごぼうがある今日は、ごぼう 100 g の 3.8 匹ずつに、量の無いごぼうの 1 匹ずつ (既定の調整値) を足して 4.8 匹 → 5 匹ずつ並ぶ。
     @Test func mealWithoutGramsAddsTuningCountToRows() {
         #expect(
             bacteriumCountRows(
@@ -117,10 +119,12 @@ struct BacteriaScreenCountsTests {
                     stools: [], interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning),
                 master: master
             ).map { "\($0.bacterium.id)=\($0.count)" } == [
-                "bacterium:genus:bifidobacterium=7",
-                "bacterium:genus:lactobacillus=7",
-                "bacterium:genus:bacteroides=7",
-                "bacterium:genus:faecalibacterium=7",
+                "bacterium:genus:bifidobacterium=5",
+                "bacterium:genus:lactobacillus=5",
+                "bacterium:genus:ruminococcus=5",
+                "bacterium:genus:blautia=5",
+                "bacterium:genus:bacteroides=5",
+                "bacterium:genus:faecalibacterium=5",
             ])
     }
 
@@ -140,17 +144,17 @@ struct BacteriaScreenCountsTests {
 
     // MARK: - 旅立った数
 
-    /// ごぼう 100 g の後のお通じで、4 つの菌が 5.7 匹 (一覧は 6 匹) から 3.99 匹 (一覧は 4 匹) になり、一覧の和の差の 24 − 16 = 8 匹が旅立つ
-    /// (四捨五入する前の差 6.84 を丸めた 7 ではなく、画面の合計の差と一致する 8)。
+    /// ごぼう 100 g の後のお通じで、6 つの菌が 3.8 匹 (一覧は 4 匹) から 2.66 匹 (一覧は 3 匹) になり、一覧の和の差の 24 − 18 = 6 匹が旅立つ
+    /// (四捨五入する前の差 6.84 を丸めた 7 ではなく、画面の合計の差と一致する 6)。
     @Test func stoolAfterMealDepartsRatio() {
         #expect(
             departedBacteriaCount(
                 meals: [MealRecord(eatenDateTime: today(hours: 7), foodID: "food:mext-8-2023:06084", grams: 100)],
                 stools: [StoolRecord(passedDateTime: today(hours: 8), form: .banana)],
-                interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning) == 8)
+                interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning) == 6)
     }
 
-    /// 2 回のお通じは、1 回目の残り (菌ごとに 3.99 匹) からまた 30% が旅立ち、菌ごとに 2.793 匹 (一覧は 3 匹) になる。一覧の和の差の 24 − 12 = 12 匹。
+    /// 2 回のお通じは、1 回目の残り (菌ごとに 2.66 匹) からまた 30% が旅立ち、菌ごとに 1.862 匹 (一覧は 2 匹) になる。一覧の和の差の 24 − 12 = 12 匹。
     @Test func twoStoolsDepartFromWhatRemains() {
         #expect(
             departedBacteriaCount(

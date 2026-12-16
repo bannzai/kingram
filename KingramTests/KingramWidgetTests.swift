@@ -7,7 +7,7 @@ import WidgetKit
 
 /// Widget に描く中身 (菌の数・描く菌・置き方・出す文・タイムライン) と、記録を変えた時の描き直しの依頼のテスト。
 struct KingramWidgetTests {
-    /// 同梱のデータ。見本のごぼう 100 g が 4 つの菌に 5.7 匹ずつ届く (`CollectedBacteriaTests.burdockWithBundledMaster`)
+    /// 同梱のデータ。見本のごぼう 100 g が 6 つの菌に 3.8 匹ずつ届く (`CollectedBacteriaTests.burdockWithBundledMaster`)
     let master: Master
     /// 計算に効く値を、`documents/DIRECTION.md` の「調整値」の既定値にした調整値。同梱の Tuning.json を後で調整してもテストの期待値が変わらないよう、ここに書く
     let tuning = Tuning(
@@ -70,15 +70,17 @@ struct KingramWidgetTests {
                 .map { "\($0.bacterium.id)=\($0.count)" } == screenRows.map { "\($0.bacterium.id)=\($0.count)" })
     }
 
-    /// 今日のごぼう 100 g だけの日は、菌の画面と同じく 4 つの菌が 6 匹ずつで、腸には合計の 24 匹を描く。昨日の記録は混ざらない。
+    /// 今日のごぼう 100 g だけの日は、菌の画面と同じく 6 つの菌が 4 匹ずつで、腸には合計の 24 匹を描く。昨日の記録は混ざらない。
     @Test func burdockTodayDrawsTwentyFourBacteria() {
         let entry = kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: tuning)
         #expect(
             entry.rows.map { "\($0.bacterium.id)=\($0.count)" } == [
-                "bacterium:genus:bifidobacterium=6",
-                "bacterium:genus:lactobacillus=6",
-                "bacterium:genus:bacteroides=6",
-                "bacterium:genus:faecalibacterium=6",
+                "bacterium:genus:bifidobacterium=4",
+                "bacterium:genus:lactobacillus=4",
+                "bacterium:genus:ruminococcus=4",
+                "bacterium:genus:blautia=4",
+                "bacterium:genus:bacteroides=4",
+                "bacterium:genus:faecalibacterium=4",
             ])
         #expect(entry.drawnBacteria.count == 24)
         #expect(entry.hasMeal)

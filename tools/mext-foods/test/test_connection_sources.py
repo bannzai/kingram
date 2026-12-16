@@ -31,11 +31,11 @@ class ConnectionSourcesTests(unittest.TestCase):
         cls.table_nutrient_ids = set(cls.sources["tableRule"]["nutrientIDs"])
 
     def test_every_line_has_sources_and_every_sourced_line_is_drawn(self):
-        """成分表の決まりの線を除く Master.json の線と、出典の一覧の線が過不足なく一致することを確かめる。"""
-        # 成分表の決まりで引く線 (食材 → 難消化でんぷん・不溶性食物繊維) を除く全ての線が、出典の一覧と過不足なく一致する
-        drawn = {(source, target) for source, target in master_links(self.master) if target not in self.table_nutrient_ids}
+        """Master.json の線のうち出典の一覧に無いものが成分表の決まりの線 (食材 → 難消化でんぷん・不溶性食物繊維) だけで、
+        出典の一覧の線がどれも Master.json にあることを確かめる。決まりに当たらないのに手で残した食材 → 難消化でんぷんの線は、出典の一覧に書く"""
+        drawn = set(master_links(self.master))
         sourced = {(link["from"], link["to"]) for link in self.sources["links"]}
-        self.assertEqual(sorted(drawn - sourced), [], "出典の無い線がある")
+        self.assertEqual(sorted(line for line in drawn - sourced if line[1] not in self.table_nutrient_ids), [], "出典の無い線がある")
         self.assertEqual(sorted(sourced - drawn), [], "Master.json に無い線の出典がある")
 
     def test_sourced_lines_are_not_duplicated(self):
@@ -55,9 +55,11 @@ class ConnectionSourcesTests(unittest.TestCase):
                     )
 
     def test_every_source_has_url_title_and_quote(self):
-        """出典の 1 件ずつが URL・題・引用を持つことを確かめる。"""
+        """出典の 1 件ずつが URL・題・引用を持ち、出典の無い線は evidence が「出典なし」で始まることを確かめる。"""
         for link in [*self.sources["links"], self.sources["tableRule"]]:
-            self.assertTrue(link["sources"], f"{link.get('from')} → {link.get('to')} に出典が無い")
+            # 出典が見つからなかった線も owner の決定で残す (documents/DIRECTION.md の 2026-12-16 の行)。その時は理由を evidence に書く
+            if not link["sources"]:
+                self.assertTrue(link.get("evidence", "").startswith("出典なし"), f"{link.get('from')} → {link.get('to')} に出典が無い")
             for source in link["sources"]:
                 with self.subTest(link=f"{link.get('from')} → {link.get('to')}", title=source.get("title")):
                     # Phenol-Explorer (phenol-explorer.eu) は http でだけ配信しているため http も認める
@@ -67,7 +69,7 @@ class ConnectionSourcesTests(unittest.TestCase):
 
     def test_every_node_is_reachable_from_some_food(self):
         """栄養素・菌・代謝物・健康への作用のどれもが、いずれかの食材から線をたどって届くことを確かめる。"""
-        # 線を消したことで、どの食材からも届かなくなった要素を残さない
+        # どの食材からも届かない要素は、画面に出しても光らないため置かない
         reached = {food["id"] for food in self.master["foods"]}
         for source, target in master_links(self.master):
             if source in reached:

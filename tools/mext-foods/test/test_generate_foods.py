@@ -217,7 +217,7 @@ class WriteReplacingTests(unittest.TestCase):
 
 
 class CommonFoodWithTableLinksTests(unittest.TestCase):
-    """1 品ずつ選んだ食材の線の引き直し"""
+    """1 品ずつ選んだ食材に、成分表の決まりの線を足すこと"""
 
     BURDOCK = {
         "id": "food:mext-8-2023:06084",
@@ -228,15 +228,25 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         "isCommon": True,
     }
 
-    def test_hand_written_links_stay_first_and_table_links_are_redrawn(self):
-        """手で書いた線を前に残し、成分表の決まりの線を引き直すことを確かめる。"""
-        # 手で書いた難消化でんぷんは成分表の決まりに合わない (総量 5.7 g の 1 割未満) ため外れ、不溶性食物繊維が後ろに付く
+    def test_hand_written_links_stay_first_and_table_links_are_added(self):
+        """手で書いた線を前に残し、成分表の決まりの線を後ろに足すことを確かめる。"""
+        # 手で書いた難消化でんぷんは成分表の決まりに合わない (総量 5.7 g の 1 割未満) が、owner の決定 (2026-12-16) で消さずに残り、不溶性食物繊維が後ろに付く
         food = generate_foods.common_food_with_table_links(
             self.BURDOCK, {"FIB-": "5.7"}, fiber_row(FIBSOL="2.3", FIBINS="3.4", STARES="0.1")
         )
-        self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID])
+        self.assertEqual(food["nutrientIDs"], [generate_foods.RESISTANT_STARCH_ID, "nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID])
         self.assertEqual(food["role"], "grow")
         self.assertEqual(list(food), ["id", "name", "fiberGramsPer100g", "role", "nutrientIDs", "amountGuide", "isCommon"])
+
+    def test_table_link_already_written_is_not_added_twice(self):
+        """成分表の決まりに当たる線が手で書いてある時、同じ線を 2 本にしないことを確かめる。"""
+        # 境界: 決まりに当たる不溶性食物繊維が既に書いてある (前回の実行で足した) 食材を、もう一度通しても同じ結果になる
+        food = generate_foods.common_food_with_table_links(
+            {**self.BURDOCK, "nutrientIDs": ["nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID]},
+            {"FIB-": "5.7"},
+            fiber_row(FIBSOL="2.3", FIBINS="3.4"),
+        )
+        self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:inulin", generate_foods.INSOLUBLE_FIBER_ID])
 
     def test_food_without_any_link_loses_grow_role(self):
         """線が 1 本も無くなった食材から育菌の印が外れることを確かめる。"""
@@ -270,7 +280,7 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
     def test_food_missing_from_tables_keeps_only_hand_written_links(self):
         """成分表に行の無い食材は、手で書いた線だけを残すことを確かめる。"""
         food = generate_foods.common_food_with_table_links(self.BURDOCK, None, None)
-        self.assertEqual(food["nutrientIDs"], ["nutrient:kingram:inulin"])
+        self.assertEqual(food["nutrientIDs"], [generate_foods.RESISTANT_STARCH_ID, "nutrient:kingram:inulin"])
         self.assertEqual(food["role"], "grow")
 
 
@@ -389,18 +399,18 @@ class RealTablesTests(unittest.TestCase):
     def test_common_foods_have_table_links_by_the_rule(self):
         """1 品ずつ選んだ代表の食材の印と線が、成分表の値から決めた期待値と一致することを確かめる。"""
         # 1 品ずつ選んだ食材の線と印。成分表の値 (総量・水溶性・不溶性・難消化性でん粉) から手で決めた期待値で、
-        # 不溶性だけ (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・水溶性が多く線が無い (わかめ)・
-        # 食物繊維が 0 (卵)・補菌から育菌へ (みそ)・補菌は成分表の線を付けない (納豆) を並べる
+        # 決まりに合わない手書きの難消化でんぷんも残る (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・
+        # 水溶性が多く成分表の線が付かない (わかめ)・食物繊維が 0 (卵)・補菌は成分表の線を付けない (みそ・納豆) を並べる
         foods_by_id = {food["id"]: food for food in self.master["foods"]}
         for food_id, (role, links) in {
-            "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:01026": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:01170": ("grow", ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:02003": ("grow", ["nutrient:kingram:glucomannan", "nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:09041": (None, []),
+            "food:mext-8-2023:09041": ("grow", ["nutrient:kingram:alginate"]),
             "food:mext-8-2023:12004": (None, []),
-            "food:mext-8-2023:17045": ("grow", ["nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:17045": ("add", ["nutrient:kingram:live-lactic-acid-bacteria"]),
             "food:mext-8-2023:04046": ("add", ["nutrient:kingram:live-natto-bacteria"]),
         }.items():
             with self.subTest(id=food_id):

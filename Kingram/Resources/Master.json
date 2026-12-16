@@ -69,6 +69,8 @@
       "fiberGramsPer100g": 1.1,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:inulin",
+        "nutrient:kingram:resistant-starch",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
@@ -79,6 +81,7 @@
       "fiberGramsPer100g": 1.4,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:pectin",
         "nutrient:kingram:polyphenol",
         "nutrient:kingram:insoluble-fiber"
       ],
@@ -90,6 +93,7 @@
       "fiberGramsPer100g": 2.6,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:pectin",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
@@ -100,6 +104,7 @@
       "fiberGramsPer100g": 3.3,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:pectin",
         "nutrient:kingram:polyphenol",
         "nutrient:kingram:insoluble-fiber"
       ],
@@ -184,6 +189,7 @@
       "fiberGramsPer100g": 1.5,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
         "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
@@ -199,6 +205,7 @@
       "fiberGramsPer100g": 1.4,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
@@ -286,6 +293,7 @@
       "fiberGramsPer100g": 2.8,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:pectin",
         "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
@@ -436,6 +444,7 @@
       "fiberGramsPer100g": 5.0,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:pectin",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
@@ -481,6 +490,7 @@
       "fiberGramsPer100g": 2.3,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:resistant-starch",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
@@ -554,6 +564,7 @@
       "fiberGramsPer100g": 4.9,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:beta-glucan",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true
@@ -564,6 +575,7 @@
       "fiberGramsPer100g": 3.9,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:beta-glucan",
         "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
@@ -579,6 +591,7 @@
       "fiberGramsPer100g": 3.5,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:beta-glucan",
         "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
@@ -612,14 +625,20 @@
       "id": "food:mext-8-2023:09041",
       "name": "わかめ",
       "fiberGramsPer100g": 4.3,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:alginate"
+      ],
       "isCommon": true
     },
     {
       "id": "food:mext-8-2023:09051",
       "name": "ひじき",
       "fiberGramsPer100g": 3.7,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:alginate"
+      ],
       "isCommon": true
     },
     {
@@ -676,9 +695,9 @@
       "id": "food:mext-8-2023:17045",
       "name": "みそ",
       "fiberGramsPer100g": 4.9,
-      "role": "grow",
+      "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
+        "nutrient:kingram:live-lactic-acid-bacteria"
       ],
       "isCommon": true
     },
@@ -13171,15 +13190,34 @@
       "id": "nutrient:kingram:beta-glucan",
       "name": "βグルカン",
       "bacteriumIDs": [
-        "bacterium:genus:bacteroides"
+        "bacterium:genus:bacteroides",
+        "bacterium:genus:blautia"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:pectin",
+      "name": "ペクチン",
+      "bacteriumIDs": [
+        "bacterium:genus:bacteroides",
+        "bacterium:genus:faecalibacterium",
+        "bacterium:genus:eubacterium"
       ]
     },
     {
       "id": "nutrient:kingram:insoluble-fiber",
       "name": "不溶性食物繊維",
       "bacteriumIDs": [
+        "bacterium:genus:ruminococcus",
+        "bacterium:genus:blautia",
         "bacterium:genus:bacteroides",
         "bacterium:genus:lactobacillus"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:alginate",
+      "name": "アルギン酸",
+      "bacteriumIDs": [
+        "bacterium:genus:bacteroides"
       ]
     },
     {
@@ -13187,6 +13225,7 @@
       "name": "グルコマンナン",
       "bacteriumIDs": [
         "bacterium:genus:bifidobacterium",
+        "bacterium:genus:faecalibacterium",
         "bacterium:genus:lactobacillus",
         "bacterium:genus:bacteroides"
       ]
@@ -13203,7 +13242,8 @@
       "id": "nutrient:kingram:live-lactic-acid-bacteria",
       "name": "生きた乳酸菌",
       "bacteriumIDs": [
-        "bacterium:genus:lactobacillus"
+        "bacterium:genus:lactobacillus",
+        "bacterium:genus:bifidobacterium"
       ]
     },
     {
@@ -13232,7 +13272,8 @@
       "colorHex": "#C9577A",
       "shape": "rod",
       "metaboliteIDs": [
-        "metabolite:kingram:lactate"
+        "metabolite:kingram:lactate",
+        "metabolite:kingram:gaba"
       ]
     },
     {
@@ -13251,6 +13292,15 @@
       "shape": "rod",
       "metaboliteIDs": [
         "metabolite:kingram:butyrate"
+      ]
+    },
+    {
+      "id": "bacterium:genus:blautia",
+      "name": "ブラウティア",
+      "colorHex": "#6AA84F",
+      "shape": "coccus",
+      "metaboliteIDs": [
+        "metabolite:kingram:acetate"
       ]
     },
     {
@@ -13306,7 +13356,10 @@
     {
       "id": "metabolite:kingram:lactate",
       "name": "乳酸",
-      "effectIDs": []
+      "effectIDs": [
+        "effect:kingram:digestion",
+        "effect:kingram:bowel-movement"
+      ]
     },
     {
       "id": "metabolite:kingram:butyrate",
@@ -13340,6 +13393,13 @@
       "name": "ビタミンB群",
       "effectIDs": [
         "effect:kingram:vitamins"
+      ]
+    },
+    {
+      "id": "metabolite:kingram:gaba",
+      "name": "GABA",
+      "effectIDs": [
+        "effect:kingram:mind-and-brain"
       ]
     }
   ],
