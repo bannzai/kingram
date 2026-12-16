@@ -15,13 +15,18 @@ SOURCES_PATH = REPOSITORY_ROOT / "documents" / "connection-sources.json"
 
 
 def master_links(master: dict) -> list[tuple[str, str]]:
-    """Master.json の線 (元の ID, 先の ID) を、食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の段の順に返す"""
+    """Master.json の菌を増やす方向の線 (元の ID, 先の ID) を、食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の段の順に返す"""
     return [
         (node["id"], target)
         for section, key in [("foods", "nutrientIDs"), ("nutrients", "bacteriumIDs"), ("bacteria", "metaboliteIDs"), ("metabolites", "effectIDs")]
         for node in master[section]
         for target in node[key]
     ]
+
+
+def master_decrease_links(master: dict) -> list[tuple[str, str]]:
+    """Master.json の菌が減る方向の線 (食材の ID, 腸内細菌の ID) を、食材の並びの順に返す"""
+    return [(food["id"], target) for food in master["foods"] for target in food.get("decreasedBacteriumIDs", [])]
 
 
 class ConnectionSourcesTests(unittest.TestCase):
@@ -55,13 +60,32 @@ class ConnectionSourcesTests(unittest.TestCase):
         """Master.json の線のうち出典の一覧に無いものが、成分表の値に決まり (nutrient_ids) を当てて引ける食材 → 難消化でんぷん・不溶性食物繊維の線だけで、
         出典の一覧の線がどれも Master.json にあることを確かめる。決まりに当たらないのに手で残した線は、出典の一覧に書く"""
         drawn = set(master_links(self.master))
-        sourced = {(link["from"], link["to"]) for link in self.sources["links"]}
+        sourced = {(link["from"], link["to"]) for link in self.sources["links"] if link.get("direction") != "decrease"}
         self.assertEqual(sorted(line for line in drawn - sourced if line not in self.table_rule_lines), [], "出典の無い線がある")
         self.assertEqual(sorted(sourced - drawn), [], "Master.json に無い線の出典がある")
 
+    def test_every_decrease_line_has_sources_and_every_sourced_decrease_line_is_drawn(self):
+        """Master.json の菌が減る方向の線 (decreasedBacteriumIDs) が、どれも出典の一覧に direction が decrease の線としてあり、その逆も成り立つことを確かめる。
+        菌が減る方向の線は成分表の決まりで引かないため、全ての線に出典が要る"""
+        drawn = set(master_decrease_links(self.master))
+        sourced = {(link["from"], link["to"]) for link in self.sources["links"] if link.get("direction") == "decrease"}
+        self.assertNotEqual(drawn, set(), "菌が減る方向の線が 1 本も無い")
+        self.assertEqual(sorted(drawn - sourced), [], "出典の無い菌が減る方向の線がある")
+        self.assertEqual(sorted(sourced - drawn), [], "Master.json に無い菌が減る方向の線の出典がある")
+
+    def test_decrease_lines_point_to_bacteria_and_do_not_mark_food(self):
+        """菌が減る方向の線の先がどれも同梱のデータの腸内細菌で、線を持つ食材に育菌・補菌の印が付かないことを確かめる (菌を集める食材と取り違えないため)。"""
+        bacterium_ids = {bacterium["id"] for bacterium in self.master["bacteria"]}
+        for food in self.master["foods"]:
+            if not food.get("decreasedBacteriumIDs"):
+                continue
+            with self.subTest(food=food["id"]):
+                self.assertTrue(set(food["decreasedBacteriumIDs"]) <= bacterium_ids)
+                self.assertNotIn("role", food)
+
     def test_sourced_lines_are_not_duplicated(self):
         """出典の一覧に、同じ (元, 先) の線が 2 回書かれていないことを確かめる。"""
-        pairs = [(link["from"], link["to"]) for link in self.sources["links"]]
+        pairs = [(link["from"], link["to"], link.get("direction")) for link in self.sources["links"]]
         self.assertEqual(len(pairs), len(set(pairs)))
 
     def test_every_source_has_url_title_and_quote(self):
