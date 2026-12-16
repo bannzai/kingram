@@ -15,7 +15,7 @@ func gutPostRequest(
 }
 
 /// 腸内SNS の画面を開いた時と記録の後の先読みが、`day` の記録から AI に頼む依頼を作る。
-/// 2 つが同じ記録から同じ依頼を作るため (同じ依頼の受け取りは `GutSNSTimeline.load(source:request:)` で 1 回にまとまる)、作り方をこの関数だけに置く。
+/// 2 つが同じ記録から同じ依頼を作るため (同じ依頼の受け取りは `GutSNSTimeline.load(source:request:requestDay:isPulled:)` で 1 回にまとまる)、作り方をこの関数だけに置く。
 /// 同梱のデータを読めていない時 (`master` が nil) は、記録の画面と同じ同梱のデータ (`recordScreenMaster`) を使う
 func gutSNSPostRequest(
     meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], day: DateInterval, master: Master?, tuning: Tuning

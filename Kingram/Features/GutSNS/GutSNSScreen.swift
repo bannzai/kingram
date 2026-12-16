@@ -155,10 +155,11 @@ struct GutSNSScreen: View {
     private func load(isPulled: Bool) async {
         switch selectedFeed {
         case .mine:
+            let today = dayInterval(date: .now, calendar: .current)
             await timeline.load(
                 source: gutPostSource,
-                request: gutSNSPostRequest(
-                    meals: meals, walks: walks, stools: stools, day: dayInterval(date: .now, calendar: .current), master: master, tuning: tuningStore.tuning),
+                request: gutSNSPostRequest(meals: meals, walks: walks, stools: stools, day: today, master: master, tuning: tuningStore.tuning),
+                requestDay: today,
                 isPulled: isPulled)
         case .following:
             if let server {
