@@ -2,8 +2,12 @@
 リポジトリの直下から python3 -m unittest discover -s tools/mext-foods/test で動かす。"""
 
 import json
+import sys
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import generate_foods  # noqa: E402
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 MASTER_PATH = REPOSITORY_ROOT / "Kingram" / "Resources" / "Master.json"
@@ -28,31 +32,37 @@ class ConnectionSourcesTests(unittest.TestCase):
         """Master.json と出典の一覧を 1 回だけ読む"""
         cls.master = json.loads(MASTER_PATH.read_text(encoding="utf-8"))
         cls.sources = json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
-        cls.table_nutrient_ids = set(cls.sources["tableRule"]["nutrientIDs"])
+        total_by_number = {
+            row["number"]: generate_foods.parse_amount(row["FIB-"]).value
+            for row in generate_foods.food_rows_by_identifier(generate_foods.read_first_sheet_rows(generate_foods.STANDARD_TABLE_PATH), ["FIB-"])
+        }
+        fiber_by_number = {
+            row["number"]: row
+            for row in generate_foods.food_rows_by_identifier(
+                generate_foods.read_first_sheet_rows(generate_foods.FIBER_TABLE_PATH), ["FIBSOL", "FIBINS", "FIB-SDFS", "FIB-SDFP", "FIB-IDF", "STARES"]
+            )
+        }
+        # 成分表の決まり (nutrient_ids) が引く食材 → 栄養素の線。出典の一覧には書かず、tableRule の出典で確かめる
+        cls.table_rule_lines = {
+            (food["id"], link)
+            for food in cls.master["foods"]
+            for number in [food["id"].removeprefix(generate_foods.FOOD_ID_PREFIX)]
+            if total_by_number.get(number) is not None and total_by_number[number] > 0
+            for link in generate_foods.nutrient_ids(fiber_by_number.get(number), total_by_number[number])
+        }
 
     def test_every_line_has_sources_and_every_sourced_line_is_drawn(self):
-        """Master.json の線のうち出典の一覧に無いものが成分表の決まりの線 (食材 → 難消化でんぷん・不溶性食物繊維) だけで、
-        出典の一覧の線がどれも Master.json にあることを確かめる。決まりに当たらないのに手で残した食材 → 難消化でんぷんの線は、出典の一覧に書く"""
+        """Master.json の線のうち出典の一覧に無いものが、成分表の値に決まり (nutrient_ids) を当てて引ける食材 → 難消化でんぷん・不溶性食物繊維の線だけで、
+        出典の一覧の線がどれも Master.json にあることを確かめる。決まりに当たらないのに手で残した線は、出典の一覧に書く"""
         drawn = set(master_links(self.master))
         sourced = {(link["from"], link["to"]) for link in self.sources["links"]}
-        self.assertEqual(sorted(line for line in drawn - sourced if line[1] not in self.table_nutrient_ids), [], "出典の無い線がある")
+        self.assertEqual(sorted(line for line in drawn - sourced if line not in self.table_rule_lines), [], "出典の無い線がある")
         self.assertEqual(sorted(sourced - drawn), [], "Master.json に無い線の出典がある")
 
     def test_sourced_lines_are_not_duplicated(self):
         """出典の一覧に、同じ (元, 先) の線が 2 回書かれていないことを確かめる。"""
         pairs = [(link["from"], link["to"]) for link in self.sources["links"]]
         self.assertEqual(len(pairs), len(set(pairs)))
-
-    def test_table_rule_lines_start_from_foods_only(self):
-        """成分表の決まりの栄養素から菌への線は、出典の一覧の線と一致することを確かめる。"""
-        # 似ているが出典の一覧で確かめる側: 成分表の決まりの栄養素から菌への線は、決まりでなく出典で確かめる
-        for nutrient in self.master["nutrients"]:
-            if nutrient["id"] in self.table_nutrient_ids:
-                with self.subTest(id=nutrient["id"]):
-                    self.assertEqual(
-                        sorted({link["to"] for link in self.sources["links"] if link["from"] == nutrient["id"]}),
-                        sorted(nutrient["bacteriumIDs"]),
-                    )
 
     def test_every_source_has_url_title_and_quote(self):
         """出典の 1 件ずつが URL・題・引用を持ち、出典の無い線は evidence が「出典なし」で始まることを確かめる。"""

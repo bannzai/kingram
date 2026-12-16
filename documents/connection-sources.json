@@ -33,7 +33,7 @@
           "pmcid": "PMC9311675",
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9311675/",
           "studyType": "food-composition",
-          "quote": "Besides, the order of inulin content in DBR was U-120 (42.89% of g-DBR) &gt; U-40 (40.42% of g-DBR) &gt; S-120 (36.49% of g-DBR), but with an insignificant difference."
+          "quote": "Besides, the order of inulin content in DBR was U-120 (42.89% of g-DBR) > U-40 (40.42% of g-DBR) > S-120 (36.49% of g-DBR), but with an insignificant difference."
         }
       ]
     },
@@ -126,17 +126,8 @@
     {
       "from": "food:mext-8-2023:07107",
       "to": "nutrient:kingram:resistant-starch",
-      "evidence": "成分表の決まり (tableRule) には当たらない線 (owner の決定で残した)。成分表に難消化性でん粉の値が無い (未測定)。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
-      "sources": [
-        {
-          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
-          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
-          "year": 2023,
-          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
-          "studyType": "food-composition",
-          "quote": "バナナ　生: STARES (難消化性でん粉) は - (未測定)"
-        }
-      ]
+      "evidence": "出典なし (owner の決定で残した)。成分表の決まり (tableRule) には当たらない線。成分表の値は「バナナ　生: STARES (難消化性でん粉) は - (未測定)」。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
+      "sources": []
     },
     {
       "from": "food:mext-8-2023:07148",
@@ -304,32 +295,14 @@
     {
       "from": "food:mext-8-2023:01088",
       "to": "nutrient:kingram:resistant-starch",
-      "evidence": "成分表の決まり (tableRule) には当たらない線 (owner の決定で残した)。成分表の難消化性でん粉は食物繊維総量の 1 割に届かない。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
-      "sources": [
-        {
-          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
-          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
-          "year": 2023,
-          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
-          "studyType": "food-composition",
-          "quote": "こめ　［水稲めし］　精白米　うるち米: STARES (難消化性でん粉) は 0.1 g、食物繊維総量は 1.5 g (第2章)"
-        }
-      ]
+      "evidence": "出典なし (owner の決定で残した)。成分表の決まり (tableRule) には当たらない線。成分表の値は「こめ　［水稲めし］　精白米　うるち米: STARES (難消化性でん粉) は 0.1 g、食物繊維総量は 1.5 g (第2章)」。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
+      "sources": []
     },
     {
       "from": "food:mext-8-2023:01085",
       "to": "nutrient:kingram:resistant-starch",
-      "evidence": "成分表の決まり (tableRule) には当たらない線 (owner の決定で残した)。成分表に難消化性でん粉の値が無い (未測定)。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
-      "sources": [
-        {
-          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
-          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
-          "year": 2023,
-          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
-          "studyType": "food-composition",
-          "quote": "こめ　［水稲めし］　玄米: STARES (難消化性でん粉) は - (未測定)"
-        }
-      ]
+      "evidence": "出典なし (owner の決定で残した)。成分表の決まり (tableRule) には当たらない線。成分表の値は「こめ　［水稲めし］　玄米: STARES (難消化性でん粉) は - (未測定)」。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
+      "sources": []
     },
     {
       "from": "food:mext-8-2023:06214",
@@ -372,17 +345,8 @@
     {
       "from": "food:mext-8-2023:02007",
       "to": "nutrient:kingram:resistant-starch",
-      "evidence": "成分表の決まり (tableRule) には当たらない線 (owner の決定で残した)。成分表に難消化性でん粉の値が無い (未測定)。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
-      "sources": [
-        {
-          "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
-          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
-          "year": 2023,
-          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_14.xlsx",
-          "studyType": "food-composition",
-          "quote": "＜いも類＞　（さつまいも類）　さつまいも　塊根　皮なし　蒸し: STARES (難消化性でん粉) は - (未測定)"
-        }
-      ]
+      "evidence": "出典なし (owner の決定で残した)。成分表の決まり (tableRule) には当たらない線。成分表の値は「＜いも類＞　（さつまいも類）　さつまいも　塊根　皮なし　蒸し: STARES (難消化性でん粉) は - (未測定)」。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
+      "sources": []
     },
     {
       "from": "food:mext-8-2023:02003",
@@ -695,7 +659,7 @@
     {
       "from": "nutrient:kingram:inulin",
       "to": "bacterium:genus:faecalibacterium",
-      "evidence": "アプリには無い線 (追加の候補)。12 人の介入試験でイヌリン 10 g/日により F. prausnitzii が増え、ヒトの試験の系統的総説も同じ結論。",
+      "evidence": "12 人の介入試験でイヌリン 10 g/日により F. prausnitzii が増え、ヒトの試験の系統的総説も同じ結論。",
       "sources": [
         {
           "title": "Effect of inulin on the human gut microbiota: stimulation of Bifidobacterium adolescentis and Faecalibacterium prausnitzii",
@@ -816,7 +780,7 @@
     {
       "from": "nutrient:kingram:resistant-starch",
       "to": "bacterium:genus:faecalibacterium",
-      "evidence": "今のアプリには無い線。7 試験 248 人のメタ解析で Faecalibacterium が増えた。ただし RS3 の試験 (Walker 2011) では F. prausnitzii に有意な変化はなかった。",
+      "evidence": "7 試験 248 人のメタ解析で Faecalibacterium が増えた。ただし RS3 の試験 (Walker 2011) では F. prausnitzii に有意な変化はなかった。",
       "sources": [
         {
           "title": "Meta-analysis reveals gut microbiome and functional pathway alterations in response to resistant starch",
@@ -1153,7 +1117,7 @@
     {
       "from": "nutrient:kingram:glucomannan",
       "to": "bacterium:genus:lactobacillus",
-      "evidence": "アプリには無い線 (追加の候補)。上の小さな試験で便の乳酸菌の濃度と排出量が増え、便秘の運動選手の二重盲検 RCT でも Lactobacillus の割合が増えた。",
+      "evidence": "上の小さな試験で便の乳酸菌の濃度と排出量が増え、便秘の運動選手の二重盲検 RCT でも Lactobacillus の割合が増えた。",
       "sources": [
         {
           "title": "Konjac acts as a natural laxative by increasing stool bulk and improving colonic ecology in healthy adults",
@@ -1182,7 +1146,7 @@
     {
       "from": "nutrient:kingram:glucomannan",
       "to": "bacterium:genus:bacteroides",
-      "evidence": "アプリには無い線 (追加の候補)。便秘の運動選手の二重盲検 RCT 1 本で Bacteroides の割合が増えた。1 本だけ。",
+      "evidence": "便秘の運動選手の二重盲検 RCT 1 本で Bacteroides の割合が増えた。1 本だけ。",
       "sources": [
         {
           "title": "Effects of konjac glucomannan on gastrointestinal symptoms and gut microbiota in athletes with functional constipation: a double-blind randomized controlled trial",
@@ -1230,7 +1194,7 @@
     {
       "from": "nutrient:kingram:polyphenol",
       "to": "bacterium:genus:bifidobacterium",
-      "evidence": "アプリには無い線 (追加の候補)。同じ系統的総説で、ビフィズス菌は 22 試験のうち 18 試験で増え、アッカーマンシアより一貫している。",
+      "evidence": "同じ系統的総説で、ビフィズス菌は 22 試験のうち 18 試験で増え、アッカーマンシアより一貫している。",
       "sources": [
         {
           "title": "Effects of Polyphenol Supplementation on Gut Microbiota Composition and Fecal Short-Chain Fatty Acids: A Systematic Review and Meta-Analysis of Randomized Controlled Trials",
@@ -1249,7 +1213,7 @@
     {
       "from": "nutrient:kingram:live-lactic-acid-bacteria",
       "to": "bacterium:genus:lactobacillus",
-      "evidence": "BB-12 と LA-5 入りヨーグルトの RCT で、便の LA-5 と生きた乳酸菌の数が増えた。ただし市販品によっては乳酸菌が便から見つからなかった報告もあり (Prilassnig 2007、PMID 17721765、tmp/papers/pmid-17721765.txt)、菌株と製品による。",
+      "evidence": "BB-12 と LA-5 入りヨーグルトの RCT で、便の LA-5 と生きた乳酸菌の数が増えた。ただし市販品によっては乳酸菌が便から見つからなかった報告もあり (Prilassnig 2007、PMID 17721765)、菌株と製品による。",
       "sources": [
         {
           "title": "Impact of Bifidobacterium animalis subsp. lactis BB-12 and, Lactobacillus acidophilus LA-5-containing yoghurt, on fecal bacterial counts of healthy adults",
@@ -1469,7 +1433,8 @@
           "studyType": "human-intervention",
           "quote": "The major fermentation products of R. bromii are acetate, H 2 , and CO 2 , but not butyrate ( 35 ), so there must be cross-feeding of a butyrogenic microbe."
         }
-      ]
+      ],
+      "evidence": ""
     },
     {
       "from": "bacterium:genus:eubacterium",

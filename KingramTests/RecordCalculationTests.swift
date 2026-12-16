@@ -75,7 +75,7 @@ struct RecordCalculationTests {
 
     // MARK: - 集まる菌と数
 
-    /// 量の無いごぼうは、たどれる 4 つの菌に調整値の 1 匹ずつを、線の順に出す。
+    /// 量の無いごぼうは、たどれる 6 つの菌に調整値の 1 匹ずつを、線の順に出す。
     @Test func burdockWithoutGramsShowsOneOfEachBacterium() {
         #expect(
             displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: nil), master: master, tuning: tuning).map { "\($0.bacterium.id) \($0.count)" }

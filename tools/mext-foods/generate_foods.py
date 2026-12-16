@@ -5,8 +5,8 @@
     python3 tools/mext-foods/generate_foods.py          # Master.json と excluded-foods.tsv を書き直す
     python3 tools/mext-foods/generate_foods.py --check  # 書き直した結果が今のファイルと違えば exit 1
 
-Master.json の食材のうち `isCommon` が true のもの (1 品ずつ選んで入れた食材) は、成分表の値から決める線 (不溶性食物繊維・難消化でんぷん) と
-育菌の印だけを書き直して残し、ほかの食材を作り直す。
+Master.json の食材のうち `isCommon` が true のもの (1 品ずつ選んで入れた食材) は、手で書いた線を残したまま成分表の値から決める線
+(不溶性食物繊維・難消化でんぷん) を足し、育菌の印を付け直して残す (補菌の食材は成分表の線を外す)。ほかの食材は作り直す。
 食材以外の段 (栄養素・菌・代謝物・作用) は読んだまま書き戻す。何回実行しても同じファイルになる。
 入れる食品と栄養素への線の決まりは tools/mext-foods/README.md。Python の標準ライブラリだけで動く。
 """
