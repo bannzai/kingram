@@ -319,8 +319,7 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
 
     def test_food_without_decrease_links_gets_no_decrease_key(self):
         """菌が減る方向の線を持たない食材 (ごぼう) に、空の decreasedBacteriumIDs を足さないことを確かめる。"""
-        food = generate_foods.common_food_with_table_links(self.BURDOCK, {"FIB-": "5.7"}, fiber_row(FIBSOL="2.3", FIBINS="3.4"))
-        self.assertNotIn("decreasedBacteriumIDs", food)
+        self.assertNotIn("decreasedBacteriumIDs", generate_foods.common_food_with_table_links(self.BURDOCK, {"FIB-": "5.7"}, fiber_row(FIBSOL="2.3", FIBINS="3.4")))
 
     def test_add_food_keeps_hand_written_links_and_role(self):
         """補菌の食材に成分表の決まりの線を付けず、印と手で書いた線を残すことを確かめる。"""

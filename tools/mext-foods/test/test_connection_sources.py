@@ -84,7 +84,7 @@ class ConnectionSourcesTests(unittest.TestCase):
                 self.assertNotIn("role", food)
 
     def test_sourced_lines_are_not_duplicated(self):
-        """出典の一覧に、同じ (元, 先) の線が 2 回書かれていないことを確かめる。"""
+        """出典の一覧に、同じ (元, 先, 向き) の線が 2 回書かれていないことを確かめる。向きが違えば同じ (元, 先) を書いてよい。"""
         pairs = [(link["from"], link["to"], link.get("direction")) for link in self.sources["links"]]
         self.assertEqual(len(pairs), len(set(pairs)))
 

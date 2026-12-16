@@ -112,8 +112,8 @@ struct ConnectionScreen: View {
                 )
                 if let selectedFood {
                     fiberCard(food: selectedFood)
-                    if let decreasedBacteriumIDs = selectedFood.decreasedBacteriumIDs, !decreasedBacteriumIDs.isEmpty {
-                        decreaseCard(decreasedBacteriumIDs: decreasedBacteriumIDs)
+                    if !decreasedBacteria(food: selectedFood, master: master).isEmpty {
+                        decreaseCard(bacteria: decreasedBacteria(food: selectedFood, master: master))
                     }
                 }
             }
@@ -251,15 +251,15 @@ struct ConnectionScreen: View {
                             continue
                         }
                         // 線の太さと色は見本の `renderChain` (光る線 2.2px の緑・光らない線 1px の薄い灰) に合わせた
-                        context.stroke(connectionLinePath(from: from, to: to), with: .color(line.isLit ? Palette.green : Palette.connectionDimmed), lineWidth: line.isLit ? 2.2 : 1)
+                        context.stroke(connectionLinePath(upperNodeFrame: from, lowerNodeFrame: to), with: .color(line.isLit ? Palette.green : Palette.connectionDimmed), lineWidth: line.isLit ? 2.2 : 1)
                     }
                     // 菌が減る方向の線は増える方向の線の上に重ねる (光る緑の線の下に隠れて見えなくならないため)
                     for line in drawnConnectionDecreaseLines(master: master, shownFoodIDs: shownFoodIDs) {
                         guard let from = frames[line.from], let to = frames[line.to] else {
                             continue
                         }
-                        // 太さは光る線 (2.2) より細く光らない線 (1) より太くし、破線の刻み 5・4 は 22px の要素の間で途切れが 2 回以上見える長さにした
-                        context.stroke(connectionLinePath(from: from, to: to), with: .color(Palette.connectionDecrease), style: StrokeStyle(lineWidth: 1.6, dash: [5, 4]))
+                        // 太さは光る線 (2.2) より細く光らない線 (1) より太くした
+                        context.stroke(connectionLinePath(upperNodeFrame: from, lowerNodeFrame: to), with: .color(Palette.connectionDecrease), style: StrokeStyle(lineWidth: 1.6, dash: Self.decreaseDash))
                     }
                 }
             }
@@ -280,24 +280,54 @@ struct ConnectionScreen: View {
         }
     }
 
-    /// 段の要素 1 つ。光っている時は段の色で塗り、光っていない時は白地に薄い枠で、全体を不透明度 `dimmedOpacity` で薄くして出す。線を描くために位置を `ConnectionNodeBoundsKey` で渡す。
-    /// 光っていない要素のうち、菌が減る方向の線の先 (`isDecreased`) は、薄くせず減る方向の色の破線の枠と文字で出す。
+    /// 菌が減る方向の線と、その先の腸内細菌の枠の破線の刻み。線とその先の菌が同じ印だと分かるよう両方で使う。
+    /// 5・4 は 22px の要素の間で途切れが 2 回以上見える長さにした
+    private static let decreaseDash: [CGFloat] = [5, 4]
+
+    /// 段の要素 1 つ。見え方は `connectionNodeAppearance` で決め、光っている時は段の色で塗り、菌が減る方向の線の先は減る方向の色の破線の枠と文字で出し、
+    /// どちらでもない時は白地に薄い枠で、全体を不透明度 `dimmedOpacity` で薄くして出す。線を描くために位置を `ConnectionNodeBoundsKey` で渡す。
     /// `isDecreased` の既定の false は、菌が減る方向の線の先になるのが腸内細菌の段だけで、ほかの段は渡さないため
     private func node(id: String, name: String, color: Color, isLit: Bool, dimmedOpacity: Double, isDecreased: Bool = false) -> some View {
         // 文字の大きさと要素の高さは見本の `renderChain` (文字 10.5px・高さ 22px の角丸) に合わせ、左右の余白は 4 の刻みに寄せた
         Text(name)
             .font(.system(size: 10.5, weight: isLit ? .bold : .regular))
-            .foregroundStyle(isLit ? Color.white : isDecreased ? Palette.connectionDecrease : Color.secondary)
+            .foregroundStyle(nodeTextColor(appearance: connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased)))
             .lineLimit(1)
             .padding(.horizontal, 8)
             .frame(height: 22)
             .background(Capsule().fill(isLit ? color : Color(.secondarySystemGroupedBackground)))
-            // 破線の刻みは菌が減る方向の線 (5・4) と同じにし、線とその先の菌が同じ印だと分かるようにした
-            .overlay(Capsule().stroke(isLit ? color : isDecreased ? Palette.connectionDecrease : Palette.connectionDimmed, style: StrokeStyle(lineWidth: 1, dash: !isLit && isDecreased ? [5, 4] : [])))
-            .opacity(isLit || isDecreased ? 1 : dimmedOpacity)
+            .overlay(nodeBorder(appearance: connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased), tierColor: color))
+            .opacity(connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased) == .dimmed ? dimmedOpacity : 1)
             .anchorPreference(key: ConnectionNodeBoundsKey.self, value: .bounds) { [id: $0] }
             .accessibilityIdentifier("connection_node_\(id)")
-            .accessibilityValue(isLit ? "光っている" : isDecreased ? "減る方向" : "薄い")
+            .accessibilityValue(nodeAccessibilityValue(appearance: connectionNodeAppearance(isLit: isLit, isDecreased: isDecreased)))
+    }
+
+    /// 段の要素の見え方 `appearance` ごとの文字の色。
+    private func nodeTextColor(appearance: ConnectionNodeAppearance) -> Color {
+        switch appearance {
+        case .lit: Color.white
+        case .decreased: Palette.connectionDecrease
+        case .dimmed: Color.secondary
+        }
+    }
+
+    /// 段の要素の見え方 `appearance` ごとの枠。光っている時は段の色 `tierColor`、菌が減る方向の線の先は減る方向の色の破線にする。
+    private func nodeBorder(appearance: ConnectionNodeAppearance, tierColor: Color) -> some View {
+        switch appearance {
+        case .lit: Capsule().stroke(tierColor, style: StrokeStyle(lineWidth: 1))
+        case .decreased: Capsule().stroke(Palette.connectionDecrease, style: StrokeStyle(lineWidth: 1, dash: Self.decreaseDash))
+        case .dimmed: Capsule().stroke(Palette.connectionDimmed, style: StrokeStyle(lineWidth: 1))
+        }
+    }
+
+    /// 段の要素の見え方 `appearance` ごとの読み上げの値。UI テストもこの値で見え方を確かめる。
+    private func nodeAccessibilityValue(appearance: ConnectionNodeAppearance) -> String {
+        switch appearance {
+        case .lit: "光っている"
+        case .decreased: "減る方向"
+        case .dimmed: "薄い"
+        }
     }
 
     /// 選んでいる食材の可食部 100 g あたりの食物繊維の量のカード。
@@ -341,15 +371,15 @@ struct ConnectionScreen: View {
         .accessibilityIdentifier("connection_fiber_card")
     }
 
-    /// 選んでいる食材の菌が減る方向の線の先の腸内細菌 `decreasedBacteriumIDs` を、研究で報告された一般的な傾向として紹介するカード。
+    /// 選んでいる食材の菌が減る方向の線の先の腸内細菌 `bacteria` を、研究で報告された一般的な傾向として紹介するカード。
     /// 利用者本人の腸がどうなるかは書かず、菌の個数も出さない (issue #123・#121。リポジトリの CLAUDE.md の「判断の根拠」の表現の制約)
-    private func decreaseCard(decreasedBacteriumIDs: [Bacterium.ID]) -> some View {
+    private func decreaseCard(bacteria: [Bacterium]) -> some View {
         // 文字の大きさ・余白・角丸は食物繊維のカード (`fiberCard`) にそろえた
         VStack(alignment: .leading, spacing: 4) {
             Text("菌が減る方向の報告")
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Palette.connectionDecrease)
-            Text(master.bacteria.filter { decreasedBacteriumIDs.contains($0.id) }.map(\.name).joined(separator: "・"))
+            Text(bacteria.map(\.name).joined(separator: "・"))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color.primary)
             Text("研究では この食べ物を多く含む食事のあとに これらの菌が減ったと報告されています")
@@ -365,14 +395,14 @@ struct ConnectionScreen: View {
     }
 }
 
-/// つながりの画面の段の間の線の形を返す。上の段の要素の枠 `from` の下の辺の真ん中から、下の段の要素の枠 `to` の上の辺の真ん中へ、縦に膨らむ曲線で結ぶ。
-func connectionLinePath(from: CGRect, to: CGRect) -> Path {
+/// つながりの画面の段の間の線の形を返す。上の段の要素の枠 `upperNodeFrame` の下の辺の真ん中から、下の段の要素の枠 `lowerNodeFrame` の上の辺の真ん中へ、縦に膨らむ曲線で結ぶ。
+func connectionLinePath(upperNodeFrame: CGRect, lowerNodeFrame: CGRect) -> Path {
     var path = Path()
-    path.move(to: CGPoint(x: from.midX, y: from.maxY))
+    path.move(to: CGPoint(x: upperNodeFrame.midX, y: upperNodeFrame.maxY))
     path.addCurve(
-        to: CGPoint(x: to.midX, y: to.minY),
-        control1: CGPoint(x: from.midX, y: (from.maxY + to.minY) / 2),
-        control2: CGPoint(x: to.midX, y: (from.maxY + to.minY) / 2)
+        to: CGPoint(x: lowerNodeFrame.midX, y: lowerNodeFrame.minY),
+        control1: CGPoint(x: upperNodeFrame.midX, y: (upperNodeFrame.maxY + lowerNodeFrame.minY) / 2),
+        control2: CGPoint(x: lowerNodeFrame.midX, y: (upperNodeFrame.maxY + lowerNodeFrame.minY) / 2)
     )
     return path
 }
