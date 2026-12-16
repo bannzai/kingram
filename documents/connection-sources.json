@@ -952,7 +952,7 @@
     {
       "from": "nutrient:kingram:soluble-fiber",
       "to": "bacterium:genus:bifidobacterium",
-      "evidence": "健康な成人の食物繊維の介入試験のメタ解析。ビフィズス菌が増えたのは、水溶性の食物繊維のフルクタンとガラクトオリゴ糖で特に大きかった。",
+      "evidence": "健康な成人の食物繊維の介入試験のメタ解析で、ビフィズス菌は対照より増え、増え方は水溶性の食物繊維のフルクタンとガラクトオリゴ糖で特に大きかった。",
       "sources": [
         {
           "title": "Dietary fiber intervention on gut microbiota composition in healthy adults: a systematic review and meta-analysis",
@@ -970,7 +970,7 @@
     {
       "from": "nutrient:kingram:soluble-fiber",
       "to": "bacterium:genus:lactobacillus",
-      "evidence": "健康な成人の食物繊維の介入試験のメタ解析。乳酸菌が増えたのは、水溶性の食物繊維のフルクタンとガラクトオリゴ糖で特に大きかった。",
+      "evidence": "健康な成人の食物繊維の介入試験のメタ解析で、乳酸菌は対照より増え、増え方は水溶性の食物繊維のフルクタンとガラクトオリゴ糖で特に大きかった。",
       "sources": [
         {
           "title": "Dietary fiber intervention on gut microbiota composition in healthy adults: a systematic review and meta-analysis",
@@ -1088,7 +1088,7 @@
     {
       "from": "nutrient:kingram:alginate",
       "to": "bacterium:genus:bacteroides",
-      "evidence": "アルギン酸の多い昆布の粉を 12 週間食べた日本人の成人の試験で、便のバクテロイデスが増えた。ほかの 2 つはヒト便の試験管の発酵とヒト由来の菌株の研究。",
+      "evidence": "アルギン酸の多い昆布の粉を 12 週間食べた日本人の成人の試験で便のバクテロイデスが増え (昆布全体を食べた間接の結果)、アルギン酸そのものでの結果はヒト便の試験管の発酵とヒト由来の菌株の研究にある。",
       "sources": [
         {
           "title": "Fermentation of Alginate and Its Oligosaccharides by the Human Gut Microbiota: Structure-Property Relationships and New Findings Focusing on Bacteroides xylanisolvens",
