@@ -1,11 +1,12 @@
 {
-  "about": "同梱のデータ (Kingram/Resources/Master.json) のつながりの線の出典。issue https://github.com/bannzai/kingram/issues/123 で、agent が論文・資料を開いて、線の内容が書いてある箇所を quote に写した。食材 -> 不溶性食物繊維・難消化でんぷん の線は tableRule の規則で成分表の値から引く。裏付けの強さ (研究の種類、ヒトの試験で変わらなかった、出典なし等) は線ごとの evidence に書き、弱い線も owner の決定で残す (documents/DIRECTION.md の 2026-12-16 の行)",
+  "about": "同梱のデータ (Kingram/Resources/Master.json) のつながりの線の出典。issue https://github.com/bannzai/kingram/issues/123 で、agent が論文・資料を開いて、線の内容が書いてある箇所を quote に写した。食材 -> 不溶性食物繊維・水溶性食物繊維・難消化でんぷん の線は tableRule の規則で成分表の値から引く。裏付けの強さ (研究の種類、ヒトの試験で変わらなかった、出典なし等) は線ごとの evidence に書き、弱い線も owner の決定で残す (documents/DIRECTION.md の 2026-12-16 の行)",
   "tableRule": {
     "nutrientIDs": [
       "nutrient:kingram:resistant-starch",
-      "nutrient:kingram:insoluble-fiber"
+      "nutrient:kingram:insoluble-fiber",
+      "nutrient:kingram:soluble-fiber"
     ],
-    "rule": "tools/mext-foods/generate_foods.py の nutrient_ids。難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で 0 より多い",
+    "rule": "tools/mext-foods/generate_foods.py の nutrient_ids。難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で 0 より多い。水溶性食物繊維: 水溶性が水溶性と不溶性の和の 3 割以上で 0 より多い。水溶性と不溶性を分けて測っていない食品には不溶性と水溶性の線を引かない",
     "sources": [
       {
         "title": "日本食品標準成分表 (八訂) 増補 2023 年 炭水化物成分表編 別表1 食物繊維成分表",
@@ -950,6 +951,42 @@
       ]
     },
     {
+      "from": "nutrient:kingram:soluble-fiber",
+      "to": "bacterium:genus:bifidobacterium",
+      "evidence": "健康な成人の食物繊維の介入試験のメタ解析で、ビフィズス菌は対照より増え、増え方は水溶性の食物繊維のフルクタンとガラクトオリゴ糖で特に大きかった。",
+      "sources": [
+        {
+          "title": "Dietary fiber intervention on gut microbiota composition in healthy adults: a systematic review and meta-analysis",
+          "authors": "So D et al.",
+          "year": 2018,
+          "journal": "Am J Clin Nutr",
+          "doi": "10.1093/ajcn/nqy041",
+          "pmid": "29757343",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29757343/",
+          "studyType": "meta-analysis",
+          "quote": "Dietary fiber intervention, particularly involving fructans and galacto-oligosaccharides, leads to higher fecal abundance of Bifidobacterium and Lactobacillus spp. but does not affect α-diversity."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:soluble-fiber",
+      "to": "bacterium:genus:lactobacillus",
+      "evidence": "健康な成人の食物繊維の介入試験のメタ解析で、乳酸菌は対照より増え、増え方は水溶性の食物繊維のフルクタンとガラクトオリゴ糖で特に大きかった。",
+      "sources": [
+        {
+          "title": "Dietary fiber intervention on gut microbiota composition in healthy adults: a systematic review and meta-analysis",
+          "authors": "So D et al.",
+          "year": 2018,
+          "journal": "Am J Clin Nutr",
+          "doi": "10.1093/ajcn/nqy041",
+          "pmid": "29757343",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29757343/",
+          "studyType": "meta-analysis",
+          "quote": "Dietary fiber intervention, particularly involving fructans and galacto-oligosaccharides, leads to higher fecal abundance of Bifidobacterium and Lactobacillus spp. but does not affect α-diversity."
+        }
+      ]
+    },
+    {
       "from": "nutrient:kingram:insoluble-fiber",
       "to": "bacterium:genus:ruminococcus",
       "evidence": "裏付けの取れなかった線 (owner の決定で残した)。小麦ふすまを足した食事 (NSP 食) の厳密な管理の介入 (14 人) で、R. bromii の仲間は普段の食事 6.5% に対し 3.8% で増えず、難消化性でんぷんの食事でだけ 17% に増えた。同じ試験の別の解析でも、ふすまの食事で Ruminococcaceae は減った。今のアプリの線はヒトでは裏付けられず、ルミノコッカスにつながるのは難消化性でんぷんの方。",
@@ -1052,7 +1089,7 @@
     {
       "from": "nutrient:kingram:alginate",
       "to": "bacterium:genus:bacteroides",
-      "evidence": "弱い線 (owner の決定で残した)。試験管の研究だけ。ヒト便の試験管の発酵とヒト由来のバクテロイデス属の菌株の研究だけ。アルギン酸を食べたヒトで便のバクテロイデスが増えた出典は見つからなかった。",
+      "evidence": "アルギン酸の多い昆布の粉を 12 週間食べた日本人の成人の試験で便のバクテロイデスが増え (昆布全体を食べた間接の結果)、アルギン酸そのものでの結果はヒト便の試験管の発酵とヒト由来の菌株の研究にある。",
       "sources": [
         {
           "title": "Fermentation of Alginate and Its Oligosaccharides by the Human Gut Microbiota: Structure-Property Relationships and New Findings Focusing on Bacteroides xylanisolvens",
@@ -1076,6 +1113,17 @@
           "url": "https://pubmed.ncbi.nlm.nih.gov/31270523/",
           "studyType": "in-vitro",
           "quote": "LJP-A increased the relative abundance of some Bacteroidaceae members, e.g. Bacteroides species."
+        },
+        {
+          "title": "Effects of Daily Kombu (Laminaria japonica) Intake on Body Composition, Blood Pressure, and Fecal Microbiota in Healthy Adult Japanese: A Randomized, Double-Blind Study",
+          "authors": "Aoe S et al.",
+          "year": 2025,
+          "journal": "Food Sci Nutr",
+          "doi": "10.1002/fsn3.70298",
+          "pmid": "40390848",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40390848/",
+          "studyType": "human-intervention",
+          "quote": "Significant increases in the abundances of genus Faecalibacterium, Bacteroides, Alistipes, and Agathobacter were observed in the kombu group compared to the placebo group."
         }
       ]
     },

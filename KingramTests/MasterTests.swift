@@ -66,6 +66,14 @@ struct MasterTests {
         #expect(Set(master.foods.map(\.name)).count == master.foods.count)
     }
 
+    /// 食材が成分表の食物繊維の種類ごとの量を持つ (押麦 01006: 水溶性 4.3 g・不溶性 3.6 g・難消化性でん粉 0.4 g)。表に無い食材 (ひじき 09051) は nil。
+    @Test func foodsHaveFiberTypeGramsFromTheFoodCompositionTable() throws {
+        let barley = try #require(master.foods.first { $0.id == "food:mext-8-2023:01006" })
+        #expect(barley.solubleFiberGramsPer100g == 4.3 && barley.insolubleFiberGramsPer100g == 3.6 && barley.resistantStarchGramsPer100g == 0.4)
+        let hijiki = try #require(master.foods.first { $0.id == "food:mext-8-2023:09051" })
+        #expect(hijiki.solubleFiberGramsPer100g == nil && hijiki.insolubleFiberGramsPer100g == nil)
+    }
+
     /// 2026-12-13 に足した食材が、成分表の値と線で入っている (食パン 01026: 食物繊維総量 4.2 g、難消化性でん粉 1.1 g が総量の 1 割以上、不溶性食物繊維 1.9 g が水溶性 0.4 g 以上)。
     @Test func breadHasTheValueAndLinksFromTheFoodCompositionTable() throws {
         let bread = try #require(master.foods.first { $0.id == "food:mext-8-2023:01026" })

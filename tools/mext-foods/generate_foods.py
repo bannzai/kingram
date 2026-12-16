@@ -6,7 +6,7 @@
     python3 tools/mext-foods/generate_foods.py --check  # 書き直した結果が今のファイルと違えば exit 1
 
 Master.json の食材のうち `isCommon` が true のもの (1 品ずつ選んで入れた食材) は、手で書いた線を残したまま成分表の値から決める線
-(不溶性食物繊維・難消化でんぷん) を足し、育菌の印を付け直して残す (補菌の食材は成分表の線を外す)。ほかの食材は作り直す。
+(水溶性食物繊維・不溶性食物繊維・難消化でんぷん) と食物繊維の種類ごとの量を足し、育菌の印を付け直して残す (補菌の食材は成分表の線を外す)。ほかの食材は作り直す。
 食材以外の段 (栄養素・菌・代謝物・作用) は読んだまま書き戻す。何回実行しても同じファイルになる。
 入れる食品と栄養素への線の決まりは tools/mext-foods/README.md。Python の標準ライブラリだけで動く。
 """
@@ -33,12 +33,16 @@ FIBER_TABLE_PATH = TOOL_DIRECTORY / "source" / "carbohydrate-tables-2023-fiber.x
 FOOD_ID_PREFIX = "food:mext-8-2023:"
 INSOLUBLE_FIBER_ID = "nutrient:kingram:insoluble-fiber"
 RESISTANT_STARCH_ID = "nutrient:kingram:resistant-starch"
+SOLUBLE_FIBER_ID = "nutrient:kingram:soluble-fiber"
 # 成分表の値から決める線の先。ほかの栄養素への線は 1 品ずつ選んだ食材に手で書く
-TABLE_LINK_IDS = (RESISTANT_STARCH_ID, INSOLUBLE_FIBER_ID)
+TABLE_LINK_IDS = (RESISTANT_STARCH_ID, INSOLUBLE_FIBER_ID, SOLUBLE_FIBER_ID)
 # 調理済み流通食品類。料理は入れない (issue #122)
 PREPARED_FOODS_GROUP = "18"
 # 難消化性でん粉の線を引く、食物繊維総量に占める割合の下限 (documents/DIRECTION.md の 2026-12-13 の行)
 RESISTANT_STARCH_MIN_SHARE = Decimal("0.1")
+# 水溶性と不溶性の和に占める水溶性の割合の下限。成分表の食品の約 3 分の 2 は水溶性が 3 割に届かないため、
+# 3 割にすると水溶性の線の有る食材と無い食材に分かれ、食材ごとに光る道筋が変わる (2026-12-16 に Master.json の食材 1,297 品で数えた。documents/DIRECTION.md の 2026-12-16 の行)
+SOLUBLE_FIBER_MIN_SHARE = Decimal("0.3")
 
 SPREADSHEET_NAMESPACE = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 RELATIONSHIP_NAMESPACE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -147,46 +151,81 @@ def display_name(source_name: str) -> str:
     return re.sub(r"[　 ]+", " ", name).strip()
 
 
+def soluble_and_insoluble(fiber_row: dict[str, str]) -> tuple[Decimal | None, Decimal | None]:
+    """食物繊維成分表の 1 行 `fiber_row` から、可食部 100 g あたりの水溶性と不溶性の食物繊維の量 (g) を返す。Tr は 0。
+    プロスキー変法の 2 つの欄に値があればそれを、無ければ AOAC.2011.25 法 (水溶性は低分子量と高分子量の和) の 3 つの欄を使う。
+    どちらの法でも欄が欠ける時は両方 None を返す。成分表は海藻の行で欄が欠ける理由を「高分子量水溶性食物繊維と不溶性食物繊維は分別していない」
+    と備考に書いており、片方の欄の数は 2 つの種類を合わせた量のため"""
+    soluble = parse_amount(fiber_row["FIBSOL"]).comparable
+    insoluble = parse_amount(fiber_row["FIBINS"]).comparable
+    if soluble is not None and insoluble is not None:
+        return soluble, insoluble
+    low, high, aoac_insoluble = (parse_amount(fiber_row[column]).comparable for column in ("FIB-SDFS", "FIB-SDFP", "FIB-IDF"))
+    if low is None or high is None or aoac_insoluble is None:
+        return None, None
+    return low + high, aoac_insoluble
+
+
+def fiber_type_grams(fiber_row: dict[str, str] | None) -> dict[str, float]:
+    """食材に持たせる、可食部 100 g あたりの食物繊維の種類ごとの量 (g) を、Master.json の鍵の名前と値の組で返す。
+    値の無い種類の鍵は入れない (成分表の食物繊維の表に無い食品は空)"""
+    if fiber_row is None:
+        return {}
+    soluble, insoluble = soluble_and_insoluble(fiber_row)
+    return {
+        key: float(value)
+        for key, value in [
+            ("solubleFiberGramsPer100g", soluble),
+            ("insolubleFiberGramsPer100g", insoluble),
+            ("resistantStarchGramsPer100g", parse_amount(fiber_row["STARES"]).comparable),
+        ]
+        if value is not None
+    }
+
+
 def nutrient_ids(fiber_row: dict[str, str] | None, total_fiber: Decimal) -> list[str]:
-    """食物繊維成分表の値から、確かめられる栄養素への線を返す (documents/DIRECTION.md の 2026-12-13 の行)。
+    """食物繊維成分表の値から、確かめられる栄養素への線を返す (documents/DIRECTION.md の 2026-12-13 と 2026-12-16 の行)。
     難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で、不溶性が 0 より多い。
-    水溶性と不溶性は、プロスキー変法の 2 つの欄に値があればそれを、無ければ AOAC.2011.25 法 (水溶性は低分子量と高分子量の和) を使う"""
+    水溶性食物繊維: 水溶性が水溶性と不溶性の和の 3 割以上で、0 より多い。水溶性と不溶性の量は soluble_and_insoluble で、
+    分けて測った量が無い食品 (乾燥わかめ等) にはどちらの線も引かない"""
     if fiber_row is None:
         return []
     links = []
     resistant_starch = parse_amount(fiber_row["STARES"]).value
     if resistant_starch is not None and resistant_starch >= total_fiber * RESISTANT_STARCH_MIN_SHARE:
         links.append(RESISTANT_STARCH_ID)
-    soluble = parse_amount(fiber_row["FIBSOL"]).comparable
-    insoluble = parse_amount(fiber_row["FIBINS"]).comparable
+    soluble, insoluble = soluble_and_insoluble(fiber_row)
     if soluble is None or insoluble is None:
-        low, high = parse_amount(fiber_row["FIB-SDFS"]).comparable, parse_amount(fiber_row["FIB-SDFP"]).comparable
-        soluble = low + high if low is not None and high is not None else None
-        insoluble = parse_amount(fiber_row["FIB-IDF"]).comparable
-    if soluble is not None and insoluble is not None and insoluble > 0 and insoluble >= soluble:
+        return links
+    if insoluble > 0 and insoluble >= soluble:
         links.append(INSOLUBLE_FIBER_ID)
+    if soluble > 0 and soluble >= (soluble + insoluble) * SOLUBLE_FIBER_MIN_SHARE:
+        links.append(SOLUBLE_FIBER_ID)
     return links
 
 
 def common_food_with_table_links(food: dict, standard_row: dict[str, str] | None, fiber_row: dict[str, str] | None) -> dict:
-    """1 品ずつ選んで入れた食材 `food` に、成分表から作る食材と同じ決まり (nutrient_ids) の線を足したものを返す。
-    手で書いた線 (イヌリン等。出典は documents/connection-sources.json) は前に残す。決まりに当たらない難消化でんぷん・不溶性食物繊維の線も、
+    """1 品ずつ選んで入れた食材 `food` に、成分表から作る食材と同じ決まり (nutrient_ids) の線と、食物繊維の種類ごとの量 (fiber_type_grams) を足したものを返す。
+    手で書いた線 (イヌリン等。出典は documents/connection-sources.json) は前に残す。決まりに当たらない難消化でんぷん・水溶性食物繊維・不溶性食物繊維の線も、
     手で書いたものは消さない (owner の決定。documents/DIRECTION.md の 2026-12-16 の行)。
-    補菌の印 ("add") の食材は、成分表の決まりの線を外し、手で書いたほかの線と印をそのまま返す。補菌の食材は食べた量で集まる数が決まり、たどれる菌に等分するため、
+    補菌の印 ("add") の食材は、成分表の決まりの線を外し、手で書いたほかの線と印をそのまま返す (種類ごとの量は足す)。補菌の食材は食べた量で集まる数が決まり、たどれる菌に等分するため、
     成分表の線を足すと食材に含まれる菌 (納豆菌等) の取り分が減るため。
     それ以外は線があれば育菌の印を付け、無ければ外す (成分表から作る食材と同じ)"""
-    if food.get("role") == "add":
-        return {**food, "nutrientIDs": [link for link in food["nutrientIDs"] if link not in TABLE_LINK_IDS]}
     total = parse_amount(standard_row["FIB-"]).value if standard_row is not None else None
-    links = food["nutrientIDs"] + [
-        link for link in (nutrient_ids(fiber_row, total) if total is not None and total > 0 else []) if link not in food["nutrientIDs"]
-    ]
-    role = "grow" if links else None
-    # 鍵の並びは成分表から作る食材と同じ (id・name・fiberGramsPer100g・role・nutrientIDs・amountGuide・isCommon)
+    if food.get("role") == "add":
+        links = [link for link in food["nutrientIDs"] if link not in TABLE_LINK_IDS]
+        role = "add"
+    else:
+        links = food["nutrientIDs"] + [
+            link for link in (nutrient_ids(fiber_row, total) if total is not None and total > 0 else []) if link not in food["nutrientIDs"]
+        ]
+        role = "grow" if links else None
+    # 鍵の並びは成分表から作る食材と同じ (id・name・fiberGramsPer100g・食物繊維の種類ごとの量・role・nutrientIDs・amountGuide・isCommon)
     return {
         "id": food["id"],
         "name": food["name"],
         "fiberGramsPer100g": food["fiberGramsPer100g"],
+        **fiber_type_grams(fiber_row),
         **({"role": role} if role else {}),
         "nutrientIDs": links,
         **({"amountGuide": food["amountGuide"]} if "amountGuide" in food else {}),
@@ -217,6 +256,7 @@ def generated_foods(
             "id": f"{FOOD_ID_PREFIX}{row['number']}",
             "name": display_name(row["name"]),
             "fiberGramsPer100g": float(total.value),
+            **fiber_type_grams(fiber_by_number.get(row["number"])),
         }
         # 栄養素への線が無い食材は、菌までたどれないため育菌の印を付けない (同梱のデータの 木綿豆腐 と同じ)
         if links:
