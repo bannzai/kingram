@@ -756,11 +756,9 @@
       "id": "food:mext-8-2023:09041",
       "name": "わかめ",
       "fiberGramsPer100g": 4.3,
-      "solubleFiberGramsPer100g": 4.3,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:alginate",
-        "nutrient:kingram:soluble-fiber"
+        "nutrient:kingram:alginate"
       ],
       "isCommon": true
     },
@@ -4116,11 +4114,7 @@
       "id": "food:mext-8-2023:03030",
       "name": "（砂糖類） てんさい含蜜糖",
       "fiberGramsPer100g": 8.3,
-      "solubleFiberGramsPer100g": 8.3,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:soluble-fiber"
-      ],
+      "nutrientIDs": [],
       "isCommon": false
     },
     {
@@ -13266,11 +13260,7 @@
       "id": "food:mext-8-2023:09017",
       "name": "（こんぶ類） まこんぶ 素干し 乾",
       "fiberGramsPer100g": 32.1,
-      "insolubleFiberGramsPer100g": 32.1,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
-      ],
+      "nutrientIDs": [],
       "isCommon": false
     },
     {
@@ -13424,11 +13414,7 @@
       "id": "food:mext-8-2023:09040",
       "name": "わかめ 乾燥わかめ 素干し",
       "fiberGramsPer100g": 29.8,
-      "solubleFiberGramsPer100g": 29.7,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:soluble-fiber"
-      ],
+      "nutrientIDs": [],
       "isCommon": false
     },
     {
@@ -13449,22 +13435,14 @@
       "id": "food:mext-8-2023:09044",
       "name": "わかめ カットわかめ 乾",
       "fiberGramsPer100g": 39.2,
-      "solubleFiberGramsPer100g": 39.2,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:soluble-fiber"
-      ],
+      "nutrientIDs": [],
       "isCommon": false
     },
     {
       "id": "food:mext-8-2023:09045",
       "name": "わかめ 湯通し塩蔵わかめ 塩抜き 生",
       "fiberGramsPer100g": 2.9,
-      "insolubleFiberGramsPer100g": 2.9,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
-      ],
+      "nutrientIDs": [],
       "isCommon": false
     },
     {
@@ -13527,33 +13505,21 @@
       "id": "food:mext-8-2023:09056",
       "name": "（こんぶ類） まこんぶ 素干し 水煮",
       "fiberGramsPer100g": 8.7,
-      "insolubleFiberGramsPer100g": 8.7,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
-      ],
+      "nutrientIDs": [],
       "isCommon": false
     },
     {
       "id": "food:mext-8-2023:09057",
       "name": "わかめ 湯通し塩蔵わかめ 塩抜き ゆで",
       "fiberGramsPer100g": 1.1,
-      "insolubleFiberGramsPer100g": 1.1,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
-      ],
+      "nutrientIDs": [],
       "isCommon": false
     },
     {
       "id": "food:mext-8-2023:09058",
       "name": "わかめ カットわかめ 水煮 （沸騰水で短時間加熱したもの）",
       "fiberGramsPer100g": 3.2,
-      "solubleFiberGramsPer100g": 3.2,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:soluble-fiber"
-      ],
+      "nutrientIDs": [],
       "isCommon": false
     },
     {

@@ -105,26 +105,27 @@ class NutrientIDsTests(unittest.TestCase):
         self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="3.0", **aoac), Decimal("3.0")), both)
         self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBINS="0.1", **aoac), Decimal("3.0")), both)
 
-    def test_missing_one_aoac_soluble_column_gets_no_soluble_line(self):
-        # 水溶性の低分子量と高分子量の片方が無い時は、水溶性が決まらないため水溶性の線を引かない。
-        # 不溶性 2.0 g は、水溶性を総量 2.1 g から引いた最大の 0.1 g と置いても多いため、不溶性の線は引く
-        insoluble = [generate_foods.INSOLUBLE_FIBER_ID]
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-SDFS": "0.1", "FIB-IDF": "2.0"}), Decimal("2.1")), insoluble)
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-SDFP": "0.1", "FIB-IDF": "2.0"}), Decimal("2.1")), insoluble)
+    def test_missing_one_aoac_column_gets_no_fiber_type_line(self):
+        # AOAC.2011.25 法の低分子量・高分子量・不溶性のどれかが無い時は、水溶性も不溶性も決まらないため、どちらの線も引かない
+        for columns in ({"FIB-SDFS": "0.1", "FIB-IDF": "2.0"}, {"FIB-SDFP": "0.1", "FIB-IDF": "2.0"}, {"FIB-SDFS": "0.1", "FIB-SDFP": "1.0"}):
+            with self.subTest(columns=columns):
+                self.assertEqual(generate_foods.nutrient_ids(fiber_row(**columns), Decimal("2.1")), [])
+                self.assertEqual(generate_foods.soluble_and_insoluble(fiber_row(**columns)), (None, None))
 
-    def test_only_soluble_value_gets_soluble_line_when_share_holds_at_most_insoluble(self):
-        # 乾燥わかめ (09040) の形: AOAC.2011.25 法の水溶性 29.7 g だけがあり、不溶性は総量 29.8 g から引いた最大 0.1 g と置く
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-SDFS": "0.2", "FIB-SDFP": "29.5"}), Decimal("29.8")), [generate_foods.SOLUBLE_FIBER_ID])
-        # 境界: 水溶性が総量のちょうど 3 割なら引き、下回れば引かない。不溶性の値が無いため不溶性の線は引かない
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-SDFS": "0.1", "FIB-SDFP": "0.2"}), Decimal("1.0")), [generate_foods.SOLUBLE_FIBER_ID])
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-SDFS": "0.09", "FIB-SDFP": "0.2"}), Decimal("1.0")), [])
-
-    def test_only_insoluble_value_gets_insoluble_line_when_it_exceeds_at_most_soluble(self):
-        # まこんぶ 素干し (09017) の形: AOAC.2011.25 法の不溶性 32.1 g だけがあり、水溶性は総量から引いた最大 0 g と置く
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-IDF": "32.1"}), Decimal("32.1")), [generate_foods.INSOLUBLE_FIBER_ID])
-        # 境界: 不溶性が総量のちょうど半分なら引き、下回れば引かない。水溶性の値が無いため水溶性の線は引かない
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-IDF": "0.5"}), Decimal("1.0")), [generate_foods.INSOLUBLE_FIBER_ID])
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(**{"FIB-IDF": "0.49"}), Decimal("1.0")), [])
+    def test_seaweed_not_separated_gets_no_amount_and_no_line(self):
+        # 成分表が「高分子量水溶性食物繊維と不溶性食物繊維は分別していない」と備考に書く海藻の形。片方の欄の数は 2 つの種類を合わせた量のため、
+        # 種類ごとの量も線も持たない (乾燥わかめ 09040: 低分子量 0.2・高分子量の欄 29.5、まこんぶ 素干し 09017: 低分子量 0.1・不溶性の欄 32.1)
+        wakame = fiber_row(**{"FIB-SDFS": "0.2", "FIB-SDFP": "29.5"})
+        kombu = fiber_row(**{"FIB-SDFS": "0.1", "FIB-IDF": "32.1"})
+        self.assertEqual(generate_foods.nutrient_ids(wakame, Decimal("29.8")), [])
+        self.assertEqual(generate_foods.nutrient_ids(kombu, Decimal("32.1")), [])
+        self.assertEqual(generate_foods.fiber_type_grams(wakame), {})
+        self.assertEqual(generate_foods.fiber_type_grams(kombu), {})
+        # 境界: 3 つの欄がそろえば量と線が付く (水溶性 0.2 + 0.1 = 0.3 g が和 1.0 g の 3 割、不溶性 0.7 g が水溶性以上)
+        self.assertEqual(
+            generate_foods.nutrient_ids(fiber_row(**{"FIB-SDFS": "0.2", "FIB-SDFP": "0.1", "FIB-IDF": "0.7"}), Decimal("1.0")),
+            [generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID],
+        )
 
     def test_trace_soluble_compares_as_zero(self):
         self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="Tr", FIBINS="0.3"), Decimal("0.3")), [generate_foods.INSOLUBLE_FIBER_ID])
@@ -449,7 +450,7 @@ class RealTablesTests(unittest.TestCase):
         """1 品ずつ選んだ代表の食材の印と線が、成分表の値から決めた期待値と一致することを確かめる。"""
         # 1 品ずつ選んだ食材の線と印。成分表の値 (総量・水溶性・不溶性・難消化性でん粉) から手で決めた期待値で、
         # 決まりに合わない手書きの難消化でんぷんも残る (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・
-        # 水溶性の値だけがあり水溶性の線だけが付く (わかめ)・食物繊維が 0 (卵)・補菌は成分表の線を付けない (みそ・納豆) を並べる
+        # 成分表が水溶性と不溶性を分けていないため手で書いたアルギン酸だけ (わかめ)・食物繊維が 0 (卵)・補菌は成分表の線を付けない (みそ・納豆) を並べる
         foods_by_id = {food["id"]: food for food in self.master["foods"]}
         for food_id, (role, links) in {
             "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
@@ -460,7 +461,7 @@ class RealTablesTests(unittest.TestCase):
             ),
             "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"]),
             "food:mext-8-2023:02003": ("grow", ["nutrient:kingram:glucomannan", "nutrient:kingram:insoluble-fiber"]),
-            "food:mext-8-2023:09041": ("grow", ["nutrient:kingram:alginate", "nutrient:kingram:soluble-fiber"]),
+            "food:mext-8-2023:09041": ("grow", ["nutrient:kingram:alginate"]),
             "food:mext-8-2023:12004": (None, []),
             "food:mext-8-2023:17045": ("add", ["nutrient:kingram:live-lactic-acid-bacteria"]),
             "food:mext-8-2023:04046": ("add", ["nutrient:kingram:live-natto-bacteria"]),

@@ -8,7 +8,7 @@ struct Food: Codable, Identifiable {
     var name: String
     /// 可食部 100 g あたりの食物繊維の量 (g)。成分表の食物繊維総量
     var fiberGramsPer100g: Double
-    /// 可食部 100 g あたりの水溶性食物繊維の量 (g)。日本食品標準成分表 (八訂) 増補 2023 年の炭水化物成分表の食物繊維の表の値で、表に値の無い食材は nil
+    /// 可食部 100 g あたりの水溶性食物繊維の量 (g)。日本食品標準成分表 (八訂) 増補 2023 年の炭水化物成分表の食物繊維の表の値で、表に値の無い食材と、水溶性と不溶性を分けて測っていない食材 (海藻等) は nil
     var solubleFiberGramsPer100g: Double?
     /// 可食部 100 g あたりの不溶性食物繊維の量 (g)。出どころと nil の意味は `solubleFiberGramsPer100g` と同じ
     var insolubleFiberGramsPer100g: Double?

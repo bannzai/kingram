@@ -152,14 +152,18 @@ def display_name(source_name: str) -> str:
 
 
 def soluble_and_insoluble(fiber_row: dict[str, str]) -> tuple[Decimal | None, Decimal | None]:
-    """食物繊維成分表の 1 行 `fiber_row` から、可食部 100 g あたりの水溶性と不溶性の食物繊維の量 (g) を返す。Tr は 0、値の無い欄は None。
-    プロスキー変法の 2 つの欄に値があればそれを、無ければ AOAC.2011.25 法 (水溶性は低分子量と高分子量の和) を使う"""
+    """食物繊維成分表の 1 行 `fiber_row` から、可食部 100 g あたりの水溶性と不溶性の食物繊維の量 (g) を返す。Tr は 0。
+    プロスキー変法の 2 つの欄に値があればそれを、無ければ AOAC.2011.25 法 (水溶性は低分子量と高分子量の和) の 3 つの欄を使う。
+    どちらの法でも欄が欠ける時は両方 None を返す。成分表は海藻の行で欄が欠ける理由を「高分子量水溶性食物繊維と不溶性食物繊維は分別していない」
+    と備考に書いており、片方の欄の数は 2 つの種類を合わせた量のため"""
     soluble = parse_amount(fiber_row["FIBSOL"]).comparable
     insoluble = parse_amount(fiber_row["FIBINS"]).comparable
     if soluble is not None and insoluble is not None:
         return soluble, insoluble
-    low, high = parse_amount(fiber_row["FIB-SDFS"]).comparable, parse_amount(fiber_row["FIB-SDFP"]).comparable
-    return (low + high if low is not None and high is not None else None), parse_amount(fiber_row["FIB-IDF"]).comparable
+    low, high, aoac_insoluble = (parse_amount(fiber_row[column]).comparable for column in ("FIB-SDFS", "FIB-SDFP", "FIB-IDF"))
+    if low is None or high is None or aoac_insoluble is None:
+        return None, None
+    return low + high, aoac_insoluble
 
 
 def fiber_type_grams(fiber_row: dict[str, str] | None) -> dict[str, float]:
@@ -182,9 +186,8 @@ def fiber_type_grams(fiber_row: dict[str, str] | None) -> dict[str, float]:
 def nutrient_ids(fiber_row: dict[str, str] | None, total_fiber: Decimal) -> list[str]:
     """食物繊維成分表の値から、確かめられる栄養素への線を返す (documents/DIRECTION.md の 2026-12-13 と 2026-12-16 の行)。
     難消化でんぷん: 難消化性でん粉が食物繊維総量の 1 割以上。不溶性食物繊維: 不溶性が水溶性以上で、不溶性が 0 より多い。
-    水溶性食物繊維: 水溶性が水溶性と不溶性の和の 3 割以上で、0 より多い。水溶性と不溶性の量は soluble_and_insoluble。
-    片方の量しか表に無い食品 (乾燥わかめ等) は、無い方の種類の線を引かず、有る方の線は、無い方を食物繊維総量から有る方を引いた量
-    (無い方が取りうる最大の量) と置いても当たる時だけ引く。測っていない量で線を増やさないため"""
+    水溶性食物繊維: 水溶性が水溶性と不溶性の和の 3 割以上で、0 より多い。水溶性と不溶性の量は soluble_and_insoluble で、
+    分けて測った量が無い食品 (乾燥わかめ等) にはどちらの線も引かない"""
     if fiber_row is None:
         return []
     links = []
@@ -192,13 +195,11 @@ def nutrient_ids(fiber_row: dict[str, str] | None, total_fiber: Decimal) -> list
     if resistant_starch is not None and resistant_starch >= total_fiber * RESISTANT_STARCH_MIN_SHARE:
         links.append(RESISTANT_STARCH_ID)
     soluble, insoluble = soluble_and_insoluble(fiber_row)
-    if insoluble is not None and insoluble > 0 and insoluble >= (soluble if soluble is not None else max(total_fiber - insoluble, Decimal(0))):
+    if soluble is None or insoluble is None:
+        return links
+    if insoluble > 0 and insoluble >= soluble:
         links.append(INSOLUBLE_FIBER_ID)
-    if (
-        soluble is not None
-        and soluble > 0
-        and soluble >= (soluble + (insoluble if insoluble is not None else max(total_fiber - soluble, Decimal(0)))) * SOLUBLE_FIBER_MIN_SHARE
-    ):
+    if soluble > 0 and soluble >= (soluble + insoluble) * SOLUBLE_FIBER_MIN_SHARE:
         links.append(SOLUBLE_FIBER_ID)
     return links
 
