@@ -167,7 +167,7 @@ struct LanguageModelGutPostSourceTests {
     @Test func countsNoForbiddenWordInsideBundledFoodNames() {
         let kept = [
             "がんもどき きた", "とうがん\nうまい", "りゅうがん 甘い", "【速報】らくがん 着弾", "麦らくがん と もろこしらくがん", "宿主のとうがん 届いた",
-            "今日はがんもどきとりゅうがん", "やとうがんせ",
+            "今日はがんもどきとりゅうがん", "🥣とうがん", "やとうがんせ",
         ]
         #expect(
             allowedGutPosts(

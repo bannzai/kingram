@@ -47,13 +47,20 @@ nonisolated func foodNameWordsContainingForbiddenWord(foods: [Food]) -> [String]
 /// 食材の名前の語の直前にあってよいひらがな (助詞。`functions/src/gut_posts.ts` の PARTICLES_BEFORE_FOOD_NAME と同じ)
 nonisolated let particlesBeforeFoodName = Set("はのをがでにともやへ".utf16)
 
-/// `unit` (UTF-16 の 1 単位。文字列の先頭なら nil) の後ろに書いた語を、食材の名前と見なしてよいかを返す
-/// (`functions/src/gut_posts.ts` の canPrecedeFoodNameWord の /[\s\p{P}\p{S}]/u と同じ。サロゲートは当たらない)
-nonisolated func canPrecedeFoodNameWord(_ unit: UTF16.CodeUnit?) -> Bool {
-    guard let unit else { return true }
-    guard let scalar = Unicode.Scalar(unit) else { return false }
+/// `preceding` (語の前に書いた UTF-16 の並び) の後ろに書いた語を、食材の名前と見なしてよいかを返す
+/// (`functions/src/gut_posts.ts` の canPrecedeFoodNameWord の /[\s\p{P}\p{S}]$/u と同じ)。最後の字はコードポイントで見る
+/// (絵文字 🥣 のようなサロゲートの対を、後ろ半分の 1 単位だけで見ると記号と分からないため)。対になっていないサロゲートは当たらない
+nonisolated func canPrecedeFoodNameWord(_ preceding: [UTF16.CodeUnit]) -> Bool {
+    guard let last = preceding.last else { return true }
+    if particlesBeforeFoodName.contains(last) {
+        return true
+    }
+    guard !UTF16.isLeadSurrogate(last),
+        !UTF16.isTrailSurrogate(last) || (preceding.count >= 2 && UTF16.isLeadSurrogate(preceding[preceding.count - 2])),
+        let scalar = String(decoding: preceding.suffix(2), as: UTF16.self).unicodeScalars.last
+    else { return false }
     // JavaScript の \s は Unicode の White_Space から U+0085 を除き U+FEFF を足したもの
-    if (scalar.properties.isWhitespace && scalar != "\u{85}") || scalar == "\u{FEFF}" || particlesBeforeFoodName.contains(unit) {
+    if (scalar.properties.isWhitespace && scalar != "\u{85}") || scalar == "\u{FEFF}" {
         return true
     }
     switch scalar.properties.generalCategory {
@@ -65,14 +72,14 @@ nonisolated func canPrecedeFoodNameWord(_ unit: UTF16.CodeUnit?) -> Bool {
     }
 }
 
-/// `value` の中の `foodNameWord` のうち、直前の単位が `canPrecedeFoodNameWord(_:)` に当たるものを空白 1 つに置き換えた並びを返す
+/// `value` の中の `foodNameWord` のうち、直前の字が `canPrecedeFoodNameWord(_:)` に当たるものを空白 1 つに置き換えた並びを返す
 /// (`functions/src/gut_posts.ts` の replacingFoodNameWord と同じく、左から重ならずに探す)
 nonisolated func replacingFoodNameWord(_ value: [UTF16.CodeUnit], _ foodNameWord: [UTF16.CodeUnit]) -> [UTF16.CodeUnit] {
     var result: [UTF16.CodeUnit] = []
     var rest = value[...]
     while let range = rest.firstRange(of: foodNameWord) {
         result += rest[..<range.lowerBound]
-        result += canPrecedeFoodNameWord(result.last) ? Array(" ".utf16) : foodNameWord
+        result += canPrecedeFoodNameWord(result) ? Array(" ".utf16) : foodNameWord
         rest = rest[range.upperBound...]
     }
     return result + rest

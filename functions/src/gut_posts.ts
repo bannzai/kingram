@@ -104,9 +104,12 @@ export function foodNameWordsContainingForbiddenWord(foods: Food[]): string[] {
  */
 const PARTICLES_BEFORE_FOOD_NAME = "はのをがでにともやへ";
 
-/** `character` (UTF-16 の 1 単位。文字列の先頭なら undefined) の後ろに書いた語を、食材の名前と見なしてよいかを返す */
-function canPrecedeFoodNameWord(character: string | undefined): boolean {
-  return character === undefined || /[\s\p{P}\p{S}]/u.test(character) || PARTICLES_BEFORE_FOOD_NAME.includes(character);
+/**
+ * `preceding` (語の前に書いた文字列) の後ろに書いた語を、食材の名前と見なしてよいかを返す。
+ * 最後の字はコードポイントで見る (絵文字 🥣 のようなサロゲートの対を、後ろ半分の 1 単位だけで見ると記号と分からないため)
+ */
+function canPrecedeFoodNameWord(preceding: string): boolean {
+  return preceding === "" || /[\s\p{P}\p{S}]$/u.test(preceding) || PARTICLES_BEFORE_FOOD_NAME.includes(preceding.at(-1) ?? "");
 }
 
 /**
@@ -116,7 +119,7 @@ function canPrecedeFoodNameWord(character: string | undefined): boolean {
 function replacingFoodNameWord(value: string, foodNameWord: string): string {
   return value
     .split(foodNameWord)
-    .reduce((result, part, index) => (index === 0 ? part : result + (canPrecedeFoodNameWord(result.at(-1)) ? " " : foodNameWord) + part), "");
+    .reduce((result, part, index) => (index === 0 ? part : result + (canPrecedeFoodNameWord(result) ? " " : foodNameWord) + part), "");
 }
 
 /**
