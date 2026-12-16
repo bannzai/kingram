@@ -64,7 +64,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertEqual(selectedFoodName.label, "押麦")
         XCTAssertEqual(soluble.value as? String, "光っている")
         XCTAssertEqual(insoluble.value as? String, "薄い")
-        XCTAssertTrue(fiberCard.label.contains("水溶性") && fiberCard.label.contains("6.7 g"), "食物繊維のカードに水溶性の量が出ない: \(fiberCard.label)")
+        XCTAssertTrue(fiberCard.label.contains("水溶性") && fiberCard.label.contains("4.3 g"), "食物繊維のカードに水溶性の量が出ない: \(fiberCard.label)")
         attachScreenshot(app: app, name: "connection-6-barley")
         // 食物繊維のカードは 5 段の道筋の下にあり、最初の画面に収まらないため、押せる位置に来るまで送ってから撮る。
         // 5 回: 道筋の 5 段は画面 2 つ分ほどの高さで、1 回の swipeUp で送れる量より十分多い回数にした
@@ -77,7 +77,7 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         XCTAssertEqual(selectedFoodName.label, "キャベツ")
         XCTAssertEqual(soluble.value as? String, "薄い")
         XCTAssertEqual(insoluble.value as? String, "光っている")
-        XCTAssertTrue(fiberCard.label.contains("不溶性") && fiberCard.label.contains("1.5 g"), "食物繊維のカードに不溶性の量が出ない: \(fiberCard.label)")
+        XCTAssertTrue(fiberCard.label.contains("不溶性") && fiberCard.label.contains("1.4 g"), "食物繊維のカードに不溶性の量が出ない: \(fiberCard.label)")
         attachScreenshot(app: app, name: "connection-7-cabbage")
     }
 

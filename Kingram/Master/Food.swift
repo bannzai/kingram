@@ -8,12 +8,11 @@ struct Food: Codable, Identifiable {
     var name: String
     /// 可食部 100 g あたりの食物繊維の量 (g)。成分表の食物繊維総量
     var fiberGramsPer100g: Double
-    /// 可食部 100 g あたりの水溶性食物繊維の量 (g)。日本食品標準成分表 (八訂) 増補 2023 年の炭水化物成分表の食物繊維の表の値で、表に値の無い食材は nil。
-    /// AOAC.2011.25 法の値 (低分子量と高分子量の和) があればそれを、無ければプロスキー変法の値を使う (`fiberGramsPer100g` と同じ測り方にそろえるため)
+    /// 可食部 100 g あたりの水溶性食物繊維の量 (g)。日本食品標準成分表 (八訂) 増補 2023 年の炭水化物成分表の食物繊維の表の値で、表に値の無い食材は nil
     var solubleFiberGramsPer100g: Double?
     /// 可食部 100 g あたりの不溶性食物繊維の量 (g)。出どころと nil の意味は `solubleFiberGramsPer100g` と同じ
     var insolubleFiberGramsPer100g: Double?
-    /// 可食部 100 g あたりの難消化性でん粉の量 (g)。出どころと nil の意味は `solubleFiberGramsPer100g` と同じ。`insolubleFiberGramsPer100g` の内数
+    /// 可食部 100 g あたりの難消化性でん粉の量 (g)。出どころと nil の意味は `solubleFiberGramsPer100g` と同じ
     var resistantStarchGramsPer100g: Double?
     /// 育菌・補菌の印。印の無い食材 (肉など) は nil
     var role: FoodRole?

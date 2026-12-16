@@ -153,15 +153,13 @@ def display_name(source_name: str) -> str:
 
 def soluble_and_insoluble(fiber_row: dict[str, str]) -> tuple[Decimal | None, Decimal | None]:
     """食物繊維成分表の 1 行 `fiber_row` から、可食部 100 g あたりの水溶性と不溶性の食物繊維の量 (g) を返す。Tr は 0、値の無い欄は None。
-    AOAC.2011.25 法 (水溶性は低分子量と高分子量の和) の値があればそれを、無ければプロスキー変法の 2 つの欄を使う。
-    本表の食物繊維総量 (`fiberGramsPer100g`) は AOAC.2011.25 法の値がある食品ではその値のため、同じ測り方の内訳を先に使い、
-    カードに並べる種類ごとの量と総量の測り方を揃える"""
+    プロスキー変法の 2 つの欄に値があればそれを、無ければ AOAC.2011.25 法 (水溶性は低分子量と高分子量の和) を使う"""
+    soluble = parse_amount(fiber_row["FIBSOL"]).comparable
+    insoluble = parse_amount(fiber_row["FIBINS"]).comparable
+    if soluble is not None and insoluble is not None:
+        return soluble, insoluble
     low, high = parse_amount(fiber_row["FIB-SDFS"]).comparable, parse_amount(fiber_row["FIB-SDFP"]).comparable
-    aoac_soluble = low + high if low is not None and high is not None else None
-    aoac_insoluble = parse_amount(fiber_row["FIB-IDF"]).comparable
-    if aoac_soluble is not None or aoac_insoluble is not None:
-        return aoac_soluble, aoac_insoluble
-    return parse_amount(fiber_row["FIBSOL"]).comparable, parse_amount(fiber_row["FIBINS"]).comparable
+    return (low + high if low is not None and high is not None else None), parse_amount(fiber_row["FIB-IDF"]).comparable
 
 
 def fiber_type_grams(fiber_row: dict[str, str] | None) -> dict[str, float]:

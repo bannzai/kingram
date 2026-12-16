@@ -14,8 +14,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import generate_foods  # noqa: E402
 
 FIXTURE_DIRECTORY = Path(__file__).resolve().parent / "fixtures"
-# 線ごとの出典の一覧。成分表の決まりに当たらない線に出典があるかを確かめるため
-SOURCES_PATH = Path(__file__).resolve().parents[3] / "documents" / "connection-sources.json"
 
 
 def fiber_row(**values: str) -> dict[str, str]:
@@ -53,13 +51,12 @@ class ParseAmountTests(unittest.TestCase):
 class NutrientIDsTests(unittest.TestCase):
     """食物繊維成分表の値から引く栄養素への線 (documents/DIRECTION.md の 2026-12-13 の行)"""
 
-    def test_bread_gets_resistant_starch_and_both_fibers(self):
-        # 食パン (01026)。難消化性でん粉 1.1 g が総量 4.2 g の 1 割以上。AOAC.2011.25 法で不溶性 2.3 g が水溶性 1.0 + 0.9 = 1.9 g 以上、
-        # 水溶性 1.9 g が和 4.2 g の 3 割以上 (プロスキー変法の水溶性 0.4 g・不溶性 1.9 g なら水溶性の線は付かない)
+    def test_bread_gets_resistant_starch_and_insoluble_fiber(self):
+        # 食パン (01026)。難消化性でん粉 1.1 g が総量 4.2 g の 1 割以上、不溶性 1.9 g が水溶性 0.4 g 以上
         row = fiber_row(FIBSOL="0.4", FIBINS="1.9", **{"FIB-SDFS": "1.0", "FIB-SDFP": "0.9", "FIB-IDF": "2.3", "STARES": "1.1"})
         self.assertEqual(
             generate_foods.nutrient_ids(row, Decimal("4.2")),
-            [generate_foods.RESISTANT_STARCH_ID, generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID],
+            [generate_foods.RESISTANT_STARCH_ID, generate_foods.INSOLUBLE_FIBER_ID],
         )
 
     def test_resistant_starch_below_a_tenth_of_total_gets_no_line(self):
@@ -101,20 +98,12 @@ class NutrientIDsTests(unittest.TestCase):
         row = fiber_row(**{"FIB-SDFS": "0.6", "FIB-SDFP": "1.6", "FIB-IDF": "2.1"})
         self.assertEqual(generate_foods.nutrient_ids(row, Decimal("4.3")), [generate_foods.SOLUBLE_FIBER_ID])
 
-    def test_aoac_is_used_even_when_prosky_has_values(self):
-        # AOAC.2011.25 法の値がある時は、プロスキー変法の値 (両方・片方) があっても AOAC.2011.25 法で比べる
-        # (水溶性 0.5 + 0.5 = 1.0 g、不溶性 2.0 g。水溶性は和の 3 割以上)。本表の食物繊維総量がこの法の値で、カードの内訳と総量の測り方を揃えるため
+    def test_aoac_is_used_when_one_prosky_column_is_missing(self):
+        # プロスキー変法の片方だけに値がある時は、その値を使わず AOAC.2011.25 法で比べる (水溶性 0.5 + 0.5 = 1.0 g、不溶性 2.0 g。水溶性は和の 3 割以上)
         aoac = {"FIB-SDFS": "0.5", "FIB-SDFP": "0.5", "FIB-IDF": "2.0"}
         both = [generate_foods.INSOLUBLE_FIBER_ID, generate_foods.SOLUBLE_FIBER_ID]
-        self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="0.1", FIBINS="2.9", **aoac), Decimal("3.0")), both)
         self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBSOL="3.0", **aoac), Decimal("3.0")), both)
         self.assertEqual(generate_foods.nutrient_ids(fiber_row(FIBINS="0.1", **aoac), Decimal("3.0")), both)
-
-    def test_prosky_is_used_when_aoac_is_missing(self):
-        # AOAC.2011.25 法の値が無い時は、プロスキー変法の値で比べる (水溶性 0.1 g は和 3.0 g の 3 割に届かない)
-        self.assertEqual(
-            generate_foods.nutrient_ids(fiber_row(FIBSOL="0.1", FIBINS="2.9"), Decimal("3.0")), [generate_foods.INSOLUBLE_FIBER_ID]
-        )
 
     def test_missing_one_aoac_soluble_column_gets_no_soluble_line(self):
         # 水溶性の低分子量と高分子量の片方が無い時は、水溶性が決まらないため水溶性の線を引かない。
@@ -459,19 +448,12 @@ class RealTablesTests(unittest.TestCase):
     def test_common_foods_have_table_links_by_the_rule(self):
         """1 品ずつ選んだ代表の食材の印と線が、成分表の値から決めた期待値と一致することを確かめる。"""
         # 1 品ずつ選んだ食材の線と印。成分表の値 (総量・水溶性・不溶性・難消化性でん粉) から手で決めた期待値で、
-        # 決まりに合わない前からの難消化でんぷん・不溶性も残り、AOAC.2011.25 法で水溶性 0.9 g が和の 3 割以上のため水溶性も付く (ごはん)・
-        # 難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・
+        # 決まりに合わない手書きの難消化でんぷんも残る (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・
         # 水溶性の値だけがあり水溶性の線だけが付く (わかめ)・食物繊維が 0 (卵)・補菌は成分表の線を付けない (みそ・納豆) を並べる
         foods_by_id = {food["id"]: food for food in self.master["foods"]}
         for food_id, (role, links) in {
-            "food:mext-8-2023:01088": (
-                "grow",
-                ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"],
-            ),
-            "food:mext-8-2023:01026": (
-                "grow",
-                ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"],
-            ),
+            "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
+            "food:mext-8-2023:01026": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:01170": (
                 "grow",
                 ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"],
@@ -486,29 +468,17 @@ class RealTablesTests(unittest.TestCase):
             with self.subTest(id=food_id):
                 self.assertEqual((foods_by_id[food_id].get("role"), foods_by_id[food_id]["nutrientIDs"]), (role, links))
 
-    def test_foods_added_on_2026_12_13_keep_their_lines_and_get_the_rule_lines(self):
-        # 2026-12-13 に成分表のプロスキー変法の値から線を決めて足した 27 品目 (Kingram/Resources/README.md)。今の決まり (AOAC.2011.25 法を先に使う) の線をすべて持ち、
-        # 決まりに当たらない線は前から引いていた線を残したもので、出典の一覧 (documents/connection-sources.json) に成分表の値の出典がある (うどん・そばの不溶性)
+    def test_rule_reproduces_lines_of_foods_added_on_2026_12_13(self):
+        # 2026-12-13 に成分表の値だけから線を決めて足した 27 品目 (Kingram/Resources/README.md)。同じ決まりで同じ線になる
         standard_by_number = {row["number"]: row for row in self.standard_rows}
         fiber_by_number = {row["number"]: row for row in self.fiber_rows}
         foods_by_id = {food["id"]: food for food in self.master["foods"]}
-        sourced = {(link["from"], link["to"]) for link in json.loads(SOURCES_PATH.read_text(encoding="utf-8"))["links"]}
         for number in "07012 07027 07116 01026 01039 01128 01064 06086 06233 06312 06182 06065 06191 06245 06049 06176 06016 06291 06226 06134 02019 02011 04024 04002 08016 08025 05014".split():
             with self.subTest(number=number):
-                food_id = f"food:mext-8-2023:{number}"
-                rule = generate_foods.nutrient_ids(fiber_by_number[number], generate_foods.parse_amount(standard_by_number[number]["FIB-"]).value)
-                self.assertEqual([link for link in foods_by_id[food_id]["nutrientIDs"] if link in rule], rule)
-                self.assertEqual([link for link in foods_by_id[food_id]["nutrientIDs"] if link not in rule and (food_id, link) not in sourced], [])
-        # 境界: 決まりに当たらず残した線は、うどん・そばの不溶性の 2 本だけ
-        self.assertEqual(
-            sorted(
-                (number, link)
-                for number in ("01039", "01128")
-                for link in foods_by_id[f"food:mext-8-2023:{number}"]["nutrientIDs"]
-                if link not in generate_foods.nutrient_ids(fiber_by_number[number], generate_foods.parse_amount(standard_by_number[number]["FIB-"]).value)
-            ),
-            [("01039", generate_foods.INSOLUBLE_FIBER_ID), ("01128", generate_foods.INSOLUBLE_FIBER_ID)],
-        )
+                self.assertEqual(
+                    generate_foods.nutrient_ids(fiber_by_number[number], generate_foods.parse_amount(standard_by_number[number]["FIB-"]).value),
+                    foods_by_id[f"food:mext-8-2023:{number}"]["nutrientIDs"],
+                )
 
     def test_fiber_of_every_food_equals_the_table(self):
         standard_by_number = {row["number"]: row for row in self.standard_rows}

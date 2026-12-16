@@ -300,10 +300,9 @@ struct ConnectionScreen: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Palette.green)
             }
-            // 種類ごとの量は成分表に値のある種類だけ並べる。食材ごとに光る道筋が違う理由を、種類ごとの量で見せるため (issue #123)。
-            // 難消化性でん粉は AOAC.2011.25 法の不溶性食物繊維の内数のため (成分表の別表 1 の見出し)、「うち」を付けて足すと総量を超えるように見せない
+            // 種類ごとの量は成分表に値のある種類だけ並べる。食材ごとに光る道筋が違う理由を、種類ごとの量で見せるため (issue #123)
             ForEach(
-                [("水溶性", food.solubleFiberGramsPer100g), ("不溶性", food.insolubleFiberGramsPer100g), ("うち難消化性でんぷん", food.resistantStarchGramsPer100g)]
+                [("水溶性", food.solubleFiberGramsPer100g), ("不溶性", food.insolubleFiberGramsPer100g), ("難消化性でんぷん", food.resistantStarchGramsPer100g)]
                     .compactMap { name, grams in grams.map { (name: name, grams: $0) } },
                 id: \.name
             ) { fiberType in
