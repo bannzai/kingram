@@ -144,6 +144,34 @@ final class GutSNSTests: XCTestCase {
         assertPrefetchedBeforeReopeningTab(app: app, failureMessage: "前に戻った後の記録で先読みしない")
     }
 
+    /// 今日の記録がある状態で先読みの日を今日に求め直しても、求め直しだけでは先読みしない (issue #132)。
+    /// 先読みはその日の記録だけを読むため、日を求め直すと読む記録が 1 週間前の日 (記録なし) から今日の記録に変わる。
+    /// これを記録を足したと取り違える実装では、腸内SNS を開く前に先読みして、開いた時の受け取りが 2 回目になり「受け取り 1 回目」が出ずに落ちる
+    @MainActor
+    func testRecomputingPrefetchDayWithTodaysRecordsDoesNotPrefetch() {
+        let app = launchAppWithCountingGutPostSource()
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        // 2 回押す: keepPrefetcherOnPreviousWeekAndAssertNotPrefetched と同じ理由
+        tapDeveloperMenuOperation(app: app, identifier: "developer_menu_keep_gut_post_prefetcher_on_previous_week")
+        tapDeveloperMenuOperation(app: app, identifier: "developer_menu_keep_gut_post_prefetcher_on_previous_week")
+        // 見本の記録を入れるボタンは開発者メニューの上の方にあるため、開き直して先頭から押す
+        closeDeveloperMenu(app: app)
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        insertSampleRecordsInDeveloperMenu(app: app)
+        closeDeveloperMenu(app: app)
+        openDeveloperMenu(app: app, navigationBarTitle: "記録")
+        // 2 回押す: testPrefetchFollowsDateChangeNotification と同じ理由
+        tapDeveloperMenuOperation(app: app, identifier: "developer_menu_post_significant_time_change")
+        tapDeveloperMenuOperation(app: app, identifier: "developer_menu_post_significant_time_change")
+        closeDeveloperMenu(app: app)
+        // 4 秒: testRecordingPrefetchesPostsBeforeOpeningTab と同じ。先読みがあれば受け取りが終わっている長さ
+        sleep(4)
+        openTab(app: app, title: "腸内SNS")
+        XCTAssertTrue(
+            postElement(app: app, text: "受け取り 1 回目").waitForExistence(timeout: uiTestWaitTimeout),
+            "開いた時の受け取りが 1 回目でない (先読みの日を求め直しただけで先読みした)")
+    }
+
     /// 何回目の受け取りかを本文に書く `GutPostSource` (起動引数 `-uiTestGutPostSource`) と、保存しない記録でアプリを開き、記録の画面が出るまで待つ
     @MainActor
     private func launchAppWithCountingGutPostSource() -> XCUIApplication {
