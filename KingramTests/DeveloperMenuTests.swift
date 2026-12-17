@@ -102,7 +102,7 @@ struct DeveloperMenuTests {
     }
 
     /// 利用者が今日 (2027-01-15) の実感を見本と同じ値 (2・3・3) で付け直し、翌日に入れ直すと、今日はまだ直近 7 日の中のため、
-    /// 今日の実感は 2・3・3 の 1 件で、実感は全体で 7 件 (見本と見分けられないため、記録は見本として入れ直される)。
+    /// 今日の実感は 2・3・3 の 1 件で、実感は全体で 7 件 (付け直した実感は利用者の実感として残り、その日には見本の実感を入れない)。
     @Test func feelingWithSampleValuesStaysSameWithinWindowAfterNextDayReinsert() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
         try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
@@ -129,18 +129,38 @@ struct DeveloperMenuTests {
         #expect(Set(feelings.map(\.id)).count == 8)
     }
 
-    /// 利用者が 6 日前 (2027-01-09) の実感を見本と同じ値 (3・3・4) で付け直し、翌日に入れ直すと、その日は直近 7 日から外れるため、
-    /// 見本として消え、その日の実感は無く、実感は全体で 7 件 (受け入れた穴を固定する)。
-    @Test func feelingWithSampleValuesOutsideNewWindowIsRemovedAsSample() throws {
+    /// 利用者が 6 日前 (2027-01-09) の実感を見本と同じ値 (3・3・4) で付け直すと、その実感は見本の ID でなくなり、
+    /// 翌日に入れ直してその日が直近 7 日から外れても、利用者の実感として 3・3・4 の 1 件で残る。見本の実感は新しい直近 7 日の 7 件 (合わせて 8 件)。
+    @Test func feelingWithSampleValuesOutsideNewWindowSurvivesNextDayReinsert() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
         try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
         let oldestDay = try #require(ISO8601DateFormatter().date(from: "2027-01-09T00:00:00Z"))
         #expect([sampleFeelingValues(feltDate: oldestDay)].map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[3, 3, 4]])
         try saveFeeling(feltDate: oldestDay, bellyLightness: 3, skinCondition: 3, mood: 4, context: container.mainContext)
+        #expect(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>()).filter { $0.feltDate == oldestDay }.map(\.id) != [sampleFeelingID(feltDate: oldestDay)])
         try replaceSampleRecords(modelContext: container.mainContext, now: now.addingTimeInterval(86_400), calendar: calendar)
         let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
-        #expect(feelings.filter { $0.feltDate == oldestDay }.isEmpty)
-        #expect(feelings.count == 7)
+        #expect(feelings.filter { $0.feltDate == oldestDay }.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[3, 3, 4]])
+        #expect(feelings.filter { $0.id == sampleFeelingID(feltDate: $0.feltDate) }.count == 7)
+        #expect(Set(feelings.map(\.id)).count == 8)
+    }
+
+    /// saveFeeling が見本の ID のまま値を書き換えていた頃の保存データ (6 日前 2027-01-09 の見本の ID の実感が 1・1・1) は、
+    /// 翌日に入れ直すと利用者の実感として新しい ID で残り、見本の実感は新しい直近 7 日の 7 件 (合わせて 8 件)。
+    @Test func sampleIDFeelingWithChangedValuesFromOlderBuildSurvivesNextDayReinsert() throws {
+        let container = try makeModelContainer(isStoredInMemoryOnly: true)
+        try replaceSampleRecords(modelContext: container.mainContext, now: now, calendar: calendar)
+        let oldestDay = try #require(ISO8601DateFormatter().date(from: "2027-01-09T00:00:00Z"))
+        let sampleFeeling = try #require(try container.mainContext.fetch(FetchDescriptor<FeelingRecord>()).first { $0.feltDate == oldestDay })
+        sampleFeeling.bellyLightness = 1
+        sampleFeeling.skinCondition = 1
+        sampleFeeling.mood = 1
+        try container.mainContext.save()
+        try replaceSampleRecords(modelContext: container.mainContext, now: now.addingTimeInterval(86_400), calendar: calendar)
+        let feelings = try container.mainContext.fetch(FetchDescriptor<FeelingRecord>())
+        #expect(feelings.filter { $0.feltDate == oldestDay }.map { [$0.bellyLightness, $0.skinCondition, $0.mood] } == [[1, 1, 1]])
+        #expect(feelings.filter { $0.feltDate == oldestDay }.map(\.id) != [sampleFeelingID(feltDate: oldestDay)])
+        #expect(Set(feelings.map(\.id)).count == 8)
     }
 
     /// 見本を入れる前に利用者が今日 (2027-01-15) の実感を見本と同じ値 (2・3・3) で付けると、その記録は見本の ID でないため、

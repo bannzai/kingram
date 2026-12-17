@@ -8,46 +8,18 @@ import UIKit
 struct GutPostPrefetcher: View {
     /// 投稿を受け取っておくタイムライン
     var timeline: GutSNSTimeline
-    /// 自分の腸の投稿を受け取るもの
-    @Environment(\.gutPostSource) private var gutPostSource
-    /// 依頼に入れる食材の名前を引く同梱のデータ
-    @Environment(\.master) private var master
-    /// 旅立った菌の数の計算に使う調整値
-    @Environment(TuningStore.self) private var tuningStore
-    /// 全部の食べたもの (旅立った菌の数を求めるため全部の日を読む。腸内SNS の画面と同じ)
-    @Query private var meals: [MealRecord]
-    /// 全部の歩いた記録
-    @Query private var walks: [WalkRecord]
-    /// 全部のお通じ
-    @Query private var stools: [StoolRecord]
     /// アプリが前に出たかを見るため
     @Environment(\.scenePhase) private var scenePhase
     /// 依頼を作る日の区間。アプリが前に出た時と、開いたまま 0 時を過ぎた時に求め直す (記録の画面と同じ)。
     /// 求め直すと比べる基準が新しい日に移るため、前の日から開いたままでも、その日の最初の記録から先読みする
     @State private var today = dayInterval(date: .now, calendar: .current)
-    /// アプリを開いた後に記録を足して変わった依頼を、依頼を作った日の区間をキーにして持つ。足した記録が無い時は nil で、受け取らない (待っていた先読みも取り消す)。
-    /// 日もキーに含めるのは、前の日と同じ内容の依頼を今日作った時も、受け取りを始め直すため (`.task(id:)` が値の変化で始め直す)
-    @State private var changedDayRequest: [DateInterval: GutPostRequest]?
-    /// `changedDayRequest` を、足した記録があるかを見るために比べた相手の依頼。先読みしない時 (`changedDayRequest` が nil) は nil。
-    /// 先読みの待ちの間の変化は、直前の依頼ではなくこの依頼と比べる (記録を足してすぐ量を入れた時に、足した分の先読みを残すため)
-    @State private var comparedDayRequest: [DateInterval: GutPostRequest]?
-    /// `changedDayRequest` を決めた時の `timeline.latestLoadNumber`。先読みがまだ待っているかを、その後に受け取りが始まったかで見分けるために使う
-    @State private var changedLoadNumber = 0
 
-    /// 見た目は無く、記録を足して依頼が変わるたびに受け取りを始める。続けて変わった時は前の受け取りの待ちを取り消す (`.task(id:)` が前の task を取り消す)
+    /// 見た目は無く、`today` の日の記録を読んで先読みする画面を置き、日を求め直すきっかけを見る
     var body: some View {
-        Color.clear
-            .onChange(
-                of: [today: gutSNSPostRequest(meals: meals, walks: walks, stools: stools, day: today, master: master, tuning: tuningStore.tuning)]
-            ) { old, new in
-                let compared = comparedGutPostRequest(
-                    old: old, waitingCompared: comparedDayRequest,
-                    // false: 先読みを始めていない時。この時は waitingCompared も nil で、どちらの値でも old と比べる
-                    hasStartedLoading: changedDayRequest?.values.first.map { timeline.hasStartedLoading(request: $0, after: changedLoadNumber) } ?? false)
-                changedDayRequest = addedRecordGutPostRequest(compared: compared, new: new)
-                comparedDayRequest = changedDayRequest == nil ? nil : compared
-                changedLoadNumber = timeline.latestLoadNumber
-            }
+        // id: 日を求め直した時に、その日の記録を読む画面を作り直し、比べる基準を新しい日に移すため。
+        // 作り直した画面は最初の依頼を基準にし、作り直しだけでは先読みしない
+        GutPostDayPrefetcher(timeline: timeline, day: today)
+            .id(today)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     today = dayInterval(date: .now, calendar: .current)
@@ -66,6 +38,60 @@ struct GutPostPrefetcher: View {
                     }
                 }
             #endif
+    }
+}
+
+/// `day` の日の記録だけを読み、その日の依頼が記録を足して変わった時に先読みする、見た目の無い画面。
+/// 常に置かれるため、全部の日の記録ではなく `day` の記録だけを読む (依頼はその日の記録だけで決まる。`gutPostRequest(meals:walks:stools:interval:master:tuning:)`)
+private struct GutPostDayPrefetcher: View {
+    /// 投稿を受け取っておくタイムライン
+    var timeline: GutSNSTimeline
+    /// 依頼を作る日の区間
+    let day: DateInterval
+    /// 自分の腸の投稿を受け取るもの
+    @Environment(\.gutPostSource) private var gutPostSource
+    /// 依頼に入れる食材の名前を引く同梱のデータ
+    @Environment(\.master) private var master
+    /// 旅立った菌の数の計算に使う調整値
+    @Environment(TuningStore.self) private var tuningStore
+    /// `day` の食べたもの
+    @Query private var meals: [MealRecord]
+    /// `day` の歩いた記録
+    @Query private var walks: [WalkRecord]
+    /// `day` のお通じ
+    @Query private var stools: [StoolRecord]
+    /// アプリを開いた後に記録を足して変わった依頼を、依頼を作った日の区間をキーにして持つ。足した記録が無い時は nil で、受け取らない (待っていた先読みも取り消す)。
+    /// 日もキーに含めるのは、先読みに依頼の日を渡すため
+    @State private var changedDayRequest: [DateInterval: GutPostRequest]?
+    /// `changedDayRequest` を、足した記録があるかを見るために比べた相手の依頼。先読みしない時 (`changedDayRequest` が nil) は nil。
+    /// 先読みの待ちの間の変化は、直前の依頼ではなくこの依頼と比べる (記録を足してすぐ量を入れた時に、足した分の先読みを残すため)
+    @State private var comparedDayRequest: [DateInterval: GutPostRequest]?
+    /// `changedDayRequest` を決めた時の `timeline.latestLoadNumber`。先読みがまだ待っているかを、その後に受け取りが始まったかで見分けるために使う
+    @State private var changedLoadNumber = 0
+
+    /// `day` の記録を読む画面を作る。@Query の条件を日ごとに変えるため init で作る (記録の画面の `RecordDayList` と同じ)
+    init(timeline: GutSNSTimeline, day: DateInterval) {
+        self.timeline = timeline
+        self.day = day
+        _meals = Query(dayMealsDescriptor(interval: day))
+        _walks = Query(dayWalksDescriptor(interval: day))
+        _stools = Query(dayStoolsDescriptor(interval: day))
+    }
+
+    /// 見た目は無く、記録を足して依頼が変わるたびに受け取りを始める。続けて変わった時は前の受け取りの待ちを取り消す (`.task(id:)` が前の task を取り消す)
+    var body: some View {
+        Color.clear
+            .onChange(
+                of: [day: gutSNSPostRequest(meals: meals, walks: walks, stools: stools, day: day, master: master, tuning: tuningStore.tuning)]
+            ) { old, new in
+                let compared = comparedGutPostRequest(
+                    old: old, waitingCompared: comparedDayRequest,
+                    // false: 先読みを始めていない時。この時は waitingCompared も nil で、どちらの値でも old と比べる
+                    hasStartedLoading: changedDayRequest?.values.first.map { timeline.hasStartedLoading(request: $0, after: changedLoadNumber) } ?? false)
+                changedDayRequest = addedRecordGutPostRequest(compared: compared, new: new)
+                comparedDayRequest = changedDayRequest == nil ? nil : compared
+                changedLoadNumber = timeline.latestLoadNumber
+            }
             .task(id: changedDayRequest) {
                 guard let dayRequest = changedDayRequest?.first else { return }
                 await timeline.prefetch(source: gutPostSource, request: dayRequest.value, requestDay: dayRequest.key, delay: gutPostPrefetchDelay, now: { .now })
@@ -74,8 +100,8 @@ struct GutPostPrefetcher: View {
 }
 
 /// 先読みの画面が見ている「日の区間をキーにしたその日の依頼」が `compared` から `new` に変わり、その日の記録が足されている時に、先読みする日の区間と依頼 (`new`) を返す。
-/// 2 つの日が違う時 (日付が変わった時の評価) は nil を返し、比較の基準を新しい日に移すだけにする。
-/// 日付が変わると、今日の記録が変わっていなくても今日の依頼は前の日の依頼と違って見えるため。
+/// 2 つの日が違う時は nil を返す (違う日の依頼どうしは、記録が変わっていなくても違って見えるため)。
+/// 先読みの画面 (`GutPostDayPrefetcher`) は日ごとに作り直すため、今の呼び出し元では 2 つの日は同じになる。
 /// 量の直しと記録の削除だけの時も nil を返す (食べたものは量を入れずに記録して後から量を入れる。直すたびに先読みすると、その日に腸内SNS を開かない人の分まで AI を呼ぶため)
 func addedRecordGutPostRequest(compared: [DateInterval: GutPostRequest], new: [DateInterval: GutPostRequest]) -> [DateInterval: GutPostRequest]? {
     guard compared.keys == new.keys, let comparedRequest = compared.values.first, let newRequest = new.values.first else { return nil }

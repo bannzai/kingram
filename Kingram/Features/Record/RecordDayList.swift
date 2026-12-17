@@ -60,10 +60,10 @@ struct RecordDayList: View {
         let interval = dayInterval(date: selectedDay, calendar: .current)
         let start = interval.start
         let end = interval.end
-        _meals = Query(filter: #Predicate<MealRecord> { $0.eatenDateTime >= start && $0.eatenDateTime < end }, sort: \.eatenDateTime)
-        _walks = Query(filter: #Predicate<WalkRecord> { $0.walkedDateTime >= start && $0.walkedDateTime < end }, sort: \.walkedDateTime)
+        _meals = Query(dayMealsDescriptor(interval: interval))
+        _walks = Query(dayWalksDescriptor(interval: interval))
         _customActivityRecords = Query(filter: #Predicate<CustomActivityRecord> { $0.doneDateTime >= start && $0.doneDateTime < end }, sort: \.doneDateTime)
-        _stools = Query(filter: #Predicate<StoolRecord> { $0.passedDateTime >= start && $0.passedDateTime < end }, sort: \.passedDateTime)
+        _stools = Query(dayStoolsDescriptor(interval: interval))
         let selectedFeltDate = feltDate(dateTime: selectedDay, timeZone: .current)
         self.selectedFeltDate = selectedFeltDate
         // #Predicate の中ではプロパティ (self) を参照できないため、ローカルの値で条件を作る
