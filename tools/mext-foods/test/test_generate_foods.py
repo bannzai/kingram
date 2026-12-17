@@ -303,6 +303,24 @@ class CommonFoodWithTableLinksTests(unittest.TestCase):
         self.assertEqual(food["nutrientIDs"], [])
         self.assertNotIn("role", food)
 
+    def test_decrease_links_are_kept_and_do_not_give_grow_role(self):
+        """菌が減る方向の線 (decreasedBacteriumIDs) を持つ食材 (肉) は、線をそのまま残し、育菌の印を付けないことを確かめる。"""
+        # 食物繊維が 0 の肉 (牛肉 11051) は栄養素への線が無く、菌が減る方向の線だけを持つ
+        decreased = ["bacterium:genus:eubacterium", "bacterium:genus:ruminococcus"]
+        food = generate_foods.common_food_with_table_links(
+            {"id": "food:mext-8-2023:11051", "name": "牛肉", "fiberGramsPer100g": 0.0, "nutrientIDs": [], "decreasedBacteriumIDs": decreased, "isCommon": True},
+            {"FIB-": "(0)"},
+            None,
+        )
+        self.assertEqual(food["decreasedBacteriumIDs"], decreased)
+        self.assertEqual(food["nutrientIDs"], [])
+        self.assertNotIn("role", food)
+        self.assertEqual(list(food), ["id", "name", "fiberGramsPer100g", "nutrientIDs", "decreasedBacteriumIDs", "isCommon"])
+
+    def test_food_without_decrease_links_gets_no_decrease_key(self):
+        """菌が減る方向の線を持たない食材 (ごぼう) に、空の decreasedBacteriumIDs を足さないことを確かめる。"""
+        self.assertNotIn("decreasedBacteriumIDs", generate_foods.common_food_with_table_links(self.BURDOCK, {"FIB-": "5.7"}, fiber_row(FIBSOL="2.3", FIBINS="3.4")))
+
     def test_add_food_keeps_hand_written_links_and_role(self):
         """補菌の食材に成分表の決まりの線を付けず、印と手で書いた線を残すことを確かめる。"""
         # 似ているが引き直さない側: 補菌の食材 (納豆) は不溶性が多くても成分表の線を付けず (前に付いていれば外し)、納豆菌の取り分を減らさない

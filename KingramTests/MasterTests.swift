@@ -23,7 +23,8 @@ struct MasterTests {
         let firstGeneratedIndex = master.foods.firstIndex { !$0.isCommon } ?? master.foods.count
         #expect(master.foods[..<firstGeneratedIndex].allSatisfy { $0.isCommon })
         #expect(master.foods[firstGeneratedIndex...].allSatisfy { !$0.isCommon })
-        #expect(firstGeneratedIndex == 68)
+        // 68 品目に、菌が減る方向の食材として 5 品 (牛肉・豚肉・ベーコン・ハム・ウインナー。issue #123) を足した数
+        #expect(firstGeneratedIndex == 73)
         #expect(master.foods.first?.id == "food:mext-8-2023:06084")
     }
 
@@ -59,6 +60,18 @@ struct MasterTests {
         ])
     func foodIDsOfReleasedBuildsAreKept(foodNumber: String) {
         #expect(master.foods.contains { $0.id == "food:mext-8-2023:\(foodNumber)" })
+    }
+
+    /// 菌が減る方向の食材 (DI-GM の良くない項目のうち赤身肉と加工肉。issue #123) が 1 品ずつ選んだ食材にあり、印を持たず、減る方向の線がユーバクテリウムとルミノコッカスを指す。
+    /// 似ているが減る方向の線を持たない側: 鶏むね肉 (11219) は赤身肉・加工肉に当たらない。
+    @Test(arguments: ["11051", "11134", "11183", "11176", "11186"])
+    func decreaseFoodsAreCommonAndPointToBacteria(foodNumber: String) throws {
+        let food = try #require(master.foods.first { $0.id == "food:mext-8-2023:\(foodNumber)" })
+        #expect(food.isCommon)
+        #expect(food.role == nil)
+        #expect(food.decreasedBacteriumIDs == ["bacterium:genus:eubacterium", "bacterium:genus:ruminococcus"])
+        #expect(Set(food.decreasedBacteriumIDs ?? []).isSubset(of: Set(master.bacteria.map(\.id))))
+        #expect(master.foods.first { $0.id == "food:mext-8-2023:11219" }?.decreasedBacteriumIDs == nil)
     }
 
     /// 表示名が重なる食材が無い (食材を選ぶ画面で見分けられなくなるため)。

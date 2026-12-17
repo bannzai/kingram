@@ -2158,6 +2158,206 @@
           "quote": "By coupling 16S rRNA sequencing with fMRI imaging in patients with Major Depressive Disorder (MDD), a disease associated with an altered GABAergic response, we found that relative abundance levels of fecal Bacteroides are negatively correlated with brain signatures associated with depression."
         }
       ]
+    },
+    {
+      "from": "food:mext-8-2023:11051",
+      "to": "bacterium:genus:eubacterium",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Eubacterium rectale を含む) が減った。牛肉だけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11051",
+      "to": "bacterium:genus:ruminococcus",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Ruminococcus bromii を含む) が減った。牛肉だけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11134",
+      "to": "bacterium:genus:eubacterium",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Eubacterium rectale を含む) が減った。豚肉だけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11134",
+      "to": "bacterium:genus:ruminococcus",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Ruminococcus bromii を含む) が減った。豚肉だけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11183",
+      "to": "bacterium:genus:eubacterium",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Eubacterium rectale を含む) が減った。ベーコンだけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11183",
+      "to": "bacterium:genus:ruminococcus",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Ruminococcus bromii を含む) が減った。ベーコンだけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11176",
+      "to": "bacterium:genus:eubacterium",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Eubacterium rectale を含む) が減った。ハムだけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11176",
+      "to": "bacterium:genus:ruminococcus",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Ruminococcus bromii を含む) が減った。ハムだけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11186",
+      "to": "bacterium:genus:eubacterium",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Eubacterium rectale を含む) が減った。ウインナーだけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:11186",
+      "to": "bacterium:genus:ruminococcus",
+      "direction": "decrease",
+      "evidence": "菌が減る方向の線。成人 10 人が肉 (牛肉・豚肉・ベーコン・サラミ等の加工肉)・卵・チーズの食事を 5 日間食べた試験で、植物の多糖を分解する菌 (Ruminococcus bromii を含む) が減った。ウインナーだけを食べた結果ではなく、肉を中心にした食事の結果。",
+      "sources": [
+        {
+          "title": "Diet rapidly and reproducibly alters the human gut microbiome",
+          "authors": "David LA et al.",
+          "year": 2014,
+          "journal": "Nature",
+          "doi": "10.1038/nature12820",
+          "pmid": "24336217",
+          "pmcid": "PMC3957428",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
+          "studyType": "human-intervention",
+          "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
     }
   ]
 }

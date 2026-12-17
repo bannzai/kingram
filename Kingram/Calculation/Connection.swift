@@ -35,6 +35,38 @@ func drawnConnectionLines(master: Master, shownFoodIDs: Set<Food.ID>) -> [(from:
     return connectionLines(master: master).filter { line in shownFoodIDs.contains(line.from) || !foodIDs.contains(line.from) }
 }
 
+/// 菌が減る方向の線 (`Food.decreasedBacteriumIDs`) のうち、たどっている食材 `shownFoodIDs` から出るものを、同梱のデータの食材の順で返す。`from` は食材の ID、`to` は腸内細菌の ID。
+/// `connectionLines(master:)` に入れないのは、光る道筋 (`reachableConnectionNodeIDs`) と集めた菌に数えないため。
+func drawnConnectionDecreaseLines(master: Master, shownFoodIDs: Set<Food.ID>) -> [(from: Food.ID, to: Bacterium.ID)] {
+    master.foods
+        .filter { shownFoodIDs.contains($0.id) }
+        .flatMap { food in (food.decreasedBacteriumIDs ?? []).map { (from: food.id, to: $0) } }
+}
+
+/// つながりの画面の段の要素 1 つの見え方。
+enum ConnectionNodeAppearance: Equatable {
+    /// たどっている食材から増える方向の線で届く要素。段の色で塗る
+    case lit
+    /// 光っておらず、たどっている食材の菌が減る方向の線の先にある腸内細菌。減る方向の色の破線の枠で出す
+    case decreased
+    /// どちらでもない要素。薄くして出す
+    case dimmed
+}
+
+/// 段の要素の見え方を、光っているか `isLit` と菌が減る方向の線の先か `isDecreased` から決める。
+/// 両方に当たる菌 (同じ期間に肉と、その菌を増やす食材を食べた時) は光っている方を出す。増える方向の道筋は利用者が集めた菌で、減る方向は研究の報告の紹介にとどめるため (`documents/DIRECTION.md` の 2026-12-17 の行)
+func connectionNodeAppearance(isLit: Bool, isDecreased: Bool) -> ConnectionNodeAppearance {
+    if isLit {
+        return .lit
+    }
+    return isDecreased ? .decreased : .dimmed
+}
+
+/// 食材 `food` の菌が減る方向の線の先の腸内細菌を、同梱のデータの菌の順で返す。線を持たない食材 (nil か空) は空を返し、つながりの画面は空の時に菌が減る方向のカードを出さない。
+func decreasedBacteria(food: Food, master: Master) -> [Bacterium] {
+    master.bacteria.filter { (food.decreasedBacteriumIDs ?? []).contains($0.id) }
+}
+
 /// つながりの画面の食材の段に並べる食材を、同梱のデータの順で返す。1 品ずつ選んで入れた食材 (`Food.isCommon`) の全てと、見ている期間に食べた食材 `eatenFoodIDs` を並べる。
 /// 成分表から作った食材の全てを並べないのは、1,300 品目を超える名前が 1 つの画面に並んで読めなくなるため (`documents/DIRECTION.md` の 2026-12-15 の行)。
 func connectionTierFoods(master: Master, eatenFoodIDs: Set<Food.ID>) -> [Food] {

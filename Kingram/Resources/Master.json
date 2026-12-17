@@ -911,6 +911,61 @@
       "isCommon": true
     },
     {
+      "id": "food:mext-8-2023:11051",
+      "name": "牛肉",
+      "fiberGramsPer100g": 0.0,
+      "nutrientIDs": [],
+      "decreasedBacteriumIDs": [
+        "bacterium:genus:eubacterium",
+        "bacterium:genus:ruminococcus"
+      ],
+      "isCommon": true
+    },
+    {
+      "id": "food:mext-8-2023:11134",
+      "name": "豚肉",
+      "fiberGramsPer100g": 0.0,
+      "nutrientIDs": [],
+      "decreasedBacteriumIDs": [
+        "bacterium:genus:eubacterium",
+        "bacterium:genus:ruminococcus"
+      ],
+      "isCommon": true
+    },
+    {
+      "id": "food:mext-8-2023:11183",
+      "name": "ベーコン",
+      "fiberGramsPer100g": 0.0,
+      "nutrientIDs": [],
+      "decreasedBacteriumIDs": [
+        "bacterium:genus:eubacterium",
+        "bacterium:genus:ruminococcus"
+      ],
+      "isCommon": true
+    },
+    {
+      "id": "food:mext-8-2023:11176",
+      "name": "ハム",
+      "fiberGramsPer100g": 0.0,
+      "nutrientIDs": [],
+      "decreasedBacteriumIDs": [
+        "bacterium:genus:eubacterium",
+        "bacterium:genus:ruminococcus"
+      ],
+      "isCommon": true
+    },
+    {
+      "id": "food:mext-8-2023:11186",
+      "name": "ウインナー",
+      "fiberGramsPer100g": 0.0,
+      "nutrientIDs": [],
+      "decreasedBacteriumIDs": [
+        "bacterium:genus:eubacterium",
+        "bacterium:genus:ruminococcus"
+      ],
+      "isCommon": true
+    },
+    {
       "id": "food:mext-8-2023:01001",
       "name": "アマランサス 玄穀",
       "fiberGramsPer100g": 7.4,
