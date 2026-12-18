@@ -16,6 +16,11 @@ struct ContentView: View {
     /// 腸内SNS の自分の腸のタイムライン。記録の後に腸内SNS のタブを開く前から投稿を受け取っておくため、タブの外で持つ (issue #90)
     @State private var gutSNSTimeline = GutSNSTimeline()
 
+    /// 最初に `initialTab` のタブを選んだ画面を作る。App Store のスクリーンショットは、写すタブを選んだ状態で起動する
+    init(initialTab: AppTab = .record) {
+        _selectedTab = State(initialValue: initialTab)
+    }
+
     /// 5 つのタブ
     var body: some View {
         TabView(selection: $selectedTab) {
