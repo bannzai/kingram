@@ -43,9 +43,13 @@ final class CountingKingramServer: KingramServer {
         return myPublicGut
     }
 
-    /// 送られた投稿を覚えて、その数を返す
+    /// true の時は、公開の投稿の送信を覚えた後に失敗させる (送れなかった時を作るため)
+    var failsSubmittingGutPosts = false
+
+    /// 送られた投稿を覚えて、その数を返す。`failsSubmittingGutPosts` の時は覚えた後に失敗する
     func submitGutPosts(posts: [GutPostDraft]) async throws -> Int {
         submittedPosts.append(posts)
+        guard !failsSubmittingGutPosts else { throw Failure() }
         return posts.count
     }
     /// 使わない
@@ -158,7 +162,7 @@ struct ServerFeatureTests {
     /// `server` に作ってもらう `DailyGutPostSource`。今の時刻は今日の正午
     func source(server: CountingKingramServer?, cache: GutPostCache) -> DailyGutPostSource {
         DailyGutPostSource(
-            generator: server.map { ServerGutPostGenerator(server: $0) }, server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true },
+            generator: server.map { ServerGutPostGenerator(server: $0) }, server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { _ in true },
             now: { [startOfToday] in startOfToday.addingTimeInterval(12 * 60 * 60) })
     }
 
@@ -338,7 +342,7 @@ struct ServerFeatureTests {
         // 前の日の正午から今日の正午へ進める (端末の時間帯が UTC から 12 時間以内なら、どちらも 1 日の中ほどになるため)
         var now = startOfToday.addingTimeInterval(-12 * 60 * 60)
         let gutPostSource = DailyGutPostSource(
-            generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), isSendingAllowed: { true }, now: { now })
+            generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), isSendingAllowed: { _ in true }, now: { now })
         _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false)
         server.gutPostAnswer = nil
         server.onGenerate = { [startOfToday] in now = startOfToday.addingTimeInterval(12 * 60 * 60) }
@@ -357,7 +361,7 @@ struct ServerFeatureTests {
         #expect(
             Set(
                 try await DailyGutPostSource(
-                    generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true }, now: { now }
+                    generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { _ in true }, now: { now }
                 ).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false).map(\.id)
             ).isSubset(of: Set(samplePosts.map(\.id))))
         #expect(cache.read() == nil)

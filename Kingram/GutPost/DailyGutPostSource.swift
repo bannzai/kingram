@@ -151,6 +151,9 @@ func defaultGutPostCacheURL() -> URL {
 /// その日の記録から自分の腸の投稿を作るもの。`DailyGutPostSource` が、作った投稿をその日の投稿に足していく。
 /// App Store で配るビルドは Private Cloud Compute (`PrivateCloudComputeGutPostGenerator`) だけを使う (issue #147)
 protocol GutPostGenerator {
+    /// 記録の一部を送る前に、利用者の許可を確かめる機能 (送り先ごとに分かれる)
+    var consentFeature: AIConsentFeature { get }
+
     /// 作った投稿を、腸を公開している間にサーバーへ送って公開の投稿にしてもらうか。
     /// false: 作る時にサーバーが公開の投稿への保存まで済ませる道 (開発者メニューで選ぶ Claude の道。送ると二重に保存される)
     var submitsToPublicGut: Bool { get }
@@ -173,6 +176,9 @@ struct PrivateCloudComputeGutPostGenerator: GutPostGenerator {
     /// 今の時刻
     var now: () -> Date = { Date() }
 
+    /// Apple の Private Cloud Compute に送ることへの許可
+    var consentFeature: AIConsentFeature { .gutPost }
+
     /// true: Private Cloud Compute が書いた投稿は、端末が送るまでサーバーに無いため
     var submitsToPublicGut: Bool { true }
 
@@ -193,6 +199,9 @@ struct PrivateCloudComputeGutPostGenerator: GutPostGenerator {
     struct ServerGutPostGenerator: GutPostGenerator {
         /// 投稿を作ってもらうサーバー
         var server: any KingramServer
+
+        /// サーバーを通して Anthropic の Claude に送ることへの許可
+        var consentFeature: AIConsentFeature { .gutPostByClaude }
 
         /// false: `generateGutPosts` は、腸を公開している時に公開の投稿への保存まで済ませるため
         var submitsToPublicGut: Bool { false }
@@ -233,23 +242,23 @@ struct DailyGutPostSource: GutPostSource {
     var sampleSource: SampleGutPostSource
     /// その日に受け取った投稿の置き場所
     var cache: GutPostCache
-    /// 利用者がその日の記録の一部を、投稿を作るモデルに送ることを許可しているか (`AIConsentStore.isAllowed(feature: .gutPost)`)。
+    /// 利用者がその日の記録の一部を、機能 (`GutPostGenerator.consentFeature`。送り先ごとに分かれる) で送ることを許可しているか (`AIConsentStore.isAllowed(feature:)`)。
     /// 受け取るたびに読む (記録の後の先読みも、許可の答えが変わった後に始めた受け取りも、その時の答えで送るかを決めるため)
-    var isSendingAllowed: () -> Bool
+    var isSendingAllowed: (AIConsentFeature) -> Bool
     /// 今の時刻
     var now: () -> Date = { Date() }
 
     /// true: 置き場所にあるその日の投稿に足し、足した後の全部を返すため
     var returnsAllPostsOfDay: Bool { true }
 
-    /// 投稿を作れる時だけ、記録の一部を送ることへの許可を聞く (作れない端末に、送らないものの許可を聞かないため)
-    var asksSendingConsent: Bool { generator != nil }
+    /// 投稿を作れる時だけ、`generator` の送り先への許可を聞く (作れない端末に、送らないものの許可を聞かないため)
+    var sendingConsentFeature: AIConsentFeature? { generator?.consentFeature }
 
     /// `request` の日の投稿を返す。投げるのは見本の読み出しが失敗した時だけ
     func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         let today = feltDate(dateTime: now(), timeZone: .current)
         let receivedBefore = todayReceivedPosts(today: today)
-        guard let generator, isSendingAllowed() else {
+        guard let generator, isSendingAllowed(generator.consentFeature) else {
             if let receivedBefore { return receivedBefore.posts }
             return try await sampleSource.posts()
         }

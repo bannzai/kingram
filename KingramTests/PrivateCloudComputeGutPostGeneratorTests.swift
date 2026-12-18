@@ -319,7 +319,7 @@ struct DailyGutPostSourceTests {
     /// `generator` で作り、`server` に公開の投稿を送る `DailyGutPostSource`。送ることは許可している
     func source(generator: (any GutPostGenerator)?, server: CountingKingramServer?, cache: GutPostCache) -> DailyGutPostSource {
         DailyGutPostSource(
-            generator: generator, server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true },
+            generator: generator, server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { _ in true },
             now: { [now] in now })
     }
 
@@ -360,8 +360,8 @@ struct DailyGutPostSourceTests {
     @Test func unavailableModelShowsTodaysPostsOrSamples() async throws {
         let cache = temporaryCache()
         let unavailableSource = source(generator: nil, server: nil, cache: cache)
-        #expect(!unavailableSource.asksSendingConsent)
-        #expect(source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: nil)), server: nil, cache: cache).asksSendingConsent)
+        #expect(unavailableSource.sendingConsentFeature == nil)
+        #expect(source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: nil)), server: nil, cache: cache).sendingConsentFeature == .gutPost)
         #expect(Set(try await unavailableSource.posts(request: request, isPulled: false).map(\.id)).isSubset(of: Set(samplePosts.map(\.id))))
         _ = try await source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: [draft(text: "その日の投稿")])), server: nil, cache: cache)
             .posts(request: request, isPulled: false)
@@ -400,6 +400,22 @@ struct DailyGutPostSourceTests {
         _ = try await gutPostSource.posts(request: request, isPulled: true)
         #expect(server.submittedPosts.count == 2)
         #expect(server.receivedRequests.isEmpty)
+    }
+
+    /// 公開の投稿を送れなかった時も、作った投稿は自分の画面に出す。送れなかった投稿は送り直さず、次に足した投稿だけを送る
+    @Test func failedSubmissionStillShowsPostsAndIsNotRetried() async throws {
+        let server = CountingKingramServer(gutPostAnswer: nil)
+        server.myPublicGut = MyPublicGut(followCode: "kingram01")
+        server.failsSubmittingGutPosts = true
+        let writer = FakeGutPostWriter(answer: [draft(text: "1 件目")])
+        let gutPostSource = source(generator: privateCloudComputeGenerator(writer: writer), server: server, cache: temporaryCache())
+        #expect(try await gutPostSource.posts(request: request, isPulled: false).map(\.text) == ["1 件目"])
+        #expect(try await gutPostSource.posts(request: request, isPulled: false).map(\.text) == ["1 件目"])
+        #expect(server.submittedPosts == [[draft(text: "1 件目")]])
+        server.failsSubmittingGutPosts = false
+        writer.answer = [draft(text: "2 件目")]
+        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["2 件目", "1 件目"])
+        #expect(server.submittedPosts == [[draft(text: "1 件目")], [draft(text: "2 件目")]])
     }
 
     /// 腸を公開していない時と、公開しているかを確かめられない時は送らない

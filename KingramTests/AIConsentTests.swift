@@ -19,8 +19,8 @@ struct AIConsentTests {
         try #require(UserDefaults(suiteName: "AIConsentTests-\(UUID().uuidString)"))
     }
 
-    /// `writer` に書かせ、送ってよいかを `isSendingAllowed` で読む `DailyGutPostSource`。テストごとに別のファイルに投稿を置く
-    func source(writer: FakeGutPostWriter, isSendingAllowed: @escaping () -> Bool) throws -> DailyGutPostSource {
+    /// `writer` に書かせ、送り先への許可を `isSendingAllowed` で読む `DailyGutPostSource`。テストごとに別のファイルに投稿を置く
+    func source(writer: FakeGutPostWriter, isSendingAllowed: @escaping (AIConsentFeature) -> Bool) throws -> DailyGutPostSource {
         let master = try loadBundledJSON(type: Master.self, resource: "Master")
         return DailyGutPostSource(
             generator: PrivateCloudComputeGutPostGenerator(writer: writer, bacteria: master.bacteria, foods: master.foods, samplePosts: samplePosts), server: nil,
@@ -88,7 +88,7 @@ struct AIConsentTests {
     /// 送ることを許可していない時は、画面を開いた時も引っ張った時もモデルに送らず、同梱の見本を返す。
     @Test(arguments: [false, true]) func gutPostsAreNotSentWithoutConsent(isPulled: Bool) async throws {
         let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
-        let posts = try await source(writer: writer, isSendingAllowed: { false })
+        let posts = try await source(writer: writer, isSendingAllowed: { _ in false })
             .posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: isPulled)
         #expect(writer.receivedArguments.isEmpty)
         #expect(!posts.isEmpty)
@@ -99,7 +99,7 @@ struct AIConsentTests {
     @Test func gutPostsAreSentWithConsent() async throws {
         let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
-        let posts = try await source(writer: writer, isSendingAllowed: { true }).posts(request: request, isPulled: false)
+        let posts = try await source(writer: writer, isSendingAllowed: { _ in true }).posts(request: request, isPulled: false)
         #expect(try writer.receivedArguments.map { try decodedGutPostPrompt(prompt: $0.prompt) } == [DecodedGutPostPrompt(request: request, topicSentence: nil)])
         #expect(posts.map(\.text) == ["AI の投稿"])
     }
@@ -108,7 +108,7 @@ struct AIConsentTests {
     @Test func consentIsReadOnEachReceiving() async throws {
         let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
         var isSendingAllowed = false
-        let gutPostSource = try source(writer: writer, isSendingAllowed: { isSendingAllowed })
+        let gutPostSource = try source(writer: writer, isSendingAllowed: { _ in isSendingAllowed })
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         _ = try await gutPostSource.posts(request: request, isPulled: false)
         #expect(writer.receivedArguments.isEmpty)
@@ -120,12 +120,50 @@ struct AIConsentTests {
         #expect(writer.receivedArguments.count == 1)
     }
 
+    #if DEVELOPER_MENU
+        /// 送る許可は送り先ごとに読む。開発者メニューで Claude の道を選んだ時は、Apple の Private Cloud Compute に送る許可 (`gutPost`) だけではサーバーに送らず、
+        /// Claude に送る許可 (`gutPostByClaude`) がある時だけ送る。Private Cloud Compute の道は Claude に送る許可だけでは送らない
+        @Test func consentIsReadPerDestination() async throws {
+            let server = CountingKingramServer(gutPostAnswer: .posts([]))
+            let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
+            let claudeSource = { (allowedFeature: AIConsentFeature) in
+                DailyGutPostSource(
+                    generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: self.samplePosts, postsPerOpen: 3),
+                    cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "AIConsentTests-\(UUID().uuidString).json")),
+                    isSendingAllowed: { $0 == allowedFeature })
+            }
+            #expect(claudeSource(.gutPost).sendingConsentFeature == .gutPostByClaude)
+            _ = try await claudeSource(.gutPost).posts(request: request, isPulled: false)
+            #expect(server.receivedRequests.isEmpty)
+            _ = try await claudeSource(.gutPostByClaude).posts(request: request, isPulled: false)
+            #expect(server.receivedRequests == [request])
+
+            let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
+            _ = try await source(writer: writer, isSendingAllowed: { $0 == .gutPostByClaude }).posts(request: request, isPulled: false)
+            #expect(writer.receivedArguments.isEmpty)
+            _ = try await source(writer: writer, isSendingAllowed: { $0 == .gutPost }).posts(request: request, isPulled: false)
+            #expect(writer.receivedArguments.count == 1)
+        }
+
+        /// Claude に送る許可は、送り先が Claude だった時のキー (`aiConsent.gutPost`) をそのまま読み、Private Cloud Compute の許可とは別に残る
+        @Test func consentForClaudeIsKeptSeparately() throws {
+            let userDefaults = try temporaryUserDefaults()
+            userDefaults.set(AIConsentAnswer.allowed.rawValue, forKey: "aiConsent.gutPost")
+            let aiConsentStore = AIConsentStore(userDefaults: userDefaults)
+            #expect(aiConsentStore.isAllowed(feature: .gutPostByClaude))
+            aiConsentStore.record(answer: .allowed, feature: .gutPost)
+            aiConsentStore.record(answer: .denied, feature: .gutPostByClaude)
+            #expect(aiConsentStore.isAllowed(feature: .gutPost))
+            #expect(!aiConsentStore.isAllowed(feature: .gutPostByClaude))
+        }
+    #endif
+
     /// 記録の後の先読み (腸内SNS の画面を開く前に画面の裏で受け取る道) も、許可していない時はモデルに送らない。
     @Test func prefetchDoesNotSendWithoutConsent() async throws {
         let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
         let today = dayInterval(date: .now, calendar: .current)
         await GutSNSTimeline().prefetch(
-            source: try source(writer: writer, isSendingAllowed: { false }), request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil),
+            source: try source(writer: writer, isSendingAllowed: { _ in false }), request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil),
             requestDay: today, delay: .zero, now: { today.start })
         #expect(writer.receivedArguments.isEmpty)
     }

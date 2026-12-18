@@ -5,8 +5,8 @@ protocol GutPostSource {
     /// false の時は、その呼び出しで受け取った投稿だけを返す (前の投稿と入れ替える)
     var returnsAllPostsOfDay: Bool { get }
 
-    /// 腸内SNS を開いた時に、記録の一部を投稿を作るモデルに送ることへの許可を聞くか (`AIConsentSheet(feature: .gutPost)`)
-    var asksSendingConsent: Bool { get }
+    /// 腸内SNS を開いた時に、記録の一部を投稿を作るモデルに送ることへの許可を聞く機能 (`AIConsentSheet(feature:)`)。聞かない時は nil
+    var sendingConsentFeature: AIConsentFeature? { get }
 
     /// その日の記録 (`request`) をもとに、タイムラインに並べる投稿を新しい順に返す。
     /// `isPulled` は利用者が引っ張って更新した時に true、画面が出た時に false。投稿を作るモデルに頼む実装は、true の時だけ、記録が変わっていなくても投稿を足す (issue #105)
@@ -17,6 +17,6 @@ extension GutPostSource {
     /// false: 受け取った投稿を置いておかない実装 (UI テストの差し替え) は、その呼び出しの投稿だけを返すため
     var returnsAllPostsOfDay: Bool { false }
 
-    /// false: UI テストの差し替えは記録を外へ送らないため
-    var asksSendingConsent: Bool { false }
+    /// nil: UI テストの差し替えは記録を外へ送らないため
+    var sendingConsentFeature: AIConsentFeature? { nil }
 }

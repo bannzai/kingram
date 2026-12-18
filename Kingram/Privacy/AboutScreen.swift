@@ -17,15 +17,21 @@ struct AboutScreen: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(AIConsentFeature.allCases) { feature in
-                        Toggle(feature.title, isOn: allowedBinding(feature: feature))
-                            .accessibilityIdentifier("about_ai_consent_\(feature.rawValue)")
-                    }
+                    consentToggle(feature: .gutPost)
                 } header: {
                     Text("Apple の AI に送る")
                 } footer: {
                     Text("オンの時だけ Apple の Private Cloud Compute に送ります\n送るものはプライバシーポリシーに書いています")
                 }
+                #if DEVELOPER_MENU
+                    Section {
+                        consentToggle(feature: .gutPostByClaude)
+                    } header: {
+                        Text("Anthropic の Claude に送る (開発者メニュー)")
+                    } footer: {
+                        Text("開発者メニューで投稿を作るモデルに Claude を選んだ時だけ使います")
+                    }
+                #endif
                 Section {
                     Link("プライバシーポリシー", destination: kingramPrivacyPolicyURL)
                         .accessibilityIdentifier("about_privacy_policy")
@@ -51,6 +57,12 @@ struct AboutScreen: View {
         }
         .tint(Palette.green)
         .accessibilityIdentifier("about_screen")
+    }
+
+    /// `feature` に送ってよいかの切り替え
+    private func consentToggle(feature: AIConsentFeature) -> some View {
+        Toggle(feature.title, isOn: allowedBinding(feature: feature))
+            .accessibilityIdentifier("about_ai_consent_\(feature.rawValue)")
     }
 
     /// `feature` を送ってよいかの切り替えの値。まだ聞いていない時はオフ

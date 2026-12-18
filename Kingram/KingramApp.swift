@@ -10,7 +10,7 @@ struct KingramApp: App {
     private let tuningStore: TuningStore
     /// 同梱のデータ (Master.json)
     private let master: Master
-    /// 腸内SNS の同梱の見本の投稿の全部 (SampleGutPosts.json)。サーバーで AI に投稿を作らせるまで使う
+    /// 腸内SNS の同梱の見本の投稿の全部 (SampleGutPosts.json)。投稿を作れない時・許可が無い時に出し、Private Cloud Compute に渡す書き方の手本にも使う
     private let sampleGutPosts: [GutPost]
     /// UI テストが起動引数で頼んだ時だけ使う、画面の段階ごとの表示を確かめるための `GutPostSource`。頼んでいない時は nil
     private let uiTestGutPostSource: (any GutPostSource)?
@@ -120,7 +120,7 @@ struct KingramApp: App {
             server: server,
             sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
             cache: gutPostCache,
-            isSendingAllowed: { [aiConsentStore] in aiConsentStore.isAllowed(feature: .gutPost) })
+            isSendingAllowed: { [aiConsentStore] feature in aiConsentStore.isAllowed(feature: feature) })
     }
 }
 
