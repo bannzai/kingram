@@ -102,7 +102,7 @@ jobs:
             -resultBundlePath tmp/TestResults.xcresult \
             -skip-testing:KingramUITests/AppStoreScreenshotTests \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
-      # App Store に載せるスクリーンショットを撮る (fastlane/README.md)。App Store Connect が iPhone に求める 6.9 インチ (1320×2868) の画像にするため、
+      # App Store に載せるスクリーンショットを撮る (documents/app-store-submission.md)。App Store Connect が iPhone に求める 6.9 インチ (1320×2868) の画像にするため、
       # 6.9 インチの iPhone 17 Pro Max で動かす (https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications )
       - name: App Store のスクリーンショットを撮る
         run: |

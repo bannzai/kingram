@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>きんぐらむ | 食べたものとお通じを記録して腸内細菌を集めるアプリ</title>
+  <meta name="description" content="きんぐらむは、食べたものと活動とお通じを記録すると、記録に応じて腸内細菌のキャラクターが集まる iPhone アプリです。食物繊維と菌のつながりを図鑑のように眺められます。">
+  <link rel="canonical" href="https://bannzai.github.io/kingram/">
+  <link rel="icon" href="./images/icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="きんぐらむ | 食べたものとお通じを記録して腸内細菌を集めるアプリ">
+  <meta property="og:description" content="食べたものと活動とお通じを記録すると、記録に応じて腸内細菌のキャラクターが集まる iPhone アプリ">
+  <meta property="og:url" content="https://bannzai.github.io/kingram/">
+  <meta property="og:image" content="https://bannzai.github.io/kingram/og.png">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="きんぐらむ | 食べたものとお通じを記録して腸内細菌を集めるアプリ">
+  <meta name="twitter:description" content="食べたものと活動とお通じを記録すると、記録に応じて腸内細菌のキャラクターが集まる iPhone アプリ">
+  <meta name="twitter:image" content="https://bannzai.github.io/kingram/og.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "MobileApplication",
+    "name": "きんぐらむ",
+    "operatingSystem": "iOS",
+    "applicationCategory": "HealthApplication",
+    "description": "食べたものと活動とお通じを記録すると、記録に応じて腸内細菌のキャラクターが集まる iPhone アプリ",
+    "url": "https://bannzai.github.io/kingram/",
+    "image": "https://bannzai.github.io/kingram/og.png",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
+    "author": { "@type": "Person", "name": "bannzai" }
+  }
+  </script>
+  <style>
+    /* 余白は 8・16・24・48・96 だけを使う。強い色はアプリの緑 1 色にし、行動を促す所にだけ使う */
+    :root { --green: #3F7D4E; --text: #1d1d1f; --sub: #5c5c60; --line: #e3e3e6; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--text); background: #fff; line-height: 1.8; }
+    main { max-width: 960px; margin: 0 auto; padding: 48px 24px 96px; }
+    header.hero { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center; }
+    @media (min-width: 760px) { header.hero { grid-template-columns: 3fr 2fr; } }
+    .app { display: flex; align-items: center; gap: 16px; }
+    .app img { width: 72px; height: 72px; border-radius: 16px; border: 1px solid var(--line); }
+    .app span { font-size: 1.25rem; font-weight: 600; }
+    h1 { font-size: 2rem; line-height: 1.4; margin: 24px 0 16px; font-weight: 700; }
+    .lead { color: var(--sub); font-size: 1.05rem; margin: 0 0 24px; }
+    .cta { display: inline-block; background: var(--green); color: #fff; text-decoration: none; padding: 16px 24px; border-radius: 8px; font-weight: 600; }
+    .cta:focus-visible, a:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+    .hero-shot img { width: 100%; max-width: 320px; display: block; margin: 0 auto; border-radius: 24px; border: 1px solid var(--line); }
+    section { margin-top: 96px; }
+    h2 { font-size: 1.4rem; margin: 0 0 24px; }
+    .features { display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--line); }
+    .feature { display: grid; grid-template-columns: 1fr; gap: 16px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+    @media (min-width: 760px) { .feature { grid-template-columns: 1fr 200px; align-items: center; } }
+    .feature h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .feature p { margin: 0; color: var(--sub); }
+    .feature img { width: 200px; max-width: 100%; border-radius: 16px; border: 1px solid var(--line); justify-self: center; }
+    .note { color: var(--sub); font-size: 0.9rem; }
+    footer { border-top: 1px solid var(--line); margin-top: 96px; padding-top: 24px; font-size: 0.9rem; color: var(--sub); }
+    footer a { color: var(--text); margin-right: 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div>
+        <div class="app"><img src="./images/icon.png" alt="きんぐらむのアイコン"><span>きんぐらむ</span></div>
+        <h1>食べたものを記録すると<br>腸内細菌が集まる</h1>
+        <p class="lead">食べたもの・歩いた時間・お通じを記録すると、記録に応じて腸内細菌のキャラクターが集まります。食物繊維と菌のつながりを、図鑑のように眺められる iPhone アプリです。</p>
+        <a class="cta" href="#support">お問い合わせ</a>
+      </div>
+      <div class="hero-shot"><img src="./images/screenshot-01.png" alt="記録の画面。その日に食べたものとお通じが並ぶ" width="320"></div>
+    </header>
+
+    <section aria-labelledby="features">
+      <h2 id="features">できること</h2>
+      <div class="features">
+        <div class="feature">
+          <div><h3>食べたものとお通じを記録する</h3><p>食材を選ぶか、食事の写真から食材を選んで記録します。歩いた時間やお通じ、その日の実感も残せます。</p></div>
+          <img src="./images/screenshot-01.png" alt="記録の画面" loading="lazy">
+        </div>
+        <div class="feature">
+          <div><h3>食物繊維と菌のつながりを見る</h3><p>食べた食物繊維と、人での試験でその繊維で増えたと報告された菌を線で結びます。</p></div>
+          <img src="./images/screenshot-02.png" alt="つながりの画面" loading="lazy">
+        </div>
+        <div class="feature">
+          <div><h3>集まった菌を眺める</h3><p>記録に応じて菌のキャラクターが集まります。お通じがあると菌が旅立ちます。</p></div>
+          <img src="./images/screenshot-03.png" alt="菌の画面" loading="lazy">
+        </div>
+        <div class="feature">
+          <div><h3>1 週間をふりかえる</h3><p>食物繊維の量やお通じを日ごとに並べて見返せます。</p></div>
+          <img src="./images/screenshot-04.png" alt="ふりかえりの画面" loading="lazy">
+        </div>
+        <div class="feature">
+          <div><h3>腸内SNS</h3><p>集めた菌たちがその日の記録をもとにつぶやきます。公開すると友だちが自分の腸をフォローできます。名前や食べたものの一覧は表示されません。</p></div>
+          <img src="./images/screenshot-05.png" alt="腸内SNS の画面" loading="lazy">
+        </div>
+      </div>
+      <p class="note">集まる菌の数は記録から決まる見せ方の上の数で、腸の状態を測ったり推定したりするものではありません。菌の働きの紹介は一般的な研究の紹介です。食物繊維の量は「日本食品標準成分表（八訂）増補2023年」から引用しています。</p>
+    </section>
+
+    <section id="support" aria-labelledby="support-title">
+      <h2 id="support-title">サポート・お問い合わせ</h2>
+      <p>不具合のご報告・ご意見・データの削除のご依頼は、下のメールアドレスまでお送りください。</p>
+      <p><a href="mailto:bannzai.app@gmail.com">bannzai.app@gmail.com</a></p>
+      <p>サーバーにある公開の投稿やフォローは、アプリの腸内SNS の共有の設定にある「自分のデータを全部消す」からいつでも消せます。端末の記録は記録の画面から消せます。</p>
+    </section>
+
+    <footer>
+      <a href="./PrivacyPolicy">プライバシーポリシー</a>
+      <a href="./Terms">利用規約</a>
+      <p>© 2026 bannzai</p>
+    </footer>
+  </main>
+</body>
+</html>
