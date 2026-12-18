@@ -4,7 +4,7 @@ import UIKit
 
 @testable import Kingram
 
-/// 投稿の生成の答えを決めておき、呼ばれた回数と依頼を数える `KingramServer`。投稿の生成と知らせ以外の操作は使わない。
+/// 投稿の生成と写真の解析の答えを決めておき、呼ばれた回数と依頼を数える `KingramServer`。投稿の生成・写真の解析・知らせ以外の操作は使わない。
 final class CountingKingramServer: KingramServer {
     /// 投稿の生成の答え。nil の時は通信に失敗する
     var gutPostAnswer: GutPostAnswer?
@@ -33,8 +33,17 @@ final class CountingKingramServer: KingramServer {
         return gutPostAnswer
     }
 
-    /// 使わない
-    func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer { throw Failure() }
+    /// 写真の解析の答え。nil の時は通信に失敗する (写真を使わないテストでは呼ばれないため、答えを決めずに作れるよう nil から始める)
+    var mealPhotoAnswer: MealPhotoAnswer?
+    /// 写真の解析が呼ばれた回数
+    private(set) var receivedMealPhotoCount = 0
+
+    /// 呼ばれた回数を数えてから、決めておいた答えを返すか失敗する
+    func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer {
+        receivedMealPhotoCount += 1
+        guard let mealPhotoAnswer else { throw Failure() }
+        return mealPhotoAnswer
+    }
     /// 使わない
     func fetchMyPublicGut() async throws -> MyPublicGut { throw Failure() }
     /// 使わない
@@ -146,7 +155,7 @@ struct ServerFeatureTests {
     /// `server` に頼む `ServerGutPostSource`。今の時刻は今日の正午
     func source(server: CountingKingramServer?, cache: GutPostCache) -> ServerGutPostSource {
         ServerGutPostSource(
-            server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache,
+            server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true },
             now: { [startOfToday] in startOfToday.addingTimeInterval(12 * 60 * 60) })
     }
 
@@ -326,7 +335,7 @@ struct ServerFeatureTests {
         // 前の日の正午から今日の正午へ進める (端末の時間帯が UTC から 12 時間以内なら、どちらも 1 日の中ほどになるため)
         var now = startOfToday.addingTimeInterval(-12 * 60 * 60)
         let gutPostSource = ServerGutPostSource(
-            server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), now: { now })
+            server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), isSendingAllowed: { true }, now: { now })
         _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false)
         server.gutPostAnswer = nil
         server.onGenerate = { [startOfToday] in now = startOfToday.addingTimeInterval(12 * 60 * 60) }
@@ -345,7 +354,7 @@ struct ServerFeatureTests {
         #expect(
             Set(
                 try await ServerGutPostSource(
-                    server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, now: { now }
+                    server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true }, now: { now }
                 ).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false).map(\.id)
             ).isSubset(of: Set(samplePosts.map(\.id))))
         #expect(cache.read() == nil)

@@ -37,8 +37,31 @@ enum MealPhotoAnalysis: Equatable {
     case failed
 }
 
+/// 写真を撮るか、ライブラリから選ぶか
+enum MealPhotoSource: String, Identifiable {
+    /// カメラで撮る
+    case camera
+    /// ライブラリから選ぶ
+    case library
+
+    /// 見分ける名前
+    var id: String { rawValue }
+}
+
+/// 写真の JPEG `jpegData` を `server` に送り、答えを解析の結果にして返す。送れなかった・答えを読めなかった時は `.failed`。
+/// 利用者が写真を外部の AI に送ることを許可していない時 (`isSendingAllowed` が false) は送らずに nil を返す (issue #144)
+func mealPhotoAnalysis(server: any KingramServer, jpegData: Data, isSendingAllowed: Bool) async -> MealPhotoAnalysis? {
+    guard isSendingAllowed else { return nil }
+    switch try? await server.analyzeMealPhoto(jpegData: jpegData) {
+    case .foodIDs(let foodIDs): return .candidates(foodIDs)
+    case .limitReached: return .limitReached
+    case nil: return .failed
+    }
+}
+
 /// 写真で食べたものを記録する入口。押すと写真を撮るかライブラリから選ぶかを選べ、選んだ写真をサーバーに送って候補を受け取る。
 /// 候補は `MealPhotoCandidatesSheet` で確かめてから記録にする (AI の答えをそのまま記録にしない。issue #28)。
+/// 写真を外部の AI に送ることを許可していない時は、撮る・選ぶ前に説明の画面 (`AIConsentSheet`) で聞き、許可した時だけ撮る・選ぶ画面に進む (issue #144)。
 struct MealPhotoButton: View {
     /// 写真を送るサーバー
     let server: any KingramServer
@@ -57,14 +80,20 @@ struct MealPhotoButton: View {
     @State private var analysis: MealPhotoAnalysis?
     /// 最後に始めた解析の番号。先に始めた解析の答えが後から返っても、今の解析の結果を上書きしないために使う
     @State private var latestAnalysisNumber = 0
+    /// 写真を送ってよいかを聞いている間の、利用者が選んだ写真の取り方。聞いていない時は nil
+    @State private var consentPendingSource: MealPhotoSource?
+    /// 許可された後、説明の画面を閉じ終えてから開く写真の取り方 (閉じる動きの途中に次の画面を出すと出ないため、閉じ終えるまで持つ)
+    @State private var sourceAfterConsent: MealPhotoSource?
+    /// 写真を外部の AI に送ってよいかの答え
+    @Environment(AIConsentStore.self) private var aiConsentStore
 
     /// カメラの印のボタン。解析の途中は回る印に変える
     var body: some View {
         Menu {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("写真を撮る", systemImage: "camera") { isCameraPresented = true }
+                Button("写真を撮る", systemImage: "camera") { choosePhoto(source: .camera) }
             }
-            Button("ライブラリから選ぶ", systemImage: "photo.on.rectangle") { selectPhotoFromLibrary() }
+            Button("ライブラリから選ぶ", systemImage: "photo.on.rectangle") { choosePhoto(source: .library) }
         } label: {
             Group {
                 if analysis == .analyzing {
@@ -105,6 +134,21 @@ struct MealPhotoButton: View {
             }
             .ignoresSafeArea()
         }
+        .sheet(
+            item: $consentPendingSource,
+            onDismiss: {
+                if let sourceAfterConsent {
+                    self.sourceAfterConsent = nil
+                    openPhotoSource(source: sourceAfterConsent)
+                }
+            }
+        ) { source in
+            AIConsentSheet(feature: .mealPhoto) { answer in
+                sourceAfterConsent = answer == .allowed ? source : nil
+                consentPendingSource = nil
+            }
+            .interactiveDismissDisabled()
+        }
         .sheet(isPresented: candidatesBinding) {
             if case .candidates(let foodIDs) = analysis {
                 MealPhotoCandidatesSheet(foods: foodIDs.compactMap { foodID in master.foods.first { $0.id == foodID } }) { selections in
@@ -125,6 +169,23 @@ struct MealPhotoButton: View {
         }
     }
 
+    /// `source` で写真を取る。写真を送ることを許可していない時は、先に説明の画面を出して聞く
+    private func choosePhoto(source: MealPhotoSource) {
+        guard aiConsentStore.isAllowed(feature: .mealPhoto) else {
+            consentPendingSource = source
+            return
+        }
+        openPhotoSource(source: source)
+    }
+
+    /// `source` の、写真を撮る・選ぶ画面を出す
+    private func openPhotoSource(source: MealPhotoSource) {
+        switch source {
+        case .camera: isCameraPresented = true
+        case .library: selectPhotoFromLibrary()
+        }
+    }
+
     /// ライブラリの選択の画面を出す。UI テストのサーバーの時は、iOS の写真の選択の画面を UI テストから操作しにくいため、決まった写真をすぐ送る
     private func selectPhotoFromLibrary() {
         #if DEBUG
@@ -136,7 +197,7 @@ struct MealPhotoButton: View {
         isLibraryPresented = true
     }
 
-    /// `image` を縮めてサーバーに送り、答えで `analysis` を置き換える
+    /// `image` を縮めてサーバーに送り、答えで `analysis` を置き換える。送ることを許可していない時は送らずに `analysis` を nil にする
     private func analyze(image: UIImage) async {
         guard let jpegData = mealPhotoJPEGData(image: image) else {
             analysis = .failed
@@ -145,13 +206,9 @@ struct MealPhotoButton: View {
         analysis = .analyzing
         latestAnalysisNumber += 1
         let analysisNumber = latestAnalysisNumber
-        let answer = try? await server.analyzeMealPhoto(jpegData: jpegData)
+        let result = await mealPhotoAnalysis(server: server, jpegData: jpegData, isSendingAllowed: aiConsentStore.isAllowed(feature: .mealPhoto))
         guard analysisNumber == latestAnalysisNumber, analysis == .analyzing else { return }
-        switch answer {
-        case .foodIDs(let foodIDs): analysis = .candidates(foodIDs)
-        case .limitReached: analysis = .limitReached
-        case nil: analysis = .failed
-        }
+        analysis = result
     }
 
     /// 候補の確かめの画面を出しているか。閉じたら解析の結果を捨てる

@@ -703,6 +703,7 @@ struct GutSNSTimelineTests {
     private func serverSource(server: CountingKingramServer) -> ServerGutPostSource {
         ServerGutPostSource(
             server: server, sampleSource: SampleGutPostSource(samplePosts: [], postsPerOpen: 0),
-            cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "GutSNSTimelineTests-\(UUID().uuidString).json")))
+            cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "GutSNSTimelineTests-\(UUID().uuidString).json")),
+            isSendingAllowed: { true })
     }
 }

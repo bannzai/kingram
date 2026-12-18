@@ -36,6 +36,8 @@ struct GutSNSScreen: View {
     @Environment(InvitationInbox.self) private var invitationInbox
     /// お通じの知らせを出すもの
     @Environment(StoolNoticeCenter.self) private var stoolNoticeCenter
+    /// その日の記録の一部を外部の AI に送ってよいかの答え。まだ聞いていない時は、この画面を開いた時に説明の画面を出して聞く
+    @Environment(AIConsentStore.self) private var aiConsentStore
 
     /// 全部の食べたもの (旅立った菌の数を求めるため全部の日を読む)
     @Query private var meals: [MealRecord]
@@ -110,6 +112,14 @@ struct GutSNSScreen: View {
         }
         .task(id: selectedFeed) {
             await load(isPulled: false)
+        }
+        // 答えが変わったら自分の腸を受け取り直す (許可した直後に、見本の代わりにサーバーの投稿を出すため)
+        .onChange(of: aiConsentStore.answer(feature: .gutPost)) {
+            Task { await load(isPulled: false) }
+        }
+        .sheet(isPresented: gutPostConsentBinding) {
+            AIConsentSheet(feature: .gutPost) { _ in }
+                .interactiveDismissDisabled()
         }
         .task(id: invitationInbox.followCode) {
             guard let followCode = invitationInbox.followCode else { return }
@@ -196,6 +206,12 @@ struct GutSNSScreen: View {
             actionResultMessage = (try? await operation(server)) ?? "通信できませんでした もう一度お試しください"
             await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
         }
+    }
+
+    /// 自分の腸の投稿のために外部の AI に送るかを聞く画面を出しているか。サーバーがあり、まだ答えていない時だけ出す (サーバーの無いビルドは送らないため聞かない)。
+    /// 答えると `aiConsentStore` の答えが入り、閉じる
+    private var gutPostConsentBinding: Binding<Bool> {
+        Binding(get: { server != nil && aiConsentStore.answer(feature: .gutPost) == nil }, set: { _ in })
     }
 
     /// 招待のリンクのフォローの確かめを出しているか。閉じたら持っていた ID を捨てる
@@ -303,6 +319,7 @@ struct GutSNSScreen: View {
             .environment(try! TuningStore())
             .environment(InvitationInbox())
             .environment(StoolNoticeCenter(userDefaults: nil))
+            .environment(AIConsentStore(userDefaults: nil))
             .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
     }
 }
