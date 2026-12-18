@@ -106,12 +106,12 @@ jobs:
             -skip-testing:KingramUITests/AppStoreScreenshotTests \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
       # App Store に載せるスクリーンショットを撮る (documents/app-store-submission.md)。App Store Connect が iPhone に求める 6.9 インチ (1320×2868) の画像にするため、
-      # 6.9 インチの iPhone 17 Pro Max で動かす (https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications )
+      # 6.9 インチの iPhone 18 Pro Max で動かす。runner (xcode-27) の Simulator に iPhone 17 Pro Max が無いため (run 50203813262 の失敗のログ)。画像が 1320x2868 であることを取り出した画像で確かめる (https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications )
       - name: App Store のスクリーンショットを撮る
         run: |
           set -o pipefail
           xcodebuild -project Kingram.xcodeproj -scheme Kingram \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest' \
+            -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest' \
             -resultBundlePath tmp/AppStoreScreenshotResults.xcresult \
             -only-testing:KingramUITests/AppStoreScreenshotTests \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test

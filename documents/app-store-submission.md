@@ -16,7 +16,7 @@
 
 ## スクリーンショットの撮り直し
 
-`KingramUITests/AppStoreScreenshotTests.swift` が見本の記録を入れて 5 つのタブを撮る。`.github/workflows/ci.yml` の `build-and-test` が 6.9 インチの iPhone 17 Pro Max で動かし、画像を artifact `screenshots` の `appstore/` に入れる。
+`KingramUITests/AppStoreScreenshotTests.swift` が見本の記録を入れて 5 つのタブを撮る。`.github/workflows/ci.yml` の `build-and-test` が 6.9 インチの iPhone 18 Pro Max で動かし、画像を artifact `screenshots` の `appstore/` に入れる。
 
 ```sh
 gh workflow run ci.yml --ref <ブランチ>
