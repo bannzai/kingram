@@ -34,6 +34,8 @@
                     }
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
+                    // 端末の枠が高さを先に取り、見出しが 1 行に縮められて「…」で切れたため (CI の run 50227356599 の画像)、見出しと説明の高さを中身に合わせる
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 64)
                     deviceFrame(screenSize: screenSize)
                 }
@@ -42,6 +44,8 @@
             .background(Color(.systemGroupedBackground))
             .ignoresSafeArea()
             .preferredColorScheme(.light)
+            // 端末の枠の外に Simulator の時刻と電波の表示が出て、枠の中の画面と重なって見えるため
+            .statusBarHidden(true)
         }
 
         /// 端末の画面と同じ大きさのアプリの画面を黒い枠に入れ、`frameScale` に縮めたもの。上の端をそろえて縮め、縮めた後の大きさの場所を取る
