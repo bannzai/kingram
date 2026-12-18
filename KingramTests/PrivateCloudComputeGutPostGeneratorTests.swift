@@ -45,10 +45,6 @@ struct PrivateCloudComputeGutPostGeneratorTests {
         samplePosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
     }
 
-    /// 残してよい下書き。書き手はビフィズス菌
-    func validDraft(text: String = "ごぼう来た\nうれしい") -> GutPostDraft {
-        GutPostDraft(authorName: "ビフィズス菌@意識高い系", authorHandle: "bifido_01", authorBacteriumID: "bacterium:genus:bifidobacterium", text: text)
-    }
 
     /// `writer` に書かせる generator
     func generator(writer: any GutPostWriter) -> PrivateCloudComputeGutPostGenerator {
@@ -72,7 +68,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
 
     /// モデルには、菌の一覧と見本を含む指示の文と、サーバーへ送るのと同じ JSON の記録を渡す。お通じの無い日は stool を null で書く
     @Test func writerReceivesInstructionsAndRequestJSON() async throws {
-        let writer = FakeGutPostWriter(answer: [validDraft()])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft()])
         _ = await generator(writer: writer).generatedPosts(
             request: GutPostRequest(meals: [GutPostRequest.Meal(foodName: "納豆", grams: 50), GutPostRequest.Meal(foodName: "ごぼう", grams: nil)], walkMinutes: 30, stool: nil),
             previousGenerationCount: 0)
@@ -117,7 +113,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
 
     /// 2 回目からは、話題を足した記録の文をモデルに渡す
     @Test func writerReceivesTopicFromSecondGeneration() async throws {
-        let writer = FakeGutPostWriter(answer: [validDraft()])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft()])
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         _ = await generator(writer: writer).generatedPosts(request: request, previousGenerationCount: 2)
         #expect(
@@ -136,7 +132,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
     /// 残した投稿は、書き手の菌と本文をそのまま持ち、答えの順に今から 1 分ずつ前の時刻になる
     @Test func keptPostsKeepAuthorAndOrder() async throws {
         let posts = try #require(
-            await generator(writer: FakeGutPostWriter(answer: [validDraft(text: "1 件目"), validDraft(text: "2 件目")])).generatedPosts(
+            await generator(writer: FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "1 件目"), bifidobacteriumGutPostDraft(text: "2 件目")])).generatedPosts(
                 request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil), previousGenerationCount: 0))
         #expect(posts.map(\.text) == ["1 件目", "2 件目"])
         #expect(posts.map(\.postedDateTime) == [now, now.addingTimeInterval(-60)])
@@ -148,26 +144,26 @@ struct PrivateCloudComputeGutPostGeneratorTests {
 
     /// 書き手の菌が一覧に無い・禁止する語を含む・名前や本文が空か長すぎる・@ の後ろの形が違う下書きは捨て、ちょうど上限の長さは残す
     @Test func dropsDraftsThatBreakRules() {
-        let valid = validDraft()
+        let valid = bifidobacteriumGutPostDraft()
         // 上限ちょうど (本文 140 文字・名前 40 文字・handle 30 文字) と handle の下限 1 文字は残す
         let kept = [
             valid,
-            validDraft(text: String(repeating: "あ", count: 140)),
+            bifidobacteriumGutPostDraft(text: String(repeating: "あ", count: 140)),
             GutPostDraft(authorName: String(repeating: "菌", count: 40), authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: "名前 40 文字"),
             GutPostDraft(authorName: valid.authorName, authorHandle: String(repeating: "a", count: 30), authorBacteriumID: valid.authorBacteriumID, text: "handle 30 文字"),
             GutPostDraft(authorName: valid.authorName, authorHandle: "a", authorBacteriumID: valid.authorBacteriumID, text: "handle 1 文字"),
             // 「匹」に形の似た字は残す (issue #121)
-            validDraft(text: "引き続き 発酵"),
+            bifidobacteriumGutPostDraft(text: "引き続き 発酵"),
         ]
         #expect(
             allowedGutPosts(
                 drafts: [
                     GutPostDraft(authorName: valid.authorName, authorHandle: valid.authorHandle, authorBacteriumID: "bacterium:genus:unknown", text: valid.text),
-                    validDraft(text: "便秘ぎみ"),
+                    bifidobacteriumGutPostDraft(text: "便秘ぎみ"),
                     // 菌の個数は書かせない (issue #121)
-                    validDraft(text: "お通じで 12 匹が旅立ち"),
+                    bifidobacteriumGutPostDraft(text: "お通じで 12 匹が旅立ち"),
                     // 禁止する語の後ろに異体字セレクタ (U+FE0F) が付いても、サーバーの includes と同じく捨てる
-                    validDraft(text: "病\u{FE0F}の話"),
+                    bifidobacteriumGutPostDraft(text: "病\u{FE0F}の話"),
                     GutPostDraft(authorName: "ビフィズス菌@病\u{FE0F}", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
                     GutPostDraft(authorName: "ビフィズス菌@ダイエット中", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
                     GutPostDraft(authorName: "", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),
@@ -175,10 +171,10 @@ struct PrivateCloudComputeGutPostGeneratorTests {
                     GutPostDraft(authorName: valid.authorName, authorHandle: "Bifido", authorBacteriumID: valid.authorBacteriumID, text: valid.text),
                     GutPostDraft(authorName: valid.authorName, authorHandle: String(repeating: "a", count: 31), authorBacteriumID: valid.authorBacteriumID, text: valid.text),
                     GutPostDraft(authorName: valid.authorName, authorHandle: "", authorBacteriumID: valid.authorBacteriumID, text: valid.text),
-                    validDraft(text: " \n "),
-                    validDraft(text: String(repeating: "あ", count: 141)),
+                    bifidobacteriumGutPostDraft(text: " \n "),
+                    bifidobacteriumGutPostDraft(text: String(repeating: "あ", count: 141)),
                     // 絵文字 1 つは UTF-16 で 2 つに数える (gut_posts.ts の String.length と同じ)。139 + 2 = 141 で上限を超える
-                    validDraft(text: String(repeating: "あ", count: 139) + "🦠"),
+                    bifidobacteriumGutPostDraft(text: String(repeating: "あ", count: 139) + "🦠"),
                 ] + kept,
                 bacteria: bacteria,
                 foods: foods,
@@ -203,7 +199,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
                 drafts: ([
                     "とうがん 食べて がんが 消えた", "がんもどきで がん予防", "胃がん", "乳がん", "がんに なる", "らくがんで 病気 知らず", "いんとうがん", "こうとうがん こわい",
                     "乳がんもどき", "胃がんもどき", "とうがん\u{FE0F}がん",
-                ] + kept).map { validDraft(text: $0) },
+                ] + kept).map { bifidobacteriumGutPostDraft(text: $0) },
                 bacteria: bacteria,
                 foods: foods,
                 now: now
@@ -213,7 +209,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
     /// 食材の名前を消した前後の字をつなげて、禁止する語にしない (「や」+「とうがん」+「せ」を「やせ」にしない。gut_posts.ts の単体テストと同じ。issue #127)。
     /// 上のテストと分けるのは、1 回に残す投稿の上限 (`maxGeneratedGutPosts`) を超えないため
     @Test func doesNotJoinCharactersAroundRemovedFoodName() {
-        #expect(allowedGutPosts(drafts: [validDraft(text: "やとうがんせ")], bacteria: bacteria, foods: foods, now: now).map(\.text) == ["やとうがんせ"])
+        #expect(allowedGutPosts(drafts: [bifidobacteriumGutPostDraft(text: "やとうがんせ")], bacteria: bacteria, foods: foods, now: now).map(\.text) == ["やとうがんせ"])
     }
 
     /// 書き手の名前にも同じく当てる: 食材の名前は数えず、食材の名前を含む病名は捨てる (gut_posts.ts の単体テストと同じ。issue #127)
@@ -231,7 +227,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
 
     /// 残す投稿は多くても 8 件 (gut_posts.ts の MAX_GENERATED_GUT_POSTS と同じ)
     @Test func keepsAtMostEightPosts() {
-        #expect(allowedGutPosts(drafts: (1...10).map { validDraft(text: "\($0) 件目") }, bacteria: bacteria, foods: foods, now: now).map(\.text) == (1...8).map { "\($0) 件目" })
+        #expect(allowedGutPosts(drafts: (1...10).map { bifidobacteriumGutPostDraft(text: "\($0) 件目") }, bacteria: bacteria, foods: foods, now: now).map(\.text) == (1...8).map { "\($0) 件目" })
     }
 
     /// 禁止する語の一覧は、同梱の見本の投稿のどれにも含まれない (見本を書き方の手本として渡すため。gut_posts.ts の単体テストと同じ確かめ)
@@ -250,7 +246,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
 
     /// モデルが答えなかった時と、残してよい投稿が 1 件も無い時は nil (作れなかった) を返す
     @Test func returnsNilWhenWriterFailsOrNoDraftIsAllowed() async {
-        for answer in [nil, [], [validDraft(text: "便秘ぎみ")]] as [[GutPostDraft]?] {
+        for answer in [nil, [], [bifidobacteriumGutPostDraft(text: "便秘ぎみ")]] as [[GutPostDraft]?] {
             #expect(await generator(writer: FakeGutPostWriter(answer: answer)).generatedPosts(request: GutPostRequest(meals: [], walkMinutes: 0, stool: nil), previousGenerationCount: 0) == nil)
         }
     }
@@ -306,10 +302,6 @@ struct DailyGutPostSourceTests {
         samplePosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
     }
 
-    /// 本文が `text` の、残してよい下書き 1 件 (書き手はビフィズス菌)
-    func draft(text: String) -> GutPostDraft {
-        GutPostDraft(authorName: "ビフィズス菌@意識高い系", authorHandle: "bifido_01", authorBacteriumID: "bacterium:genus:bifidobacterium", text: text)
-    }
 
     /// 毎回別のファイルに置く投稿の置き場所 (テストどうしで持ち越さないため)
     func temporaryCache() -> GutPostCache {
@@ -333,17 +325,17 @@ struct DailyGutPostSourceTests {
     @Test func appStoreBuildNeverCallsGenerateGutPosts() async throws {
         let server = CountingKingramServer(gutPostAnswer: .posts([GutPost(id: UUID(), author: GutPostAuthor(name: "Claude の道", handle: "claude", bacteriumID: nil), text: "Claude", postedDateTime: now)]))
         let model = selectedGutPostModel(savedRawValue: GutPostModel.server.rawValue, hasDeveloperMenu: false)
-        let writer = FakeGutPostWriter(answer: [draft(text: "Private Cloud Compute 1")])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "Private Cloud Compute 1")])
         let cache = temporaryCache()
         let makeSource = {
             source(generator: makeGutPostGenerator(model: model, writer: writer, server: server, master: master, samplePosts: samplePosts), server: server, cache: cache)
         }
         #expect(try await makeSource().posts(request: request, isPulled: false).map(\.text) == ["Private Cloud Compute 1"])
-        writer.answer = [draft(text: "Private Cloud Compute 2")]
+        writer.answer = [bifidobacteriumGutPostDraft(text: "Private Cloud Compute 2")]
         #expect(try await makeSource().posts(request: request, isPulled: true).map(\.text) == ["Private Cloud Compute 2", "Private Cloud Compute 1"])
         #expect(try await makeSource().posts(request: request, isPulled: false).map(\.text) == ["Private Cloud Compute 2", "Private Cloud Compute 1"])
         // 記録を変えて開くと、もう一度 Private Cloud Compute で作る
-        writer.answer = [draft(text: "Private Cloud Compute 3")]
+        writer.answer = [bifidobacteriumGutPostDraft(text: "Private Cloud Compute 3")]
         #expect(
             try await makeSource().posts(request: GutPostRequest(meals: [], walkMinutes: 30, stool: nil), isPulled: false).map(\.text)
                 == ["Private Cloud Compute 3", "Private Cloud Compute 2", "Private Cloud Compute 1"])
@@ -363,7 +355,7 @@ struct DailyGutPostSourceTests {
         #expect(unavailableSource.sendingConsentFeature == nil)
         #expect(source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: nil)), server: nil, cache: cache).sendingConsentFeature == .gutPost)
         #expect(Set(try await unavailableSource.posts(request: request, isPulled: false).map(\.id)).isSubset(of: Set(samplePosts.map(\.id))))
-        _ = try await source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: [draft(text: "その日の投稿")])), server: nil, cache: cache)
+        _ = try await source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "その日の投稿")])), server: nil, cache: cache)
             .posts(request: request, isPulled: false)
         for isPulled in [false, true] {
             #expect(try await unavailableSource.posts(request: request, isPulled: isPulled).map(\.text) == ["その日の投稿"])
@@ -372,11 +364,11 @@ struct DailyGutPostSourceTests {
 
     /// モデルが答えなかった時と、残してよい投稿が無かった時は、その日に受け取った投稿をそのまま、無ければ同梱の見本を出す
     @Test func failedGenerationShowsTodaysPostsOrSamples() async throws {
-        for answer in [nil, [draft(text: "便秘ぎみ")]] as [[GutPostDraft]?] {
+        for answer in [nil, [bifidobacteriumGutPostDraft(text: "便秘ぎみ")]] as [[GutPostDraft]?] {
             let writer = FakeGutPostWriter(answer: answer)
             let gutPostSource = source(generator: privateCloudComputeGenerator(writer: writer), server: nil, cache: temporaryCache())
             #expect(Set(try await gutPostSource.posts(request: request, isPulled: false).map(\.id)).isSubset(of: Set(samplePosts.map(\.id))))
-            writer.answer = [draft(text: "その日の投稿")]
+            writer.answer = [bifidobacteriumGutPostDraft(text: "その日の投稿")]
             _ = try await gutPostSource.posts(request: request, isPulled: true)
             writer.answer = answer
             #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["その日の投稿"])
@@ -388,14 +380,14 @@ struct DailyGutPostSourceTests {
     @Test func newPostsAreSubmittedOnlyWhilePublished() async throws {
         let server = CountingKingramServer(gutPostAnswer: nil)
         server.myPublicGut = MyPublicGut(followCode: "kingram01")
-        let writer = FakeGutPostWriter(answer: [draft(text: "1 件目"), draft(text: "2 件目")])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "1 件目"), bifidobacteriumGutPostDraft(text: "2 件目")])
         let gutPostSource = source(generator: privateCloudComputeGenerator(writer: writer), server: server, cache: temporaryCache())
         _ = try await gutPostSource.posts(request: request, isPulled: false)
-        #expect(server.submittedPosts == [[draft(text: "1 件目"), draft(text: "2 件目")]])
+        #expect(server.submittedPosts == [[bifidobacteriumGutPostDraft(text: "1 件目"), bifidobacteriumGutPostDraft(text: "2 件目")]])
         _ = try await gutPostSource.posts(request: request, isPulled: false)
-        writer.answer = [draft(text: "3 件目"), draft(text: "1 件目")]
+        writer.answer = [bifidobacteriumGutPostDraft(text: "3 件目"), bifidobacteriumGutPostDraft(text: "1 件目")]
         _ = try await gutPostSource.posts(request: request, isPulled: true)
-        #expect(server.submittedPosts == [[draft(text: "1 件目"), draft(text: "2 件目")], [draft(text: "3 件目")]])
+        #expect(server.submittedPosts == [[bifidobacteriumGutPostDraft(text: "1 件目"), bifidobacteriumGutPostDraft(text: "2 件目")], [bifidobacteriumGutPostDraft(text: "3 件目")]])
         // 新しい投稿が 1 件も無い回は送らない
         _ = try await gutPostSource.posts(request: request, isPulled: true)
         #expect(server.submittedPosts.count == 2)
@@ -407,15 +399,15 @@ struct DailyGutPostSourceTests {
         let server = CountingKingramServer(gutPostAnswer: nil)
         server.myPublicGut = MyPublicGut(followCode: "kingram01")
         server.failsSubmittingGutPosts = true
-        let writer = FakeGutPostWriter(answer: [draft(text: "1 件目")])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "1 件目")])
         let gutPostSource = source(generator: privateCloudComputeGenerator(writer: writer), server: server, cache: temporaryCache())
         #expect(try await gutPostSource.posts(request: request, isPulled: false).map(\.text) == ["1 件目"])
         #expect(try await gutPostSource.posts(request: request, isPulled: false).map(\.text) == ["1 件目"])
-        #expect(server.submittedPosts == [[draft(text: "1 件目")]])
+        #expect(server.submittedPosts == [[bifidobacteriumGutPostDraft(text: "1 件目")]])
         server.failsSubmittingGutPosts = false
-        writer.answer = [draft(text: "2 件目")]
+        writer.answer = [bifidobacteriumGutPostDraft(text: "2 件目")]
         #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["2 件目", "1 件目"])
-        #expect(server.submittedPosts == [[draft(text: "1 件目")], [draft(text: "2 件目")]])
+        #expect(server.submittedPosts == [[bifidobacteriumGutPostDraft(text: "1 件目")], [bifidobacteriumGutPostDraft(text: "2 件目")]])
     }
 
     /// 腸を公開していない時と、公開しているかを確かめられない時は送らない
@@ -423,7 +415,7 @@ struct DailyGutPostSourceTests {
         let server = CountingKingramServer(gutPostAnswer: nil)
         server.myPublicGut = myPublicGut
         #expect(
-            try await source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: [draft(text: "1 件目")])), server: server, cache: temporaryCache())
+            try await source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "1 件目")])), server: server, cache: temporaryCache())
                 .posts(request: request, isPulled: false).map(\.text) == ["1 件目"])
         #expect(server.submittedPosts.isEmpty)
     }

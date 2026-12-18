@@ -29,10 +29,6 @@ struct AIConsentTests {
             isSendingAllowed: isSendingAllowed)
     }
 
-    /// 本文が `text` の、残してよい下書き 1 件 (書き手はビフィズス菌)
-    func draft(text: String) -> GutPostDraft {
-        GutPostDraft(authorName: "ビフィズス菌@意識高い系", authorHandle: "bifido_01", authorBacteriumID: "bacterium:genus:bifidobacterium", text: text)
-    }
 
     // MARK: - 答えの保存
 
@@ -87,7 +83,7 @@ struct AIConsentTests {
 
     /// 送ることを許可していない時は、画面を開いた時も引っ張った時もモデルに送らず、同梱の見本を返す。
     @Test(arguments: [false, true]) func gutPostsAreNotSentWithoutConsent(isPulled: Bool) async throws {
-        let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "AI の投稿")])
         let posts = try await source(writer: writer, isSendingAllowed: { _ in false })
             .posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: isPulled)
         #expect(writer.receivedArguments.isEmpty)
@@ -97,7 +93,7 @@ struct AIConsentTests {
 
     /// 送ることを許可している時は、モデルに 1 回送り、その投稿を返す。
     @Test func gutPostsAreSentWithConsent() async throws {
-        let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "AI の投稿")])
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         let posts = try await source(writer: writer, isSendingAllowed: { _ in true }).posts(request: request, isPulled: false)
         #expect(try writer.receivedArguments.map { try decodedGutPostPrompt(prompt: $0.prompt) } == [DecodedGutPostPrompt(request: request, topicSentence: nil)])
@@ -106,7 +102,7 @@ struct AIConsentTests {
 
     /// 許可の答えは受け取るたびに読む。断っている間は送らず、許可した後の受け取りで初めて送る。許可を取り消した後はまた送らず、その日に受け取った投稿を返す。
     @Test func consentIsReadOnEachReceiving() async throws {
-        let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "AI の投稿")])
         var isSendingAllowed = false
         let gutPostSource = try source(writer: writer, isSendingAllowed: { _ in isSendingAllowed })
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
@@ -138,7 +134,7 @@ struct AIConsentTests {
             _ = try await claudeSource(.gutPostByClaude).posts(request: request, isPulled: false)
             #expect(server.receivedRequests == [request])
 
-            let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
+            let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "AI の投稿")])
             _ = try await source(writer: writer, isSendingAllowed: { $0 == .gutPostByClaude }).posts(request: request, isPulled: false)
             #expect(writer.receivedArguments.isEmpty)
             _ = try await source(writer: writer, isSendingAllowed: { $0 == .gutPost }).posts(request: request, isPulled: false)
@@ -160,7 +156,7 @@ struct AIConsentTests {
 
     /// 記録の後の先読み (腸内SNS の画面を開く前に画面の裏で受け取る道) も、許可していない時はモデルに送らない。
     @Test func prefetchDoesNotSendWithoutConsent() async throws {
-        let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
+        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "AI の投稿")])
         let today = dayInterval(date: .now, calendar: .current)
         await GutSNSTimeline().prefetch(
             source: try source(writer: writer, isSendingAllowed: { _ in false }), request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil),

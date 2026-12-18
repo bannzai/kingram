@@ -294,9 +294,7 @@ struct DailyGutPostSource: GutPostSource {
     private func submitToPublicGut(posts: [GutPost]) async {
         guard let server, !posts.isEmpty, (try? await server.fetchMyPublicGut())?.followCode != nil else { return }
         _ = try? await server.submitGutPosts(
-            posts: posts.compactMap { post in
-                post.author.bacteriumID.map { GutPostDraft(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
-            })
+            posts: posts.compactMap(gutPostDraft(post:)))
     }
 
     /// `today` に受け取った投稿を返す。無い時は nil。前の日に受け取った投稿があれば、置き場所から消して nil を返す

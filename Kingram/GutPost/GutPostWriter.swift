@@ -14,6 +14,11 @@ nonisolated struct GutPostDraft: Codable, Equatable, Sendable {
     var text: String
 }
 
+/// `post` を下書きの 4 項目の形にしたもの。菌でない投稿者 (bacteriumID の無い投稿) は nil
+nonisolated func gutPostDraft(post: GutPost) -> GutPostDraft? {
+    post.author.bacteriumID.map { GutPostDraft(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
+}
+
 /// 指示の文と記録の文から、投稿の下書きを書く言語モデル。本物は `PrivateCloudComputeGutPostWriter`、単体テストは偽物を使う
 nonisolated protocol GutPostWriter: Sendable {
     /// `instructions` (書き方の指示) に従い、`prompt` (宿主の今日の記録) を話題にした投稿の下書きを返す。モデルが答えない時は投げる
@@ -117,9 +122,7 @@ nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPos
         "見本の投稿:\n"
             + String(
                 decoding: try encoder.encode(
-                    samplePosts.compactMap { post in
-                        post.author.bacteriumID.map { GutPostDraft(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
-                    }),
+                    samplePosts.compactMap(gutPostDraft(post:))),
                 as: UTF8.self),
     ].joined(separator: "\n")
 }
