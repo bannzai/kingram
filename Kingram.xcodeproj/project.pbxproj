@@ -516,7 +516,6 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Kingram-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "きんぐらむ";
-				INFOPLIST_KEY_NSCameraUsageDescription = "食事の写真を撮って、写っている食材を記録の候補にするために使います";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "記録の画面に、その日にヘルスケアに記録された歩数を出すために読みます";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "きんぐらむはヘルスケアにデータを書きません。歩数を読むためだけにヘルスケアを使います";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -606,7 +605,6 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Kingram-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "きんぐらむ";
-				INFOPLIST_KEY_NSCameraUsageDescription = "食事の写真を撮って、写っている食材を記録の候補にするために使います";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "記録の画面に、その日にヘルスケアに記録された歩数を出すために読みます";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "開発者メニューから、動作確認のための見本の歩数を書きます (開発用のビルドだけ)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;

@@ -1,7 +1,7 @@
 import Foundation
 
 // 同じ見本の記録から、Private Cloud Compute (PCC) の道で菌の投稿を作り、結果を JSON に書く比べるための実行 (issue #98)。
-// アプリの投稿を作る処理 (Kingram/GutPost/LanguageModelGutPostSource.swift の指示の文・記録の文・残す判定) をそのまま一緒にコンパイルして使う。
+// アプリの投稿を作る処理 (Kingram/GutPost/GutPostWriter.swift の指示の文・記録の文・残す判定) をそのまま一緒にコンパイルして使う。
 // Claude の道 (run-claude.sh が claude -p で呼ぶ) の答えにも、`filter` で同じ残す判定を当てる。
 // 使い方は tools/gut-post-comparison/README.md
 
@@ -105,7 +105,7 @@ case "pcc":
     // 2 つの道へ同じ文を渡すため、指示の文と記録の文をファイルにも書く (run-claude.sh が Claude の道に渡す)
     try gutPostInstructions(bacteria: master.bacteria, samplePosts: samplePosts).write(toFile: "\(outDirectory)/instructions.txt", atomically: true, encoding: .utf8)
     for comparisonRequest in requests {
-        try gutPostPrompt(request: comparisonRequest.request).write(toFile: "\(outDirectory)/prompt-\(comparisonRequest.id).txt", atomically: true, encoding: .utf8)
+        try gutPostPrompt(request: comparisonRequest.request, previousGenerationCount: 0).write(toFile: "\(outDirectory)/prompt-\(comparisonRequest.id).txt", atomically: true, encoding: .utf8)
     }
     guard let writer = makePrivateCloudComputeGutPostWriter() else {
         FileHandle.standardError.write(Data("このビルドでは Private Cloud Compute を使えない (Xcode 27 の SDK と macOS 27 が要る)\n".utf8))
@@ -117,7 +117,7 @@ case "pcc":
             let start = Date()
             do {
                 let drafts = try await writer.drafts(
-                    instructions: try gutPostInstructions(bacteria: master.bacteria, samplePosts: samplePosts), prompt: try gutPostPrompt(request: comparisonRequest.request))
+                    instructions: try gutPostInstructions(bacteria: master.bacteria, samplePosts: samplePosts), prompt: try gutPostPrompt(request: comparisonRequest.request, previousGenerationCount: 0))
                 let result = judge(drafts: drafts, master: master)
                 runs.append(
                     ComparisonRun(

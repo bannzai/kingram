@@ -11,49 +11,39 @@ extension AIConsentFeature {
     var title: String {
         switch self {
         case .gutPost: "腸内SNS の投稿を作る"
-        case .mealPhoto: "写真から食材を選ぶ"
+        #if DEVELOPER_MENU
+            case .gutPostByClaude: "腸内SNS の投稿を Claude で作る"
+        #endif
         }
     }
 
-    /// 説明の画面のいちばん上に出す、何のために何を送るかの 1 文
-    var headline: String {
+    /// 説明の画面の「送り先」に出す、送り先とその道
+    var destination: String {
         switch self {
-        case .gutPost: "投稿を作るために\nその日の記録の一部を送ります"
-        case .mealPhoto: "食材を選ぶために\n写真を送ります"
+        case .gutPost: "Apple の Private Cloud Compute\nApple のサーバーで動く Apple の AI に\nこの端末から送ります"
+        #if DEVELOPER_MENU
+            case .gutPostByClaude: "Anthropic の Claude\nきんぐらむのサーバーを通して\nAnthropic のサーバーへ送ります"
+        #endif
         }
     }
 
-    /// 送るもの。プライバシーポリシーの「提供者のサーバーに送る情報」と同じものを書く
-    var sentItems: [String] {
-        switch self {
-        case .gutPost: ["その日に食べたものの名前と量", "その日に歩いた分数の合計", "お通じがあったこととその時に旅立った菌の数"]
-        case .mealPhoto: ["撮った写真か選んだ写真 (サーバーには保存しません)"]
-        }
-    }
+    /// 説明の画面のいちばん上に出す、何のために何を送るかの 1 文。どの機能も腸内SNS の投稿を作るため同じ
+    var headline: String { "投稿を作るために\nその日の記録の一部を送ります" }
 
-    /// 送らないもの。無い時は空
-    var notSentItems: [String] {
-        switch self {
-        case .gutPost: ["お通じの形と実感", "自分で追加した活動の種類とその記録"]
-        case .mealPhoto: []
-        }
-    }
+    /// 送るもの。プライバシーポリシーの「Apple の Private Cloud Compute に送る情報」と同じものを書く。どの機能も同じ `GutPostRequest` を送るため同じ
+    var sentItems: [String] { ["その日に食べたものの名前と量", "その日に歩いた分数の合計", "お通じがあったこととその時に旅立った菌の数"] }
 
-    /// 許可しない時に起きること
-    var deniedResult: String {
-        switch self {
-        case .gutPost: "送らずに\nアプリに入っている見本の投稿を出します"
-        case .mealPhoto: "写真を送りません\n食材は一覧から選んで記録できます"
-        }
-    }
+    /// 送らないもの。どの機能も同じ `GutPostRequest` を送るため同じ
+    var notSentItems: [String] { ["お通じの形と実感", "自分で追加した活動の種類とその記録"] }
 
-    /// 許可するボタンの文字
-    var allowButtonTitle: String {
-        switch self {
-        case .gutPost: "送って投稿を作る"
-        case .mealPhoto: "送って食材を選ぶ"
-        }
-    }
+    /// 許可しない時に起きること。どの機能も同じ
+    var deniedResult: String { "送らずに\nアプリに入っている見本の投稿を出します" }
+
+    /// 腸を公開している時に、作ったものがどこに置かれ誰に見えるか。どの機能も作った投稿を公開の投稿にするため同じ
+    var publishedNote: String? { "作った投稿をきんぐらむのサーバーに置き\nフォローした人に見せます" }
+
+    /// 許可するボタンの文字。どの機能も同じ
+    var allowButtonTitle: String { "送って投稿を作る" }
 }
 
 /// 外部の AI に初めて送る前に、送るものと送り先を説明して、送ってよいかを聞く画面。
@@ -89,7 +79,12 @@ struct AIConsentSheet: View {
                     }
                 }
                 Section("送り先") {
-                    Text("Anthropic の AI (Claude)\nきんぐらむのサーバーを通して送ります")
+                    Text(feature.destination)
+                }
+                if let publishedNote = feature.publishedNote {
+                    Section("腸を公開している時") {
+                        Text(publishedNote)
+                    }
                 }
                 Section("許可しない時") {
                     Text(feature.deniedResult)

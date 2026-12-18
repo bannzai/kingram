@@ -255,7 +255,7 @@ struct GutSNSTimelineTests {
     }
 
     /// その日の投稿の全部を返す `GutPostSource` で、後に始めた受け取りが見本を返した後に、先に始めた受け取りが見本と ID の重ならない受け取った投稿を返した時は、その投稿に置き換える
-    /// (`ServerGutPostSource` は、その日の投稿が無く受け取れない時に見本を返すため。PR #118 の Codex のレビュー)。
+    /// (`DailyGutPostSource` は、その日の投稿が無く受け取れない時に見本を返すため。PR #118 の Codex のレビュー)。
     @Test func earlierReceivedPostsReplaceLaterSamplePosts() async {
         let received = [makePost(handle: "received", minutesAgo: 1)]
         #expect(
@@ -265,7 +265,7 @@ struct GutSNSTimelineTests {
                 == received.map(\.id))
     }
 
-    /// 前の投稿と入れ替える `GutPostSource` (開発者メニューで選んだモデル) の受け取りの途中に、その日の投稿の全部を返す `GutPostSource` の受け取りが始まった時は、後から始めた方の投稿のまま。
+    /// 前の投稿と入れ替える `GutPostSource` (同梱の見本など) の受け取りの途中に、その日の投稿の全部を返す `GutPostSource` の受け取りが始まった時は、後から始めた方の投稿のまま。
     @Test func earlierSuccessOfSourceThatReplacesPostsDoesNotOverwriteLaterSourceThatReturnsAllPostsOfDay() async {
         let earlierSource = GatedGutPostSource(returnsAllPostsOfDay: false)
         let laterSource = GatedGutPostSource(returnsAllPostsOfDay: true)
@@ -325,7 +325,7 @@ struct GutSNSTimelineTests {
                     laterResult: .failure(FailingGutPostSource.Failure()))))
     }
 
-    /// その日の投稿の全部を返す `GutPostSource` の受け取りの途中に、入れ替える `GutPostSource` (開発者メニューで選んだモデル) の受け取りが始まった時は、後から始めた方の投稿のまま。
+    /// その日の投稿の全部を返す `GutPostSource` の受け取りの途中に、入れ替える `GutPostSource` (UI テストの差し替え) の受け取りが始まった時は、後から始めた方の投稿のまま。
     @Test func earlierSuccessDoesNotOverwriteLaterSourceThatReplacesPosts() async {
         let earlierSource = GatedGutPostSource(returnsAllPostsOfDay: true)
         let timeline = GutSNSTimeline()
@@ -699,11 +699,11 @@ struct GutSNSTimelineTests {
         }
     }
 
-    /// `server` に頼み、テストごとに別のファイルに投稿を置く `ServerGutPostSource`
-    private func serverSource(server: CountingKingramServer) -> ServerGutPostSource {
-        ServerGutPostSource(
-            server: server, sampleSource: SampleGutPostSource(samplePosts: [], postsPerOpen: 0),
+    /// `server` に作ってもらい、テストごとに別のファイルに投稿を置く `DailyGutPostSource`
+    private func serverSource(server: CountingKingramServer) -> DailyGutPostSource {
+        DailyGutPostSource(
+            generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: [], postsPerOpen: 0),
             cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "GutSNSTimelineTests-\(UUID().uuidString).json")),
-            isSendingAllowed: { true })
+            isSendingAllowed: { _ in true })
     }
 }

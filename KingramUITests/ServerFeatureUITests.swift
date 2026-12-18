@@ -1,25 +1,22 @@
 import XCTest
 
-/// サーバーを使う機能 (写真の解析・AI の投稿・腸の公開とフォロー・お通じの知らせ・ブロック) の UI テスト。
-/// サーバーは呼ばず、起動引数 `-uiTestServer`・`-uiTestServerLimitReached`・`-uiTestServerFailing` の差し替え (`UITestKingramServer`) を使う。
+/// サーバーを使う機能 (AI の投稿・腸の公開とフォロー・お通じの知らせ・ブロック) の UI テスト。
+/// サーバーは呼ばず、起動引数 `-uiTestServer`・`-uiTestServerFailing` の差し替え (`UITestKingramServer`) を使う。
+/// AI の投稿を書く Private Cloud Compute のモデルは、起動引数 `-uiTestGutPostWriter` の差し替え (`UITestGutPostWriter`) を使う。
 final class ServerFeatureUITests: XCTestCase {
     /// 画面の要素を待つ秒数。15 秒: 記録の画面の UI テスト (RecordScreenTests) と同じく、CI の runner の Simulator の遅い回に合わせた余裕
     private let timeout: TimeInterval = 15
-
-    /// 差し替えのサーバーが写真の解析で返すごぼうと納豆の ID (`UITestKingramServer.mealPhotoFoodIDs`)
-    private let burdockID = "food:mext-8-2023:06084"
-    /// 納豆の ID
-    private let nattoID = "food:mext-8-2023:04046"
 
     override func setUp() {
         continueAfterFailure = false
     }
 
-    /// `launchArgument` の差し替えのサーバーでアプリを起動する。外部の AI に送ることはどの機能も許可した状態で始める (許可の説明の画面は AboutAndAIConsentUITests が確かめる)
+    /// `launchArgument` の差し替えのサーバーと、`additionalLaunchArguments` の起動引数でアプリを起動する。
+    /// 外部の AI に送ることは許可した状態で始める (許可の説明の画面は AboutAndAIConsentUITests が確かめる)
     @MainActor
-    private func launch(launchArgument: String) -> XCUIApplication {
+    private func launch(launchArgument: String, additionalLaunchArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore", "-uiTestAIConsentAllowed", launchArgument]
+        app.launchArguments = ["-inMemoryStore", "-uiTestAIConsentAllowed", launchArgument] + additionalLaunchArguments
         app.launch()
         return app
     }
@@ -45,18 +42,6 @@ final class ServerFeatureUITests: XCTestCase {
         add(attachment)
     }
 
-    /// 記録の画面の写真の入口から「ライブラリから選ぶ」を押し、メニューが閉じるまで待つ (差し替えのサーバーの時は、iOS の写真の選択の画面を出さずに決まった写真を送る)。
-    /// run 48123885056 では、「ライブラリから選ぶ」のタップの後もメニューが開いたまま 17 秒残り、候補の画面に進まなかったため、メニューが閉じなければ押し直す
-    @MainActor
-    private func choosePhoto(app: XCUIApplication) {
-        let photoButton = element(app: app, identifier: "record_add_meal_photo")
-        XCTAssertTrue(photoButton.waitForExistence(timeout: timeout), "写真の入口が無い")
-        photoButton.tap()
-        let libraryButton = app.buttons["ライブラリから選ぶ"]
-        XCTAssertTrue(libraryButton.waitForExistence(timeout: timeout), "ライブラリから選ぶ が無い")
-        tapUntilGone(button: libraryButton, failureMessage: "ライブラリから選ぶ を 3 回押してもメニューが閉じない")
-    }
-
     // MARK: - メンテナンス中
 
     /// 止める切り替えが入っている時は、起動するとメンテナンス中の画面だけが出て、記録の画面は出ない。画面を添付する。
@@ -70,70 +55,41 @@ final class ServerFeatureUITests: XCTestCase {
         attachScreenshot(app: app, name: "maintenance-screen")
     }
 
-    // MARK: - 写真の解析 (issue #28)
+    // MARK: - 写真の入口 (issue #147)
 
-    /// 写真を選ぶと候補が出て、候補を 1 つ外して記録すると、残した食材だけがその日の一覧に出る。候補を確かめる画面を添付する。
+    /// 写真から記録する機能は外したため、記録の画面に写真の入口が無く、食材の一覧から選ぶ入口だけがある。
     @MainActor
-    func testMealPhotoCandidatesRecordOnlyKeptFoods() {
+    func testRecordScreenHasNoMealPhotoEntry() {
         let app = launch(launchArgument: "-uiTestServer")
-        choosePhoto(app: app)
-        XCTAssertTrue(element(app: app, identifier: "meal_photo_candidate_\(burdockID)").waitForExistence(timeout: timeout), "ごぼうの候補が出ない")
-        XCTAssertTrue(element(app: app, identifier: "meal_photo_candidate_\(nattoID)").exists, "納豆の候補が出ない")
-        attachScreenshot(app: app, name: "meal-photo-candidates")
-
-        element(app: app, identifier: "meal_photo_candidate_remove_\(nattoID)").tap()
-        XCTAssertTrue(element(app: app, identifier: "meal_photo_candidate_\(nattoID)").waitForNonExistence(timeout: timeout), "外した納豆が残っている")
-        app.buttons.matching(identifier: "meal_photo_record").firstMatch.tap()
-
-        let row = element(app: app, identifier: "record_meal_row")
-        XCTAssertTrue(row.waitForExistence(timeout: timeout), "記録した食べたものの行が出ない")
-        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "record_meal_row").count, 1)
-        XCTAssertTrue(row.staticTexts["ごぼう"].exists, "残したごぼうが一覧に無い")
-        XCTAssertFalse(app.staticTexts["納豆"].exists, "外した納豆が一覧に出ている")
-    }
-
-    /// 上限に達した答えが返ると、写真の解析が今日は使えないことが出る。食材の一覧から選ぶ入口は残る。
-    @MainActor
-    func testMealPhotoLimitReachedShowsMessage() {
-        let app = launch(launchArgument: "-uiTestServerLimitReached")
-        choosePhoto(app: app)
-        XCTAssertTrue(app.alerts["写真の解析は今日は使えません"].waitForExistence(timeout: timeout), "上限の案内が出ない")
-        attachScreenshot(app: app, name: "meal-photo-limit-reached")
-        app.alerts.buttons["OK"].tap()
-        XCTAssertTrue(element(app: app, identifier: "record_add_meal").isHittable, "食材の一覧から選ぶ入口が押せない")
-    }
-
-    /// 写真の解析で通信に失敗すると、写真を読み取れなかったことが出る。
-    @MainActor
-    func testMealPhotoFailureShowsMessage() {
-        let app = launch(launchArgument: "-uiTestServerFailing")
-        choosePhoto(app: app)
-        XCTAssertTrue(app.alerts["写真を読み取れませんでした"].waitForExistence(timeout: timeout), "失敗の案内が出ない")
-        XCTAssertFalse(app.alerts["写真の解析は今日は使えません"].exists, "上限の案内が出ている")
+        XCTAssertTrue(element(app: app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "食材の一覧から選ぶ入口が無い")
+        XCTAssertFalse(element(app: app, identifier: "record_add_meal_photo").exists, "外した写真の入口が出ている")
     }
 
     // MARK: - AI の投稿 (issue #29)
 
-    /// サーバーの投稿を受け取ると、その投稿がタイムラインに並ぶ。画面を添付する。
+    /// Private Cloud Compute が書いた投稿がタイムラインに並ぶ。開発者メニューで何も選んでいない時は、Claude の道 (`generateGutPosts`) を通らない。画面を添付する。
     @MainActor
-    func testGutSNSShowsServerPosts() {
-        let app = launch(launchArgument: "-uiTestServer")
+    func testGutSNSShowsPrivateCloudComputePosts() {
+        let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestGutPostWriter"])
         openTab(app: app, title: "腸内SNS")
-        XCTAssertTrue(postElement(app: app, text: "AI が作った 今日の投稿").waitForExistence(timeout: timeout), "AI の投稿が並ばない")
+        // KingramApp の UITestGutPostWriter が書く本文 (uiTestGutPostWriterText)。UI テストのターゲットからアプリの定義を読めないため書き写す
+        XCTAssertTrue(postElement(app: app, text: "端末のモデルの道で書いた UI テストの投稿").waitForExistence(timeout: timeout), "AI の投稿が並ばない")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 1)
+        // UITestKingramServer.generatedPostText。Claude の道の投稿
+        XCTAssertFalse(postElement(app: app, text: "AI が作った 今日の投稿").exists, "Claude の道の投稿が出ている")
         attachScreenshot(app: app, name: "gut-sns-ai-posts")
     }
 
     /// 記録を変えずに引っ張って更新すると、前の投稿が残ったまま新しい投稿が足される。ほかのタブから戻っただけでは増えない。画面を添付する。
     @MainActor
-    func testPullToRefreshAddsServerPosts() {
-        let app = launch(launchArgument: "-uiTestServer")
+    func testPullToRefreshAddsPrivateCloudComputePosts() {
+        let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestGutPostWriter"])
         openTab(app: app, title: "腸内SNS")
         let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
         XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: timeout), "AI の投稿が並ばない")
         openTab(app: app, title: "記録")
         openTab(app: app, title: "腸内SNS")
-        // 3 秒: 投稿が増えないことを確かめる待ち。差し替えのサーバーは端末の中ですぐに答えるため、増えるならこの間に増える
+        // 3 秒: 投稿が増えないことを確かめる待ち。差し替えのモデルは端末の中ですぐに答えるため、増えるならこの間に増える
         XCTAssertFalse(posts.element(boundBy: 1).waitForExistence(timeout: 3), "タブを開き直しただけで投稿が増えた")
 
         // 5 秒: 引っ張っても更新が始まらなかった時に、待ち切らずに次の回で引き直すため、timeout より短くする
@@ -141,35 +97,25 @@ final class ServerFeatureUITests: XCTestCase {
             elementName: "腸内SNS の scrollViews.firstMatch (引っ張って投稿を足す)",
             operationCount: pullToRefresh(app: app) { posts.element(boundBy: 1).waitForExistence(timeout: 5) })
         XCTAssertGreaterThanOrEqual(posts.count, 2, "引っ張っても投稿が増えない")
-        XCTAssertTrue(posts.element(boundBy: 0).label.contains("回目"), "足した投稿が一番上に無い: \(posts.element(boundBy: 0).label)")
-        XCTAssertFalse(posts.element(boundBy: posts.count - 1).label.contains("回目"), "前の投稿が残っていない: \(posts.element(boundBy: posts.count - 1).label)")
+        // 「足した回」: UITestGutPostWriter が、その日の 2 回目からの生成で本文の後ろに足す文
+        XCTAssertTrue(posts.element(boundBy: 0).label.contains("足した回"), "足した投稿が一番上に無い: \(posts.element(boundBy: 0).label)")
+        XCTAssertFalse(posts.element(boundBy: posts.count - 1).label.contains("足した回"), "前の投稿が残っていない: \(posts.element(boundBy: posts.count - 1).label)")
         XCTAssertFalse(element(app: app, identifier: "gut_sns_failed").exists, "失敗の表示が出ている")
         attachScreenshot(app: app, name: "gut-sns-pulled")
     }
 
-    /// `launchArgument` のサーバーで腸内SNS を開き、その日に受け取った投稿が無いため、同梱の見本の投稿 (既定の 12 件) が並ぶことを確かめる
+    /// Private Cloud Compute を使えない時 (UI テストの起動では本物のモデルを作らず、`-uiTestGutPostWriter` も渡さない) は、
+    /// サーバーが答えられても Claude の道を呼ばず、同梱の見本の投稿 (既定の 12 件) が並ぶ。
     @MainActor
-    private func assertSamplePostsShown(launchArgument: String) {
-        let app = launch(launchArgument: launchArgument)
+    func testGutSNSFallsBackToSamplePostsWithoutPrivateCloudCompute() {
+        let app = launch(launchArgument: "-uiTestServer")
         XCTAssertTrue(element(app: app, identifier: "record_add_meal").waitForExistence(timeout: timeout), "記録の画面が出ない")
         openTab(app: app, title: "腸内SNS")
         let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
         XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: timeout), "見本の投稿が並ばない")
         XCTAssertEqual(posts.count, 12)
-        XCTAssertFalse(postElement(app: app, text: "AI が作った").exists, "AI の投稿が出ている")
+        XCTAssertFalse(postElement(app: app, text: "AI が作った").exists, "Claude の道の投稿が出ている")
         XCTAssertFalse(element(app: app, identifier: "gut_sns_failed").exists, "失敗の表示が出ている")
-    }
-
-    /// 上限に達した答えの時は、同梱の見本の投稿が並ぶ。
-    @MainActor
-    func testGutSNSFallsBackToSamplePostsWhenLimitReached() {
-        assertSamplePostsShown(launchArgument: "-uiTestServerLimitReached")
-    }
-
-    /// 通信に失敗した時は、同梱の見本の投稿が並ぶ。
-    @MainActor
-    func testGutSNSFallsBackToSamplePostsWhenFailing() {
-        assertSamplePostsShown(launchArgument: "-uiTestServerFailing")
     }
 
     // MARK: - 公開とフォロー (issue #30)

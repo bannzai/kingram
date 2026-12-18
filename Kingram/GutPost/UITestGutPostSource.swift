@@ -40,15 +40,21 @@
         }
     }
 
-    /// UI テストが、開発者メニューで Private Cloud Compute を選んだ時に端末のモデルの道 (`LanguageModelGutPostSource`) で投稿を受け取ることを、
-    /// Private Cloud Compute が答えるかどうかに左右されずに確かめるための `GutPostWriter`。DEBUG ビルドだけにある (issue #126)
+    /// UI テストが、既定の端末のモデルの道 (`PrivateCloudComputeGutPostGenerator`) で投稿を受け取ることを、
+    /// Private Cloud Compute が答えるかどうかに左右されずに確かめるための `GutPostWriter`。DEBUG ビルドだけにある (issue #126・#147)
     nonisolated struct UITestGutPostWriter: GutPostWriter {
         /// 書き手にする菌の ID。`allowedGutPosts(drafts:bacteria:foods:now:makeID:)` で捨てられないよう、同梱の菌の ID を渡す
         var authorBacteriumID: String
 
-        /// `instructions` と `prompt` にかかわらず、`uiTestGutPostWriterText` の本文の下書きを 1 件返す
+        /// `uiTestGutPostWriterText` の本文の下書きを 1 件返す。その日の 2 回目からの生成 (`prompt` に話題の文がある) では、本文の後ろに話題を足す
+        /// (引っ張って足した投稿が、同じ本文として足されずに終わらないようにし、UI テストが足した投稿を見分けるため)
         func drafts(instructions: String, prompt: String) async throws -> [GutPostDraft] {
-            [GutPostDraft(authorName: "UI テストの菌", authorHandle: "ui_test", authorBacteriumID: authorBacteriumID, text: uiTestGutPostWriterText)]
+            [
+                GutPostDraft(
+                    authorName: "UI テストの菌", authorHandle: "ui_test", authorBacteriumID: authorBacteriumID,
+                    // ?? "": その日の最初の生成は話題が無く、本文をそのまま使うため
+                    text: uiTestGutPostWriterText + (additionalGutPostTopics.first(where: { prompt.contains("「\($0)」") }).map { " 足した回 \($0)" } ?? ""))
+            ]
         }
     }
 

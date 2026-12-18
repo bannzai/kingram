@@ -3,10 +3,13 @@ import Foundation
 /// きんぐらむのサーバー (Firebase Functions の callable。`functions/src/index.ts`)。アプリは Firestore を直接読み書きせず、これだけを呼ぶ。
 /// 本番は `FirebaseKingramServer`、UI テストは `UITestKingramServer` (DEBUG ビルドだけ) を使う。
 protocol KingramServer {
-    /// 写真 (JPEG) に写っている食材の候補を返す (`analyzeMealPhoto`)
-    func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer
-    /// その日の記録の一部から、菌たちの投稿を作ってもらう (`generateGutPosts`)。`previousGenerationCount` はその日に既に作ってもらった回数で、サーバーは回数ごとに違う話題で書かせる (issue #105)
-    func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer
+    #if DEVELOPER_MENU
+        /// その日の記録の一部から、菌たちの投稿を Claude に作ってもらう (`generateGutPosts`)。`previousGenerationCount` はその日に既に作ってもらった回数で、サーバーは回数ごとに違う話題で書かせる (issue #105)。
+        /// 開発者メニューで Claude の道を選んだ時だけ呼ぶ。App Store で配るビルドには入れない (issue #147)
+        func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer
+    #endif
+    /// 腸を公開している間に端末が作った投稿 `posts` を送り、公開の投稿に保存してもらう (`submitGutPosts`。issue #147)。サーバーが保存した数を返す
+    func submitGutPosts(posts: [GutPostDraft]) async throws -> Int
     /// 自分の腸の公開の状態を返す (`fetchMyPublicGut`)
     func fetchMyPublicGut() async throws -> MyPublicGut
     /// 自分の腸を公開し、フォローの ID を返す (`publishGut`)
@@ -31,23 +34,17 @@ protocol KingramServer {
     func deleteMyData() async throws
 }
 
-/// `analyzeMealPhoto` の答え (`functions/src/meal_photo.ts` の MealPhotoResult)。
-enum MealPhotoAnswer: Equatable {
-    /// 写っている食材の ID。同梱の食材の一覧にあるものだけ
-    case foodIDs([Food.ID])
-    /// 今日は AI の呼び出しの上限に達したか、止める切り替えが入っている
-    case limitReached
-}
+#if DEVELOPER_MENU
+    /// `generateGutPosts` の答え (`functions/src/gut_posts.ts` の GutPostResult)。
+    enum GutPostAnswer {
+        /// AI が作った投稿 (新しい順)
+        case posts([GutPost])
+        /// 今日は AI の呼び出しの上限に達したか、止める切り替えが入っている
+        case limitReached
+    }
+#endif
 
-/// `generateGutPosts` の答え (`functions/src/gut_posts.ts` の GutPostResult)。
-enum GutPostAnswer {
-    /// AI が作った投稿 (新しい順)
-    case posts([GutPost])
-    /// 今日は AI の呼び出しの上限に達したか、止める切り替えが入っている
-    case limitReached
-}
-
-/// `generateGutPosts` に送る、その日の記録の一部 (`functions/src/gut_posts.ts` の GutPostRequest)。
+/// 投稿を作るモデル (Private Cloud Compute か、開発者メニューで選んだ時の `generateGutPosts`) に送る、その日の記録の一部 (`functions/src/gut_posts.ts` の GutPostRequest)。
 /// 送る情報は owner の決定 (issue #21) のとおりで、お通じの形と実感はこの型に置き場が無く送らない。
 nonisolated struct GutPostRequest: Codable, Equatable, Sendable {
     /// 食べたもの 1 件

@@ -8,12 +8,6 @@ struct FirebaseKingramServer: KingramServer {
     /// Functions の置き場所。`functions/src/index.ts` の setGlobalOptions の region と同じ
     private let functions = Functions.functions(region: "asia-northeast1")
 
-    /// 写真の解析の依頼の JSON の形
-    private nonisolated struct MealPhotoRequest: Encodable, Sendable {
-        /// 写真の JPEG の base64
-        var imageBase64: String
-    }
-
     /// 通報の依頼の JSON の形
     private nonisolated struct ReportRequest: Encodable, Sendable {
         /// 通報する相手のフォローの ID
@@ -22,80 +16,85 @@ struct FirebaseKingramServer: KingramServer {
         var postID: String
     }
 
-    /// 写真の解析の答えの JSON の形
-    private nonisolated struct MealPhotoResponse: Decodable, Sendable {
-        /// "ok" か "limitReached"
-        var status: String
-        /// status が "ok" の時の食材の ID
-        var foodIDs: [String]?
+    /// 端末が作った投稿を送る依頼の JSON の形 (`functions/src/public_gut.ts` の submitGutPosts の data)
+    private nonisolated struct SubmitGutPostsRequest: Encodable, Sendable {
+        /// 送る投稿
+        var posts: [GutPostDraft]
     }
 
-    /// 投稿の生成の答えの JSON の形
-    private nonisolated struct GutPostResponse: Decodable, Sendable {
-        /// 投稿 1 件の JSON の形 (`functions/src/gut_posts.ts` の GeneratedGutPost)
-        nonisolated struct Post: Decodable, Sendable {
-            /// 投稿の ID (UUID の文字列)
-            var id: String
-            /// 投稿した菌の名前
-            var authorName: String
-            /// @ の後ろ
-            var authorHandle: String
-            /// 同梱の菌の ID
-            var authorBacteriumID: String
-            /// 本文
-            var text: String
-            /// 投稿した日時 (ISO 8601 の文字列。`kingramServerDateTime(text:)` で読む)
-            var postedDateTime: String
+    /// 端末が作った投稿を送った答えの JSON の形 (`functions/src/public_gut.ts` の SubmittedGutPostsResult)
+    private nonisolated struct SubmitGutPostsResponse: Decodable, Sendable {
+        /// 公開の投稿に保存した数
+        var savedCount: Int
+    }
+
+    /// `posts` を送り、サーバーが公開の投稿に保存した数を受け取る
+    func submitGutPosts(posts: [GutPostDraft]) async throws -> Int {
+        try await (call(name: "submitGutPosts", request: SubmitGutPostsRequest(posts: posts)) as SubmitGutPostsResponse).savedCount
+    }
+
+    #if DEVELOPER_MENU
+        /// 投稿の生成の答えの JSON の形
+        private nonisolated struct GutPostResponse: Decodable, Sendable {
+            /// 投稿 1 件の JSON の形 (`functions/src/gut_posts.ts` の GeneratedGutPost)
+            nonisolated struct Post: Decodable, Sendable {
+                /// 投稿の ID (UUID の文字列)
+                var id: String
+                /// 投稿した菌の名前
+                var authorName: String
+                /// @ の後ろ
+                var authorHandle: String
+                /// 同梱の菌の ID
+                var authorBacteriumID: String
+                /// 本文
+                var text: String
+                /// 投稿した日時 (ISO 8601 の文字列。`kingramServerDateTime(text:)` で読む)
+                var postedDateTime: String
+            }
+
+            /// "ok" か "limitReached"
+            var status: String
+            /// status が "ok" の時の投稿
+            var posts: [Post]?
         }
 
-        /// "ok" か "limitReached"
-        var status: String
-        /// status が "ok" の時の投稿
-        var posts: [Post]?
-    }
+        /// `generateGutPosts` に送る内容。`request` の項目に並べて `previousGenerationCount` を送る
+        nonisolated struct GutPostGenerationMessage: Encodable, Sendable {
+            /// その日の記録の一部
+            var request: GutPostRequest
+            /// その日に既に投稿を作ってもらった回数
+            var previousGenerationCount: Int
 
-    /// `jpegData` を base64 で送り、写っている食材の ID を受け取る
-    func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer {
-        let response: MealPhotoResponse = try await call(name: "analyzeMealPhoto", request: MealPhotoRequest(imageBase64: jpegData.base64EncodedString()))
-        return response.status == "limitReached" ? .limitReached : .foodIDs(response.foodIDs ?? [])
-    }
+            /// `request` と別の項目として送るキー
+            nonisolated enum CodingKeys: CodingKey {
+                /// `previousGenerationCount`
+                case previousGenerationCount
+            }
 
-    /// `generateGutPosts` に送る内容。`request` の項目に並べて `previousGenerationCount` を送る
-    nonisolated struct GutPostGenerationMessage: Encodable, Sendable {
-        /// その日の記録の一部
-        var request: GutPostRequest
-        /// その日に既に投稿を作ってもらった回数
-        var previousGenerationCount: Int
-
-        /// `request` と別の項目として送るキー
-        nonisolated enum CodingKeys: CodingKey {
-            /// `previousGenerationCount`
-            case previousGenerationCount
+            /// `request` の項目と `previousGenerationCount` を同じ階層に書く (配布済みのビルドが送る形に項目を足すだけにするため)
+            func encode(to encoder: any Encoder) throws {
+                try request.encode(to: encoder)
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(previousGenerationCount, forKey: .previousGenerationCount)
+            }
         }
 
-        /// `request` の項目と `previousGenerationCount` を同じ階層に書く (配布済みのビルドが送る形に項目を足すだけにするため)
-        func encode(to encoder: any Encoder) throws {
-            try request.encode(to: encoder)
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(previousGenerationCount, forKey: .previousGenerationCount)
+        /// `request` と、その日に既に作ってもらった回数を送り、作られた投稿を受け取る。ID が UUID でない投稿と、日時を読めない投稿は捨てる
+        func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer {
+            let response: GutPostResponse = try await call(
+                name: "generateGutPosts", request: GutPostGenerationMessage(request: request, previousGenerationCount: previousGenerationCount))
+            guard response.status != "limitReached" else { return .limitReached }
+            return .posts(
+                (response.posts ?? []).compactMap { post in
+                    guard let id = UUID(uuidString: post.id), let postedDateTime = kingramServerDateTime(text: post.postedDateTime) else { return nil }
+                    return GutPost(
+                        id: id,
+                        author: GutPostAuthor(name: post.authorName, handle: post.authorHandle, bacteriumID: post.authorBacteriumID),
+                        text: post.text,
+                        postedDateTime: postedDateTime)
+                })
         }
-    }
-
-    /// `request` と、その日に既に作ってもらった回数を送り、作られた投稿を受け取る。ID が UUID でない投稿と、日時を読めない投稿は捨てる
-    func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer {
-        let response: GutPostResponse = try await call(
-            name: "generateGutPosts", request: GutPostGenerationMessage(request: request, previousGenerationCount: previousGenerationCount))
-        guard response.status != "limitReached" else { return .limitReached }
-        return .posts(
-            (response.posts ?? []).compactMap { post in
-                guard let id = UUID(uuidString: post.id), let postedDateTime = kingramServerDateTime(text: post.postedDateTime) else { return nil }
-                return GutPost(
-                    id: id,
-                    author: GutPostAuthor(name: post.authorName, handle: post.authorHandle, bacteriumID: post.authorBacteriumID),
-                    text: post.text,
-                    postedDateTime: postedDateTime)
-            })
-    }
+    #endif
 
     /// 自分の腸の公開の状態を受け取る
     func fetchMyPublicGut() async throws -> MyPublicGut {

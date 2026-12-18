@@ -23,6 +23,7 @@ import {
   publishGut as publishGutWith,
   reportGut as reportGutWith,
   savePublishedGutPosts,
+  submitGutPosts as submitGutPostsWith,
   unfollowGut as unfollowGutWith,
   unpublishGut as unpublishGutWith,
 } from "./public_gut";
@@ -79,6 +80,14 @@ export const generateGutPosts = onCall(
       savePublishedGutPosts: (uid, posts, generationStartedDateTime) =>
         savePublishedGutPosts({ firestore, uid, posts, generationStartedDateTime }),
     }),
+);
+
+/**
+ * 腸を公開している人の端末が Private Cloud Compute で作った投稿を受け取り、公開の投稿に保存する (issue #147)。
+ * AI を呼ばないため、AI の呼び出しの回数の上限 (ai_call_limit.ts) では数えない
+ */
+export const submitGutPosts = onCall(callableOptions, (request) =>
+  submitGutPostsWith({ firestore, uid: requireUID(request), data: request.data, master: aiCallDependencies.master, now: new Date() }),
 );
 
 /** 自分の腸の公開の状態を返す (issue #30) */

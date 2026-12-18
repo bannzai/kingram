@@ -38,4 +38,4 @@
 
 ## 構成
 
-iOS アプリ (SwiftUI・SwiftData) で、App Store で配る。記録は端末内の SwiftData に置き、写真の解析・腸内SNS の AI の投稿・腸の公開とフォローに Firebase のサーバー (Functions と Firestore、匿名ログイン) を使う (`documents/adr/0003-firebase-server-for-ai.md`)。サーバーへ送るのは、写真・食べたもの (食材の名前と量)・歩いた分数・お通じがあったことと旅立った菌の数だけで、お通じの形と実感は送らない (owner の決定 2026-12-05)。課金・計測の SDK は持たない。
+iOS アプリ (SwiftUI・SwiftData) で、App Store で配る。記録は端末内の SwiftData に置き、腸の公開とフォローに Firebase のサーバー (Functions と Firestore、匿名ログイン) を使う (`documents/adr/0003-firebase-server-for-ai.md`)。腸内SNS の投稿は、端末から Apple の Private Cloud Compute に食べたもの (食材の名前と量)・歩いた分数・お通じがあったことと旅立った菌の数を送って作り、App Store で配るビルドは Claude を呼ばない (`documents/adr/0004-private-cloud-compute-for-app-store-build.md`)。お通じの形と実感はどこにも送らない。課金・計測の SDK は持たない。

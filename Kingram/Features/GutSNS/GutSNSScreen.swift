@@ -113,12 +113,12 @@ struct GutSNSScreen: View {
         .task(id: selectedFeed) {
             await load(isPulled: false)
         }
-        // 答えが変わったら自分の腸を受け取り直す (許可した直後に、見本の代わりにサーバーの投稿を出すため)
-        .onChange(of: aiConsentStore.answer(feature: .gutPost)) {
+        // 答えが変わったら自分の腸を受け取り直す (許可した直後に、見本の代わりにモデルが作った投稿を出すため)
+        .onChange(of: gutPostSource?.sendingConsentFeature.flatMap { aiConsentStore.answer(feature: $0) }) {
             Task { await load(isPulled: false) }
         }
-        .sheet(isPresented: gutPostConsentBinding) {
-            AIConsentSheet(feature: .gutPost) { _ in }
+        .sheet(item: gutPostConsentBinding) { feature in
+            AIConsentSheet(feature: feature) { _ in }
                 .interactiveDismissDisabled()
         }
         .task(id: invitationInbox.followCode) {
@@ -208,10 +208,11 @@ struct GutSNSScreen: View {
         }
     }
 
-    /// 自分の腸の投稿のために外部の AI に送るかを聞く画面を出しているか。サーバーがあり、まだ答えていない時だけ出す (サーバーの無いビルドは送らないため聞かない)。
+    /// 自分の腸の投稿のために記録の一部を投稿を作るモデルに送るかを聞く画面に出す機能。投稿を作れる時 (`GutPostSource.sendingConsentFeature`) で、
+    /// その送り先にまだ答えていない時だけ出す (Private Cloud Compute を使えない端末は送らないため聞かない)。
     /// 答えると `aiConsentStore` の答えが入り、閉じる
-    private var gutPostConsentBinding: Binding<Bool> {
-        Binding(get: { server != nil && aiConsentStore.answer(feature: .gutPost) == nil }, set: { _ in })
+    private var gutPostConsentBinding: Binding<AIConsentFeature?> {
+        Binding(get: { gutPostSource?.sendingConsentFeature.flatMap { aiConsentStore.answer(feature: $0) == nil ? $0 : nil } }, set: { _ in })
     }
 
     /// 招待のリンクのフォローの確かめを出しているか。閉じたら持っていた ID を捨てる

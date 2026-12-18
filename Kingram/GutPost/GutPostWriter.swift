@@ -14,6 +14,11 @@ nonisolated struct GutPostDraft: Codable, Equatable, Sendable {
     var text: String
 }
 
+/// `post` を下書きの 4 項目の形にしたもの。菌でない投稿者 (bacteriumID の無い投稿) は nil
+nonisolated func gutPostDraft(post: GutPost) -> GutPostDraft? {
+    post.author.bacteriumID.map { GutPostDraft(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
+}
+
 /// 指示の文と記録の文から、投稿の下書きを書く言語モデル。本物は `PrivateCloudComputeGutPostWriter`、単体テストは偽物を使う
 nonisolated protocol GutPostWriter: Sendable {
     /// `instructions` (書き方の指示) に従い、`prompt` (宿主の今日の記録) を話題にした投稿の下書きを返す。モデルが答えない時は投げる
@@ -111,24 +116,40 @@ nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPos
         "書き手は渡された菌の一覧の中からだけ選び、authorBacteriumID にその ID を入れてください。authorName は菌の名前に @ や括弧で立場を足したもの、authorHandle は英小文字・数字・_ だけの短い名前にしてください。",
         "書き方は見本の投稿に合わせてください。句読点はなるべく使わず、改行と空白で区切ってください。",
         "次のことは書かないでください: 病名、宿主の体への効果の断定、病気の予防や体調の改善の断定、腸の状態を測ったように見える言い方、アドバイス。",
+        "記録の stool.departedCount は、その日のお通じで腸から外へ旅立った菌の数の合計です。お通じの回数ではありません。stool が null の日はお通じがありませんでした。",
         "菌の数 (何匹か) は書かないでください。旅立った菌の数が記録にあっても、数ではなく様子で書いてください。",
         "菌の一覧 (ID と名前):\n" + bacteria.map { "\($0.id) \($0.name)" }.joined(separator: "\n"),
         "見本の投稿:\n"
             + String(
                 decoding: try encoder.encode(
-                    samplePosts.compactMap { post in
-                        post.author.bacteriumID.map { GutPostDraft(authorName: post.author.name, authorHandle: post.author.handle, authorBacteriumID: $0, text: post.text) }
-                    }),
+                    samplePosts.compactMap(gutPostDraft(post:))),
                 as: UTF8.self),
     ].joined(separator: "\n")
 }
 
-/// 宿主の今日の記録 `request` を、モデルに渡す文にする (`functions/src/gut_posts.ts` の gutPostClaudeRequest の content のうち、その日の 1 回目の生成で渡す文と同じ形。
-/// 2 回目からの生成で足す話題の文は、前の投稿と入れ替えるこの道には要らないため入れない)
-nonisolated func gutPostPrompt(request: GutPostRequest) throws -> String {
+/// その日の 2 回目からの生成で書かせる話題 (`functions/src/gut_posts.ts` の ADDITIONAL_GUT_POST_TOPICS と同じ並び。開発者メニューで 2 つの道を同じ指示で比べるため)。
+/// 引っ張って投稿を足す道で、同じ話題の投稿が同じ本文として足されずに終わらないようにする (issue #147)
+nonisolated let additionalGutPostTopics = [
+    "菌どうしの言い合い",
+    "宿主の今日の記録の実況",
+    "新しく来た菌の自己紹介と、それを迎える古株",
+    "腸の中の部屋探しと引っ越し",
+    "腸の中の仕事のシフトと残業",
+    "昔の腸を懐かしむ話",
+    "腸の中のうわさ話",
+    "腸の中のお祭りの準備",
+    "明日の食事の予想",
+]
+
+/// 宿主の今日の記録 `request` を、モデルに渡す文にする (`functions/src/gut_posts.ts` の gutPostClaudeRequest の content と同じ文)。
+/// `previousGenerationCount` はその日に既に作った回数で、1 以上の時は `additionalGutPostTopics` から回数で選んだ話題で書かせる文を足す
+nonisolated func gutPostPrompt(request: GutPostRequest, previousGenerationCount: Int) throws -> String {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.withoutEscapingSlashes]
-    return "宿主の今日の記録:\n" + String(decoding: try encoder.encode(request), as: UTF8.self)
+    let record = "宿主の今日の記録:\n" + String(decoding: try encoder.encode(request), as: UTF8.self)
+    guard previousGenerationCount > 0 else { return record }
+    return record + "\n今日の投稿は前にも書いてもらいました。前と同じ話の繰り返しにならないよう、今回は今日の記録を話題にしながら「"
+        + additionalGutPostTopics[(previousGenerationCount - 1) % additionalGutPostTopics.count] + "」を中心に書いてください。"
 }
 
 /// `drafts` から残してよい投稿だけを答えの順で `GutPost` にして返す (多くても `maxGeneratedGutPosts` 件)。`functions/src/gut_posts.ts` の keepAllowedGutPosts と同じ条件で捨てる:
@@ -157,36 +178,4 @@ nonisolated func allowedGutPosts(drafts: [GutPostDraft], bacteria: [Bacterium], 
                 text: draft.text,
                 postedDateTime: now.addingTimeInterval(-Double(index) * 60))
         }
-}
-
-/// 投稿を書く言語モデルを使えない理由
-nonisolated enum GutPostWriterError: Error, Equatable {
-    /// このビルド・この端末では投稿を書くモデルを使えない (Xcode 27 より前の SDK でビルドした・iOS 27 より前の端末)
-    case unavailable
-}
-
-/// 端末から言語モデル (`writer`) に自分の腸の投稿を書いてもらう `GutPostSource` (issue #98。開発者メニューで Private Cloud Compute を選んだ時だけ使う)。
-/// サーバーを呼ばず、受け取った投稿を `GutPostCache` に置かない (開くたびにモデルを呼ぶ。開発用のビルドで 2 つの道の投稿を読み比べるためのもの)。
-/// モデルが答えない時と `writer` が nil の時は投げ、画面は失敗の表示を出す (見本で隠すと、モデルが動いていないことに気づけないため)
-struct LanguageModelGutPostSource: GutPostSource {
-    /// 投稿を書くモデル。このビルド・端末で使えない時は nil
-    var writer: (any GutPostWriter)?
-    /// 書き手にしてよい菌の一覧 (同梱の Master.json の菌)
-    var bacteria: [Bacterium]
-    /// 投稿の中の名前を禁止する語に数えない食材の一覧 (同梱の Master.json の食材)
-    var foods: [Food]
-    /// 書き方の見本 (同梱の SampleGutPosts.json)
-    var samplePosts: [GutPost]
-    /// 今の時刻
-    var now: () -> Date = { Date() }
-
-    /// `request` を話題にモデルが書いた投稿のうち、残してよいものを新しい順に返す。受け取った投稿を置かないため、`isPulled` にかかわらず毎回モデルに書かせ、前の投稿と入れ替える
-    func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
-        guard let writer else { throw GutPostWriterError.unavailable }
-        return allowedGutPosts(
-            drafts: try await writer.drafts(instructions: try gutPostInstructions(bacteria: bacteria, samplePosts: samplePosts), prompt: try gutPostPrompt(request: request)),
-            bacteria: bacteria,
-            foods: foods,
-            now: now())
-    }
 }

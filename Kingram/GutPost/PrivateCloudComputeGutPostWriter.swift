@@ -44,10 +44,12 @@ import Foundation
     }
 #endif
 
-/// このビルド・この端末で使える Private Cloud Compute の `GutPostWriter` を返す。Xcode 27 より前の SDK でビルドした時と、iOS 27 より前の端末では nil
+/// このビルド・この端末で使える Private Cloud Compute の `GutPostWriter` を返す。Xcode 27 より前の SDK でビルドした時と、iOS 27 より前の端末と、
+/// Private Cloud Compute に対応していない端末 (`deviceNotEligible`) では nil。対応している端末で準備ができていない時 (`systemNotReady`。Apple Intelligence を
+/// まだ有効にしていない等) は、後で使えるようになるため writer を返す (作れなかった時は、その日に受け取った投稿か見本を出す)
 nonisolated func makePrivateCloudComputeGutPostWriter() -> (any GutPostWriter)? {
     #if compiler(>=6.4)
-        if #available(iOS 27.0, macOS 27.0, *) {
+        if #available(iOS 27.0, macOS 27.0, *), PrivateCloudComputeLanguageModel().availability != .unavailable(.deviceNotEligible) {
             return PrivateCloudComputeGutPostWriter()
         }
     #endif

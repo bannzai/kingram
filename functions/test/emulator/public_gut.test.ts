@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { GLOBAL_DAILY_AI_CALL_LIMIT, USER_DAILY_AI_CALL_LIMIT, reserveAICall } from "../../src/ai_call_limit";
 import { generateGutPosts } from "../../src/gut_posts";
+import { MAX_GENERATED_GUT_POSTS } from "../../src/gut_posts";
 import {
+  DAILY_SUBMITTED_GUT_POST_LIMIT,
+  FOLLOWING_POSTS_PER_GUT,
   MAX_FOLLOW_CODES_PER_PUBLICATION,
   STOOL_NOTICE_LIFETIME_MS,
   blockGut,
@@ -17,6 +20,7 @@ import {
   publishGut,
   reportGut,
   savePublishedGutPosts,
+  submitGutPosts,
   unfollowGut,
   unpublishGut,
 } from "../../src/public_gut";
@@ -206,6 +210,177 @@ describe("公開の投稿の保存", () => {
     });
     expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
     expect((await firestore.doc("publicGuts/bob").get()).exists).toBe(false);
+  });
+});
+
+describe("端末が作った投稿の受け取り (submitGutPosts。issue #147)", () => {
+  /** 検査を通る投稿 1 件。`text` だけ変える */
+  function allowedPost(text: string) {
+    return { authorName: "ビフィズス菌@意識高い系", authorHandle: "bifido", authorBacteriumID: "bacterium:test:bifido", text };
+  }
+
+  /** `uid` の公開の投稿の本文を、新しい順に返す */
+  async function publicPostTexts(uid: string): Promise<string[]> {
+    return (await firestore.collection(`publicGuts/${uid}/posts`).orderBy("postedDateTime", "desc").get()).docs.map((document) => document.get("text") as string);
+  }
+
+  it("公開中の人が送った投稿を保存し、フォローした人のフォロー中に並ぶ", async () => {
+    const { followCode } = await publishGut({ firestore, uid: "bob", now });
+    await followGut({ firestore, uid: "alice", data: { followCode }, now });
+    expect(
+      await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("ごぼう きた"), allowedPost("納豆 うまい")] }, master: TEST_MASTER, now }),
+    ).toEqual({ savedCount: 2 });
+    expect(Object.keys((await firestore.collection("publicGuts/bob/posts").get()).docs[0].data()).sort()).toEqual([
+      "authorBacteriumID",
+      "authorName",
+      "followCode",
+      "id",
+      "postedDateTime",
+      "publicationID",
+      "text",
+    ]);
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now })).posts.map((post) => [post.text, post.followCode, post.postedDateTime])).toEqual([
+      ["ごぼう きた", followCode, now.toISOString()],
+      ["納豆 うまい", followCode, new Date(now.getTime() - 60 * 1000).toISOString()],
+    ]);
+  });
+
+  it("腸を公開していない人の投稿は保存せず、PublicGut も作らない", async () => {
+    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("ごぼう きた")] }, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+    expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
+    expect((await firestore.doc("publicGuts/bob").get()).exists).toBe(false);
+  });
+
+  it("公開をやめた後に送った投稿は保存しない", async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    await unpublishGut({ firestore, uid: "bob" });
+    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("ごぼう きた")] }, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+    expect(await documentIDs("publicGuts/bob/posts")).toEqual([]);
+  });
+
+  it("禁止する語を含む・同梱の一覧に無い菌の ID・長すぎる・空・形の違う投稿は保存せず、似ているが通る投稿は保存する", async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    expect(
+      await submitGutPosts({
+        firestore,
+        uid: "bob",
+        data: {
+          posts: [
+            allowedPost("宿主の便秘が心配"),
+            allowedPost("宿主の便り うれしい"),
+            { ...allowedPost("知らない菌です"), authorBacteriumID: "bacterium:test:unknown" },
+            { ...allowedPost("乳酸菌です"), authorBacteriumID: "bacterium:test:lacto" },
+            allowedPost("あ".repeat(141)),
+            allowedPost("い".repeat(140)),
+            allowedPost("   "),
+            { ...allowedPost("名前が大文字"), authorHandle: "Bifido" },
+            "投稿ではない文字列",
+          ],
+        },
+        master: TEST_MASTER,
+        now,
+      }),
+    ).toEqual({ savedCount: 3 });
+    expect((await publicPostTexts("bob")).sort()).toEqual(["い".repeat(140), "乳酸菌です", "宿主の便り うれしい"].sort());
+  });
+
+  it(`1 回に保存するのは ${MAX_GENERATED_GUT_POSTS} 件まで。posts が配列でない時は何も保存しない`, async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    expect(
+      await submitGutPosts({
+        firestore,
+        uid: "bob",
+        data: { posts: Array.from({ length: MAX_GENERATED_GUT_POSTS + 2 }, (_, index) => allowedPost(`ごぼう ${index}`)) },
+        master: TEST_MASTER,
+        now,
+      }),
+    ).toEqual({ savedCount: MAX_GENERATED_GUT_POSTS });
+    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts: allowedPost("ごぼう") }, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+    expect(await submitGutPosts({ firestore, uid: "bob", data: null, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+  });
+
+  it(`1 人 1 日 (日本時間) に保存するのは ${DAILY_SUBMITTED_GUT_POST_LIMIT} 件まで。上限を超える分は保存せず、次の日 (日本時間の 0 時の後) はまた保存する`, async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    let savedCount = 0;
+    for (let index = 0; savedCount < DAILY_SUBMITTED_GUT_POST_LIMIT - 3; index++) {
+      savedCount += (
+        await submitGutPosts({
+          firestore,
+          uid: "bob",
+          data: { posts: Array.from({ length: MAX_GENERATED_GUT_POSTS }, (_, postIndex) => allowedPost(`ごぼう ${index}-${postIndex}`)).slice(0, DAILY_SUBMITTED_GUT_POST_LIMIT - 3 - savedCount) },
+          master: TEST_MASTER,
+          now,
+        })
+      ).savedCount;
+    }
+    const fivePosts = { posts: Array.from({ length: 5 }, (_, index) => allowedPost(`納豆 ${index}`)) };
+    expect(await submitGutPosts({ firestore, uid: "bob", data: fivePosts, master: TEST_MASTER, now })).toEqual({ savedCount: 3 });
+    expect(await submitGutPosts({ firestore, uid: "bob", data: fivePosts, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+    expect((await firestore.doc("users/bob").get()).get("dailySubmittedGutPosts")).toEqual({ date: "2026-12-05", count: DAILY_SUBMITTED_GUT_POST_LIMIT });
+    // 公開し直しても、その日の数は 0 に戻らない
+    await unpublishGut({ firestore, uid: "bob" });
+    await publishGut({ firestore, uid: "bob", now });
+    expect(await submitGutPosts({ firestore, uid: "bob", data: fivePosts, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+    // 2026-12-05T15:00:00Z は日本時間の 2026-12-06 の 0 時
+    expect(await submitGutPosts({ firestore, uid: "bob", data: fivePosts, master: TEST_MASTER, now: new Date("2026-12-05T15:00:00Z") })).toEqual({ savedCount: 5 });
+    expect((await firestore.doc("users/bob").get()).get("dailySubmittedGutPosts")).toEqual({ date: "2026-12-06", count: 5 });
+  });
+
+  it("users/{uid} が無ければ id と createdDateTime を入れて作り、ある時は createdDateTime とほかのフィールドを残す", async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    await firestore.doc("users/bob").delete();
+    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("ごぼう 1")] }, master: TEST_MASTER, now })).toEqual({ savedCount: 1 });
+    expect((await firestore.doc("users/bob").get()).data()).toEqual({
+      id: "bob",
+      createdDateTime: Timestamp.fromDate(now),
+      dailySubmittedGutPosts: { date: "2026-12-05", count: 1 },
+    });
+    await firestore.doc("users/bob").set({ createdDateTime: Timestamp.fromDate(new Date("2026-12-01T00:00:00Z")), otherField: "残す" }, { merge: true });
+    expect(
+      await submitGutPosts({
+        firestore,
+        uid: "bob",
+        data: { posts: [allowedPost("ごぼう 2")] },
+        master: TEST_MASTER,
+        now: new Date(now.getTime() + 60 * 1000),
+      }),
+    ).toEqual({ savedCount: 1 });
+    expect((await firestore.doc("users/bob").get()).data()).toEqual({
+      id: "bob",
+      createdDateTime: Timestamp.fromDate(new Date("2026-12-01T00:00:00Z")),
+      otherField: "残す",
+      dailySubmittedGutPosts: { date: "2026-12-05", count: 2 },
+    });
+  });
+
+  it("0 時の前に受けた依頼が、次の日の回数を書いた後に届いた時は保存せず、次の日の回数を残す", async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    // 2026-12-05T15:00:00Z: 日本時間の次の日 (2026-12-06) の 0 時
+    expect(
+      await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("次の日")] }, master: TEST_MASTER, now: new Date("2026-12-05T15:00:00Z") }),
+    ).toEqual({ savedCount: 1 });
+    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("前の日")] }, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+    expect((await firestore.doc("users/bob").get()).get("dailySubmittedGutPosts")).toEqual({ date: "2026-12-06", count: 1 });
+    expect((await firestore.collection("publicGuts/bob/posts").get()).docs.map((document) => document.get("text"))).toEqual(["次の日"]);
+  });
+
+  it(`保存した後、新しい順で ${FOLLOWING_POSTS_PER_GUT} 件より古い公開の投稿を消す`, async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    for (let index = 0; index < 5; index++) {
+      await submitGutPosts({
+        firestore,
+        uid: "bob",
+        data: { posts: Array.from({ length: MAX_GENERATED_GUT_POSTS }, (_, postIndex) => allowedPost(`ごぼう ${index}-${postIndex}`)) },
+        master: TEST_MASTER,
+        // 回ごとに 1 時間ずつ後にし、回の間で日時を重ねない
+        now: new Date(now.getTime() + index * 60 * 60 * 1000),
+      });
+    }
+    const texts = await publicPostTexts("bob");
+    expect(texts).toHaveLength(FOLLOWING_POSTS_PER_GUT);
+    expect(texts[0]).toBe("ごぼう 4-0");
+    // 5 回 × 8 件 = 40 件のうち、古い 10 件 (1 回目の 8 件と 2 回目の後ろの 2 件) が消える
+    expect(texts.at(-1)).toBe("ごぼう 1-5");
   });
 });
 
@@ -588,7 +763,7 @@ describe("公開・フォロー・ブロック・削除", () => {
     await reportGut({ firestore, uid: "alice", data: { followCode, postID: "p-new" }, now });
     const reports = (await firestore.collection("reports").get()).docs.map((document) => document.data());
     expect(reports).toHaveLength(1);
-    expect(reports[0]).toMatchObject({ reporterUID: "alice", reportedUID: "bob", reportedPostID: "p-new" });
+    expect(reports[0]).toMatchObject({ reporterUID: "alice", reportedUID: "bob", reportedPostID: "p-new", reportedPostText: "新しい" });
     await expect(reportGut({ firestore, uid: "alice", data: { followCode, postID: "p-none" }, now })).rejects.toMatchObject({
       code: "not-found",
     });

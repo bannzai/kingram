@@ -33,7 +33,7 @@ struct RecordDayList: View {
     @Environment(\.modelContext) private var modelContext
     /// 食べたものの行の菌の数に使う調整値
     @Environment(TuningStore.self) private var tuningStore
-    /// 写真の解析とお通じの知らせを送るサーバー。Firebase の設定の無いビルドでは nil で、写真の入口を出さない
+    /// お通じの知らせを送るサーバー。Firebase の設定の無いビルドでは nil で、知らせを送らない
     @Environment(\.kingramServer) private var server
     /// アプリが前面に戻った時に、ヘルスケアの歩数と許可の状態を読み直すために見る
     @Environment(\.scenePhase) private var scenePhase
@@ -84,19 +84,7 @@ struct RecordDayList: View {
                         .swipeActions { deleteButton(record: meal) }
                 }
             } header: {
-                HStack(spacing: 0) {
-                    sectionHeader(title: "食べたもの", addLabel: "食べたものを足す", addIdentifier: "record_add_meal") { isFoodPickerPresented = true }
-                    if let server {
-                        MealPhotoButton(server: server, master: master) { selections in
-                            for selection in selections {
-                                insertAndSave(
-                                    record: MealRecord(
-                                        eatenDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), foodID: selection.food.id,
-                                        grams: selection.grams))
-                            }
-                        }
-                    }
-                }
+                sectionHeader(title: "食べたもの", addLabel: "食べたものを足す", addIdentifier: "record_add_meal") { isFoodPickerPresented = true }
             }
             Section {
                 ForEach(walks) { walk in

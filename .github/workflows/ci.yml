@@ -79,8 +79,11 @@ jobs:
     runs-on: xcode-27
     # 90 分: サーバーの機能の UI テストを足した後の実測 (run 47678798158・47679725879) で、job 全体が 31〜34 分かかった。
     # main の実測 (issue #36) では同じテストの数でも runner によって 2 倍ほど差が出たため、遅い runner でも止められない値にした (60 分)。
-    # 配る構成 (Release) のビルドを 2 回 (Simulator 向けと実機向け) 足したため、30 分を足した (仮の値。実測が出たら直す)
-    timeout-minutes: 90
+    # 配る構成 (Release) のビルドを 2 回 (Simulator 向けと実機向け) 足したため、30 分を足した。
+    # 120 分: run 50217882614 は Build 4 分・Test 61 分・TestFlight の内部テスト用の構成 7 分半・App Store で配る構成 3 分で計 75 分。
+    # App Store のスクリーンショットの step を足した run 50242216205 は Build 5 分・Test 65 分・スクリーンショット 11 分で、
+    # TestFlight の内部テスト用の構成の途中の 90 分で打ち切られた。2 つの run の遅い方を足すと約 92 分になり、それに 2 割強の余裕を足した
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

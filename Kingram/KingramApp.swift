@@ -10,12 +10,12 @@ struct KingramApp: App {
     private let tuningStore: TuningStore
     /// 同梱のデータ (Master.json)
     private let master: Master
-    /// 腸内SNS の同梱の見本の投稿の全部 (SampleGutPosts.json)。サーバーで AI に投稿を作らせるまで使う
+    /// 腸内SNS の同梱の見本の投稿の全部 (SampleGutPosts.json)。投稿を作れない時・許可が無い時に出し、Private Cloud Compute に渡す書き方の手本にも使う
     private let sampleGutPosts: [GutPost]
     /// UI テストが起動引数で頼んだ時だけ使う、画面の段階ごとの表示を確かめるための `GutPostSource`。頼んでいない時は nil
     private let uiTestGutPostSource: (any GutPostSource)?
-    /// UI テストが起動引数で頼んだ時だけ、Private Cloud Compute の代わりに端末のモデルの道で使う `GutPostWriter`。頼んでいない時は nil
-    private let uiTestGutPostWriter: (any GutPostWriter)?
+    /// 自分の腸の投稿を書く Private Cloud Compute のモデル (`makeGutPostWriter(bacteria:)`)。このビルド・端末で使えない時と UI テストは nil
+    private let gutPostWriter: (any GutPostWriter)?
     /// サーバー。UI テストが起動引数で頼んだ時は差し替え、Firebase の設定の無いビルドでは nil
     private let server: (any KingramServer)?
     /// 起動時にメンテナンス中かを読むか。本番のサーバーを使う時と、UI テストがメンテナンス中の画面を頼んだ時だけ読む (ほかの UI テストの結果を外の状態で変えないため)
@@ -60,7 +60,7 @@ struct KingramApp: App {
             master = try loadBundledJSON(type: Master.self, resource: "Master")
             sampleGutPosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
             uiTestGutPostSource = makeUITestGutPostSourceIfRequested()
-            uiTestGutPostWriter = makeUITestGutPostWriterIfRequested(bacteria: master.bacteria)
+            gutPostWriter = makeGutPostWriter(bacteria: master.bacteria)
             #if DEBUG && DEVELOPER_MENU
                 if isAppStoreScreenshotRequested() {
                     try replaceSampleRecords(modelContext: modelContainer.mainContext, now: .now)
@@ -114,30 +114,29 @@ struct KingramApp: App {
 
     /// `model` で自分の腸の投稿を作る `GutPostSource` を返す。件数の調整値を読むため body から呼ぶ
     private func gutPostSource(model: GutPostModel) -> any GutPostSource {
-        switch model {
-        case .server:
-            ServerGutPostSource(
-                server: server,
-                sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
-                cache: gutPostCache,
-                isSendingAllowed: { [aiConsentStore] in aiConsentStore.isAllowed(feature: .gutPost) })
-        case .privateCloudCompute:
-            LanguageModelGutPostSource(
-                writer: uiTestGutPostWriter ?? makePrivateCloudComputeGutPostWriter(), bacteria: master.bacteria, foods: master.foods, samplePosts: sampleGutPosts)
-        }
+        DailyGutPostSource(
+            generator: makeGutPostGenerator(
+                model: model, writer: gutPostWriter, server: server, master: master, samplePosts: sampleGutPosts),
+            server: server,
+            sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
+            cache: gutPostCache,
+            isSendingAllowed: { [aiConsentStore] feature in aiConsentStore.isAllowed(feature: feature) })
     }
 }
 
-/// UI テストが起動引数 `-uiTestGutPostWriter` を渡した時だけ、`bacteria` の最初の菌を書き手にする `UITestGutPostWriter` を作る。頼んでいない時と菌が無い時は nil。
-/// Private Cloud Compute が投稿を返すかは実行する環境と時刻で変わり、UI テストの結果が揺れるため差し替える (issue #126)。
-/// 開発者メニューで差し替えると、画面を開いた時の 1 回目の受け取りを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
-private func makeUITestGutPostWriterIfRequested(bacteria: [Bacterium]) -> (any GutPostWriter)? {
+/// 自分の腸の投稿を書く Private Cloud Compute のモデルを作る。このビルド・端末で使えない時は nil。
+/// UI テスト (`-inMemoryStore`) では本物を作らない: Private Cloud Compute が投稿を返すかは実行する環境と時刻で変わり (issue #126)、
+/// 使えるかで腸内SNS の許可の画面が出るかも変わり、UI テストの結果が揺れるため。
+/// UI テストが起動引数 `-uiTestGutPostWriter` を渡した時だけ、`bacteria` の最初の菌を書き手にする `UITestGutPostWriter` を作る (菌が無い時は nil)。
+/// 開発者メニューで差し替えると、画面を開いた時の 1 回目の受け取りを差し替えられないため、起動引数で受け取る。差し替えは DEBUG ビルドだけで効く
+private func makeGutPostWriter(bacteria: [Bacterium]) -> (any GutPostWriter)? {
     #if DEBUG
-        guard ProcessInfo.processInfo.arguments.contains("-uiTestGutPostWriter"), let bacterium = bacteria.first else { return nil }
-        return UITestGutPostWriter(authorBacteriumID: bacterium.id)
-    #else
-        return nil
+        if ProcessInfo.processInfo.arguments.contains("-uiTestGutPostWriter") {
+            return bacteria.first.map { UITestGutPostWriter(authorBacteriumID: $0.id) }
+        }
+        if isStoredInMemoryOnlyRequested() { return nil }
     #endif
+    return makePrivateCloudComputeGutPostWriter()
 }
 
 /// 外部の AI に送ることへの答えを持つものを作る。UI テスト (`-inMemoryStore`) は答えを書かず、前の起動の答えを持ち越さない。
@@ -202,7 +201,7 @@ private func makeUITestGutPostSourceIfRequested() -> (any GutPostSource)? {
 
 /// UI テストが起動引数で頼んだ時だけ、サーバーを呼ばない `KingramServer` を作る。頼んでいない時は nil。
 /// `-uiTestServer` は決まった答えを返し、`-uiTestServerLimitReached` は AI の操作に上限に達した答えを返し、`-uiTestServerFailing` は AI の操作で通信に失敗する。
-/// 腸内SNS の画面が最初に開かれる前と写真の解析の前にサーバーを決める必要があり、開発者メニューでは最初の呼び出しを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
+/// 腸内SNS の画面が最初に開かれる前にサーバーを決める必要があり、開発者メニューでは最初の呼び出しを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
 private func makeUITestKingramServerIfRequested() -> (any KingramServer)? {
     #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments

@@ -1,18 +1,32 @@
 import Foundation
 import Observation
 
-/// 利用者のデータを外部の AI (Anthropic の Claude。サーバーを通して送る) に送る機能。送るものが機能ごとに違うため、許可も機能ごとに聞く
+/// 利用者のデータを外部の AI に送る機能。送るものと送り先が機能ごとに違うため、許可も機能ごとに聞く
+/// (写真から食材を選ぶ機能は、Claude を使わない版にするため外した。issue #147)
 nonisolated enum AIConsentFeature: String, CaseIterable, Identifiable {
-    /// 腸内SNS の自分の腸の投稿を作る。その日の記録の一部 (`GutPostRequest`) を送る
+    /// 腸内SNS の自分の腸の投稿を Apple の Private Cloud Compute に作ってもらう。その日の記録の一部 (`GutPostRequest`) を端末から送る
     case gutPost
-    /// 食事の写真から食材を選ぶ。写真を送る
-    case mealPhoto
+    #if DEVELOPER_MENU
+        /// 腸内SNS の自分の腸の投稿を、自分のサーバーを通して Anthropic の Claude に作ってもらう。開発者メニューで Claude の道を選んだ時だけ使う。
+        /// 送り先が `gutPost` と違うため、許可を分けて聞く (Apple に送る許可で Claude に送らないため)
+        case gutPostByClaude
+    #endif
 
     /// 機能を見分ける名前
     var id: String { rawValue }
 
-    /// 答えを書く UserDefaults のキー。変えると前に答えた許可を読めなくなるため、生の値から作るこの形を変えない
-    var userDefaultsKey: String { "aiConsent.\(rawValue)" }
+    /// 答えを書く UserDefaults のキー。変えると前に答えた許可を読めなくなるため、この形を変えない。
+    /// `gutPost` は送り先の名前を含める: 送り先を Anthropic の Claude (キーは `aiConsent.gutPost`) から Apple の Private Cloud Compute に変えた時 (issue #147)、
+    /// Claude に送ることへの許可を Apple に送ることへの許可として使わず、聞き直すため。
+    /// `gutPostByClaude` は、送り先が Claude だった時の許可のキーをそのまま読む (同じ送り先への許可のため)
+    var userDefaultsKey: String {
+        switch self {
+        case .gutPost: "aiConsent.gutPost.privateCloudCompute"
+        #if DEVELOPER_MENU
+            case .gutPostByClaude: "aiConsent.gutPost"
+        #endif
+        }
+    }
 }
 
 /// 外部の AI に送ることへの利用者の答え。生の値を UserDefaults に書くため変えない
