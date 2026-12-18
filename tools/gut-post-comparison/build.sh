@@ -24,7 +24,7 @@ xcrun swiftc -O -swift-version 6 -default-isolation MainActor \
   -o "$app_path/Contents/MacOS/gut-post-comparison" \
   tools/gut-post-comparison/main.swift \
   Kingram/GutPost/GutPost.swift Kingram/GutPost/GutPostAuthor.swift Kingram/GutPost/GutPostSource.swift \
-  Kingram/GutPost/GutPostWriter.swift Kingram/GutPost/DailyGutPostSource.swift Kingram/GutPost/PrivateCloudComputeGutPostWriter.swift \
+  Kingram/GutPost/GutPostWriter.swift Kingram/GutPost/PrivateCloudComputeGutPostWriter.swift \
   Kingram/Server/KingramServer.swift \
   Kingram/Master/Bacterium.swift Kingram/Master/Master.swift Kingram/Master/Food.swift Kingram/Master/Effect.swift \
   Kingram/Master/Metabolite.swift Kingram/Master/Nutrient.swift
