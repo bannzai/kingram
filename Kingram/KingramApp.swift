@@ -28,6 +28,8 @@ struct KingramApp: App {
     @State private var invitationInbox = InvitationInbox()
     /// フォローしている人のお通じの知らせを 1 回ずつ出すもの
     @State private var stoolNoticeCenter: StoolNoticeCenter
+    /// 外部の AI に送ることへの利用者の答え
+    @State private var aiConsentStore = makeAIConsentStore()
     /// 開発者メニューで選んだ、自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil。App Store で配るビルドでは読んでも使わない (`selectedGutPostModel(savedRawValue:hasDeveloperMenu:)`)
     @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
 
@@ -81,6 +83,7 @@ struct KingramApp: App {
                     .environment(\.gutPostCache, gutPostCache)
                     .environment(invitationInbox)
                     .environment(stoolNoticeCenter)
+                    .environment(aiConsentStore)
                     // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため
                     .environment(
                         \.gutPostSource,
@@ -116,7 +119,8 @@ struct KingramApp: App {
             ServerGutPostSource(
                 server: server,
                 sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
-                cache: gutPostCache)
+                cache: gutPostCache,
+                isSendingAllowed: { [aiConsentStore] in aiConsentStore.isAllowed(feature: .gutPost) })
         case .privateCloudCompute:
             LanguageModelGutPostSource(
                 writer: uiTestGutPostWriter ?? makePrivateCloudComputeGutPostWriter(), bacteria: master.bacteria, foods: master.foods, samplePosts: sampleGutPosts)
@@ -134,6 +138,21 @@ private func makeUITestGutPostWriterIfRequested(bacteria: [Bacterium]) -> (any G
     #else
         return nil
     #endif
+}
+
+/// 外部の AI に送ることへの答えを持つものを作る。UI テスト (`-inMemoryStore`) は答えを書かず、前の起動の答えを持ち越さない。
+/// UI テストが起動引数 `-uiTestAIConsentAllowed` を渡した時は、どの機能も許可した状態で始める (説明の画面を通らずにサーバーの機能を確かめるため)。
+/// 腸内SNS の先読みが最初の画面の裏で送るかを決めるため、アプリの起動完了前に答えが要り、開発者メニューではなく起動引数で受け取る。DEBUG ビルドだけで効く
+private func makeAIConsentStore() -> AIConsentStore {
+    let aiConsentStore = AIConsentStore(userDefaults: isStoredInMemoryOnlyRequested() ? nil : .standard)
+    #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uiTestAIConsentAllowed") {
+            for feature in AIConsentFeature.allCases {
+                aiConsentStore.record(answer: .allowed, feature: feature)
+            }
+        }
+    #endif
+    return aiConsentStore
 }
 
 /// UI テストが起動引数 `-inMemoryStore` を渡した時だけ、保存データを端末に書かない入れ物にする。腸内SNS の投稿の置き場所も起動ごとに分ける。

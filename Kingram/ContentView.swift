@@ -79,6 +79,7 @@ struct ContentView: View {
     ContentView()
         .environment(InvitationInbox())
         .environment(StoolNoticeCenter(userDefaults: nil))
+        .environment(AIConsentStore(userDefaults: nil))
         .environment(try! TuningStore())
         .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
 }
