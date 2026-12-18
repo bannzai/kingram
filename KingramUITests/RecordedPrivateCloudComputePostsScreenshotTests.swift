@@ -1,10 +1,10 @@
 import XCTest
 
-/// macOS で本物の Private Cloud Compute に書かせて録った投稿 (`RecordedPrivateCloudComputePosts.json`) を、iOS の腸内SNS の画面に出して撮る UI テスト。
+/// macOS で本物の Private Cloud Compute に書かせて録った投稿 (`recordedPrivateCloudComputePostsJSON`) を、iOS の腸内SNS の画面に出して撮る UI テスト。
 /// Simulator と CI の runner では Private Cloud Compute を呼べないため、モデルの答えだけを録ったものに差し替える (アプリの `UITestRecordedGutPostWriter`)。
 /// 録り直す時は、余った Mac で `tools/gut-post-comparison` の pcc を動かし、`pcc-runs.json` の成功した回の `drafts` を日ごとに入れる
 final class RecordedPrivateCloudComputePostsScreenshotTests: XCTestCase {
-    /// 録った 1 日ぶん。`RecordedPrivateCloudComputePosts.json` の 1 件
+    /// 録った 1 日ぶん。`recordedPrivateCloudComputePostsJSON` の 1 件
     private struct RecordedDay: Decodable {
         /// 録った投稿の下書き 1 件 (アプリの `GutPostDraft` と同じ形。UI テストのターゲットからアプリの定義を読めないため書く)
         struct Draft: Codable {
@@ -31,11 +31,9 @@ final class RecordedPrivateCloudComputePostsScreenshotTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// 同梱の `RecordedPrivateCloudComputePosts.json` を読む
+    /// `recordedPrivateCloudComputePostsJSON` を読む
     private func recordedDays() throws -> [RecordedDay] {
-        try JSONDecoder().decode(
-            [RecordedDay].self,
-            from: Data(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: "RecordedPrivateCloudComputePosts", withExtension: "json"))))
+        try JSONDecoder().decode([RecordedDay].self, from: Data(recordedPrivateCloudComputePostsJSON.utf8))
     }
 
     /// `runs` を録った下書きとして渡し、差し替えのサーバーでアプリを起動する。外部の AI に送ることは許可した状態で始める
