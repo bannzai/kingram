@@ -308,7 +308,7 @@ struct DailyGutPostSourceTests {
         PrivateCloudComputeGutPostGenerator(writer: writer, bacteria: master.bacteria, foods: master.foods, samplePosts: samplePosts, now: { [now] in now })
     }
 
-    /// App Store で配るビルド (開発者メニューが無い) は、Claude の道を保存していても、開く・引っ張る・開き直すのどの道でも `generateGutPosts` を呼ばない。
+    /// App Store で配るビルド (開発者メニューが無い) は、Claude の道を保存していても、開く・引っ張る・開き直す・記録を変えて開くのどの道でも `generateGutPosts` を呼ばない。
     /// Private Cloud Compute を使える時はそれで作り、使えない時は同梱の見本を出す
     @Test func appStoreBuildNeverCallsGenerateGutPosts() async throws {
         let server = CountingKingramServer(gutPostAnswer: .posts([GutPost(id: UUID(), author: GutPostAuthor(name: "Claude の道", handle: "claude", bacteriumID: nil), text: "Claude", postedDateTime: now)]))
@@ -322,7 +322,12 @@ struct DailyGutPostSourceTests {
         writer.answer = [draft(text: "Private Cloud Compute 2")]
         #expect(try await makeSource().posts(request: request, isPulled: true).map(\.text) == ["Private Cloud Compute 2", "Private Cloud Compute 1"])
         #expect(try await makeSource().posts(request: request, isPulled: false).map(\.text) == ["Private Cloud Compute 2", "Private Cloud Compute 1"])
-        #expect(writer.receivedArguments.count == 2)
+        // 記録を変えて開くと、もう一度 Private Cloud Compute で作る
+        writer.answer = [draft(text: "Private Cloud Compute 3")]
+        #expect(
+            try await makeSource().posts(request: GutPostRequest(meals: [], walkMinutes: 30, stool: nil), isPulled: false).map(\.text)
+                == ["Private Cloud Compute 3", "Private Cloud Compute 2", "Private Cloud Compute 1"])
+        #expect(writer.receivedArguments.count == 3)
         let unavailableSource = source(
             generator: makeGutPostGenerator(model: model, writer: nil, server: server, master: master, samplePosts: samplePosts), server: server, cache: temporaryCache())
         for isPulled in [false, true] {
