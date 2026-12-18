@@ -32,6 +32,9 @@
 
         /// AI を使う操作の答え方
         private let aiAnswerMode: AIAnswerMode
+        /// フォローできる人の投稿にする下書き。空の時は `friendPostText` の 1 件にする。
+        /// 録った Private Cloud Compute の下書きを渡すと、フォロー中の画面をその文で確かめられる (`UITestRecordedGutPostWriter`)
+        private let friendPostDrafts: [GutPostDraft]
         /// 自分の腸を公開しているか
         private var isPublished = false
         /// 公開中の自分のフォローの ID。公開した時は `myFollowCode` で、ID を変えると変わる
@@ -47,9 +50,10 @@
         /// フォローできる人のお通じの知らせの ID。開くたびに同じ知らせを返す (アプリが 2 回出さないことを確かめるため)
         private let friendStoolNoticeID = "notice-1"
 
-        /// `aiAnswerMode` の答え方で作る。class には memberwise init が無いため書く (状態を持つため class にしている)
-        init(aiAnswerMode: AIAnswerMode) {
+        /// `aiAnswerMode` の答え方と、フォローできる人の投稿 `friendPostDrafts` で作る。class には memberwise init が無いため書く (状態を持つため class にしている)
+        init(aiAnswerMode: AIAnswerMode, friendPostDrafts: [GutPostDraft]) {
             self.aiAnswerMode = aiAnswerMode
+            self.friendPostDrafts = friendPostDrafts
             // 1 回: 読めなかった時の表示と、読み直して読めた時の表示の両方を 1 回の起動で確かめるため
             fetchMyPublicGutFailureCount = aiAnswerMode == .failing ? 1 : 0
         }
@@ -142,11 +146,19 @@
             guard isFollowingFriend, !isFriendBlocked else { return FollowingFeed(followCodes: [], posts: [], stoolNotices: []) }
             return FollowingFeed(
                 followCodes: [Self.friendFollowCode],
-                posts: [
-                    FollowingFeed.Post(
-                        id: Self.friendPostID, followCode: Self.friendFollowCode, authorName: "乳酸菌@フォロー先",
-                        authorBacteriumID: "bacterium:unknown", text: Self.friendPostText, postedDateTime: Date())
-                ],
+                posts: friendPostDrafts.isEmpty
+                    ? [
+                        FollowingFeed.Post(
+                            id: Self.friendPostID, followCode: Self.friendFollowCode, authorName: "乳酸菌@フォロー先",
+                            authorBacteriumID: "bacterium:unknown", text: Self.friendPostText, postedDateTime: Date())
+                    ]
+                    : friendPostDrafts.enumerated().map { offset, draft in
+                        FollowingFeed.Post(
+                            id: "recorded-\(offset)", followCode: Self.friendFollowCode, authorName: draft.authorName,
+                            authorBacteriumID: draft.authorBacteriumID, text: draft.text,
+                            // 7 分おき: 並んだ投稿の時刻の表示を 1 件ずつ変えて、タイムラインらしく見せるため
+                            postedDateTime: Date().addingTimeInterval(-Double(offset) * 7 * 60))
+                    },
                 stoolNotices: [FollowingFeed.StoolNotice(id: friendStoolNoticeID, departedCount: 5, noticedDateTime: Date())])
         }
 

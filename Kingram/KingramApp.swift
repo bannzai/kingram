@@ -131,6 +131,9 @@ struct KingramApp: App {
 /// 開発者メニューで差し替えると、画面を開いた時の 1 回目の受け取りを差し替えられないため、起動引数で受け取る。差し替えは DEBUG ビルドだけで効く
 private func makeGutPostWriter(bacteria: [Bacterium]) -> (any GutPostWriter)? {
     #if DEBUG
+        if let runs = recordedGutPostRunsFromLaunchArguments(), !runs.isEmpty {
+            return UITestRecordedGutPostWriter(runs: runs)
+        }
         if ProcessInfo.processInfo.arguments.contains("-uiTestGutPostWriter") {
             return bacteria.first.map { UITestGutPostWriter(authorBacteriumID: $0.id) }
         }
@@ -205,9 +208,12 @@ private func makeUITestGutPostSourceIfRequested() -> (any GutPostSource)? {
 private func makeUITestKingramServerIfRequested() -> (any KingramServer)? {
     #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-uiTestServer") { return UITestKingramServer(aiAnswerMode: .answer) }
-        if arguments.contains("-uiTestServerLimitReached") { return UITestKingramServer(aiAnswerMode: .limitReached) }
-        if arguments.contains("-uiTestServerFailing") { return UITestKingramServer(aiAnswerMode: .failing) }
+        if arguments.contains("-uiTestServer") {
+            // ?? []: 録った下書きを渡していない UI テストでは、フォローできる人の投稿を決まった 1 件にするため
+            return UITestKingramServer(aiAnswerMode: .answer, friendPostDrafts: recordedGutPostRunsFromLaunchArguments()?.last ?? [])
+        }
+        if arguments.contains("-uiTestServerLimitReached") { return UITestKingramServer(aiAnswerMode: .limitReached, friendPostDrafts: []) }
+        if arguments.contains("-uiTestServerFailing") { return UITestKingramServer(aiAnswerMode: .failing, friendPostDrafts: []) }
         return nil
     #else
         return nil

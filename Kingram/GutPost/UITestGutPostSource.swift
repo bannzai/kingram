@@ -58,6 +58,39 @@
         }
     }
 
+    /// 起動引数 `-uiTestRecordedGutPostRuns` の値 (UserDefaults の同じ名前のキー) を読み、録った下書きを返す。渡されていない時と読めない時は nil。
+    /// 値は、生成 1 回ぶんの下書きの並びを生成の回数ぶん並べた JSON (`[[GutPostDraft]]`) を base64 にした文字列
+    /// (起動引数の値が `[` で始まると UserDefaults が property list として読み、文字列で受け取れないため base64 にする)
+    nonisolated func recordedGutPostRunsFromLaunchArguments() -> [[GutPostDraft]]? {
+        guard let base64 = UserDefaults.standard.string(forKey: "uiTestRecordedGutPostRuns"), let data = Data(base64Encoded: base64) else { return nil }
+        return try? JSONDecoder().decode([[GutPostDraft]].self, from: data)
+    }
+
+    /// macOS で本物の Private Cloud Compute に書かせて録った下書き (`tools/gut-post-comparison` の実行の結果) を、iOS の画面に出して確かめるための `GutPostWriter`。DEBUG ビルドだけにある。
+    /// Simulator と CI の runner では Private Cloud Compute を呼べないため、モデルの答えだけを録ったものに差し替え、残す判定 (`allowedGutPosts`) から先は配るビルドと同じ道を通す。
+    /// 呼ぶたびに `runs` の次の 1 回ぶんを返し、最後まで返したら最初に戻る (引っ張って足した投稿に、別の回の答えを出すため)
+    nonisolated final class UITestRecordedGutPostWriter: GutPostWriter, @unchecked Sendable {
+        /// 生成 1 回ぶんの下書きの並びを、生成の回数ぶん並べたもの。空にしない
+        private let runs: [[GutPostDraft]]
+        /// これまでに返した回数。`lock` を持って読み書きする
+        private var returnedCount = 0
+        /// `returnedCount` を守る鍵 (先読みと画面の受け取りが別のタスクから呼ぶため)
+        private let lock = NSLock()
+
+        /// `runs` を順に返すものを作る。class には memberwise init が無いため書く
+        init(runs: [[GutPostDraft]]) {
+            self.runs = runs
+        }
+
+        /// 次の 1 回ぶんの下書きを返す。指示の文と記録の文は使わない (録った答えをそのまま出すため)
+        func drafts(instructions: String, prompt: String) async throws -> [GutPostDraft] {
+            lock.withLock {
+                defer { returnedCount += 1 }
+                return runs[returnedCount % runs.count]
+            }
+        }
+    }
+
     /// `UITestGutPostWriter` が書く投稿の本文。サーバーの道と同梱の見本の投稿には無い文にし、端末のモデルの道を通ったことを UI テストから見分ける
     nonisolated let uiTestGutPostWriterText = "端末のモデルの道で書いた UI テストの投稿"
 
