@@ -74,7 +74,7 @@ struct KingramApp: App {
     var body: some Scene {
         WindowGroup {
             MaintenanceResolver(isEnabled: readsMaintenanceState, fetchState: fetchMaintenanceStateOnLaunch) {
-                ContentView()
+                rootView()
                     .environment(tuningStore)
                     .environment(\.master, master)
                     .environment(\.kingramServer, server)
@@ -92,6 +92,21 @@ struct KingramApp: App {
             }
         }
         .modelContainer(modelContainer)
+    }
+
+    /// 最初に出す画面。UI テストが App Store のスクリーンショットを頼んだ時は、頼んだタブを選んだ画面を見出しと端末の枠に入れ、それ以外は 5 つのタブの画面を出す
+    @ViewBuilder private func rootView() -> some View {
+        #if DEBUG
+            if let screenshotTab = appStoreScreenshotTab() {
+                AppStoreScreenshotPage(tab: screenshotTab) {
+                    ContentView(initialTab: screenshotTab)
+                }
+            } else {
+                ContentView()
+            }
+        #else
+            ContentView()
+        #endif
     }
 
     /// `model` で自分の腸の投稿を作る `GutPostSource` を返す。件数の調整値を読むため body から呼ぶ
@@ -131,15 +146,22 @@ private func isStoredInMemoryOnlyRequested() -> Bool {
     #endif
 }
 
-/// UI テストが起動引数 `-appStoreScreenshot` を渡した時だけ true を返す。true の時は、App Store のスクリーンショットを撮るため、
-/// 起動時に直近 7 日分の見本の記録を入れ、開発者メニューを開くボタンを出さない (App Store で配るビルドに無いボタンを写さないため)。
-/// 最初の画面を出す前に記録を入れる必要があり、開発者メニューの操作では見本を入れる前の画面とボタンが残るため、起動引数で受け取る。DEBUG ビルドだけで効く。
-func isAppStoreScreenshotRequested() -> Bool {
+/// UI テストが起動引数 `-appStoreScreenshot <タブ>` (タブは `AppTab` の生の値) を渡した時だけ、そのタブを返す。返した時は、App Store のスクリーンショットを撮るため、
+/// 起動時に直近 7 日分の見本の記録を入れ、そのタブを見出しと端末の枠に入れて出し、開発者メニューを開くボタンを出さない (App Store で配るビルドに無いボタンを写さないため)。
+/// 最初の画面を出す前に記録を入れて写すタブを決める必要があり、開発者メニューの操作では見本を入れる前の画面とボタンが残るため、起動引数で受け取る。DEBUG ビルドだけで効く。
+func appStoreScreenshotTab() -> AppTab? {
     #if DEBUG
-        return ProcessInfo.processInfo.arguments.contains("-appStoreScreenshot")
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flagIndex = arguments.firstIndex(of: "-appStoreScreenshot"), arguments.indices.contains(flagIndex + 1) else { return nil }
+        return AppTab(rawValue: arguments[flagIndex + 1])
     #else
-        return false
+        return nil
     #endif
+}
+
+/// UI テストが App Store のスクリーンショットを頼んだか (`appStoreScreenshotTab()` がタブを返すか)
+func isAppStoreScreenshotRequested() -> Bool {
+    appStoreScreenshotTab() != nil
 }
 
 /// UI テストが起動引数で頼んだ時だけ、画面の段階ごとの表示を確かめるための `GutPostSource` を作る。頼んでいない時は nil。
