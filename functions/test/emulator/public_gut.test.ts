@@ -286,8 +286,15 @@ describe("端末が作った投稿の受け取り (submitGutPosts。issue #147)"
 
   it(`1 回に保存するのは ${MAX_GENERATED_GUT_POSTS} 件まで。posts が配列でない時は何も保存しない`, async () => {
     await publishGut({ firestore, uid: "bob", now });
-    const posts = Array.from({ length: MAX_GENERATED_GUT_POSTS + 2 }, (_, index) => allowedPost(`ごぼう ${index}`));
-    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts }, master: TEST_MASTER, now })).toEqual({ savedCount: MAX_GENERATED_GUT_POSTS });
+    expect(
+      await submitGutPosts({
+        firestore,
+        uid: "bob",
+        data: { posts: Array.from({ length: MAX_GENERATED_GUT_POSTS + 2 }, (_, index) => allowedPost(`ごぼう ${index}`)) },
+        master: TEST_MASTER,
+        now,
+      }),
+    ).toEqual({ savedCount: MAX_GENERATED_GUT_POSTS });
     expect(await submitGutPosts({ firestore, uid: "bob", data: { posts: allowedPost("ごぼう") }, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
     expect(await submitGutPosts({ firestore, uid: "bob", data: null, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
   });
@@ -317,6 +324,33 @@ describe("端末が作った投稿の受け取り (submitGutPosts。issue #147)"
     // 2026-12-05T15:00:00Z は日本時間の 2026-12-06 の 0 時
     expect(await submitGutPosts({ firestore, uid: "bob", data: fivePosts, master: TEST_MASTER, now: new Date("2026-12-05T15:00:00Z") })).toEqual({ savedCount: 5 });
     expect((await firestore.doc("users/bob").get()).get("dailySubmittedGutPosts")).toEqual({ date: "2026-12-06", count: 5 });
+  });
+
+  it("users/{uid} が無ければ id と createdDateTime を入れて作り、ある時は createdDateTime とほかのフィールドを残す", async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    await firestore.doc("users/bob").delete();
+    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("ごぼう 1")] }, master: TEST_MASTER, now })).toEqual({ savedCount: 1 });
+    expect((await firestore.doc("users/bob").get()).data()).toEqual({
+      id: "bob",
+      createdDateTime: Timestamp.fromDate(now),
+      dailySubmittedGutPosts: { date: "2026-12-05", count: 1 },
+    });
+    await firestore.doc("users/bob").set({ createdDateTime: Timestamp.fromDate(new Date("2026-12-01T00:00:00Z")), otherField: "残す" }, { merge: true });
+    expect(
+      await submitGutPosts({
+        firestore,
+        uid: "bob",
+        data: { posts: [allowedPost("ごぼう 2")] },
+        master: TEST_MASTER,
+        now: new Date(now.getTime() + 60 * 1000),
+      }),
+    ).toEqual({ savedCount: 1 });
+    expect((await firestore.doc("users/bob").get()).data()).toEqual({
+      id: "bob",
+      createdDateTime: Timestamp.fromDate(new Date("2026-12-01T00:00:00Z")),
+      otherField: "残す",
+      dailySubmittedGutPosts: { date: "2026-12-05", count: 2 },
+    });
   });
 
   it(`保存した後、新しい順で ${FOLLOWING_POSTS_PER_GUT} 件より古い公開の投稿を消す`, async () => {

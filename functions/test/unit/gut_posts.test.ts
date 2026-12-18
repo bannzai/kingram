@@ -242,6 +242,12 @@ describe("同梱のデータでの依頼の大きさと見本", () => {
     }
   });
 
+  it("指示の文に、stool.departedCount がお通じで旅立った菌の数の合計で、お通じの回数ではないことを書く (Swift の Private Cloud Compute の指示と同じ意味)", () => {
+    expect(gutPostClaudeRequest({ request: validRequest, previousGenerationCount: 0, master: TEST_MASTER }).system.split("\n")).toContain(
+      "記録の stool.departedCount は、その日のお通じで腸から外へ旅立った菌の数の合計です。お通じの回数ではありません。stool が null の日はお通じがありませんでした。",
+    );
+  });
+
   it("記録の上限いっぱいの依頼の文が、1 回の文の上限 (バイト数) に収まる", () => {
     const longestFoodName = master.foods.reduce((longest, food) => (food.name.length > longest.length ? food.name : longest), "");
     const request = gutPostClaudeRequest({

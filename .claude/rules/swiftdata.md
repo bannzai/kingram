@@ -11,4 +11,4 @@
 - 同梱のデータの struct の ID は `<種類>:<番号や名前の体系>:<体系の中の番号や名前>` の文字列にする (例: `food:mext-8-2023:06084`)。保存した記録が参照するため、一度配った ID とこの作り方は変えない。表示名や並び順から ID を作らない
 - 公開前は、型を変えた時に保存データを作り直してよい (移行のコードを書かない)。App Store か TestFlight に出した後に型を変える時は、`VersionedSchema` と `SchemaMigrationPlan` で移行を書き、前の版の保存データを新しい版で開けることをテストで確かめる (版と移行の手順は `Kingram/Recording/RecordStore.swift`。TestFlight のビルド 1.0 (2) の形を `RecordSchemaV1` にした)
 - `ModelContainer` はアプリの入口で 1 つだけ作る。テストと Preview は `isStoredInMemoryOnly: true` の container を使い、端末の保存データに触れない
-- 保存データを CloudKit で同期しない。サーバーへ送るのは owner が決めた記録の一部 (食べたものの名前と量・歩いた分数・お通じがあったことと旅立った菌の数) だけで、お通じの形と実感は送らない (`documents/adr/0003-firebase-server-for-ai.md`)
+- 保存データを CloudKit で同期しない。投稿を作るモデル (App Store で配るビルドは Apple の Private Cloud Compute) へ送るのは owner が決めた記録の一部 (食べたものの名前と量・歩いた分数・お通じがあったことと旅立った菌の数) だけで、お通じの形と実感は送らない。自分のサーバーへは、腸を公開している時に、モデルが作った投稿の本文とお通じの知らせ (旅立った菌の数) を送る (`documents/adr/0003-firebase-server-for-ai.md`・`documents/adr/0004-private-cloud-compute-for-app-store-build.md`)

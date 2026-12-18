@@ -325,7 +325,7 @@ struct GutSNSTimelineTests {
                     laterResult: .failure(FailingGutPostSource.Failure()))))
     }
 
-    /// その日の投稿の全部を返す `GutPostSource` の受け取りの途中に、入れ替える `GutPostSource` (開発者メニューで選んだモデル) の受け取りが始まった時は、後から始めた方の投稿のまま。
+    /// その日の投稿の全部を返す `GutPostSource` の受け取りの途中に、入れ替える `GutPostSource` (UI テストの差し替え) の受け取りが始まった時は、後から始めた方の投稿のまま。
     @Test func earlierSuccessDoesNotOverwriteLaterSourceThatReplacesPosts() async {
         let earlierSource = GatedGutPostSource(returnsAllPostsOfDay: true)
         let timeline = GutSNSTimeline()
@@ -704,6 +704,6 @@ struct GutSNSTimelineTests {
         DailyGutPostSource(
             generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: [], postsPerOpen: 0),
             cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "GutSNSTimelineTests-\(UUID().uuidString).json")),
-            isSendingAllowed: { true })
+            isSendingAllowed: { _ in true })
     }
 }
