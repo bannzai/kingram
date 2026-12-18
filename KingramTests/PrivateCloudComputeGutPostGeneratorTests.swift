@@ -45,7 +45,6 @@ struct PrivateCloudComputeGutPostGeneratorTests {
         samplePosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
     }
 
-
     /// `writer` に書かせる generator
     func generator(writer: any GutPostWriter) -> PrivateCloudComputeGutPostGenerator {
         PrivateCloudComputeGutPostGenerator(writer: writer, bacteria: bacteria, foods: foods, samplePosts: samplePosts, now: { [now] in now })
@@ -302,7 +301,6 @@ struct DailyGutPostSourceTests {
         samplePosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
     }
 
-
     /// 毎回別のファイルに置く投稿の置き場所 (テストどうしで持ち越さないため)
     func temporaryCache() -> GutPostCache {
         GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "DailyGutPostSourceTests-\(UUID().uuidString).json"))
@@ -408,6 +406,35 @@ struct DailyGutPostSourceTests {
         writer.answer = [bifidobacteriumGutPostDraft(text: "2 件目")]
         #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["2 件目", "1 件目"])
         #expect(server.submittedPosts == [[bifidobacteriumGutPostDraft(text: "1 件目")], [bifidobacteriumGutPostDraft(text: "2 件目")]])
+    }
+
+    /// 受け取りを始めた後に置き場所を空にした時 (公開しているかを確かめる間に腸を公開した時) は、その受け取りで作った投稿を公開の投稿として送らず、自分の画面には出す
+    @Test func postsMadeBeforePublishingAreNotSubmitted() async throws {
+        let server = CountingKingramServer(gutPostAnswer: nil)
+        server.myPublicGut = MyPublicGut(followCode: "kingram01")
+        let cache = temporaryCache()
+        server.onFetchingMyPublicGut = { cache.clear() }
+        #expect(
+            try await source(
+                generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "公開する前")])), server: server, cache: cache
+            ).posts(request: request, isPulled: false).map(\.text) == ["公開する前"])
+        #expect(server.submittedPosts.isEmpty)
+    }
+
+    /// 公開の投稿を送るのを待つ間に日が変わった時は、前の日の記録への投稿を出さず、新しい日の投稿 (無ければ見本) を出す
+    @Test func dayChangedWhileSubmittingDoesNotShowPreviousDayPosts() async throws {
+        var currentDateTime = now
+        let server = CountingKingramServer(gutPostAnswer: nil)
+        server.myPublicGut = MyPublicGut(followCode: "kingram01")
+        // 24 時間: テストを動かす端末の時間帯にかかわらず、日付を 1 日進めるため
+        server.onSubmittingGutPosts = { currentDateTime = currentDateTime.addingTimeInterval(24 * 60 * 60) }
+        #expect(
+            try await DailyGutPostSource(
+                generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "前の日")])), server: server,
+                sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), isSendingAllowed: { _ in true },
+                now: { currentDateTime }
+            ).posts(request: request, isPulled: false).map(\.text).contains("前の日") == false)
+        #expect(server.submittedPosts == [[bifidobacteriumGutPostDraft(text: "前の日")]])
     }
 
     /// 腸を公開していない時と、公開しているかを確かめられない時は送らない

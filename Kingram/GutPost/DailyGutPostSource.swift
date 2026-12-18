@@ -272,27 +272,30 @@ struct DailyGutPostSource: GutPostSource {
         let receiving = cache.beginReceiving()
         // 0: その日にまだ受け取っていない時
         let generatedPosts = await generator.generatedPosts(request: request, previousGenerationCount: receivedBefore?.receivedCount ?? 0)
-        // 受け取りの途中に日が変わった時は、受け取った投稿 (前の日の記録への投稿) を書かず出さない (日が変わったら持ち越さない。issue #29)
-        let todayAfterReceiving = feltDate(dateTime: now(), timeZone: .current)
-        if todayAfterReceiving == today, let generatedPosts {
+        // 受け取りの途中 (公開の投稿を送るのを待つ間を含む) に日が変わった時は、受け取った投稿 (前の日の記録への投稿) を書かず出さない (日が変わったら持ち越さない。issue #29)
+        if feltDate(dateTime: now(), timeZone: .current) == today, let generatedPosts {
             let postsOfDay = cache.add(posts: generatedPosts, request: request, receivedDate: today, receiving: receiving)
             if generator.submitsToPublicGut {
                 // 同じ本文で足されなかった投稿は送らない (前に送ったものを重ねて保存させないため)
-                await submitToPublicGut(posts: generatedPosts.filter { generatedPost in postsOfDay.contains { $0.id == generatedPost.id } })
+                await submitToPublicGut(
+                    posts: generatedPosts.filter { generatedPost in postsOfDay.contains { $0.id == generatedPost.id } }, receiving: receiving)
             }
-            return postsOfDay
+            if feltDate(dateTime: now(), timeZone: .current) == today {
+                return postsOfDay
+            }
         }
         // 受け取りの途中に日が変わった時と、重なった受け取りが答えを書いた時のため、待った後の日付で読み直す
-        if let todayReceived = todayReceivedPosts(today: todayAfterReceiving) {
+        if let todayReceived = todayReceivedPosts(today: feltDate(dateTime: now(), timeZone: .current)) {
             return todayReceived.posts
         }
         return try await sampleSource.posts()
     }
 
     /// 腸を公開している時だけ、`posts` を公開の投稿として `server` に送る。公開しているかは送る前にサーバーで確かめ、確かめられない時と送れない時は送らない
-    /// (送れなかった投稿は、フォローした人に出ないだけで、自分の画面には出ているため、送り直さない)
-    private func submitToPublicGut(posts: [GutPost]) async {
-        guard let server, !posts.isEmpty, (try? await server.fetchMyPublicGut())?.followCode != nil else { return }
+    /// (送れなかった投稿は、フォローした人に出ないだけで、自分の画面には出ているため、送り直さない)。
+    /// `receiving` を始めた後に置き場所を空にした時 (公開した時・公開をやめた時) は送らない (公開する前に作った投稿を公開の投稿にしないため)
+    private func submitToPublicGut(posts: [GutPost], receiving: GutPostReceiving) async {
+        guard let server, !posts.isEmpty, (try? await server.fetchMyPublicGut())?.followCode != nil, cache.generation() == receiving.generation else { return }
         _ = try? await server.submitGutPosts(
             posts: posts.compactMap(gutPostDraft(post:)))
     }

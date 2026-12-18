@@ -37,8 +37,12 @@ final class CountingKingramServer: KingramServer {
     /// 公開の投稿として送られた投稿 (送られた回ごと、送られた順)
     private(set) var submittedPosts: [[GutPostDraft]] = []
 
-    /// 決めておいた公開の状態を返すか失敗する
+    /// 公開の状態を答える前に呼ぶ (答えを待つ間に利用者が公開した時を作るため)
+    var onFetchingMyPublicGut: () -> Void = {}
+
+    /// `onFetchingMyPublicGut` を呼んでから、決めておいた公開の状態を返すか失敗する
     func fetchMyPublicGut() async throws -> MyPublicGut {
+        onFetchingMyPublicGut()
         guard let myPublicGut else { throw Failure() }
         return myPublicGut
     }
@@ -46,9 +50,13 @@ final class CountingKingramServer: KingramServer {
     /// true の時は、公開の投稿の送信を覚えた後に失敗させる (送れなかった時を作るため)
     var failsSubmittingGutPosts = false
 
-    /// 送られた投稿を覚えて、その数を返す。`failsSubmittingGutPosts` の時は覚えた後に失敗する
+    /// 公開の投稿を受け取った後に呼ぶ (送るのを待つ間に日が変わった時を作るため)
+    var onSubmittingGutPosts: () -> Void = {}
+
+    /// 送られた投稿を覚えて `onSubmittingGutPosts` を呼び、その数を返す。`failsSubmittingGutPosts` の時は覚えた後に失敗する
     func submitGutPosts(posts: [GutPostDraft]) async throws -> Int {
         submittedPosts.append(posts)
+        onSubmittingGutPosts()
         guard !failsSubmittingGutPosts else { throw Failure() }
         return posts.count
     }

@@ -353,6 +353,17 @@ describe("端末が作った投稿の受け取り (submitGutPosts。issue #147)"
     });
   });
 
+  it("0 時の前に受けた依頼が、次の日の回数を書いた後に届いた時は保存せず、次の日の回数を残す", async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    // 2026-12-05T15:00:00Z: 日本時間の次の日 (2026-12-06) の 0 時
+    expect(
+      await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("次の日")] }, master: TEST_MASTER, now: new Date("2026-12-05T15:00:00Z") }),
+    ).toEqual({ savedCount: 1 });
+    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts: [allowedPost("前の日")] }, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+    expect((await firestore.doc("users/bob").get()).get("dailySubmittedGutPosts")).toEqual({ date: "2026-12-06", count: 1 });
+    expect((await firestore.collection("publicGuts/bob/posts").get()).docs.map((document) => document.get("text"))).toEqual(["次の日"]);
+  });
+
   it(`保存した後、新しい順で ${FOLLOWING_POSTS_PER_GUT} 件より古い公開の投稿を消す`, async () => {
     await publishGut({ firestore, uid: "bob", now });
     for (let index = 0; index < 5; index++) {

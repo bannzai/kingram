@@ -29,7 +29,6 @@ struct AIConsentTests {
             isSendingAllowed: isSendingAllowed)
     }
 
-
     // MARK: - 答えの保存
 
     /// まだ聞いていない機能は答えが無く、送ってよいとしない。

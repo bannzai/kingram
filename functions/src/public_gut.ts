@@ -347,6 +347,11 @@ export async function submitGutPosts({
       return 0;
     }
     const submitted = user.get("dailySubmittedGutPosts") as DailySubmittedGutPosts | undefined;
+    // 0 時の前に受けた依頼が、次の日の依頼より後に書く時は保存しない (前の日の回数で次の日の回数を上書きして、次の日の上限を超えさせないため)。
+    // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
+    if (submitted !== undefined && submitted.date > date) {
+      return 0;
+    }
     const submittedCount = submitted?.date === date ? submitted.count : 0;
     const savingPosts = posts.slice(0, Math.max(0, DAILY_SUBMITTED_GUT_POST_LIMIT - submittedCount));
     for (const post of savingPosts) {
