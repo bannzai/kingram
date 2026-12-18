@@ -15,8 +15,18 @@
         /// 開発者メニューを開いているか
         @State private var isPresented = false
 
-        /// ボタンを足した画面
+        /// ボタンを足した画面。App Store のスクリーンショットを撮る起動 (`isAppStoreScreenshotRequested()`) ではボタンを足さない
+        @ViewBuilder
         func body(content: Content) -> some View {
+            if isAppStoreScreenshotRequested() {
+                content
+            } else {
+                buttonAddedContent(content: content)
+            }
+        }
+
+        /// `content` のナビゲーションバーの右に開発者メニューを開くボタンを足した画面
+        private func buttonAddedContent(content: Content) -> some View {
             content
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {

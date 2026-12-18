@@ -100,6 +100,17 @@ jobs:
           xcodebuild -project Kingram.xcodeproj -scheme Kingram \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
             -resultBundlePath tmp/TestResults.xcresult \
+            -skip-testing:KingramUITests/AppStoreScreenshotTests \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
+      # App Store に載せるスクリーンショットを撮る (fastlane/README.md)。App Store Connect が iPhone に求める 6.9 インチ (1320×2868) の画像にするため、
+      # 6.9 インチの iPhone 17 Pro Max で動かす (https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications )
+      - name: App Store のスクリーンショットを撮る
+        run: |
+          set -o pipefail
+          xcodebuild -project Kingram.xcodeproj -scheme Kingram \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest' \
+            -resultBundlePath tmp/AppStoreScreenshotResults.xcresult \
+            -only-testing:KingramUITests/AppStoreScreenshotTests \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
       # TestFlight の内部テスト用のビルド (ios-deploy.yml の distribution が testflight-internal) と同じ構成 (Release にコンパイル条件 DEVELOPER_MENU を足す) で、
       # 開発者メニューが開けることを UI テストで確かめ、実行ファイルに開発者メニューが入っていることも配布の前と同じ検査で確かめる。
@@ -140,6 +151,9 @@ jobs:
           if [ -d tmp/DistributedBuildTestResults.xcresult ]; then
             xcrun xcresulttool export attachments --path tmp/DistributedBuildTestResults.xcresult --output-path tmp/screenshots/distributed-build
           fi
+          if [ -d tmp/AppStoreScreenshotResults.xcresult ]; then
+            xcrun xcresulttool export attachments --path tmp/AppStoreScreenshotResults.xcresult --output-path tmp/screenshots/appstore
+          fi
       - name: スクリーンショットを残す
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -155,4 +169,5 @@ jobs:
           path: |
             tmp/TestResults.xcresult
             tmp/DistributedBuildTestResults.xcresult
+            tmp/AppStoreScreenshotResults.xcresult
           if-no-files-found: ignore

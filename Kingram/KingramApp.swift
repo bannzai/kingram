@@ -59,6 +59,11 @@ struct KingramApp: App {
             sampleGutPosts = try loadBundledJSON(type: [GutPost].self, resource: "SampleGutPosts")
             uiTestGutPostSource = makeUITestGutPostSourceIfRequested()
             uiTestGutPostWriter = makeUITestGutPostWriterIfRequested(bacteria: master.bacteria)
+            #if DEBUG && DEVELOPER_MENU
+                if isAppStoreScreenshotRequested() {
+                    try replaceSampleRecords(modelContext: modelContainer.mainContext, now: .now)
+                }
+            #endif
         } catch {
             // 保存データの入れ物と同梱の調整値・データ・見本の投稿は、アプリの作りが正しければ必ず用意できる (壊れた上書きは makeTuningStoreAtLaunch が消して読み直す)。用意できない時は作りの誤りなので止める
             fatalError("起動に要るものを用意できない: \(error)")
@@ -121,6 +126,17 @@ private func makeUITestGutPostWriterIfRequested(bacteria: [Bacterium]) -> (any G
 private func isStoredInMemoryOnlyRequested() -> Bool {
     #if DEBUG
         return ProcessInfo.processInfo.arguments.contains("-inMemoryStore")
+    #else
+        return false
+    #endif
+}
+
+/// UI テストが起動引数 `-appStoreScreenshot` を渡した時だけ true を返す。true の時は、App Store のスクリーンショットを撮るため、
+/// 起動時に直近 7 日分の見本の記録を入れ、開発者メニューを開くボタンを出さない (App Store で配るビルドに無いボタンを写さないため)。
+/// 最初の画面を出す前に記録を入れる必要があり、開発者メニューの操作では見本を入れる前の画面とボタンが残るため、起動引数で受け取る。DEBUG ビルドだけで効く。
+func isAppStoreScreenshotRequested() -> Bool {
+    #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-appStoreScreenshot")
     #else
         return false
     #endif
