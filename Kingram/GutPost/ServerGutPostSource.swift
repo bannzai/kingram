@@ -151,6 +151,7 @@ func defaultGutPostCacheURL() -> URL {
 /// - 画面を開いただけの時は、その日に同じ依頼 (記録が変わっていない) で受け取った投稿があれば、サーバーを呼ばずにそれを返す
 /// - 引っ張って更新した時と、記録が変わった時は、サーバーに作らせた投稿を、その日に受け取った投稿の前に足して返す (issue #105)
 /// - 上限に達した答え・通信の失敗・サーバーが無い (Firebase の設定の無いビルド) 時と、短い間に引きすぎてサーバーを呼ばない時 (`GutPostCache.reservePull(dateTime:)`) は、その日に受け取った投稿をそのまま、無ければ同梱の見本を返す
+/// - 利用者が外部の AI に送ることを許可していない時 (`isSendingAllowed` が false) は、サーバーを呼ばず、その日に受け取った投稿をそのまま、無ければ同梱の見本を返す (issue #144)
 struct ServerGutPostSource: GutPostSource {
     /// 投稿を作ってもらうサーバー。nil の時はいつも代わりの投稿を返す
     var server: (any KingramServer)?
@@ -158,6 +159,9 @@ struct ServerGutPostSource: GutPostSource {
     var sampleSource: SampleGutPostSource
     /// その日に受け取った投稿の置き場所
     var cache: GutPostCache
+    /// 利用者がその日の記録の一部を外部の AI に送ることを許可しているか (`AIConsentStore.isAllowed(feature: .gutPost)`)。
+    /// 受け取るたびに読む (記録の後の先読みも、許可の答えが変わった後に始めた受け取りも、その時の答えで送るかを決めるため)
+    var isSendingAllowed: () -> Bool
     /// 今の時刻
     var now: () -> Date = { Date() }
 
@@ -168,6 +172,10 @@ struct ServerGutPostSource: GutPostSource {
     func posts(request: GutPostRequest, isPulled: Bool) async throws -> [GutPost] {
         let today = feltDate(dateTime: now(), timeZone: .current)
         let receivedBefore = todayReceivedPosts(today: today)
+        guard isSendingAllowed() else {
+            if let receivedBefore { return receivedBefore.posts }
+            return try await sampleSource.posts()
+        }
         if !isPulled, let receivedBefore, receivedBefore.request == request {
             return receivedBefore.posts
         }

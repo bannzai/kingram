@@ -15,11 +15,11 @@ final class ServerFeatureUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// `launchArgument` の差し替えのサーバーでアプリを起動する
+    /// `launchArgument` の差し替えのサーバーでアプリを起動する。外部の AI に送ることはどの機能も許可した状態で始める (許可の説明の画面は AboutAndAIConsentUITests が確かめる)
     @MainActor
     private func launch(launchArgument: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore", launchArgument]
+        app.launchArguments = ["-inMemoryStore", "-uiTestAIConsentAllowed", launchArgument]
         app.launch()
         return app
     }
