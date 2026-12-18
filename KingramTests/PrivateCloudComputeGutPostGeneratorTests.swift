@@ -105,12 +105,12 @@ struct PrivateCloudComputeGutPostGeneratorTests {
     /// (サーバーの Claude の道 `gut_posts.ts` と同じ。issue #105・#147)
     @Test func promptAddsTopicFromSecondGeneration() throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
-        let record = try gutPostPrompt(request: request, previousGenerationCount: 0)
-        #expect(!record.contains("前にも書いてもらいました"))
+        #expect(try decodedGutPostPrompt(prompt: gutPostPrompt(request: request, previousGenerationCount: 0)) == DecodedGutPostPrompt(request: request, topicSentence: nil))
         for (previousGenerationCount, topic) in [(1, additionalGutPostTopics[0]), (9, "明日の食事の予想"), (10, additionalGutPostTopics[0])] {
             #expect(
-                try gutPostPrompt(request: request, previousGenerationCount: previousGenerationCount)
-                    == record + "\n今日の投稿は前にも書いてもらいました。前と同じ話の繰り返しにならないよう、今回は今日の記録を話題にしながら「\(topic)」を中心に書いてください。")
+                try decodedGutPostPrompt(prompt: gutPostPrompt(request: request, previousGenerationCount: previousGenerationCount))
+                    == DecodedGutPostPrompt(
+                        request: request, topicSentence: "今日の投稿は前にも書いてもらいました。前と同じ話の繰り返しにならないよう、今回は今日の記録を話題にしながら「\(topic)」を中心に書いてください。"))
         }
         #expect(additionalGutPostTopics.count == 9)
     }
@@ -120,7 +120,9 @@ struct PrivateCloudComputeGutPostGeneratorTests {
         let writer = FakeGutPostWriter(answer: [validDraft()])
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         _ = await generator(writer: writer).generatedPosts(request: request, previousGenerationCount: 2)
-        #expect(writer.receivedArguments.map(\.prompt) == [try gutPostPrompt(request: request, previousGenerationCount: 2)])
+        #expect(
+            try writer.receivedArguments.map { try decodedGutPostPrompt(prompt: $0.prompt) }
+                == [decodedGutPostPrompt(prompt: gutPostPrompt(request: request, previousGenerationCount: 2))])
         #expect(writer.receivedArguments.first?.prompt.contains("「\(additionalGutPostTopics[1])」") == true)
     }
 
@@ -265,6 +267,24 @@ struct PrivateCloudComputeGutPostGeneratorTests {
             #expect(makePrivateCloudComputeGutPostWriter() == nil)
         #endif
     }
+}
+
+/// モデルに渡す記録の文 (`gutPostPrompt` の返り値) を読み戻したもの。
+/// JSONEncoder はキーの並びを決めないため、文字列のままではなく記録と話題の文に分けて比べる
+nonisolated struct DecodedGutPostPrompt: Equatable {
+    /// 記録の JSON を読み戻した依頼
+    let request: GutPostRequest
+    /// 2 回目からの生成で足す話題の文。最初の回は nil
+    let topicSentence: String?
+}
+
+/// 記録の文 `prompt` を、見出しの行・記録の JSON の行・話題の行 (あれば) に分けて読み戻す。形が違う時は投げる
+func decodedGutPostPrompt(prompt: String) throws -> DecodedGutPostPrompt {
+    let lines = prompt.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    #expect(lines.first == "宿主の今日の記録:")
+    #expect(lines.count == 2 || lines.count == 3)
+    return DecodedGutPostPrompt(
+        request: try JSONDecoder().decode(GutPostRequest.self, from: Data(try #require(lines.dropFirst().first).utf8)), topicSentence: lines.dropFirst(2).first)
 }
 
 /// Private Cloud Compute で作る道の `DailyGutPostSource` のテスト。App Store で配るビルドで Claude (`generateGutPosts`) を呼ばないこと、作れない時に代わりの投稿を出すこと、

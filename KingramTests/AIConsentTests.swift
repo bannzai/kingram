@@ -100,7 +100,7 @@ struct AIConsentTests {
         let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         let posts = try await source(writer: writer, isSendingAllowed: { true }).posts(request: request, isPulled: false)
-        #expect(writer.receivedArguments.map(\.prompt) == [try gutPostPrompt(request: request, previousGenerationCount: 0)])
+        #expect(try writer.receivedArguments.map { try decodedGutPostPrompt(prompt: $0.prompt) } == [DecodedGutPostPrompt(request: request, topicSentence: nil)])
         #expect(posts.map(\.text) == ["AI の投稿"])
     }
 
