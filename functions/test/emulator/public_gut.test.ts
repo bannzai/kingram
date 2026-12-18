@@ -262,23 +262,23 @@ describe("端末が作った投稿の受け取り (submitGutPosts。issue #147)"
     await publishGut({ firestore, uid: "bob", now });
     expect(
       await submitGutPosts({
-      firestore,
-      uid: "bob",
-      data: {
-        posts: [
-          allowedPost("宿主の便秘が心配"),
-          allowedPost("宿主の便り うれしい"),
-          { ...allowedPost("知らない菌です"), authorBacteriumID: "bacterium:test:unknown" },
-          { ...allowedPost("乳酸菌です"), authorBacteriumID: "bacterium:test:lacto" },
-          allowedPost("あ".repeat(141)),
-          allowedPost("い".repeat(140)),
-          allowedPost("   "),
-          { ...allowedPost("名前が大文字"), authorHandle: "Bifido" },
-          "投稿ではない文字列",
-        ],
-      },
-      master: TEST_MASTER,
-      now,
+        firestore,
+        uid: "bob",
+        data: {
+          posts: [
+            allowedPost("宿主の便秘が心配"),
+            allowedPost("宿主の便り うれしい"),
+            { ...allowedPost("知らない菌です"), authorBacteriumID: "bacterium:test:unknown" },
+            { ...allowedPost("乳酸菌です"), authorBacteriumID: "bacterium:test:lacto" },
+            allowedPost("あ".repeat(141)),
+            allowedPost("い".repeat(140)),
+            allowedPost("   "),
+            { ...allowedPost("名前が大文字"), authorHandle: "Bifido" },
+            "投稿ではない文字列",
+          ],
+        },
+        master: TEST_MASTER,
+        now,
       }),
     ).toEqual({ savedCount: 3 });
     expect((await publicPostTexts("bob")).sort()).toEqual(["い".repeat(140), "乳酸菌です", "宿主の便り うれしい"].sort());
