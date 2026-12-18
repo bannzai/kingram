@@ -15,7 +15,7 @@
         private let frameScale: CGFloat = 0.8
         /// 端末の枠の太さ
         private let bezelWidth: CGFloat = 14
-        /// 枠の内側の画面の角丸。iPhone 17 Pro Max の画面の角に近づけた
+        /// 枠の内側の画面の角丸。6.9 インチの iPhone の画面の角に近づけた
         private let screenCornerRadius: CGFloat = 56
         /// 枠の内側の上の、ステータスバーと Dynamic Island の分の高さ
         private let statusBarHeight: CGFloat = 54
