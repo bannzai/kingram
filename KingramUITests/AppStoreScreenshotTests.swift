@@ -7,13 +7,15 @@ final class AppStoreScreenshotTests: XCTestCase {
     /// 開発者メニューを開くボタンが写らないことと、見本の記録が入っていることも確かめる。添付の名前は fastlane が並べる順と同じ番号で始める
     @MainActor
     func testCaptureAppStoreScreenshots() {
-        for (offset, screen) in ([
-            ("record", { $0.navigationBars["記録"] }),
-            ("connection", { $0.staticTexts["connection_selected_food_name"] }),
-            ("bacteria", { $0.descendants(matching: .any)["bacteria_period"] }),
-            ("review", { $0.staticTexts["review_fiber_0"] }),
-            ("gut_sns", { $0.descendants(matching: .any)["gut_post"].firstMatch }),
-        ] as [(tab: String, shownElement: (XCUIApplication) -> XCUIElement)]).enumerated() {
+        for (offset, screen)
+            in ([
+                ("record", { $0.navigationBars["記録"] }),
+                ("connection", { $0.staticTexts["connection_selected_food_name"] }),
+                ("bacteria", { $0.descendants(matching: .any)["bacteria_period"] }),
+                ("review", { $0.staticTexts["review_fiber_0"] }),
+                ("gut_sns", { $0.descendants(matching: .any)["gut_post"].firstMatch }),
+            ] as [(tab: String, shownElement: (XCUIApplication) -> XCUIElement)]).enumerated()
+        {
             let app = XCUIApplication()
             app.launchArguments = ["-inMemoryStore", "-appStoreScreenshot", screen.tab]
             app.launch()
