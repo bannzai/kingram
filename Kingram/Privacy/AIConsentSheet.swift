@@ -11,7 +11,6 @@ extension AIConsentFeature {
     var title: String {
         switch self {
         case .gutPost: "腸内SNS の投稿を作る"
-        case .mealPhoto: "写真から食材を選ぶ"
         }
     }
 
@@ -19,7 +18,6 @@ extension AIConsentFeature {
     var headline: String {
         switch self {
         case .gutPost: "投稿を作るために\nその日の記録の一部を送ります"
-        case .mealPhoto: "食材を選ぶために\n写真を送ります"
         }
     }
 
@@ -27,7 +25,6 @@ extension AIConsentFeature {
     var sentItems: [String] {
         switch self {
         case .gutPost: ["その日に食べたものの名前と量", "その日に歩いた分数の合計", "お通じがあったこととその時に旅立った菌の数"]
-        case .mealPhoto: ["撮った写真か選んだ写真 (サーバーには保存しません)"]
         }
     }
 
@@ -35,7 +32,6 @@ extension AIConsentFeature {
     var notSentItems: [String] {
         switch self {
         case .gutPost: ["お通じの形と実感", "自分で追加した活動の種類とその記録"]
-        case .mealPhoto: []
         }
     }
 
@@ -43,7 +39,13 @@ extension AIConsentFeature {
     var deniedResult: String {
         switch self {
         case .gutPost: "送らずに\nアプリに入っている見本の投稿を出します"
-        case .mealPhoto: "写真を送りません\n食材は一覧から選んで記録できます"
+        }
+    }
+
+    /// 腸を公開している時に、作ったものがどこに置かれ誰に見えるか。公開と関わらない機能は nil
+    var publishedNote: String? {
+        switch self {
+        case .gutPost: "作った投稿をきんぐらむのサーバーに置き\nフォローした人に見せます"
         }
     }
 
@@ -51,7 +53,6 @@ extension AIConsentFeature {
     var allowButtonTitle: String {
         switch self {
         case .gutPost: "送って投稿を作る"
-        case .mealPhoto: "送って食材を選ぶ"
         }
     }
 }
@@ -89,7 +90,12 @@ struct AIConsentSheet: View {
                     }
                 }
                 Section("送り先") {
-                    Text("Anthropic の AI (Claude)\nきんぐらむのサーバーを通して送ります")
+                    Text("Apple の Private Cloud Compute\nApple のサーバーで動く Apple の AI に\nこの端末から送ります")
+                }
+                if let publishedNote = feature.publishedNote {
+                    Section("腸を公開している時") {
+                        Text(publishedNote)
+                    }
                 }
                 Section("許可しない時") {
                     Text(feature.deniedResult)

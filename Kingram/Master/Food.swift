@@ -22,7 +22,7 @@ struct Food: Codable, Identifiable {
     /// 集めた菌の数と育菌・補菌の印には使わず、つながりの画面に見せるだけにする (`documents/DIRECTION.md` の 2026-12-17 の行)
     var decreasedBacteriumIDs: [Bacterium.ID]?
     /// ふだん食べる物として 1 品ずつ選んで入れた食材か。false の食材は、日本食品標準成分表の食品から `tools/mext-foods/generate_foods.py` が作ったもの (issue #122)。
-    /// true の食材は、食材を選ぶ画面で先に並べ、つながりの画面の食材の段に食べていなくても並べ、写真の解析の候補にする (`documents/DIRECTION.md` の 2026-12-15 の行)
+    /// true の食材は、食材を選ぶ画面で先に並べ、つながりの画面の食材の段に食べていなくても並べる (`documents/DIRECTION.md` の 2026-12-15 の行)
     var isCommon: Bool
     /// 1 つ分の量の目安。出どころを確かめられた食材だけが持ち、ほかは nil (`Kingram/Resources/README.md` の「資料で確かめたこと」)
     var amountGuide: FoodAmountGuide?

@@ -1,18 +1,19 @@
 import Foundation
 import Observation
 
-/// 利用者のデータを外部の AI (Anthropic の Claude。サーバーを通して送る) に送る機能。送るものが機能ごとに違うため、許可も機能ごとに聞く
+/// 利用者のデータを外部の AI (Apple の Private Cloud Compute。端末から送る) に送る機能。送るものが機能ごとに違うため、許可も機能ごとに聞く
+/// (写真から食材を選ぶ機能は、Claude を使わない版にするため外した。issue #147)
 nonisolated enum AIConsentFeature: String, CaseIterable, Identifiable {
     /// 腸内SNS の自分の腸の投稿を作る。その日の記録の一部 (`GutPostRequest`) を送る
     case gutPost
-    /// 食事の写真から食材を選ぶ。写真を送る
-    case mealPhoto
 
     /// 機能を見分ける名前
     var id: String { rawValue }
 
-    /// 答えを書く UserDefaults のキー。変えると前に答えた許可を読めなくなるため、生の値から作るこの形を変えない
-    var userDefaultsKey: String { "aiConsent.\(rawValue)" }
+    /// 答えを書く UserDefaults のキー。変えると前に答えた許可を読めなくなるため、この形を変えない。
+    /// 送り先の名前を含める: 送り先を Anthropic の Claude (キーは `aiConsent.<生の値>`) から Apple の Private Cloud Compute に変えた時 (issue #147)、
+    /// Claude に送ることへの許可を Apple に送ることへの許可として使わず、聞き直すため
+    var userDefaultsKey: String { "aiConsent.\(rawValue).privateCloudCompute" }
 }
 
 /// 外部の AI に送ることへの利用者の答え。生の値を UserDefaults に書くため変えない

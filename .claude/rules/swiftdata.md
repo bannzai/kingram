@@ -3,7 +3,7 @@
 保存データの形は公開後に変えにくい。形の正は `Kingram/Models/` の `@Model` の型で、新しい型を足す時は `~/.claude/documents/rules/show-new-data-structure-to-owner.md` に従う (新しい型の定義は owner に見せる。既存の型へのプロパティの追加は見せない)。`documents/design/data-structure-2026-12-05/index.html` は、作る中身の確認 ( https://github.com/bannzai/kingram/issues/1 ) で owner に見せ、owner の返答 (2026-12-05) を反映したページで、最初の実装はこの形にする。返答の後に agent が足した部分は、`documents/DIRECTION.md` の「決めたこと」で決めた人が agent の行に当たり、owner が直した時はその行が正。
 
 - `@Model` の型は `Kingram/Models/` に 1 型 1 ファイルで置く。画面や処理の都合で詰め替えた型を作らず、`@Model` の型をそのまま画面に渡す
-- 保存するのは、利用者が入れた記録 (食べたもの・活動・お通じ・実感) だけにする。食物繊維の量・集めた菌の数のように、記録・同梱のデータ・調整値から求められるものは保存せず、読む時に求める。腸内SNS の投稿も SwiftData に保存しない (agent の決定) (`documents/DIRECTION.md`「決めたこと」の 2026-12-05 の行)。その日にサーバーから受け取った投稿は、端末の caches のファイル 1 つに置くだけにする (`Kingram/GutPost/ServerGutPostSource.swift`)
+- 保存するのは、利用者が入れた記録 (食べたもの・活動・お通じ・実感) だけにする。食物繊維の量・集めた菌の数のように、記録・同梱のデータ・調整値から求められるものは保存せず、読む時に求める。腸内SNS の投稿も SwiftData に保存しない (agent の決定) (`documents/DIRECTION.md`「決めたこと」の 2026-12-05 の行)。その日にモデルが作った投稿は、端末の caches のファイル 1 つに置くだけにする (`Kingram/GutPost/DailyGutPostSource.swift`)
 - どの `@Model` の型も `typealias ID = UUID` と `var id: ID` を持つ (owner の決定)。型の別名を作らない決まり (`~/.claude/rules/no-alias-names.md`) の例外で、owner がこの形を指定した
 - 日時のプロパティは `〜DateTime`、日だけを指すプロパティは `〜Date` と名付ける。`〜At` は使わない (owner の決定)
 - 歩いた記録は `WalkRecord` に持つ。利用者が足す活動の種類は `CustomActivityKind` に、その種類の記録は種類を `kindID` で指す `CustomActivityRecord` に持つ。最初は「活動は種類ごとに型を分ける」(owner の決定) だったが、owner が利用者に種類を自由に足させると決めた ( https://github.com/bannzai/kingram/issues/89 ) ため、歩いた記録を除いてこの形に置き換えた (`documents/DIRECTION.md`「決めたこと」の 2026-12-12 の行)

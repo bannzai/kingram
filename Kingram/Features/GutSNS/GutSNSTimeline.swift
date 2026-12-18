@@ -26,7 +26,7 @@ import Observation
     // false: まだ受け取りを始めていない時は、その日の投稿の全部を持つ受け取りが無いため
     private var latestSourceReturnsAllPostsOfDay = false
     /// 受け取りの途中の依頼と、その受け取り。同じ依頼の受け取りが重なった時 (記録の後の先読みの途中に画面を開いた時) に、`source` を 2 回呼ばずにこの受け取りの答えを待つ。
-    /// 受け取りは呼んだ側の取り消しで止めない (サーバーが答えた投稿は `ServerGutPostSource` が端末に置き、次に開いた時に使うため)
+    /// 受け取りは呼んだ側の取り消しで止めない (モデルが作った投稿は `DailyGutPostSource` が端末に置き、次に開いた時に使うため)
     private var inFlightReceiving: (request: GutPostRequest, requestDay: DateInterval, isPulled: Bool, sourceType: ObjectIdentifier, task: Task<[GutPost]?, Never>)?
 
     /// その日の記録 `request` をもとに `source` から投稿を受け取り直し、受け取った投稿か失敗に置き換える。`requestDay` は `request` を作った日の区間。`isPulled` は利用者が引っ張って更新した時に true で、`source` にそのまま渡す。

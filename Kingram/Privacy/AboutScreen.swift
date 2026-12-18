@@ -22,9 +22,9 @@ struct AboutScreen: View {
                             .accessibilityIdentifier("about_ai_consent_\(feature.rawValue)")
                     }
                 } header: {
-                    Text("Anthropic の AI に送る")
+                    Text("Apple の AI に送る")
                 } footer: {
-                    Text("オンの時だけ きんぐらむのサーバーを通して送ります\n送るものはプライバシーポリシーに書いています")
+                    Text("オンの時だけ Apple の Private Cloud Compute に送ります\n送るものはプライバシーポリシーに書いています")
                 }
                 Section {
                     Link("プライバシーポリシー", destination: kingramPrivacyPolicyURL)

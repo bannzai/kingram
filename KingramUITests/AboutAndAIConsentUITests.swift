@@ -1,12 +1,11 @@
 import XCTest
 
 /// 「このアプリについて」の画面と、外部の AI に初めて送る前の説明と許可の画面 (issue #144) の UI テスト。
-/// サーバーは呼ばず、起動引数 `-uiTestServer` の差し替え (`UITestKingramServer`) を使う。許可の答えは `-inMemoryStore` で起動ごとに消える
+/// サーバーは呼ばず、起動引数 `-uiTestServer` の差し替え (`UITestKingramServer`) を使う。Private Cloud Compute のモデルは `-uiTestGutPostWriter` の差し替え
+/// (`UITestGutPostWriter`) を使い、渡さない時は使えない端末と同じになる。許可の答えは `-inMemoryStore` で起動ごとに消える
 final class AboutAndAIConsentUITests: XCTestCase {
-    /// 差し替えのサーバーが写真の解析で返すごぼうの ID (`UITestKingramServer.mealPhotoFoodIDs`)
-    private let burdockID = "food:mext-8-2023:06084"
-    /// 差し替えのサーバーが作る投稿の本文 (`UITestKingramServer.generatedPostText`)。UI テストのターゲットからアプリの定義を読めないため書き写す
-    private let generatedPostText = "AI が作った 今日の投稿"
+    /// 差し替えの Private Cloud Compute のモデルが書く投稿の本文 (`uiTestGutPostWriterText`)。UI テストのターゲットからアプリの定義を読めないため書き写す
+    private let generatedPostText = "端末のモデルの道で書いた UI テストの投稿"
 
     override func setUp() {
         continueAfterFailure = false
@@ -53,17 +52,6 @@ final class AboutAndAIConsentUITests: XCTestCase {
             failureMessage: "「このアプリについて」を 3 回押しても出ない")
     }
 
-    /// 記録の画面の写真の入口から「ライブラリから選ぶ」を押し、メニューが閉じるまで待つ
-    @MainActor
-    private func choosePhotoFromLibrary(app: XCUIApplication) {
-        let photoButton = element(app: app, identifier: "record_add_meal_photo")
-        XCTAssertTrue(photoButton.waitForExistence(timeout: uiTestWaitTimeout), "写真の入口が無い")
-        photoButton.tap()
-        let libraryButton = app.buttons["ライブラリから選ぶ"]
-        XCTAssertTrue(libraryButton.waitForExistence(timeout: uiTestWaitTimeout), "ライブラリから選ぶ が無い")
-        tapUntilGone(button: libraryButton, failureMessage: "ライブラリから選ぶ を 3 回押してもメニューが閉じない")
-    }
-
     // MARK: - このアプリについて
 
     /// 記録の画面から「このアプリについて」を開くと、プライバシーポリシー・利用規約・問い合わせ先・成分表の出典と、AI に送る切り替え (聞く前はオフ) が並ぶ。画面を添付する。
@@ -76,14 +64,15 @@ final class AboutAndAIConsentUITests: XCTestCase {
         XCTAssertTrue(element(app: app, identifier: "about_contact").label.contains("bannzai.app@gmail.com"), "問い合わせ先のメールアドレスが無い")
         XCTAssertEqual(element(app: app, identifier: "about_food_composition_source").label, "日本食品標準成分表（八訂）増補2023年から引用")
         XCTAssertEqual(app.switches["about_ai_consent_gutPost"].value as? String, "0", "聞く前なのに投稿の切り替えがオン")
-        XCTAssertEqual(app.switches["about_ai_consent_mealPhoto"].value as? String, "0", "聞く前なのに写真の切り替えがオン")
+        XCTAssertFalse(app.switches["about_ai_consent_mealPhoto"].exists, "外した写真の切り替えが出ている")
+        XCTAssertTrue(app.staticTexts["Apple の AI に送る"].exists, "送り先が Apple の AI になっていない")
         attachScreenshot(app: app, name: "about-screen")
     }
 
-    /// 「このアプリについて」で投稿の切り替えをオンにすると、腸内SNS を開いた時に説明の画面を出さずにサーバーの投稿を出す。
+    /// 「このアプリについて」で投稿の切り替えをオンにすると、腸内SNS を開いた時に説明の画面を出さずにPrivate Cloud Compute の投稿を出す。
     @MainActor
     func testAboutToggleAllowsGutPostsWithoutAsking() {
-        let app = launch(launchArguments: ["-uiTestServer"])
+        let app = launch(launchArguments: ["-uiTestServer", "-uiTestGutPostWriter"])
         openAbout(app: app)
         let toggle = app.switches["about_ai_consent_gutPost"]
         XCTAssertTrue(toggle.waitForExistence(timeout: uiTestWaitTimeout), "投稿の切り替えが無い")
@@ -100,29 +89,30 @@ final class AboutAndAIConsentUITests: XCTestCase {
 
     // MARK: - 腸内SNS の投稿
 
-    /// 腸内SNS を初めて開くと説明の画面が出て、送らないを選ぶと、サーバーを呼ばずに同梱の見本の投稿 (既定の 12 件) が並ぶ。説明の画面を添付する。
+    /// 腸内SNS を初めて開くと説明の画面が出て、送らないを選ぶと、モデルに送らずに同梱の見本の投稿 (既定の 12 件) が並ぶ。説明の画面を添付する。
     @MainActor
     func testGutPostConsentDeniedShowsSamplePosts() {
-        let app = launch(launchArguments: ["-uiTestServer"])
+        let app = launch(launchArguments: ["-uiTestServer", "-uiTestGutPostWriter"])
         openTab(app: app, title: "腸内SNS")
         let denyButton = app.buttons["ai_consent_deny"]
         XCTAssertTrue(denyButton.waitForExistence(timeout: uiTestWaitTimeout), "説明の画面が出ない")
         XCTAssertTrue(app.staticTexts["その日に食べたものの名前と量"].exists, "送るものが出ない")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Anthropic の AI (Claude)")).firstMatch.exists, "送り先が出ない")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Apple の Private Cloud Compute")).firstMatch.exists, "送り先が出ない")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Claude")).firstMatch.exists, "送り先に Claude が出ている")
         attachScreenshot(app: app, name: "ai-consent-gut-post")
         tapUntilGone(button: denyButton, failureMessage: "送らないを 3 回押しても説明の画面が閉じない")
 
         let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
         XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "見本の投稿が並ばない")
         XCTAssertEqual(posts.count, 12)
-        // 3 秒: 差し替えのサーバーは端末の中ですぐに答えるため、送ってしまうならこの間に AI の投稿が出る
+        // 3 秒: 差し替えのモデルは端末の中ですぐに答えるため、送ってしまうならこの間に AI の投稿が出る
         XCTAssertFalse(postElement(app: app, text: generatedPostText).waitForExistence(timeout: 3), "送らないを選んだのに AI の投稿が出ている")
     }
 
-    /// 腸内SNS を初めて開いた時の説明の画面で許可すると、サーバーの投稿が並ぶ。
+    /// 腸内SNS を初めて開いた時の説明の画面で許可すると、Private Cloud Compute の投稿が並ぶ。
     @MainActor
-    func testGutPostConsentAllowedShowsServerPosts() {
-        let app = launch(launchArguments: ["-uiTestServer"])
+    func testGutPostConsentAllowedShowsGeneratedPosts() {
+        let app = launch(launchArguments: ["-uiTestServer", "-uiTestGutPostWriter"])
         openTab(app: app, title: "腸内SNS")
         let allowButton = app.buttons["ai_consent_allow"]
         XCTAssertTrue(allowButton.waitForExistence(timeout: uiTestWaitTimeout), "説明の画面が出ない")
@@ -130,33 +120,15 @@ final class AboutAndAIConsentUITests: XCTestCase {
         XCTAssertTrue(postElement(app: app, text: generatedPostText).waitForExistence(timeout: uiTestWaitTimeout), "許可したのに AI の投稿が並ばない")
     }
 
-    // MARK: - 写真
-
-    /// 写真の入口から写真を選ぶと、送る前に説明の画面が出て、送らないを選ぶと、写真を送らず候補も出ない。説明の画面を添付する。
+    /// Private Cloud Compute を使えない端末 (差し替えのモデルを渡さない) では、腸内SNS を開いても説明の画面を出さず、同梱の見本の投稿 (既定の 12 件) が並ぶ
+    /// (送らないものの許可を聞かない。issue #147)。
     @MainActor
-    func testMealPhotoConsentDeniedDoesNotSend() {
+    func testGutPostConsentIsNotAskedWithoutPrivateCloudCompute() {
         let app = launch(launchArguments: ["-uiTestServer"])
-        choosePhotoFromLibrary(app: app)
-        let denyButton = app.buttons["ai_consent_deny"]
-        XCTAssertTrue(denyButton.waitForExistence(timeout: uiTestWaitTimeout), "説明の画面が出ない")
-        XCTAssertTrue(app.staticTexts["撮った写真か選んだ写真 (サーバーには保存しません)"].exists, "送るものが出ない")
-        attachScreenshot(app: app, name: "ai-consent-meal-photo")
-        tapUntilGone(button: denyButton, failureMessage: "送らないを 3 回押しても説明の画面が閉じない")
-
-        // 3 秒: 差し替えのサーバーは端末の中ですぐに答えるため、送ってしまうならこの間に候補の画面が出る
-        XCTAssertFalse(element(app: app, identifier: "meal_photo_candidate_\(burdockID)").waitForExistence(timeout: 3), "送らないを選んだのに候補が出ている")
-        XCTAssertFalse(app.alerts["写真を読み取れませんでした"].exists, "送らないを選んだのに失敗の案内が出ている")
-        XCTAssertTrue(element(app: app, identifier: "record_add_meal").isHittable, "食材の一覧から選ぶ入口が押せない")
-    }
-
-    /// 写真の説明の画面で許可すると、写真を送り、候補の画面が出る。
-    @MainActor
-    func testMealPhotoConsentAllowedSends() {
-        let app = launch(launchArguments: ["-uiTestServer"])
-        choosePhotoFromLibrary(app: app)
-        let allowButton = app.buttons["ai_consent_allow"]
-        XCTAssertTrue(allowButton.waitForExistence(timeout: uiTestWaitTimeout), "説明の画面が出ない")
-        tapUntilGone(button: allowButton, failureMessage: "許可するを 3 回押しても説明の画面が閉じない")
-        XCTAssertTrue(element(app: app, identifier: "meal_photo_candidate_\(burdockID)").waitForExistence(timeout: uiTestWaitTimeout), "許可したのに候補が出ない")
+        openTab(app: app, title: "腸内SNS")
+        let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
+        XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "見本の投稿が並ばない")
+        XCTAssertEqual(posts.count, 12)
+        XCTAssertFalse(app.buttons["ai_consent_allow"].exists, "使えない端末で説明の画面が出ている")
     }
 }

@@ -1,7 +1,7 @@
 # 菌の投稿の 2 つの道を比べる実行
 
 同じ見本の記録 (`requests.json`) から、Private Cloud Compute (PCC) の道と Claude の道 (本番のサーバーと同じモデル・指示・答えの形) で菌の投稿を作り、
-アプリと同じ残す判定 (`Kingram/GutPost/LanguageModelGutPostSource.swift` の `allowedGutPosts`) を当てて JSON に書く (https://github.com/bannzai/kingram/issues/98 )。
+アプリと同じ残す判定 (`Kingram/GutPost/GutPostWriter.swift` の `allowedGutPosts`) を当てて JSON に書く (https://github.com/bannzai/kingram/issues/98 )。
 
 PCC は GitHub Actions の macOS の runner (仮想マシン) では動かないため、余った Mac (`bannzai-mbp-3`。macOS 27 と Xcode 27) で動かす。
 

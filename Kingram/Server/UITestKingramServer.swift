@@ -4,7 +4,7 @@
     /// UI テストがサーバーを呼ばずに画面を確かめるための `KingramServer`。DEBUG ビルドだけにある。
     /// 起動引数で答え方を決める (`makeUITestKingramServerIfRequested()`)。公開・フォロー・ブロックの状態はアプリを閉じるまでメモリに持つ。
     final class UITestKingramServer: KingramServer {
-        /// AI を使う 2 つの操作 (写真の解析・投稿の生成) の答え方
+        /// AI を使う操作 (開発者メニューで Claude の道を選んだ時の投稿の生成) の答え方
         enum AIAnswerMode {
             /// 決まった答えを返す
             case answer
@@ -17,8 +17,6 @@
         /// 通信の失敗
         struct Failure: Error {}
 
-        /// 写真の解析が返す食材 (同梱の Master.json のごぼうと納豆)
-        static let mealPhotoFoodIDs = ["food:mext-8-2023:06084", "food:mext-8-2023:04046"]
         /// 投稿の生成が返す投稿の本文
         static let generatedPostText = "AI が作った 今日の投稿"
         /// 自分の腸を公開した時のフォローの ID
@@ -56,29 +54,28 @@
             fetchMyPublicGutFailureCount = aiAnswerMode == .failing ? 1 : 0
         }
 
-        /// 答え方に従って、決まった食材・上限・失敗を返す
-        func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer {
-            switch aiAnswerMode {
-            case .answer: return .foodIDs(Self.mealPhotoFoodIDs)
-            case .limitReached: return .limitReached
-            case .failing: throw Failure()
+        #if DEVELOPER_MENU
+            /// 答え方に従って、決まった投稿 1 件・上限・失敗を返す。その日の 2 回目からは、本文の後ろに何回目かを付ける (引っ張って更新で足されたことを UI テストで見分けるため)
+            func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer {
+                switch aiAnswerMode {
+                case .answer:
+                    return .posts([
+                        GutPost(
+                            id: UUID(),
+                            author: GutPostAuthor(name: "ビフィズス菌@意識高い系", handle: "bifido", bacteriumID: nil),
+                            text: Self.generatedPostText + (previousGenerationCount == 0 ? "" : " \(previousGenerationCount + 1) 回目"),
+                            postedDateTime: Date())
+                    ])
+                case .limitReached: return .limitReached
+                case .failing: throw Failure()
+                }
             }
-        }
+        #endif
 
-        /// 答え方に従って、決まった投稿 1 件・上限・失敗を返す。その日の 2 回目からは、本文の後ろに何回目かを付ける (引っ張って更新で足されたことを UI テストで見分けるため)
-        func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer {
-            switch aiAnswerMode {
-            case .answer:
-                return .posts([
-                    GutPost(
-                        id: UUID(),
-                        author: GutPostAuthor(name: "ビフィズス菌@意識高い系", handle: "bifido", bacteriumID: nil),
-                        text: Self.generatedPostText + (previousGenerationCount == 0 ? "" : " \(previousGenerationCount + 1) 回目"),
-                        postedDateTime: Date())
-                ])
-            case .limitReached: return .limitReached
-            case .failing: throw Failure()
-            }
+        /// 受け取った投稿の数を返す。失敗する答え方の時は失敗する (UI テストは送ったかを画面で見ず、送る条件は単体テストが確かめる)
+        func submitGutPosts(posts: [GutPostDraft]) async throws -> Int {
+            if aiAnswerMode == .failing { throw Failure() }
+            return posts.count
         }
 
         /// 公開していれば自分のフォローの ID を返す。失敗させる回数が残っていれば失敗する

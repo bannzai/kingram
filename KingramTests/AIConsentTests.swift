@@ -3,7 +3,7 @@ import Testing
 
 @testable import Kingram
 
-/// 外部の AI (Anthropic の Claude) に送る前の許可 (issue #144) のテスト。許可の答えの保存と、許可の有無で送る・送らないが分かれること。
+/// 外部の AI (Apple の Private Cloud Compute) に送る前の許可 (issue #144・#147) のテスト。許可の答えの保存と、許可の有無で送る・送らないが分かれること。
 @MainActor
 struct AIConsentTests {
     /// 同梱の見本の投稿
@@ -19,17 +19,19 @@ struct AIConsentTests {
         try #require(UserDefaults(suiteName: "AIConsentTests-\(UUID().uuidString)"))
     }
 
-    /// `server` に頼み、送ってよいかを `isSendingAllowed` で読む `ServerGutPostSource`。テストごとに別のファイルに投稿を置く
-    func source(server: CountingKingramServer, isSendingAllowed: @escaping () -> Bool) -> ServerGutPostSource {
-        ServerGutPostSource(
-            server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3),
+    /// `writer` に書かせ、送ってよいかを `isSendingAllowed` で読む `DailyGutPostSource`。テストごとに別のファイルに投稿を置く
+    func source(writer: FakeGutPostWriter, isSendingAllowed: @escaping () -> Bool) throws -> DailyGutPostSource {
+        let master = try loadBundledJSON(type: Master.self, resource: "Master")
+        return DailyGutPostSource(
+            generator: PrivateCloudComputeGutPostGenerator(writer: writer, bacteria: master.bacteria, foods: master.foods, samplePosts: samplePosts), server: nil,
+            sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3),
             cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "AIConsentTests-\(UUID().uuidString).json")),
             isSendingAllowed: isSendingAllowed)
     }
 
-    /// 本文が `text` の投稿 1 件
-    func post(text: String) -> GutPost {
-        GutPost(id: UUID(), author: GutPostAuthor(name: "ビフィズス菌", handle: "bifido", bacteriumID: nil), text: text, postedDateTime: Date())
+    /// 本文が `text` の、残してよい下書き 1 件 (書き手はビフィズス菌)
+    func draft(text: String) -> GutPostDraft {
+        GutPostDraft(authorName: "ビフィズス菌@意識高い系", authorHandle: "bifido_01", authorBacteriumID: "bacterium:genus:bifidobacterium", text: text)
     }
 
     // MARK: - 答えの保存
@@ -51,11 +53,11 @@ struct AIConsentTests {
         #expect(relaunched.isAllowed(feature: .gutPost) == expectsAllowed)
     }
 
-    /// 1 つの機能に答えても、ほかの機能の答えは変わらない (送るものが違うため、機能ごとに聞く)。
-    @Test func answersAreSeparatedByFeature() throws {
-        let aiConsentStore = AIConsentStore(userDefaults: try temporaryUserDefaults())
-        aiConsentStore.record(answer: .allowed, feature: .mealPhoto)
-        #expect(aiConsentStore.isAllowed(feature: .mealPhoto))
+    /// 送り先が Anthropic の Claude だった時の許可 (キー `aiConsent.gutPost`) は、Apple の Private Cloud Compute に送る許可として読まず、聞き直す (issue #147)。
+    @Test func consentForClaudeIsNotReadAsConsentForPrivateCloudCompute() throws {
+        let userDefaults = try temporaryUserDefaults()
+        userDefaults.set(AIConsentAnswer.allowed.rawValue, forKey: "aiConsent.gutPost")
+        let aiConsentStore = AIConsentStore(userDefaults: userDefaults)
         #expect(aiConsentStore.answer(feature: .gutPost) == nil)
         #expect(!aiConsentStore.isAllowed(feature: .gutPost))
     }
@@ -83,72 +85,48 @@ struct AIConsentTests {
 
     // MARK: - 腸内SNS の投稿
 
-    /// 送ることを許可していない時は、画面を開いた時も引っ張った時もサーバーを呼ばず、同梱の見本を返す。
+    /// 送ることを許可していない時は、画面を開いた時も引っ張った時もモデルに送らず、同梱の見本を返す。
     @Test(arguments: [false, true]) func gutPostsAreNotSentWithoutConsent(isPulled: Bool) async throws {
-        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI の投稿")]))
-        let posts = try await source(server: server, isSendingAllowed: { false })
+        let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
+        let posts = try await source(writer: writer, isSendingAllowed: { false })
             .posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: isPulled)
-        #expect(server.receivedRequests.isEmpty)
+        #expect(writer.receivedArguments.isEmpty)
         #expect(!posts.isEmpty)
         #expect(Set(posts.map(\.id)).isSubset(of: Set(samplePosts.map(\.id))))
     }
 
-    /// 送ることを許可している時は、サーバーを 1 回呼び、その投稿を返す。
+    /// 送ることを許可している時は、モデルに 1 回送り、その投稿を返す。
     @Test func gutPostsAreSentWithConsent() async throws {
-        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI の投稿")]))
+        let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
-        let posts = try await source(server: server, isSendingAllowed: { true }).posts(request: request, isPulled: false)
-        #expect(server.receivedRequests == [request])
+        let posts = try await source(writer: writer, isSendingAllowed: { true }).posts(request: request, isPulled: false)
+        #expect(writer.receivedArguments.map(\.prompt) == [try gutPostPrompt(request: request, previousGenerationCount: 0)])
         #expect(posts.map(\.text) == ["AI の投稿"])
     }
 
-    /// 許可の答えは受け取るたびに読む。断っている間は呼ばず、許可した後の受け取りで初めて呼ぶ。許可を取り消した後はまた呼ばず、その日に受け取った投稿を返す。
+    /// 許可の答えは受け取るたびに読む。断っている間は送らず、許可した後の受け取りで初めて送る。許可を取り消した後はまた送らず、その日に受け取った投稿を返す。
     @Test func consentIsReadOnEachReceiving() async throws {
-        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI の投稿")]))
+        let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
         var isSendingAllowed = false
-        let gutPostSource = source(server: server, isSendingAllowed: { isSendingAllowed })
+        let gutPostSource = try source(writer: writer, isSendingAllowed: { isSendingAllowed })
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         _ = try await gutPostSource.posts(request: request, isPulled: false)
-        #expect(server.receivedRequests.isEmpty)
+        #expect(writer.receivedArguments.isEmpty)
         isSendingAllowed = true
         _ = try await gutPostSource.posts(request: request, isPulled: false)
-        #expect(server.receivedRequests.count == 1)
+        #expect(writer.receivedArguments.count == 1)
         isSendingAllowed = false
         #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI の投稿"])
-        #expect(server.receivedRequests.count == 1)
+        #expect(writer.receivedArguments.count == 1)
     }
 
-    /// 記録の後の先読み (腸内SNS の画面を開く前に画面の裏で受け取る道) も、許可していない時はサーバーを呼ばない。
-    @Test func prefetchDoesNotSendWithoutConsent() async {
-        let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI の投稿")]))
+    /// 記録の後の先読み (腸内SNS の画面を開く前に画面の裏で受け取る道) も、許可していない時はモデルに送らない。
+    @Test func prefetchDoesNotSendWithoutConsent() async throws {
+        let writer = FakeGutPostWriter(answer: [draft(text: "AI の投稿")])
         let today = dayInterval(date: .now, calendar: .current)
         await GutSNSTimeline().prefetch(
-            source: source(server: server, isSendingAllowed: { false }), request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil),
+            source: try source(writer: writer, isSendingAllowed: { false }), request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil),
             requestDay: today, delay: .zero, now: { today.start })
-        #expect(server.receivedRequests.isEmpty)
-    }
-
-    // MARK: - 写真
-
-    /// 写真を送ることを許可していない時は、サーバーを呼ばずに nil (何もしていない状態) を返す。
-    @Test func mealPhotoIsNotSentWithoutConsent() async {
-        let server = CountingKingramServer(gutPostAnswer: nil)
-        server.mealPhotoAnswer = .foodIDs(["food:mext-8-2023:06084"])
-        #expect(await mealPhotoAnalysis(server: server, jpegData: Data([0xFF, 0xD8]), isSendingAllowed: false) == nil)
-        #expect(server.receivedMealPhotoCount == 0)
-    }
-
-    /// 写真を送ることを許可している時は、サーバーを 1 回呼び、答えを候補・上限・失敗にする。
-    @Test func mealPhotoIsSentWithConsent() async {
-        for testCase: (answer: MealPhotoAnswer?, expected: MealPhotoAnalysis) in [
-            (.foodIDs(["food:mext-8-2023:06084"]), .candidates(["food:mext-8-2023:06084"])),
-            (.limitReached, .limitReached),
-            (nil, .failed),
-        ] {
-            let server = CountingKingramServer(gutPostAnswer: nil)
-            server.mealPhotoAnswer = testCase.answer
-            #expect(await mealPhotoAnalysis(server: server, jpegData: Data([0xFF, 0xD8]), isSendingAllowed: true) == testCase.expected)
-            #expect(server.receivedMealPhotoCount == 1)
-        }
+        #expect(writer.receivedArguments.isEmpty)
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 同梱の見本 (SampleGutPosts.json) から投稿を返す。サーバーの AI の投稿を受け取れない日 (上限・通信の失敗・Firebase の設定の無いビルド) に `ServerGutPostSource` が代わりに出す。
+/// 同梱の見本 (SampleGutPosts.json) から投稿を返す。モデルが投稿を作れない日 (Private Cloud Compute を使えない端末・上限・失敗) に `DailyGutPostSource` が代わりに出す。
 /// 呼ぶたびに、見本から選ぶ投稿と並びが変わる。
 struct SampleGutPostSource {
     /// 同梱の見本の全部。postedDateTime は、見本どうしの投稿の時刻の間隔を決めるためだけに使う

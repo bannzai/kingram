@@ -1,10 +1,9 @@
 import Foundation
 import Testing
-import UIKit
 
 @testable import Kingram
 
-/// 投稿の生成と写真の解析の答えを決めておき、呼ばれた回数と依頼を数える `KingramServer`。投稿の生成・写真の解析・知らせ以外の操作は使わない。
+/// 投稿の生成と自分の腸の公開の状態の答えを決めておき、投稿の生成の依頼と送られた公開の投稿を覚える `KingramServer`。投稿の生成・公開の状態の読み出し・公開の投稿の送信以外の操作は使わない。
 final class CountingKingramServer: KingramServer {
     /// 投稿の生成の答え。nil の時は通信に失敗する
     var gutPostAnswer: GutPostAnswer?
@@ -33,19 +32,22 @@ final class CountingKingramServer: KingramServer {
         return gutPostAnswer
     }
 
-    /// 写真の解析の答え。nil の時は通信に失敗する (写真を使わないテストでは呼ばれないため、答えを決めずに作れるよう nil から始める)
-    var mealPhotoAnswer: MealPhotoAnswer?
-    /// 写真の解析が呼ばれた回数
-    private(set) var receivedMealPhotoCount = 0
+    /// 自分の腸の公開の状態の答え。nil の時は通信に失敗する (公開の投稿を送らないテストでは呼ばれても送らないだけのため、nil から始める)
+    var myPublicGut: MyPublicGut?
+    /// 公開の投稿として送られた投稿 (送られた回ごと、送られた順)
+    private(set) var submittedPosts: [[GutPostDraft]] = []
 
-    /// 呼ばれた回数を数えてから、決めておいた答えを返すか失敗する
-    func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer {
-        receivedMealPhotoCount += 1
-        guard let mealPhotoAnswer else { throw Failure() }
-        return mealPhotoAnswer
+    /// 決めておいた公開の状態を返すか失敗する
+    func fetchMyPublicGut() async throws -> MyPublicGut {
+        guard let myPublicGut else { throw Failure() }
+        return myPublicGut
     }
-    /// 使わない
-    func fetchMyPublicGut() async throws -> MyPublicGut { throw Failure() }
+
+    /// 送られた投稿を覚えて、その数を返す
+    func submitGutPosts(posts: [GutPostDraft]) async throws -> Int {
+        submittedPosts.append(posts)
+        return posts.count
+    }
     /// 使わない
     func publishGut() async throws -> MyPublicGut { throw Failure() }
     /// 使わない
@@ -89,7 +91,7 @@ final class GatedFollowingFeedServer: KingramServer {
     /// 使わない
     func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer { throw Failure() }
     /// 使わない
-    func analyzeMealPhoto(jpegData: Data) async throws -> MealPhotoAnswer { throw Failure() }
+    func submitGutPosts(posts: [GutPostDraft]) async throws -> Int { throw Failure() }
     /// 使わない
     func fetchMyPublicGut() async throws -> MyPublicGut { throw Failure() }
     /// 使わない
@@ -112,7 +114,8 @@ final class GatedFollowingFeedServer: KingramServer {
     func deleteMyData() async throws { throw Failure() }
 }
 
-/// サーバーを使う機能 (AI の投稿・写真・招待のリンク・メンテナンス中・お通じの知らせ) の、端末の側の計算のテスト。
+/// サーバーを使う機能 (開発者メニューで選ぶ Claude の道の投稿・招待のリンク・メンテナンス中・お通じの知らせ) の、端末の側の計算のテスト。
+/// 投稿の受け取りのテストは、その日の投稿への足し方・上限・日の変わり目を、サーバーに作ってもらう道 (`ServerGutPostGenerator`) で確かめる (Private Cloud Compute の道と同じ `DailyGutPostSource` を通るため)。
 @MainActor
 struct ServerFeatureTests {
     /// 同梱のデータ
@@ -152,10 +155,10 @@ struct ServerFeatureTests {
         GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "ServerFeatureTests-\(UUID().uuidString).json"))
     }
 
-    /// `server` に頼む `ServerGutPostSource`。今の時刻は今日の正午
-    func source(server: CountingKingramServer?, cache: GutPostCache) -> ServerGutPostSource {
-        ServerGutPostSource(
-            server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true },
+    /// `server` に作ってもらう `DailyGutPostSource`。今の時刻は今日の正午
+    func source(server: CountingKingramServer?, cache: GutPostCache) -> DailyGutPostSource {
+        DailyGutPostSource(
+            generator: server.map { ServerGutPostGenerator(server: $0) }, server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true },
             now: { [startOfToday] in startOfToday.addingTimeInterval(12 * 60 * 60) })
     }
 
@@ -334,8 +337,8 @@ struct ServerFeatureTests {
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "前の日")]))
         // 前の日の正午から今日の正午へ進める (端末の時間帯が UTC から 12 時間以内なら、どちらも 1 日の中ほどになるため)
         var now = startOfToday.addingTimeInterval(-12 * 60 * 60)
-        let gutPostSource = ServerGutPostSource(
-            server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), isSendingAllowed: { true }, now: { now })
+        let gutPostSource = DailyGutPostSource(
+            generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: temporaryCache(), isSendingAllowed: { true }, now: { now })
         _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false)
         server.gutPostAnswer = nil
         server.onGenerate = { [startOfToday] in now = startOfToday.addingTimeInterval(12 * 60 * 60) }
@@ -353,8 +356,8 @@ struct ServerFeatureTests {
         server.onGenerate = { [startOfToday] in now = startOfToday.addingTimeInterval(12 * 60 * 60) }
         #expect(
             Set(
-                try await ServerGutPostSource(
-                    server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true }, now: { now }
+                try await DailyGutPostSource(
+                    generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: samplePosts, postsPerOpen: 3), cache: cache, isSendingAllowed: { true }, now: { now }
                 ).posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: false).map(\.id)
             ).isSubset(of: Set(samplePosts.map(\.id))))
         #expect(cache.read() == nil)
@@ -416,7 +419,7 @@ struct ServerFeatureTests {
     }
 
     /// 記録を変えずに引っ張って更新すると、サーバーを呼び、前の投稿を残したまま新しい投稿を上に足す。サーバーにはその日に既に受け取った回数を伝える。
-    /// 足した投稿は、画面を開き直しても (別の `ServerGutPostSource` でも) サーバーを呼ばずに出る。
+    /// 足した投稿は、画面を開き直しても (別の `DailyGutPostSource` でも) サーバーを呼ばずに出る。
     @Test func pullingAddsPostsAndKeepsThemAfterReopening() async throws {
         let cache = temporaryCache()
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
@@ -444,59 +447,59 @@ struct ServerFeatureTests {
         }
     }
 
-    /// 1 分の間に引っ張って更新できるのは 6 回まで。7 回目はサーバーを呼ばず、投稿は増えも減りもせず、失敗にもならない。最初の回から 60 秒たつと、また足せる。
-    @Test func pullingMoreThanSixTimesInOneMinuteDoesNotCallServer() async throws {
+    /// 1 分の間に引っ張って更新できるのは 10 回まで (owner の決定。issue #147)。11 回目はサーバーを呼ばず、投稿は増えも減りもせず、失敗にもならない。最初の回から 60 秒たつと、また足せる。
+    @Test func pullingMoreThanTenTimesInOneMinuteDoesNotCallServer() async throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 0")]))
         var gutPostSource = source(server: server, cache: temporaryCache())
         _ = try await gutPostSource.posts(request: request, isPulled: false)
         let firstPulledDateTime = startOfToday.addingTimeInterval(12 * 60 * 60)
-        for number in 1...6 {
+        for number in 1...10 {
             gutPostSource.now = { firstPulledDateTime.addingTimeInterval(TimeInterval(number - 1)) }
             server.gutPostAnswer = .posts([post(text: "AI \(number)")])
             #expect(try await gutPostSource.posts(request: request, isPulled: true).count == number + 1)
         }
-        server.gutPostAnswer = .posts([post(text: "AI 7")])
-        let sixPulledTexts = ["AI 6", "AI 5", "AI 4", "AI 3", "AI 2", "AI 1", "AI 0"]
+        server.gutPostAnswer = .posts([post(text: "AI 11")])
+        let tenPulledTexts = (0...10).reversed().map { "AI \($0)" }
         // 断った回は数えないため、59.9 秒に断られた直後の 60 秒には始められる
-        for seconds in [6, 59.9] {
+        for seconds in [10, 59.9] {
             gutPostSource.now = { firstPulledDateTime.addingTimeInterval(seconds) }
-            #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == sixPulledTexts)
+            #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == tenPulledTexts)
         }
-        #expect(server.receivedRequests.count == 7)
+        #expect(server.receivedRequests.count == 11)
         gutPostSource.now = { firstPulledDateTime.addingTimeInterval(60) }
-        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 7"] + sixPulledTexts)
-        #expect(server.receivedRequests.count == 8)
+        #expect(try await gutPostSource.posts(request: request, isPulled: true).map(\.text) == ["AI 11"] + tenPulledTexts)
+        #expect(server.receivedRequests.count == 12)
     }
 
     /// 引きすぎてサーバーを呼ばない間も、記録が変わってから画面を開いた時はサーバーを呼ぶ。引きすぎた回の依頼は、受け取ったものとして覚えない。
     @Test func openingWithChangedRequestCallsServerWhilePullIsLimited() async throws {
         let server = CountingKingramServer(gutPostAnswer: .posts([post(text: "AI 1")]))
         let gutPostSource = source(server: server, cache: temporaryCache())
-        for _ in 1...6 {
+        for _ in 1...10 {
             _ = try await gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: true)
         }
         server.gutPostAnswer = .posts([post(text: "AI 2")])
         let changedRequest = GutPostRequest(meals: [], walkMinutes: 20, stool: nil)
         #expect(try await gutPostSource.posts(request: changedRequest, isPulled: true).map(\.text) == ["AI 1"])
         #expect(try await gutPostSource.posts(request: changedRequest, isPulled: false).map(\.text) == ["AI 2", "AI 1"])
-        #expect(server.receivedRequests.count == 7)
+        #expect(server.receivedRequests.count == 11)
     }
 
     /// その日の投稿をまだ受け取れていない時に引きすぎると、サーバーを呼ばずに同梱の見本を出す。
     @Test func pullingTooOftenWithoutReceivedPostsShowsSamples() async throws {
         let server = CountingKingramServer(gutPostAnswer: nil)
         let gutPostSource = source(server: server, cache: temporaryCache())
-        for _ in 1...7 {
+        for _ in 1...11 {
             #expect(try await !gutPostSource.posts(request: GutPostRequest(meals: [], walkMinutes: 10, stool: nil), isPulled: true).isEmpty)
         }
-        #expect(server.receivedRequests.count == 6)
+        #expect(server.receivedRequests.count == 10)
     }
 
     /// 端末の時計が戻された時は、戻す前に引いた回を数えず、サーバーを呼べる。
     @Test func pullsRecordedAfterCurrentTimeAreNotCounted() {
         let cache = temporaryCache()
-        for _ in 1...6 {
+        for _ in 1...10 {
             #expect(cache.reservePull(dateTime: startOfToday.addingTimeInterval(60 * 60)))
         }
         #expect(!cache.reservePull(dateTime: startOfToday.addingTimeInterval(60 * 60)))
@@ -560,25 +563,6 @@ struct ServerFeatureTests {
             #expect(posts.count == 3)
             #expect(Set(posts.map(\.id)).isSubset(of: sampleIDs))
         }
-    }
-
-    // MARK: - 写真
-
-    /// `width` × `height` px の写真を `mealPhotoJPEGData(image:)` で縮めた JPEG の大きさ (px) を返す。JPEG にできない時は失敗にする
-    func shrunkPixelSize(width: CGFloat, height: CGFloat) throws -> CGSize {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let data = try #require(mealPhotoJPEGData(image: UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { _ in }))
-        let image = try #require(UIImage(data: data))
-        return CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
-    }
-
-    /// 大きい写真は長辺 1092px に縮め、長辺 1092px ちょうどと小さい写真は大きさを変えない。1093px は 1092px に縮める。
-    @Test func mealPhotoIsShrunkToTheLongEdge() throws {
-        #expect(try shrunkPixelSize(width: 4000, height: 3000) == CGSize(width: 1092, height: 819))
-        #expect(try shrunkPixelSize(width: 1092, height: 500) == CGSize(width: 1092, height: 500))
-        #expect(try shrunkPixelSize(width: 500, height: 1093).height == 1092)
-        #expect(try shrunkPixelSize(width: 600, height: 400) == CGSize(width: 600, height: 400))
     }
 
     // MARK: - 匿名ログイン
@@ -937,18 +921,6 @@ struct ServerFeatureTests {
         #expect(secondCount > 0)
         #expect(secondCount == dayTotal - departedBacteriaCount(meals: meals, stools: [firstStool], interval: todayInterval, master: master, tuning: tuning))
         #expect(secondCount < dayTotal)
-    }
-
-    // MARK: - 写真の候補の記録のボタン
-
-    /// 残した候補が 1 つ以上あり、どの量も空か読める数の時だけ記録できる。読めない量・範囲の外の量が 1 つでもあれば記録できない。
-    @Test func mealPhotoCandidatesRecordableOnlyWithValidGrams() throws {
-        let foods = Array(master.foods.prefix(2))
-        #expect(isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [:]))
-        #expect(isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [foods[0].id: "50", foods[1].id: " "]))
-        #expect(!isMealPhotoCandidatesRecordable(keptFoods: [], gramsInputs: [:]))
-        #expect(!isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [foods[1].id: "たくさん"]))
-        #expect(!isMealPhotoCandidatesRecordable(keptFoods: foods, gramsInputs: [foods[0].id: "0"]))
     }
 }
 
