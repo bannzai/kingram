@@ -1,11 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
 
-import { type DocumentSnapshot, type Firestore, Timestamp } from "firebase-admin/firestore";
+import { type DocumentSnapshot, type Firestore, Timestamp, type Transaction } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
-import { deleteUserKeepingDailyAICall } from "./ai_call_limit";
-import { containsForbiddenGutPostWord, type GeneratedGutPost } from "./gut_posts";
-import type { Food } from "./master";
+import { deleteUserKeepingDailyAICall, jstDateString, USER_DAILY_AI_CALL_LIMIT } from "./ai_call_limit";
+import { containsForbiddenGutPostWord, type GeneratedGutPost, keepAllowedGutPosts, MAX_GENERATED_GUT_POSTS } from "./gut_posts";
+import type { Food, Master } from "./master";
 
 // 腸の公開・フォロー・お通じの知らせ・通報・ブロック・データの削除 (issue #30)。保存する形は owner が承認した型 (issue #30 の本文) のとおり。
 // アプリは Firestore を直接読み書きせず、ここの関数を callable で呼ぶ (index.ts)。アプリにはフォローの ID (followCode) だけを見せ、uid は見せない。
@@ -34,8 +34,17 @@ const FOLLOW_CODE_PATTERN = /^[A-Z0-9]{4,12}$/;
  */
 export const MAX_FOLLOW_CODES_PER_PUBLICATION = 10;
 
-/** フォロー中のタイムラインに、フォローした人 1 人あたり読む投稿の数の上限。30: 1 日に作る投稿 (多くて 8 件) の数日分 */
-const FOLLOWING_POSTS_PER_GUT = 30;
+/**
+ * フォロー中のタイムラインに、フォローした人 1 人あたり読む投稿の数の上限。30: 1 日に作る投稿 (多くて 8 件) の数日分。
+ * 端末が作った投稿を受け取る時 (`submitGutPosts`) は、公開の投稿として残す数の上限にも使う (これより古い投稿はフォロー中に出ないため)
+ */
+export const FOLLOWING_POSTS_PER_GUT = 30;
+
+/**
+ * 端末が作った投稿を受け取る数 (`submitGutPosts`) の、1 人 1 日 (日本時間) の上限。
+ * Claude の道で 1 人が 1 日に作れた投稿の数 (呼び出しの上限 10 回 × 1 回の投稿の上限 8 件 = 80 件) と同じにし、公開の投稿の量を前より増やさないため (issue #147)
+ */
+export const DAILY_SUBMITTED_GUT_POST_LIMIT = USER_DAILY_AI_CALL_LIMIT * MAX_GENERATED_GUT_POSTS;
 
 /** フォロー中のタイムラインに返す投稿の数の上限。100: 1 回の画面に並べて読み切れる量 */
 const FOLLOWING_FEED_LIMIT = 100;
@@ -268,18 +277,102 @@ export async function savePublishedGutPosts({
       return;
     }
     for (const post of posts) {
-      transaction.set(publicGutReference.collection("posts").doc(post.id), {
-        id: post.id,
-        followCode: publicGut.get("followCode") as string,
-        // publicationID を足す前の公開は null (belongsToPublication はフォローの ID で比べる)
-        publicationID: (publicGut.get("publicationID") as string | undefined) ?? null,
-        authorName: post.authorName,
-        authorBacteriumID: post.authorBacteriumID,
-        text: post.text,
-        postedDateTime: Timestamp.fromDate(new Date(post.postedDateTime)),
-      });
+      setPublicGutPost({ transaction, publicGut, post });
     }
   });
+}
+
+/** `publicGut` (読んだ `PublicGut`) の公開の投稿として `post` を書く。書くのは `transaction` の中 */
+function setPublicGutPost({ transaction, publicGut, post }: { transaction: Transaction; publicGut: DocumentSnapshot; post: GeneratedGutPost }): void {
+  transaction.set(publicGut.ref.collection("posts").doc(post.id), {
+    id: post.id,
+    followCode: publicGut.get("followCode") as string,
+    // publicationID を足す前の公開は null (belongsToPublication はフォローの ID で比べる)
+    publicationID: (publicGut.get("publicationID") as string | undefined) ?? null,
+    authorName: post.authorName,
+    authorBacteriumID: post.authorBacteriumID,
+    text: post.text,
+    postedDateTime: Timestamp.fromDate(new Date(post.postedDateTime)),
+  });
+}
+
+/**
+ * その日 (日本時間) に端末から受け取って保存した投稿の数 (`users/{uid}` の `dailySubmittedGutPosts`)。
+ * `publicGuts/{uid}` ではなく `users/{uid}` に置く: 公開をやめると `publicGuts/{uid}` を消すため、公開し直すだけで数が 0 に戻らないようにする
+ */
+interface DailySubmittedGutPosts {
+  /** 数えている日 (日本時間の `YYYY-MM-DD`) */
+  date: string;
+  /** その日に保存した数 */
+  count: number;
+}
+
+/** 端末が作った投稿を受け取った結果 (callable `submitGutPosts` の答え)。 */
+export interface SubmittedGutPostsResult {
+  /** 公開の投稿に保存した数。公開していない・1 日の上限に達した・どの投稿も検査を通らなかった時は 0 */
+  savedCount: number;
+}
+
+/**
+ * 腸を公開している人の端末が Private Cloud Compute で作った投稿 (data の `posts`) を受け取り、公開の投稿 (`PublicGutPost`) に保存する (issue #147)。
+ * Claude の答えと同じ検査 (`keepAllowedGutPosts`) を通った投稿だけを、1 回に `MAX_GENERATED_GUT_POSTS` 件まで、`now` から 1 分ずつ前の日時で保存する。
+ * 保存しない時: 公開していない、その日 (日本時間) に保存した数が `DAILY_SUBMITTED_GUT_POST_LIMIT` に達した (上限までの分だけ保存する)。
+ * 公開しているかの確かめ・その日の数の読み書き・保存を 1 つの transaction で行う (`unpublishGut` の説明)。`users/{uid}` が無ければ作る (createdDateTime を入れる)。
+ * 保存した後、新しい順で `FOLLOWING_POSTS_PER_GUT` 件より古い公開の投稿を消す (通報された投稿の本文は `Report` に写してあるため、消しても読める)。
+ * 冪等ではない: 同じ投稿を 2 回送ると、別の ID で 2 回保存し、2 回数える
+ */
+export async function submitGutPosts({
+  firestore,
+  uid,
+  data,
+  master,
+  now,
+}: {
+  firestore: Firestore;
+  uid: string;
+  data: unknown;
+  master: Master;
+  now: Date;
+}): Promise<SubmittedGutPostsResult> {
+  const posts = keepAllowedGutPosts({ answer: data, bacteria: master.bacteria, foods: master.foods, now });
+  if (posts.length === 0) {
+    return { savedCount: 0 };
+  }
+  const date = jstDateString(now);
+  const publicGutReference = firestore.collection("publicGuts").doc(uid);
+  const userReference = firestore.collection("users").doc(uid);
+  const savedCount = await firestore.runTransaction(async (transaction) => {
+    const [publicGut, user] = await transaction.getAll(publicGutReference, userReference);
+    if (!publicGut.exists) {
+      return 0;
+    }
+    const submitted = user.get("dailySubmittedGutPosts") as DailySubmittedGutPosts | undefined;
+    const submittedCount = submitted?.date === date ? submitted.count : 0;
+    const savingPosts = posts.slice(0, Math.max(0, DAILY_SUBMITTED_GUT_POST_LIMIT - submittedCount));
+    for (const post of savingPosts) {
+      setPublicGutPost({ transaction, publicGut, post });
+    }
+    if (savingPosts.length > 0) {
+      transaction.set(
+        userReference,
+        {
+          id: uid,
+          dailySubmittedGutPosts: { date, count: submittedCount + savingPosts.length } satisfies DailySubmittedGutPosts,
+          ...(user.exists ? {} : { createdDateTime: Timestamp.fromDate(now) }),
+        },
+        { merge: true },
+      );
+    }
+    return savingPosts.length;
+  });
+  if (savedCount > 0) {
+    const batch = firestore.batch();
+    for (const document of (await publicGutReference.collection("posts").orderBy("postedDateTime", "desc").offset(FOLLOWING_POSTS_PER_GUT).get()).docs) {
+      batch.delete(document.ref);
+    }
+    await batch.commit();
+  }
+  return { savedCount };
 }
 
 /**
@@ -387,18 +480,24 @@ export async function blockGut({ firestore, uid, data, now }: { firestore: Fires
   });
 }
 
-/** フォローの ID の人か、その人の投稿を通報する (`Report` を 1 件足す)。投稿の ID は、その人の公開の投稿にある時だけ受け付ける */
+/**
+ * フォローの ID の人か、その人の投稿を通報する (`Report` を 1 件足す)。投稿の ID は、その人の公開の投稿にある時だけ受け付ける。
+ * 投稿を通報した時は、その時の本文を `reportedPostText` に写す (公開の投稿は古いものから消すため。`submitGutPosts`)
+ */
 export async function reportGut({ firestore, uid, data, now }: { firestore: Firestore; uid: string; data: unknown; now: Date }): Promise<void> {
   const request = (data ?? {}) as { followCode?: unknown; postID?: unknown };
   const reportedUID = (await requirePublicGut({ firestore, followCode: normalizeFollowCode(request.followCode) })).id;
   const postID = request.postID ?? null;
+  let reportedPostText: string | null = null;
   if (postID !== null) {
     if (typeof postID !== "string" || postID.length === 0 || postID.includes("/")) {
       throw new HttpsError("invalid-argument", "postID must be null or a post ID");
     }
-    if (!(await firestore.collection("publicGuts").doc(reportedUID).collection("posts").doc(postID).get()).exists) {
+    const post = await firestore.collection("publicGuts").doc(reportedUID).collection("posts").doc(postID).get();
+    if (!post.exists) {
       throw new HttpsError("not-found", "No post has this ID");
     }
+    reportedPostText = post.get("text") as string;
   }
   const reference = firestore.collection("reports").doc();
   await reference.set({
@@ -406,6 +505,7 @@ export async function reportGut({ firestore, uid, data, now }: { firestore: Fire
     reporterUID: uid,
     reportedUID,
     reportedPostID: postID,
+    reportedPostText,
     reportedDateTime: Timestamp.fromDate(now),
   });
 }
