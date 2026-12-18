@@ -201,7 +201,7 @@ private func makeUITestGutPostSourceIfRequested() -> (any GutPostSource)? {
 
 /// UI テストが起動引数で頼んだ時だけ、サーバーを呼ばない `KingramServer` を作る。頼んでいない時は nil。
 /// `-uiTestServer` は決まった答えを返し、`-uiTestServerLimitReached` は AI の操作に上限に達した答えを返し、`-uiTestServerFailing` は AI の操作で通信に失敗する。
-/// 腸内SNS の画面が最初に開かれる前と写真の解析の前にサーバーを決める必要があり、開発者メニューでは最初の呼び出しを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
+/// 腸内SNS の画面が最初に開かれる前にサーバーを決める必要があり、開発者メニューでは最初の呼び出しを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
 private func makeUITestKingramServerIfRequested() -> (any KingramServer)? {
     #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted。`documents/adr/0002-on-device-only-infrastructure.md` を置き換える。
+Accepted。`documents/adr/0002-on-device-only-infrastructure.md` を置き換える。 AI・サーバーへ送る情報・写真の解析・腸を公開した人の投稿の作り方は `documents/adr/0004-private-cloud-compute-for-app-store-build.md` が置き換えた (2026-12-18)。
 
 ## Context
 
