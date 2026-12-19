@@ -152,7 +152,8 @@ struct GutSNSScreen: View {
                 GutSharingSheet(server: server) {
                     if isSharingSheetPresented {
                         isSharingChangedInSheet = true
-                    } else {
+                    } else if !isSharingChangedInSheet {
+                        // 印が立っている時は、閉じる動きの途中で、閉じた時の処理がこれから読み直す
                         Task { await reloadFollowing() }
                     }
                 }
