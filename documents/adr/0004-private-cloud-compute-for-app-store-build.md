@@ -30,3 +30,7 @@ Accepted。`documents/adr/0003-firebase-server-for-ai.md` のうち、AI・サ�
 - 腸を公開している人の投稿は、アプリを書き換えれば検査を通る範囲で好きな文を送れる。通報とブロックは残し、通報が付いたことを知らせる仕組みは足さない (owner の答え)
 - プライバシーポリシー・利用規約・ストアの説明文・App Store のプライバシーの申告から、Claude・Anthropic・写真の記述を消し、Private Cloud Compute に送る情報を書く
 - 送り先が変わったため、外部の AI に送る前の許可は Claude への許可を使わずに聞き直す (`Kingram/Privacy/AIConsent.swift`)
+
+### うんちの形を知らせる設定 (2026-12-19 に追記)
+
+上の表の「お通じの形と実感はどちらにも送らない」のうち、自分のサーバーへのうんちの形は、腸を公開した人が「うんちの形も知らせる」を入れた時だけ送るように変えた (`documents/adr/0003-firebase-server-for-ai.md` の 2026-12-19 の追記)。Private Cloud Compute へは今までどおり形を送らない

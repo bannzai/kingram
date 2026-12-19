@@ -38,4 +38,4 @@
 
 ## 構成
 
-iOS アプリ (SwiftUI・SwiftData) で、App Store で配る。記録は端末内の SwiftData に置き、腸の公開とフォローに Firebase のサーバー (Functions と Firestore、匿名ログイン) を使う (`documents/adr/0003-firebase-server-for-ai.md`)。腸内SNS の投稿は、端末から Apple の Private Cloud Compute に食べたもの (食材の名前と量)・歩いた分数・うんちがあったことと旅立った菌の数を送って作り、App Store で配るビルドは Claude を呼ばない (`documents/adr/0004-private-cloud-compute-for-app-store-build.md`)。うんちの形と実感はどこにも送らない。課金・計測の SDK は持たない。
+iOS アプリ (SwiftUI・SwiftData) で、App Store で配る。記録は端末内の SwiftData に置き、腸の公開とフォローに Firebase のサーバー (Functions と Firestore、匿名ログイン) を使う (`documents/adr/0003-firebase-server-for-ai.md`)。腸内SNS の投稿は、端末から Apple の Private Cloud Compute に食べたもの (食材の名前と量)・歩いた分数・うんちがあったことと旅立った菌の数を送って作り、App Store で配るビルドは Claude を呼ばない (`documents/adr/0004-private-cloud-compute-for-app-store-build.md`)。実感はどこにも送らない。うんちの形は Private Cloud Compute に送らず、腸を公開した人が「うんちの形も知らせる」を入れた時だけ、うんちの知らせとして自分のサーバーへ送る (2026-12-19 の owner の決定。issue #154)。課金・計測の SDK は持たない。
