@@ -52,6 +52,10 @@ printf '%s\n' "Test Case '-[KingramUITests.AppStoreScreenshotTests testCaptureAp
 printf '%s\n' "$unwrap" "** TEST FAILED **" > "$work/unwrap.log"
 printf '%s\n' "$launch_timeout" "$assertion" "** TEST FAILED **" > "$work/both.log"
 printf '%s\n' "error: Build input file cannot be found" "** BUILD FAILED **" > "$work/build-failed.log"
+printf '%s\n' "/Users/runner/work/kingram/kingram/Kingram/App/KingramApp.swift:12:5: error: cannot find 'foo' in scope" "** TEST BUILD FAILED **" > "$work/compile-error.log"
+printf '%s\n' "/Users/runner/work/kingram/kingram/KingramUITests/AppStoreScreenshotTests.swift:21: error: -[KingramUITests.AppStoreScreenshotTests testCaptureAppStoreScreenshots] : Failed to launch <XCUIApplicationImpl: 0x107a4abc0 app.bannzai.kingram> via Xcode: The application crashed during launch." "** TEST FAILED **" > "$work/launch-crash.log"
+printf '%s\n' "xcodebuild: error: Unable to find a device matching the provided destination specifier:" > "$work/destination.log"
+printf '%s\n' "Testing failed:" "	KingramUITests-Runner (62360) encountered an error (Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. (Underlying Error: The bundle \"KingramUITests\" couldn't be loaded.))" "** TEST FAILED **" > "$work/bundle-load.log"
 printf '%s\n' "Test Case '-[KingramUITests.AppStoreScreenshotTests testCaptureAppStoreScreenshots]' passed (75.288 seconds)." "** TEST SUCCEEDED **" > "$work/succeeded.log"
 : > "$work/empty.log"
 
@@ -61,6 +65,10 @@ assert_class "画面の中身を待つ確かめが落ちた出力をテストの
 assert_class "XCTUnwrap が落ちた出力をテストの側とする" "$work/unwrap.log" test
 assert_class "起動の待ちの切れとテストの失敗が両方ある出力をテストの側とする (runner の側として再実行で流さない)" "$work/both.log" test
 assert_class "ビルドの失敗をどちらの印も無いものとする" "$work/build-failed.log" unknown
+assert_class "アプリが起動中に落ちた出力を、起動の待ちの切れと似ていてもテストの側とする" "$work/launch-crash.log" test
+assert_class "コンパイルの失敗をどちらの印も無いものとする" "$work/compile-error.log" unknown
+assert_class "xcodebuild の宛先の誤りをどちらの印も無いものとする" "$work/destination.log" unknown
+assert_class "テストの bundle が読めずに準備中に落ちた出力を runner の側としない" "$work/bundle-load.log" unknown
 assert_class "成功した出力をどちらの印も無いものとする" "$work/succeeded.log" unknown
 assert_class "空の出力をどちらの印も無いものとする" "$work/empty.log" unknown
 assert_exit "ファイルが無い時を引数の誤りとして止める" 2 bash "$script" "$work/missing.log"

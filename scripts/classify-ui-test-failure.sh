@@ -5,14 +5,16 @@
 # runner の側とみなすのは、テストの中身に入る前に XCTest の決まった待ち時間が切れた、次の 2 つの出力だけ
 # (どちらも https://github.com/bannzai/kingram/actions/runs/50408514175 で実際に出た文言):
 # - "Timed out while launching application via Xcode": アプリの起動を Xcode に頼んだ待ち (60 秒) が切れた
-# - "operation never finished bootstrapping": テストランナーが準備中に落ちた (Accessibility を読み込む待ち (70 秒) が切れて止められた時にも出る)
-# テストの失敗 (": error: " の行) に、この 2 つ以外のものが 1 つでもあれば、テストの側とみなす。
+# - "operation never finished bootstrapping" と "handleStalledWait" が同じ行にある: テストランナーが準備中に XCTest の待ち
+#   (Accessibility の読み込みの 70 秒) が切れて止められた。準備中に落ちた理由がほかの時 (テストの bundle が読めない等) は当てない
+# テストの失敗 (XCTest が出す "<ファイル>.swift:<行>: error: -[<クラス> <テスト>]" の行) に、起動の待ちの切れ以外のものが
+# 1 つでもあれば、テストの側とみなす。コンパイルの失敗 ("<ファイル>.swift:<行>:<列>: error:") と xcodebuild の設定の誤りは、どちらでもない。
 #
 # Usage: bash scripts/classify-ui-test-failure.sh <xcodebuild の出力を保存したファイル>
 # 出力 (標準出力に 1 語):
 #   runner  = runner の側の待ちだけで落ちた
 #   test    = テストの側の失敗がある
-#   unknown = どちらの印も無い (ビルドの失敗など)
+#   unknown = どちらの印も無い (ビルドの失敗・xcodebuild の設定の誤りなど)
 # exit code: 0 = 見分けた (unknown を含む) / 2 = 引数の誤り・ファイルが無い
 # 冪等性: 何も書かない。
 set -u
@@ -22,11 +24,11 @@ if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
   exit 2
 fi
 
-runner_pattern='Timed out while launching application via Xcode|operation never finished bootstrapping'
+launch_timeout='Timed out while launching application via Xcode'
 
-if grep -E ': error: ' "$1" | grep -qvE "$runner_pattern"; then
+if grep -E '\.swift:[0-9]+: error: -\[' "$1" | grep -qv "$launch_timeout"; then
   echo test
-elif grep -qE "$runner_pattern" "$1"; then
+elif grep -q "$launch_timeout" "$1" || grep 'operation never finished bootstrapping' "$1" | grep -q 'handleStalledWait'; then
   echo runner
 else
   echo unknown
