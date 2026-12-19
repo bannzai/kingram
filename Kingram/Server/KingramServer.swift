@@ -199,7 +199,8 @@ enum KingramServerError: Error, Equatable {
     /// 選んだフォローの ID をほかの人が使っている (`already-exists`)
     case alreadyExists
     /// 上限に達した (`resource-exhausted`)。ID を変える操作では 1 回の公開で持てるフォローの ID の数を使い切った、
-    /// フォローする操作ではフォローできる人の数の上限 (`functions/src/public_gut.ts` の MAX_FOLLOWINGS) までもうフォローしている (issue #154)
+    /// フォローする操作ではフォローできる人の数の上限 (`functions/src/public_gut.ts` の MAX_FOLLOWINGS) までもうフォローしている、
+    /// 通報する操作ではその日 (日本時間) の通報の数の上限 (`functions/src/public_gut.ts` の DAILY_REPORT_LIMIT) に達した (issue #154)
     case resourceExhausted
 }
 

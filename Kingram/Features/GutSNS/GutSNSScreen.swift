@@ -162,7 +162,12 @@ struct GutSNSScreen: View {
         .confirmationDialog("この投稿", isPresented: actionTargetBinding, titleVisibility: .visible, presenting: actionTargetPost) { post in
             Button("通報する", role: .destructive) {
                 runAction { server in
-                    try await server.reportGut(followCode: post.followCode, postID: post.id)
+                    // 1 日の上限 (通報の 20 件) は押し直しても通らないため分けて出す
+                    do {
+                        try await server.reportGut(followCode: post.followCode, postID: post.id)
+                    } catch KingramServerError.resourceExhausted {
+                        return "今日はこれ以上通報できません 明日またお試しください"
+                    }
                     return "通報しました"
                 }
             }
@@ -222,14 +227,8 @@ struct GutSNSScreen: View {
     private func runAction(operation: @escaping (any KingramServer) async throws -> String) {
         guard let server else { return }
         Task {
-            // 1 日の上限 (通報の 20 件) は押し直しても通らないため分けて出す。ほかの失敗 (通信・サーバーの断り) は利用者が直せないため同じ 1 行にする
-            do {
-                actionResultMessage = try await operation(server)
-            } catch KingramServerError.resourceExhausted {
-                actionResultMessage = "今日はこれ以上通報できません 明日またお試しください"
-            } catch {
-                actionResultMessage = "通信できませんでした もう一度お試しください"
-            }
+            // 失敗の理由 (通信・サーバーの断り) を利用者が直せないため、どの失敗も同じ 1 行にする
+            actionResultMessage = (try? await operation(server)) ?? "通信できませんでした もう一度お試しください"
             await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
         }
     }
