@@ -1,5 +1,5 @@
-# 引数なしの make は、人が手元の iOS Simulator で触るための入口 (検査・テストは CI が行う)。
-# agent はこの Makefile のビルド・起動の target を手元で実行せず、AGENTS.md「検証方法」の外部マシンで確かめる。
+# 引数なしの make は、人が手元の iOS Simulator で触るための入口。
+# ビルド・テストをどのマシンで動かすかは、このリポジトリでは決めず、ユーザー設定に従う (AGENTS.md「検証方法」)。
 .DEFAULT_GOAL := ios
 
 XCODEPROJ := Kingram.xcodeproj
