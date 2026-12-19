@@ -6,8 +6,11 @@ import { GLOBAL_DAILY_AI_CALL_LIMIT, USER_DAILY_AI_CALL_LIMIT, reserveAICall } f
 import { generateGutPosts } from "../../src/gut_posts";
 import { MAX_GENERATED_GUT_POSTS } from "../../src/gut_posts";
 import {
+  DAILY_REPORT_LIMIT,
+  DAILY_STOOL_NOTICE_LIMIT,
   DAILY_SUBMITTED_GUT_POST_LIMIT,
   FOLLOWING_POSTS_PER_GUT,
+  FOLLOWING_STOOL_NOTICES_PER_GUT,
   MAX_FOLLOW_CODES_PER_PUBLICATION,
   MAX_FOLLOWINGS,
   STOOL_NOTICE_LIFETIME_MS,
@@ -16,6 +19,7 @@ import {
   deleteMyData,
   fetchMyPublicGut,
   fetchFollowingFeed,
+  fetchFollowingStoolNotices,
   followGut,
   noticeStool,
   publishGut,
@@ -386,12 +390,13 @@ describe("端末が作った投稿の受け取り (submitGutPosts。issue #147)"
 });
 
 describe("うんちの知らせ", () => {
-  it("公開中の人のうんちで StoolNotice が 1 件足され、形の値が入らず、期限が寿命の定数のとおり", async () => {
+  it("公開中の人のうんちで StoolNotice が 1 件足され、形を送らない時は形が null で、ほかの項目は入らず、期限が寿命の定数のとおり", async () => {
     await publishGut({ firestore, uid: "alice", now });
     await noticeStool({ firestore, uid: "alice", data: { departedCount: 4, bristolScale: 6 }, now, maxDepartedCount: 100 });
     const notices = (await firestore.collection("publicGuts/alice/stoolNotices").get()).docs.map((document) => document.data());
     expect(notices).toHaveLength(1);
-    expect(Object.keys(notices[0]).sort()).toEqual(["departedCount", "expireDateTime", "followCode", "id", "noticedDateTime", "publicationID"]);
+    expect(Object.keys(notices[0]).sort()).toEqual(["departedCount", "expireDateTime", "followCode", "form", "id", "noticedDateTime", "publicationID"]);
+    expect(notices[0].form).toBeNull();
     expect(notices[0].followCode).toBe((await firestore.doc("publicGuts/alice").get()).get("followCode"));
     expect(notices[0].departedCount).toBe(4);
     expect((notices[0].expireDateTime as Timestamp).toMillis() - now.getTime()).toBe(STOOL_NOTICE_LIFETIME_MS);
@@ -410,6 +415,50 @@ describe("うんちの知らせ", () => {
         code: "invalid-argument",
       });
     }
+  });
+
+  it("形を送ると知らせに形が入り、5 つの形のどれでも受け付ける (issue #154)", async () => {
+    await publishGut({ firestore, uid: "alice", now });
+    for (const form of ["pellets", "hard", "banana", "soft", "watery"]) {
+      await firestore.doc("users/alice").set({ dailyStoolNotices: { date: "2026-12-05", count: 0 } }, { merge: true });
+      await noticeStool({ firestore, uid: "alice", data: { departedCount: 1, form }, now, maxDepartedCount: 100 });
+    }
+    expect((await firestore.collection("publicGuts/alice/stoolNotices").get()).docs.map((document) => document.get("form")).sort()).toEqual(
+      ["banana", "hard", "pellets", "soft", "watery"],
+    );
+  });
+
+  it("5 つの形に無い形は invalid-argument で、知らせを足さない (issue #154)", async () => {
+    await publishGut({ firestore, uid: "alice", now });
+    for (const form of ["Banana", "mushy", 3, ""]) {
+      await expect(noticeStool({ firestore, uid: "alice", data: { departedCount: 1, form }, now, maxDepartedCount: 100 })).rejects.toMatchObject({
+        code: "invalid-argument",
+      });
+    }
+    expect(await documentIDs("publicGuts/alice/stoolNotices")).toEqual([]);
+  });
+
+  it("1 人 1 日の上限までは足し、上限を超えた知らせは断らずに足さない。次の日 (日本時間) はまた足す (issue #154)", async () => {
+    await publishGut({ firestore, uid: "alice", now });
+    for (let index = 0; index < DAILY_STOOL_NOTICE_LIMIT + 1; index++) {
+      await noticeStool({ firestore, uid: "alice", data: { departedCount: 1 }, now, maxDepartedCount: 100 });
+    }
+    expect(await documentIDs("publicGuts/alice/stoolNotices")).toHaveLength(DAILY_STOOL_NOTICE_LIMIT);
+    expect(DAILY_STOOL_NOTICE_LIMIT).toBe(5);
+    // 2026-12-05T15:00:00Z は日本時間の 12 月 6 日 0 時
+    await noticeStool({ firestore, uid: "alice", data: { departedCount: 1 }, now: new Date("2026-12-05T15:00:00Z"), maxDepartedCount: 100 });
+    expect(await documentIDs("publicGuts/alice/stoolNotices")).toHaveLength(DAILY_STOOL_NOTICE_LIMIT + 1);
+  });
+
+  it("データを全部消して公開し直しても、その日の知らせの数は戻らない (issue #154)", async () => {
+    await publishGut({ firestore, uid: "alice", now });
+    for (let index = 0; index < DAILY_STOOL_NOTICE_LIMIT; index++) {
+      await noticeStool({ firestore, uid: "alice", data: { departedCount: 1 }, now, maxDepartedCount: 100 });
+    }
+    await deleteMyData({ firestore, uid: "alice", now });
+    await publishGut({ firestore, uid: "alice", now });
+    await noticeStool({ firestore, uid: "alice", data: { departedCount: 1 }, now, maxDepartedCount: 100 });
+    expect(await documentIDs("publicGuts/alice/stoolNotices")).toEqual([]);
   });
 });
 
@@ -1020,11 +1069,13 @@ describe("フォローできる人の数の上限 (issue #154)", () => {
 
   it("同時にフォローしても、上限より多くはフォローできない", async () => {
     // transaction が取り合いで失敗する呼び出しもあるため、成功した数ではなく上限を超えないことを確かめる
-    await Promise.allSettled((await publishGuts(followedUIDs)).map((followCode) => followGut({ firestore, uid: "alice", data: { followCode }, now })));
+    // 上限より 1 人多い人を同時にフォローする
+    await Promise.allSettled((await publishGuts(followedUIDs.slice(0, MAX_FOLLOWINGS + 1))).map((followCode) => followGut({ firestore, uid: "alice", data: { followCode }, now })));
     const followingCount = (await documentIDs("users/alice/following")).length;
     expect(followingCount).toBeGreaterThan(0);
     expect(followingCount).toBeLessThanOrEqual(MAX_FOLLOWINGS);
-  });
+    // 60 秒: Firestore の Emulator は取り合った transaction を待たせてから再試行させ、既定の 5 秒を超えた (CI の run 50433107720)
+  }, 60_000);
 
   it("上限を足す前に多くフォローしていた人のフォロー中は、フォローした日時の新しい上限の人数ぶんだけ読む", async () => {
     const followCodes = await publishGuts(followedUIDs);
@@ -1042,5 +1093,131 @@ describe("フォローできる人の数の上限 (issue #154)", () => {
     expect((await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now })).followCodes).toEqual(
       followCodes.slice(followedUIDs.length - MAX_FOLLOWINGS).reverse(),
     );
+  });
+});
+
+describe("費用の歯止め (issue #154)", () => {
+  /** `uid` が公開し、alice が `uid` をフォローした状態を作り、フォローの ID を返す */
+  async function followPublished(uid: string): Promise<string> {
+    const { followCode } = await publishGut({ firestore, uid, now });
+    await followGut({ firestore, uid: "alice", data: { followCode }, now });
+    return followCode!;
+  }
+
+  it("フォロー中の画面は、形のある知らせと無い知らせの両方を返す", async () => {
+    await followPublished("bob");
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 2, form: "banana" }, now, maxDepartedCount: 100 });
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 3 }, now: new Date(now.getTime() + 1000), maxDepartedCount: 100 });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now })).stoolNotices.map(({ departedCount, form }) => ({ departedCount, form }))).toEqual([
+      { departedCount: 3, form: null },
+      { departedCount: 2, form: "banana" },
+    ]);
+  });
+
+  it("形を足す前に保存した知らせ (form の無い文書) は、形を null にして返す", async () => {
+    await followPublished("bob");
+    const publicGut = await firestore.doc("publicGuts/bob").get();
+    await firestore.doc("publicGuts/bob/stoolNotices/n-before-form").set({
+      id: "n-before-form",
+      followCode: publicGut.get("followCode"),
+      publicationID: publicGut.get("publicationID"),
+      departedCount: 4,
+      noticedDateTime: Timestamp.fromDate(now),
+      expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
+    });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now })).stoolNotices).toEqual([
+      { id: "n-before-form", departedCount: 4, form: null, noticedDateTime: now.toISOString() },
+    ]);
+  });
+
+  it("1 人のフォロー先から読む知らせは、新しい 5 件まで", async () => {
+    await followPublished("bob");
+    const publicGut = await firestore.doc("publicGuts/bob").get();
+    // 上限を足す前に保存した知らせを再現するため、noticeStool を通さずに書く
+    await Promise.all(
+      Array.from({ length: FOLLOWING_STOOL_NOTICES_PER_GUT + 2 }, (_, index) =>
+        firestore.doc(`publicGuts/bob/stoolNotices/n${index}`).set({
+          id: `n${index}`,
+          followCode: publicGut.get("followCode"),
+          publicationID: publicGut.get("publicationID"),
+          departedCount: index,
+          form: null,
+          noticedDateTime: Timestamp.fromDate(new Date(now.getTime() - index * 60_000)),
+          expireDateTime: Timestamp.fromDate(new Date(now.getTime() - index * 60_000 + STOOL_NOTICE_LIFETIME_MS)),
+        }),
+      ),
+    );
+    expect(FOLLOWING_STOOL_NOTICES_PER_GUT).toBe(5);
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now })).stoolNotices.map((notice) => notice.id)).toEqual([
+      "n0",
+      "n1",
+      "n2",
+      "n3",
+      "n4",
+    ]);
+  });
+
+  it("知らせだけを読む道は、フォロー中の画面と同じフォローの ID と知らせを返し、投稿を返さない", async () => {
+    const followCode = await followPublished("bob");
+    await savePublishedGutPosts({
+      firestore,
+      uid: "bob",
+      posts: [{ id: "p1", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "ごぼう", postedDateTime: "2026-12-05T11:00:00.000Z" }],
+      generationStartedDateTime: now,
+    });
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 2, form: "soft" }, now, maxDepartedCount: 100 });
+    const feed = await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now });
+    expect(feed.posts).toHaveLength(1);
+    expect(await fetchFollowingStoolNotices({ firestore, uid: "alice", now })).toEqual({ followCodes: [followCode], stoolNotices: feed.stoolNotices });
+  });
+
+  it("知らせだけを読む道も、ブロックした人と公開をやめた人の知らせを返さない", async () => {
+    const bobFollowCode = await followPublished("bob");
+    await followPublished("carol");
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 1 }, now, maxDepartedCount: 100 });
+    await noticeStool({ firestore, uid: "carol", data: { departedCount: 2 }, now, maxDepartedCount: 100 });
+    await blockGut({ firestore, uid: "alice", data: { followCode: bobFollowCode }, now });
+    await unpublishGut({ firestore, uid: "carol" });
+    expect(await fetchFollowingStoolNotices({ firestore, uid: "alice", now })).toEqual({ followCodes: [], stoolNotices: [] });
+  });
+
+  it("通報は 1 人 1 日 20 件まで。超えると resource-exhausted で、Report を足さない。次の日 (日本時間) はまた通報できる", async () => {
+    const followCode = await followPublished("bob");
+    for (let index = 0; index < DAILY_REPORT_LIMIT; index++) {
+      await reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now });
+    }
+    await expect(reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now })).rejects.toMatchObject({ code: "resource-exhausted" });
+    expect(await documentIDs("reports")).toHaveLength(DAILY_REPORT_LIMIT);
+    expect(DAILY_REPORT_LIMIT).toBe(20);
+    await reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now: new Date("2026-12-05T15:00:00Z") });
+    expect(await documentIDs("reports")).toHaveLength(DAILY_REPORT_LIMIT + 1);
+  });
+
+  it("データを全部消しても、その日の通報の数は戻らない", async () => {
+    const followCode = await followPublished("bob");
+    for (let index = 0; index < DAILY_REPORT_LIMIT; index++) {
+      await reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now });
+    }
+    await deleteMyData({ firestore, uid: "alice", now });
+    await expect(reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now })).rejects.toMatchObject({ code: "resource-exhausted" });
+  });
+
+  it("データを全部消して公開し直しても、その日に受け取った投稿の数は戻らない。前の日の数は残さない", async () => {
+    await publishGut({ firestore, uid: "bob", now });
+    await firestore.doc("users/bob").set({ dailySubmittedGutPosts: { date: "2026-12-05", count: DAILY_SUBMITTED_GUT_POST_LIMIT } }, { merge: true });
+    await deleteMyData({ firestore, uid: "bob", now });
+    expect((await firestore.doc("aiDailyCounts/2026-12-05").get()).get(new FieldPath("deletedUserSubmittedGutPostCounts", "bob"))).toBe(
+      DAILY_SUBMITTED_GUT_POST_LIMIT,
+    );
+    await publishGut({ firestore, uid: "bob", now });
+    // 受け取りの上限の前に、検査 (keepAllowedGutPosts) を通る投稿であることを、別の人の受け取りで確かめる
+    const posts = [{ authorName: "ビフィズス菌@意識高い系", authorHandle: "bifido", authorBacteriumID: "bacterium:test:bifido", text: "ごぼう きた" }];
+    await publishGut({ firestore, uid: "dave", now });
+    expect(await submitGutPosts({ firestore, uid: "dave", data: { posts }, master: TEST_MASTER, now })).toEqual({ savedCount: 1 });
+    expect(await submitGutPosts({ firestore, uid: "bob", data: { posts }, master: TEST_MASTER, now })).toEqual({ savedCount: 0 });
+
+    await firestore.doc("users/carol").set({ id: "carol", dailySubmittedGutPosts: { date: "2026-12-04", count: 3 } });
+    await deleteMyData({ firestore, uid: "carol", now });
+    expect((await firestore.doc("aiDailyCounts/2026-12-04").get()).exists).toBe(false);
   });
 });

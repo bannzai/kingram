@@ -3,7 +3,15 @@ import { randomInt, randomUUID } from "node:crypto";
 import { type DocumentSnapshot, type Firestore, Timestamp, type Transaction } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
-import { deleteUserKeepingDailyAICall, jstDateString, USER_DAILY_AI_CALL_LIMIT } from "./ai_call_limit";
+import {
+  currentDailyCount,
+  DAILY_COUNT_FIELDS,
+  type DailyCount,
+  type DailyCountField,
+  deleteUserKeepingDailyCounts,
+  jstDateString,
+  USER_DAILY_AI_CALL_LIMIT,
+} from "./ai_call_limit";
 import { containsForbiddenGutPostWord, type GeneratedGutPost, keepAllowedGutPosts, MAX_GENERATED_GUT_POSTS } from "./gut_posts";
 import type { Food, Master } from "./master";
 
@@ -52,6 +60,33 @@ export const DAILY_SUBMITTED_GUT_POST_LIMIT = USER_DAILY_AI_CALL_LIMIT * MAX_GEN
  */
 export const MAX_FOLLOWINGS = 5;
 
+/**
+ * うんちの知らせ (`noticeStool`) の、1 人 1 日 (日本時間) の上限。5: 1 日のうんちの回数 (多くて 3 回ほど) に余裕を持たせ、
+ * 知らせの書き込みと、フォローした人が読む知らせの数を増やし続けさせない数 (agent の案。owner の答え「サーバーの歯止めを足す」。issue #154)
+ */
+export const DAILY_STOOL_NOTICE_LIMIT = 5;
+
+/**
+ * 通報 (`reportGut`) の、1 人 1 日 (日本時間) の上限。20: フォローできる 5 人の投稿をいくつか通報しても足りる数で、
+ * 通報の書き込みを増やし続けさせない数 (agent の案。owner の答え「サーバーの歯止めを足す」。issue #154)
+ */
+export const DAILY_REPORT_LIMIT = 20;
+
+/**
+ * フォロー中の画面に、フォローした人 1 人あたり読むうんちの知らせの数の上限。5: 1 人 1 日の知らせの上限 (`DAILY_STOOL_NOTICE_LIMIT`) と同じにし、
+ * 知らせの寿命 (24 時間) の間の新しい知らせを読み切れるようにする (agent の案。issue #154)
+ */
+export const FOLLOWING_STOOL_NOTICES_PER_GUT = DAILY_STOOL_NOTICE_LIMIT;
+
+/**
+ * うんちの形 (アプリの `StoolForm` の rawValue と同じ文字列)。知らせに形を入れる時に受け付ける値で、
+ * 保存した知らせが持つため、一度配った値は変えない (アプリの `StoolForm` と同じ決まり)
+ */
+export const STOOL_FORMS = ["pellets", "hard", "banana", "soft", "watery"] as const;
+
+/** うんちの形の 1 つ */
+export type StoolForm = (typeof STOOL_FORMS)[number];
+
 /** フォロー中のタイムラインに返す投稿の数の上限。100: 1 回の画面に並べて読み切れる量 */
 const FOLLOWING_FEED_LIMIT = 100;
 
@@ -77,6 +112,8 @@ export interface FollowingStoolNotice {
   id: string;
   /** 旅立った菌の数 */
   departedCount: number;
+  /** うんちの形。知らせた人が「うんちの形も知らせる」を入にしていた時だけ入り、それ以外 (切・形を送らない前の版のアプリ) は null (issue #154) */
+  form: StoolForm | null;
   /** 知らせた日時 (ISO 8601) */
   noticedDateTime: string;
 }
@@ -90,6 +127,9 @@ export interface FollowingFeed {
   /** 期限の内側のうんちの知らせ。ブロックした人の知らせは入れない */
   stoolNotices: FollowingStoolNotice[];
 }
+
+/** フォロー中のうんちの知らせだけ (callable `fetchFollowingStoolNotices` の答え)。アプリが前に出た時に投稿まで読まないため (issue #154) */
+export type FollowingStoolNotices = Pick<FollowingFeed, "followCodes" | "stoolNotices">;
 
 /** 自分の腸の公開の状態 (callable `fetchMyPublicGut`・`publishGut`・`changeFollowCode` の答え)。 */
 export interface MyPublicGut {
@@ -302,15 +342,63 @@ function setPublicGutPost({ transaction, publicGut, post }: { transaction: Trans
   });
 }
 
-/**
- * その日 (日本時間) に端末から受け取って保存した投稿の数 (`users/{uid}` の `dailySubmittedGutPosts`)。
- * `publicGuts/{uid}` ではなく `users/{uid}` に置く: 公開をやめると `publicGuts/{uid}` を消すため、公開し直すだけで数が 0 に戻らないようにする
- */
-interface DailySubmittedGutPosts {
-  /** 数えている日 (日本時間の `YYYY-MM-DD`) */
+/** transaction で読んだ、利用者のその日の回数 (`readDailyCount` の答え)。`writeDailyCount` に渡して書く */
+interface ReadDailyCount {
+  /** 日本時間の日付 (`YYYY-MM-DD`) */
   date: string;
-  /** その日に保存した数 */
+  /** `users/{uid}` の文書 (無ければ exists が false) */
+  user: DocumentSnapshot;
+  /** その日の回数 (`currentDailyCount`)。null の時は書かない (`currentDailyCount` の説明) */
+  count: number | null;
+}
+
+/**
+ * `transaction` で `users/{uid}` と `aiDailyCounts/{日付}` を読み、`now` の日本時間の日付の `field` の回数を返す。
+ * データを全部消す前の回数も数える (`deleteUserKeepingDailyCounts`)。transaction は書く前に読み終える必要があるため、ほかの書き込みより前に呼ぶ
+ */
+async function readDailyCount({
+  firestore,
+  transaction,
+  uid,
+  field,
+  now,
+}: {
+  firestore: Firestore;
+  transaction: Transaction;
+  uid: string;
+  field: DailyCountField;
+  now: Date;
+}): Promise<ReadDailyCount> {
+  const date = jstDateString(now);
+  const [user, dailyCounts] = await transaction.getAll(firestore.collection("users").doc(uid), firestore.collection("aiDailyCounts").doc(date));
+  return { date, user, count: currentDailyCount({ user, dailyCounts, field, uid, date }) };
+}
+
+/** `transaction` で、`readDailyCount` で読んだ日の `field` の回数を `count` にする。`users/{uid}` が無ければ作る (createdDateTime を入れる) */
+function writeDailyCount({
+  transaction,
+  daily,
+  uid,
+  field,
+  count,
+  now,
+}: {
+  transaction: Transaction;
+  daily: ReadDailyCount;
+  uid: string;
+  field: DailyCountField;
   count: number;
+  now: Date;
+}): void {
+  transaction.set(
+    daily.user.ref,
+    {
+      id: uid,
+      [field.userField]: { date: daily.date, count } satisfies DailyCount,
+      ...(daily.user.exists ? {} : { createdDateTime: Timestamp.fromDate(now) }),
+    },
+    { merge: true },
+  );
 }
 
 /** 端末が作った投稿を受け取った結果 (callable `submitGutPosts` の答え)。 */
@@ -322,7 +410,8 @@ export interface SubmittedGutPostsResult {
 /**
  * 腸を公開している人の端末が Private Cloud Compute で作った投稿 (data の `posts`) を受け取り、公開の投稿 (`PublicGutPost`) に保存する (issue #147)。
  * Claude の答えと同じ検査 (`keepAllowedGutPosts`) を通った投稿だけを、1 回に `MAX_GENERATED_GUT_POSTS` 件まで、`now` から 1 分ずつ前の日時で保存する。
- * 保存しない時: 公開していない、その日 (日本時間) に保存した数が `DAILY_SUBMITTED_GUT_POST_LIMIT` に達した (上限までの分だけ保存する)。
+ * 保存しない時: 公開していない、その日 (日本時間) に保存した数が `DAILY_SUBMITTED_GUT_POST_LIMIT` に達した (上限までの分だけ保存する。
+ * データを全部消す前に保存した数も数える。`deleteUserKeepingDailyCounts`)。
  * 公開しているかの確かめ・その日の数の読み書き・保存を 1 つの transaction で行う (`unpublishGut` の説明)。`users/{uid}` が無ければ作る (createdDateTime を入れる)。
  * 保存した後、新しい順で `FOLLOWING_POSTS_PER_GUT` 件より古い公開の投稿を消す (通報された投稿の本文は `Report` に写してあるため、消しても読める)。
  * 冪等ではない: 同じ投稿を 2 回送ると、別の ID で 2 回保存し、2 回数える
@@ -344,35 +433,22 @@ export async function submitGutPosts({
   if (posts.length === 0) {
     return { savedCount: 0 };
   }
-  const date = jstDateString(now);
   const publicGutReference = firestore.collection("publicGuts").doc(uid);
-  const userReference = firestore.collection("users").doc(uid);
   const savedCount = await firestore.runTransaction(async (transaction) => {
-    const [publicGut, user] = await transaction.getAll(publicGutReference, userReference);
+    const publicGut = await transaction.get(publicGutReference);
     if (!publicGut.exists) {
       return 0;
     }
-    const submitted = user.get("dailySubmittedGutPosts") as DailySubmittedGutPosts | undefined;
-    // 0 時の前に受けた依頼が、次の日の依頼より後に書く時は保存しない (前の日の回数で次の日の回数を上書きして、次の日の上限を超えさせないため)。
-    // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
-    if (submitted !== undefined && submitted.date > date) {
+    const daily = await readDailyCount({ firestore, transaction, uid, field: DAILY_COUNT_FIELDS.submittedGutPosts, now });
+    if (daily.count === null) {
       return 0;
     }
-    const submittedCount = submitted?.date === date ? submitted.count : 0;
-    const savingPosts = posts.slice(0, Math.max(0, DAILY_SUBMITTED_GUT_POST_LIMIT - submittedCount));
+    const savingPosts = posts.slice(0, Math.max(0, DAILY_SUBMITTED_GUT_POST_LIMIT - daily.count));
     for (const post of savingPosts) {
       setPublicGutPost({ transaction, publicGut, post });
     }
     if (savingPosts.length > 0) {
-      transaction.set(
-        userReference,
-        {
-          id: uid,
-          dailySubmittedGutPosts: { date, count: submittedCount + savingPosts.length } satisfies DailySubmittedGutPosts,
-          ...(user.exists ? {} : { createdDateTime: Timestamp.fromDate(now) }),
-        },
-        { merge: true },
-      );
+      writeDailyCount({ transaction, daily, uid, field: DAILY_COUNT_FIELDS.submittedGutPosts, count: daily.count + savingPosts.length, now });
     }
     return savingPosts.length;
   });
@@ -387,9 +463,12 @@ export async function submitGutPosts({
 }
 
 /**
- * 公開中の人のうんちを知らせる (`StoolNotice` を 1 件足す)。保存するのは旅立った菌の数と日時だけで、うんちの形は受け取らない。
- * 公開していなければ何もしない。公開しているかの確かめと保存を 1 つの transaction で行う (`unpublishGut` の説明)。
- * 旅立った菌の数が範囲の外なら HttpsError("invalid-argument") を投げる
+ * 公開中の人のうんちを知らせる (`StoolNotice` を 1 件足す)。保存するのは旅立った菌の数と日時と、data の `form` があればうんちの形 (`STOOL_FORMS`) で、
+ * 形は知らせた人が「うんちの形も知らせる」を入にした時だけアプリが送る (issue #154)。
+ * 何もしない時: 公開していない、その日 (日本時間) の知らせが `DAILY_STOOL_NOTICE_LIMIT` 件に達した (データを全部消す前の知らせも数える)。
+ * 上限で断らずに何もしないのは、配った版のアプリが失敗を見ずに呼ぶため。
+ * 公開しているかの確かめ・その日の数の読み書き・保存を 1 つの transaction で行う (`unpublishGut` の説明)。
+ * 旅立った菌の数が範囲の外か、形が `STOOL_FORMS` に無ければ HttpsError("invalid-argument") を投げる
  */
 export async function noticeStool({
   firestore,
@@ -404,9 +483,14 @@ export async function noticeStool({
   now: Date;
   maxDepartedCount: number;
 }): Promise<void> {
-  const departedCount = (data as { departedCount?: unknown } | null)?.departedCount;
+  const request = (data ?? {}) as { departedCount?: unknown; form?: unknown };
+  const departedCount = request.departedCount;
   if (typeof departedCount !== "number" || !Number.isInteger(departedCount) || departedCount < 0 || departedCount > maxDepartedCount) {
     throw new HttpsError("invalid-argument", "departedCount must be an integer within the limit");
+  }
+  const form = request.form ?? null;
+  if (form !== null && !STOOL_FORMS.includes(form as StoolForm)) {
+    throw new HttpsError("invalid-argument", "form must be null or a stool form");
   }
   const publicGutReference = firestore.collection("publicGuts").doc(uid);
   const noticeReference = publicGutReference.collection("stoolNotices").doc();
@@ -415,15 +499,21 @@ export async function noticeStool({
     if (!publicGut.exists) {
       return;
     }
+    const daily = await readDailyCount({ firestore, transaction, uid, field: DAILY_COUNT_FIELDS.stoolNotices, now });
+    if (daily.count === null || daily.count >= DAILY_STOOL_NOTICE_LIMIT) {
+      return;
+    }
     transaction.set(noticeReference, {
       id: noticeReference.id,
       followCode: publicGut.get("followCode") as string,
       // publicationID を足す前の公開は null (belongsToPublication はフォローの ID で比べる)
       publicationID: (publicGut.get("publicationID") as string | undefined) ?? null,
       departedCount,
+      form,
       noticedDateTime: Timestamp.fromDate(now),
       expireDateTime: Timestamp.fromDate(new Date(now.getTime() + STOOL_NOTICE_LIFETIME_MS)),
     });
+    writeDailyCount({ transaction, daily, uid, field: DAILY_COUNT_FIELDS.stoolNotices, count: daily.count + 1, now });
   });
 }
 
@@ -525,7 +615,9 @@ export async function blockGut({ firestore, uid, data, now }: { firestore: Fires
 
 /**
  * フォローの ID の人か、その人の投稿を通報する (`Report` を 1 件足す)。投稿の ID は、その人の公開の投稿にある時だけ受け付ける。
- * 投稿を通報した時は、その時の本文を `reportedPostText` に写す (公開の投稿は古いものから消すため。`submitGutPosts`)
+ * 投稿を通報した時は、その時の本文を `reportedPostText` に写す (公開の投稿は古いものから消すため。`submitGutPosts`)。
+ * その日 (日本時間) の通報が `DAILY_REPORT_LIMIT` 件に達していれば (データを全部消す前の通報も数える) HttpsError("resource-exhausted") を投げる。
+ * その日の数の読み書きと保存を 1 つの transaction で行う
  */
 export async function reportGut({ firestore, uid, data, now }: { firestore: Firestore; uid: string; data: unknown; now: Date }): Promise<void> {
   const request = (data ?? {}) as { followCode?: unknown; postID?: unknown };
@@ -543,23 +635,81 @@ export async function reportGut({ firestore, uid, data, now }: { firestore: Fire
     reportedPostText = post.get("text") as string;
   }
   const reference = firestore.collection("reports").doc();
-  await reference.set({
-    id: reference.id,
-    reporterUID: uid,
-    reportedUID,
-    reportedPostID: postID,
-    reportedPostText,
-    reportedDateTime: Timestamp.fromDate(now),
+  await firestore.runTransaction(async (transaction) => {
+    const daily = await readDailyCount({ firestore, transaction, uid, field: DAILY_COUNT_FIELDS.reports, now });
+    if (daily.count === null || daily.count >= DAILY_REPORT_LIMIT) {
+      throw new HttpsError("resource-exhausted", "You cannot report more today");
+    }
+    transaction.set(reference, {
+      id: reference.id,
+      reporterUID: uid,
+      reportedUID,
+      reportedPostID: postID,
+      reportedPostText,
+      reportedDateTime: Timestamp.fromDate(now),
+    });
+    writeDailyCount({ transaction, daily, uid, field: DAILY_COUNT_FIELDS.reports, count: daily.count + 1, now });
   });
 }
 
 /**
- * フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない。
- * 投稿と知らせを読むのは、今の公開に向けたフォローのうちフォローした日時の新しい `MAX_FOLLOWINGS` 人ぶんまで (上限を足す前に多くフォローしていた人の読み出しも増やさないため)。
+ * 利用者がフォローしている人のうち、ブロックしていなくて今の公開に向けたフォロー (`currentFollowings`) の人の `PublicGut` を、
+ * フォローした日時の新しい順に `MAX_FOLLOWINGS` 人まで返す (上限を足す前に多くフォローしていた人の読み出しも増やさないため)。
  * 公開し直した人 (`Following` が今の公開に向けたものでない人。`belongsToPublication`) はフォローしていないものとして扱う
- * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)。同じ公開の間に ID を選び直した人は、前の ID でフォローした人にも出す。
- * 投稿と知らせも、今の公開に向けて保存したものだけを入れる: 親と下の文書を別々に読むため、
- * 親を読んだ後・下を読む前に公開し直して書かれた投稿と知らせを、前のフォロワーに見せないため。答えのフォローの ID は今の ID にする
+ * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)
+ */
+async function readFollowedPublicGuts({ firestore, uid }: { firestore: Firestore; uid: string }): Promise<DocumentSnapshot[]> {
+  const userReference = firestore.collection("users").doc(uid);
+  const [followingSnapshot, blocksSnapshot] = await Promise.all([
+    userReference.collection("following").get(),
+    userReference.collection("blocks").get(),
+  ]);
+  const blockedUIDs = new Set(blocksSnapshot.docs.map((document) => document.id));
+  const followings = followingSnapshot.docs.filter((following) => !blockedUIDs.has(following.id));
+  return currentFollowings({
+    followings,
+    publicGuts: followings.length === 0 ? [] : await firestore.getAll(...followings.map((following) => firestore.collection("publicGuts").doc(following.id))),
+  })
+    .slice(0, MAX_FOLLOWINGS)
+    .map(({ publicGut }) => publicGut);
+}
+
+/**
+ * `publicGuts` (`readFollowedPublicGuts` の答え) の人の、期限の内側のうんちの知らせを、知らせた日時の新しい順に返す。読むのは 1 人あたり新しい
+ * `FOLLOWING_STOOL_NOTICES_PER_GUT` 件まで (期限は知らせた日時から決まった長さのため、期限の新しい順が知らせた日時の新しい順と同じ)。
+ * 今の公開に向けて保存した知らせだけを入れる: 親と下の文書を別々に読むため、親を読んだ後・下を読む前に公開し直して書かれた知らせを、前のフォロワーに見せないため
+ */
+async function readFollowingStoolNotices({ publicGuts, now }: { publicGuts: DocumentSnapshot[]; now: Date }): Promise<FollowingStoolNotice[]> {
+  return (
+    await Promise.all(
+      publicGuts.map(async (publicGut) =>
+        (
+          await publicGut.ref
+            .collection("stoolNotices")
+            .where("expireDateTime", ">", Timestamp.fromDate(now))
+            .orderBy("expireDateTime", "desc")
+            .limit(FOLLOWING_STOOL_NOTICES_PER_GUT)
+            .get()
+        ).docs
+          .filter((document) => belongsToPublication({ document, publicGut }))
+          .map((document) => ({
+            id: document.id,
+            departedCount: document.get("departedCount") as number,
+            // 形を足す前の知らせは form を持たない
+            form: (document.get("form") as StoolForm | null | undefined) ?? null,
+            noticedDateTime: (document.get("noticedDateTime") as Timestamp).toDate().toISOString(),
+          })),
+      ),
+    )
+  )
+    .flat()
+    .sort((left, right) => right.noticedDateTime.localeCompare(left.noticedDateTime));
+}
+
+/**
+ * フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない。読むのは `readFollowedPublicGuts` の人だけ。
+ * 同じ公開の間に ID を選び直した人は、前の ID でフォローした人にも出す。答えのフォローの ID は今の ID にする。
+ * 投稿も、今の公開に向けて保存したものだけを入れる (`readFollowingStoolNotices` の説明と同じ理由)。
  * 投稿に含めてはいけない語 (`FORBIDDEN_GUT_POST_WORDS`) を含む投稿も入れない: 語を足す前に保存した投稿 (菌の個数「n 匹」を書いたもの等。issue #121) を出さないため。
  * `foods` の名前の中の禁止する語は、投稿を作る時 (`keepAllowedGutPosts`) と同じく数えない (issue #127)
  */
@@ -574,40 +724,24 @@ export async function fetchFollowingFeed({
   foods: Food[];
   now: Date;
 }): Promise<FollowingFeed> {
-  const userReference = firestore.collection("users").doc(uid);
-  const [followingSnapshot, blocksSnapshot] = await Promise.all([
-    userReference.collection("following").get(),
-    userReference.collection("blocks").get(),
+  const publicGuts = await readFollowedPublicGuts({ firestore, uid });
+  const [postsSnapshots, stoolNotices] = await Promise.all([
+    Promise.all(publicGuts.map((publicGut) => publicGut.ref.collection("posts").orderBy("postedDateTime", "desc").limit(FOLLOWING_POSTS_PER_GUT).get())),
+    readFollowingStoolNotices({ publicGuts, now }),
   ]);
-  const blockedUIDs = new Set(blocksSnapshot.docs.map((document) => document.id));
-  const followings = followingSnapshot.docs.filter((following) => !blockedUIDs.has(following.id));
-  const published = await Promise.all(
-    currentFollowings({
-      followings,
-      publicGuts: followings.length === 0 ? [] : await firestore.getAll(...followings.map((following) => firestore.collection("publicGuts").doc(following.id))),
-    })
-      .slice(0, MAX_FOLLOWINGS)
-      .map(async ({ publicGut }) => {
-        const [postsSnapshot, noticesSnapshot] = await Promise.all([
-          publicGut.ref.collection("posts").orderBy("postedDateTime", "desc").limit(FOLLOWING_POSTS_PER_GUT).get(),
-          publicGut.ref.collection("stoolNotices").where("expireDateTime", ">", Timestamp.fromDate(now)).get(),
-        ]);
-        return { publicGutSnapshot: publicGut, postsSnapshot, noticesSnapshot };
-      }),
-  );
   return {
-    followCodes: published.map(({ publicGutSnapshot }) => publicGutSnapshot.get("followCode") as string),
-    posts: published
-      .flatMap(({ publicGutSnapshot, postsSnapshot }) =>
-        postsSnapshot.docs
+    followCodes: publicGuts.map((publicGut) => publicGut.get("followCode") as string),
+    posts: publicGuts
+      .flatMap((publicGut, index) =>
+        postsSnapshots[index].docs
           .filter(
             (document) =>
-              belongsToPublication({ document, publicGut: publicGutSnapshot }) &&
+              belongsToPublication({ document, publicGut }) &&
               !containsForbiddenGutPostWord({ text: document.get("text") as string, authorName: document.get("authorName") as string, foods }),
           )
           .map((document) => ({
             id: document.id,
-            followCode: publicGutSnapshot.get("followCode") as string,
+            followCode: publicGut.get("followCode") as string,
             authorName: document.get("authorName") as string,
             authorBacteriumID: document.get("authorBacteriumID") as string,
             text: document.get("text") as string,
@@ -616,26 +750,30 @@ export async function fetchFollowingFeed({
       )
       .sort((left, right) => right.postedDateTime.localeCompare(left.postedDateTime))
       .slice(0, FOLLOWING_FEED_LIMIT),
-    stoolNotices: published
-      .flatMap(({ publicGutSnapshot, noticesSnapshot }) =>
-        noticesSnapshot.docs.filter((document) => belongsToPublication({ document, publicGut: publicGutSnapshot })).map((document) => ({
-          id: document.id,
-          departedCount: document.get("departedCount") as number,
-          noticedDateTime: (document.get("noticedDateTime") as Timestamp).toDate().toISOString(),
-        })),
-      )
-      .sort((left, right) => right.noticedDateTime.localeCompare(left.noticedDateTime)),
+    stoolNotices,
+  };
+}
+
+/**
+ * フォローしている人のフォローの ID と、期限の内側のうんちの知らせだけを返す (`fetchFollowingFeed` から投稿を除いたもの)。
+ * アプリが前に出た時に、投稿まで読まずに知らせだけを読むため (owner の答え「アプリの読み出しを減らす」。issue #154)
+ */
+export async function fetchFollowingStoolNotices({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<FollowingStoolNotices> {
+  const publicGuts = await readFollowedPublicGuts({ firestore, uid });
+  return {
+    followCodes: publicGuts.map((publicGut) => publicGut.get("followCode") as string),
+    stoolNotices: await readFollowingStoolNotices({ publicGuts, now }),
   };
 }
 
 /**
  * 自分のデータを全部消す: `users/{uid}` (その下の `Following`・`Block` を含む) と `publicGuts/{uid}` (その下の投稿と知らせを含む)。冪等。
- * `User` を消す時に、その日の AI の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts` に移す (`deleteUserKeepingDailyAICall`): 消した後も同じ利用者の 1 人 1 日の上限を数え続け、
- * データを消すたびに回数を戻して全体の上限を 1 人で使い切らせないため (`reserveAICall`。documents/DIRECTION.md「決めたこと」)
+ * `User` を消す時に、その日の回数 (AI の呼び出し・受け取った投稿・うんちの知らせ・通報) を `aiDailyCounts/{日付}` に移す (`deleteUserKeepingDailyCounts`): 消した後も同じ利用者の 1 人 1 日の上限を数え続け、
+ * データを消すたびに回数を戻して上限をすり抜けさせないため (`reserveAICall`・`submitGutPosts` 等。documents/DIRECTION.md「決めたこと」)
  */
 export async function deleteMyData({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<void> {
   const userReference = firestore.collection("users").doc(uid);
-  await deleteUserKeepingDailyAICall({ firestore, uid, now });
+  await deleteUserKeepingDailyCounts({ firestore, uid, now });
   // 下のコレクションだけを消し、親は消し直さない: 回数を移した後に予約が作り直した User (その回数を持つ) を消さないため
   await Promise.all([
     firestore.recursiveDelete(userReference.collection("following")),
