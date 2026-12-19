@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# scripts/wait-for-simulator-app-launch.sh が、アプリの起動が続けて速くなった時に終わり、遅いままなら上限で終わることを確かめる。
-# simctl を、決めた秒数だけ起動にかかる偽物に差し替える。
+# scripts/wait-for-simulator-app-launch.sh が、成功したアプリの起動が続けて速くなった時に終わり、遅いままなら上限で終わることを確かめる。
+# simctl と date を偽物に差し替え、実際には待たずに時刻だけを進める (実際の sleep の秒数を整数の秒で測ると、秒の境目で結果が揺れるため)。
 # Usage: bash scripts/test/test-wait-for-simulator-app-launch.sh
 # exit code: 0 = 全件 PASS / 1 = 失敗あり
 set -u
@@ -8,48 +8,62 @@ set -u
 script="$(cd "$(dirname "$0")" && pwd)/../wait-for-simulator-app-launch.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/bin"
 
 pass=0
 fail=0
 
-# 偽物の simctl。launch のたびに $work/durations の先頭の行の秒数だけ待ってその行を消し、呼ばれた引数を $work/calls に残す。
+# 偽の date。$work/now の秒数を返す。
+cat > "$work/bin/date" <<EOF
+#!/usr/bin/env bash
+cat "$work/now"
+EOF
+# 偽の simctl。呼ばれた引数を $work/calls に残す。launch のたびに $work/launches の先頭の行 ("<秒数>" か "<秒数>:fail") を取り出し、
+# その秒数だけ $work/now を進め、":fail" の時は exit 1 で返す。行が尽きた後は 0 秒で成功する。
 cat > "$work/fake-simctl" <<EOF
 #!/usr/bin/env bash
 echo "\$*" >> "$work/calls"
 if [ "\$1" = launch ]; then
-  seconds=\$(head -n 1 "$work/durations")
-  sed -i.bak 1d "$work/durations"
-  sleep "\${seconds:-0}"
+  line=\$(head -n 1 "$work/launches")
+  sed -i.bak 1d "$work/launches"
+  echo \$(( \$(cat "$work/now") + \${line%%:*} )) > "$work/now"
+  [ "\${line#*:}" != fail ] || { echo "An error was encountered processing the command"; exit 1; }
 fi
+exit 0
 EOF
-chmod +x "$work/fake-simctl"
+chmod +x "$work/bin/date" "$work/fake-simctl"
 
-# 起動にかかる秒数の並び (第 2 引数、空白区切り) で待たせ、launch の回数 (第 3 引数) と出力に含む文言 (第 4 引数、空なら確かめない) を確かめる。
+# 起動の並び (第 2 引数、空白区切り) で待たせ、launch の回数 (第 3 引数) と出力に含む文言 (第 4 引数、空なら確かめない) を確かめる。
 assert_wait() {
-  local description="$1" durations="$2" expected_launches="$3" expected_text="$4"
+  local description="$1" launches="$2" expected_launches="$3" expected_text="$4"
   : > "$work/calls"
-  printf '%s\n' $durations > "$work/durations"
-  local output status launches
-  output=$(SIMCTL="$work/fake-simctl" SIMULATOR_LAUNCH_MAX_SECONDS="${MAX_SECONDS:-600}" SIMULATOR_LAUNCH_INTERVAL=0 \
-    bash "$script" SIM-UDID 2>&1)
+  echo 1000 > "$work/now"
+  printf '%s\n' $launches > "$work/launches"
+  local output status count
+  output=$(PATH="$work/bin:$PATH" SIMCTL="$work/fake-simctl" SIMULATOR_LAUNCH_MAX_SECONDS="${MAX_SECONDS:-600}" \
+    SIMULATOR_LAUNCH_INTERVAL=0 bash "$script" SIM-UDID 2>&1)
   status=$?
-  launches=$(grep -c '^launch SIM-UDID com.apple.Preferences$' "$work/calls")
-  if [ "$status" -eq 0 ] && [ "$launches" -eq "$expected_launches" ] \
-    && { [ -z "$expected_text" ] || printf '%s' "$output" | grep -qF "$expected_text"; }; then
+  count=$(grep -c '^launch --terminate-running-process SIM-UDID com.apple.Preferences$' "$work/calls")
+  if [ "$status" -eq 0 ] && [ "$count" -eq "$expected_launches" ] \
+    && { [ -z "$expected_text" ] || printf '%s' "$output" | grep -qF -- "$expected_text"; }; then
     echo "PASS: $description"
     pass=$((pass + 1))
   else
-    echo "FAIL: $description (exit ${status}, launch ${launches} 回, 想定 ${expected_launches} 回)"
+    echo "FAIL: $description (exit ${status}, launch ${count} 回, 想定 ${expected_launches} 回)"
     printf '%s\n' "$output"
     fail=$((fail + 1))
   fi
 }
 
-assert_wait "最初から速い起動が 2 回続けば 2 回で終わる" "0 0" 2 "アプリの起動にかかった秒数: 0"
-assert_wait "遅い起動の後に速い起動が 2 回続いた所で終わる" "7 0 0" 3 "アプリの起動にかかった秒数: 7"
-assert_wait "速い起動の間に遅い起動が挟まると数え直す" "0 6 0 0" 4 ""
-assert_wait "起動にちょうど 5 秒かかった時は速い側に数える" "5 5" 2 "アプリの起動にかかった秒数: 5"
+assert_wait "最初から速い起動が 2 回続けば 2 回で終わる" "0 0" 2 "アプリの起動にかかった秒数: 0 起動の成否: yes"
+assert_wait "遅い起動の後に速い起動が 2 回続いた所で終わる" "126 31 1 1" 4 "アプリの起動にかかった秒数: 126"
+assert_wait "速い起動の間に遅い起動が挟まると数え直す" "1 6 1 1" 4 ""
+assert_wait "起動にちょうど 5 秒かかった時は速い側に数える" "5 5" 2 ""
+assert_wait "起動に 6 秒かかった時は遅い側に数える" "6 6 1 1" 4 ""
+assert_wait "すぐに返っても起動に失敗した回は速い側に数えない" "0:fail 0:fail 1 1" 4 "起動の成否: no"
+assert_wait "成功した速い起動の間に失敗が挟まると数え直す" "1 0:fail 1 1" 4 "An error was encountered"
 MAX_SECONDS=10 assert_wait "遅いままなら上限の秒数で warning を出して終わる" "6 6 6 6" 2 "::warning::10 秒待っても"
+MAX_SECONDS=10 assert_wait "失敗が続くなら上限の秒数で warning を出して終わる" "4:fail 4:fail 4:fail 4:fail" 3 "::warning::10 秒待っても"
 
 if grep -q '^terminate SIM-UDID com.apple.Preferences$' "$work/calls"; then
   echo "PASS: 起動した「設定」のアプリを閉じる"
