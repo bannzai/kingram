@@ -130,10 +130,21 @@ struct StoolNoticeOverlay: View {
         .accessibilityIdentifier("stool_notice")
         .task {
             isBouncing = true
-            // 4 秒: 2 行の文を読み終えられる長さ。押して消えた (task が取り消された) 時は閉じない
-            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            guard let autoDismissDelay = Self.autoDismissDelay else { return }
+            // 押して消えた (task が取り消された) 時は閉じない
+            guard (try? await Task.sleep(for: autoDismissDelay)) != nil else { return }
             onDismiss()
         }
+    }
+
+    /// 押さずに消えるまでの長さ。4 秒: 2 行の文を読み終えられる長さ。
+    /// UI テストが `-uiTestStoolNoticeStays` で起動した時は nil (押すまで消さない)。知らせが出たことを確かめてから押すまでに、
+    /// GitHub Actions の runner では 4 秒を超えることがあり、押す前に消えてテストが落ちたため (run 50484978781)
+    private static var autoDismissDelay: Duration? {
+        #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-uiTestStoolNoticeStays") { return nil }
+        #endif
+        return .seconds(4)
     }
 }
 

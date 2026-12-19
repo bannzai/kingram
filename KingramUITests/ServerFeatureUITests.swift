@@ -150,7 +150,7 @@ final class ServerFeatureUITests: XCTestCase {
     /// うんちの知らせは 1 回だけ出て、タブを開き直しても出ず、タイムラインの並びには入らない。フォロー中の画面と知らせの画面を添付する。
     @MainActor
     func testFollowByIDShowsFollowingPostsAndNoticeOnce() {
-        let app = launch(launchArgument: "-uiTestServer")
+        let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestStoolNoticeStays"])
         publishAndFollowFriend(app: app)
 
         let notice = element(app: app, identifier: "stool_notice")
@@ -318,7 +318,7 @@ final class ServerFeatureUITests: XCTestCase {
     /// フォロー中の投稿を長押ししてブロックすると、その人の投稿が出なくなる。ブロックの後の読み直しが失敗しても (`-uiTestServer` は失敗させる)、前に受け取った投稿を出したままにしない。
     @MainActor
     func testBlockHidesPosts() {
-        let app = launch(launchArgument: "-uiTestServer")
+        let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestStoolNoticeStays"])
         publishAndFollowFriend(app: app)
         let notice = element(app: app, identifier: "stool_notice")
         if notice.waitForExistence(timeout: timeout) {
@@ -340,7 +340,7 @@ final class ServerFeatureUITests: XCTestCase {
     /// `-uiTestServer` は 2 回目の通報を上限として断る
     @MainActor
     func testReportOverDailyLimitShowsLimitMessage() {
-        let app = launch(launchArgument: "-uiTestServer")
+        let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestStoolNoticeStays"])
         publishAndFollowFriend(app: app)
         let notice = element(app: app, identifier: "stool_notice")
         if notice.waitForExistence(timeout: timeout) {
