@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/wait-for-simulator-app-launch.sh が、成功したアプリの起動が続けて速くなった時に終わり、遅いままなら上限で終わることを確かめる。
-# simctl と date を偽物に差し替え、実際には待たずに時刻だけを進める (実際の sleep の秒数を整数の秒で測ると、秒の境目で結果が揺れるため)。
+# simctl・date・sleep を偽物に差し替え、実際には待たずに時刻だけを進める (実際の sleep の秒数を整数の秒で測ると、秒の境目で結果が揺れるため)。
 # Usage: bash scripts/test/test-wait-for-simulator-app-launch.sh
 # exit code: 0 = 全件 PASS / 1 = 失敗あり
 set -u
@@ -28,17 +28,23 @@ if [ "\$1" = launch ]; then
   sed -i.bak 1d "$work/launches"
   echo \$(( \$(cat "$work/now") + \${line%%:*} )) > "$work/now"
   [ "\${line#*:}" != fail ] || { echo "An error was encountered processing the command"; exit 1; }
-  [ "\${line#*:}" != hang ] || exec sleep 30
+  [ "\${line#*:}" != hang ] || exec /bin/sleep 30
 fi
 exit 0
 EOF
-chmod +x "$work/bin/date" "$work/fake-simctl"
+# 偽の sleep。待つ秒数に $work/sleep_extra の秒数 (sleep から遅れて返る分) を足して $work/now を進める。
+cat > "$work/bin/sleep" <<EOF
+#!/usr/bin/env bash
+echo \$(( \$(cat "$work/now") + \$1 + \$(cat "$work/sleep_extra") )) > "$work/now"
+EOF
+chmod +x "$work/bin/date" "$work/bin/sleep" "$work/fake-simctl"
 
 # 起動の並び (第 2 引数、空白区切り) で待たせ、launch の回数 (第 3 引数) と出力に含む文言 (第 4 引数、空なら確かめない) を確かめる。
 assert_wait() {
   local description="$1" launches="$2" expected_launches="$3" expected_text="$4"
   : > "$work/calls"
   echo 1000 > "$work/now"
+  echo "${SLEEP_EXTRA:-0}" > "$work/sleep_extra"
   printf '%s\n' $launches > "$work/launches"
   local output status count
   output=$(PATH="$work/bin:$PATH" SIMCTL="$work/fake-simctl" SIMULATOR_LAUNCH_MAX_SECONDS="${MAX_SECONDS:-600}" \
@@ -63,9 +69,9 @@ assert_wait "起動にちょうど 5 秒かかった時は速い側に数える"
 assert_wait "起動に 6 秒かかった時は遅い側に数える" "6 6 1 1" 4 ""
 assert_wait "すぐに返っても起動に失敗した回は速い側に数えない" "0:fail 0:fail 1 1" 4 "起動の成否: no"
 assert_wait "成功した速い起動の間に失敗が挟まると数え直す" "1 0:fail 1 1" 4 "An error was encountered"
-MAX_SECONDS=10 assert_wait "遅いままなら上限の秒数で warning を出して終わる" "6 6 6 6" 2 "::warning::10 秒待っても"
+MAX_SECONDS=10 assert_wait "遅いままなら上限の秒数で warning を出して終わる" "6 6 6 6" 2 "::warning::上限の 10 秒のうちに"
 hang_started=$(/bin/date +%s)
-MAX_SECONDS=2 assert_wait "simctl が返らない時も上限の秒数で打ち切って warning を出して終わる" "2:hang" 1 "::warning::2 秒待っても"
+MAX_SECONDS=2 assert_wait "simctl が返らない時も上限の秒数で打ち切って warning を出して終わる" "2:hang" 1 "::warning::上限の 2 秒のうちに"
 # 偽の simctl は 30 秒止まるため、打ち切らない実装では 30 秒を超える。打ち切れば上限の 2 秒と terminate の 1 秒の後に終わる。その間で、起動の遅い CI でも収まる値
 if [ $(( $(/bin/date +%s) - hang_started )) -lt 15 ]; then
   echo "PASS: 返らない simctl を、止まりきる前に打ち切った"
@@ -74,9 +80,11 @@ else
   echo "FAIL: 返らない simctl を打ち切らず、$(( $(/bin/date +%s) - hang_started )) 秒かかった"
   fail=$((fail + 1))
 fi
-MAX_SECONDS=10 assert_wait "失敗が続くなら上限の秒数で warning を出して終わる" "4:fail 4:fail 4:fail 4:fail" 3 "::warning::10 秒待っても"
-MAX_SECONDS=10 INTERVAL=3 assert_wait "上限までの残りが間隔以下なら、待って次の起動を始めずに warning を出して終わる" "8 8" 1 "::warning::10 秒待っても"
-MAX_SECONDS=10 INTERVAL=3 assert_wait "上限までの残りが間隔より長ければ、待って次の起動を試す" "6 6" 2 "::warning::10 秒待っても"
+MAX_SECONDS=10 assert_wait "失敗が続くなら上限の秒数で warning を出して終わる" "4:fail 4:fail 4:fail 4:fail" 3 "::warning::上限の 10 秒のうちに"
+MAX_SECONDS=10 INTERVAL=3 assert_wait "上限までの残りが間隔より短ければ、残りだけ待って次の起動を始めずに warning を出して終わる" "8 8" 1 "::warning::上限の 10 秒のうちに"
+MAX_SECONDS=10 INTERVAL=3 assert_wait "上限までの残りが間隔と同じなら、待った後の上限ちょうどに次の起動を始めない" "7 7" 1 "::warning::上限の 10 秒のうちに"
+MAX_SECONDS=10 INTERVAL=3 SLEEP_EXTRA=2 assert_wait "sleep が遅れて返り上限を過ぎた時は、次の起動を始めない" "6 6" 1 "::warning::上限の 10 秒のうちに"
+MAX_SECONDS=10 INTERVAL=3 assert_wait "上限までの残りが間隔より長ければ、待って次の起動を試す" "6 6" 2 "::warning::上限の 10 秒のうちに"
 
 if grep -q '^terminate SIM-UDID com.apple.Preferences$' "$work/calls"; then
   echo "PASS: 起動した「設定」のアプリを閉じる"
@@ -92,6 +100,26 @@ if [ "$?" -eq 2 ]; then
   pass=$((pass + 1))
 else
   echo "FAIL: UDID の無い呼び出しを引数の誤りとして止めていない"
+  fail=$((fail + 1))
+fi
+
+for bad in "SIMULATOR_LAUNCH_INTERVAL=abc" "SIMULATOR_LAUNCH_INTERVAL=0.5" "SIMULATOR_LAUNCH_MAX_SECONDS=" "SIMULATOR_LAUNCH_MAX_SECONDS=-1"; do
+  env "$bad" PATH="$work/bin:$PATH" SIMCTL="$work/fake-simctl" bash "$script" SIM-UDID > /dev/null 2>&1
+  if [ "$?" -eq 2 ]; then
+    echo "PASS: 整数でない秒数 (${bad}) を環境変数の誤りとして止める"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: 整数でない秒数 (${bad}) を止めていない"
+    fail=$((fail + 1))
+  fi
+done
+echo 1000 > "$work/now"
+SIMULATOR_LAUNCH_INTERVAL=0 SIMULATOR_LAUNCH_MAX_SECONDS=1 PATH="$work/bin:$PATH" SIMCTL="$work/fake-simctl" bash "$script" SIM-UDID > /dev/null 2>&1
+if [ "$?" -eq 0 ]; then
+  echo "PASS: 0 以上の整数の秒数 (間隔 0) は通す"
+  pass=$((pass + 1))
+else
+  echo "FAIL: 0 以上の整数の秒数 (間隔 0) を止めた"
   fail=$((fail + 1))
 fi
 

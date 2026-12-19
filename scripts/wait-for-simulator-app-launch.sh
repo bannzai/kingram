@@ -13,7 +13,7 @@
 #   SIMULATOR_LAUNCH_INTERVAL    試す間の秒数
 # 出力: 試すごとに起動にかかった秒数と、起動の成否。上限まで速くならなかった時は GitHub Actions の warning
 # exit code: 0 = 速くなった、または上限に達した (テストは進め、落ちた時の原因は classify-ui-test-failure.sh が見分ける) /
-#            2 = 引数の誤り
+#            2 = 引数か環境変数の誤り (秒数が 0 以上の整数でない)
 # 冪等性: 「設定」のアプリを起動して閉じるだけで、Simulator の状態を残さない。
 # 時刻は date +%s で読む (テストは PATH の先頭に偽の date を置いて差し替える)。
 set -u
@@ -29,6 +29,14 @@ simctl=${SIMCTL:-xcrun simctl}
 max_seconds=${SIMULATOR_LAUNCH_MAX_SECONDS:-600}
 # 起動が速くなってから気づくまでの遅れを 10 秒ほどに抑えつつ、上限の 600 秒の間に試す回数を 60 回以下にとどめる間隔
 interval=${SIMULATOR_LAUNCH_INTERVAL:-10}
+for seconds in "$max_seconds" "$interval"; do
+  case "$seconds" in
+    '' | *[!0-9]*)
+      echo "SIMULATOR_LAUNCH_MAX_SECONDS と SIMULATOR_LAUNCH_INTERVAL は 0 以上の整数の秒数にする: ${seconds}" >&2
+      exit 2
+      ;;
+  esac
+done
 # run 50408514175 の 1 回目で、遅い時の起動は 2 分半、速くなった後の起動は 2 秒だった。その間で、速い側に入る値
 fast_seconds=5
 # 1 回だけ速かったのが偶然でないことを確かめる回数
@@ -45,7 +53,8 @@ run_simctl_within_limit() {
 
 started=$(date +%s)
 fast_in_a_row=0
-while true; do
+# 上限の判定を起動の前の 1 か所にし、間隔の sleep が遅れて返っても、上限を過ぎてから次の起動を始めない
+while [ $(( $(date +%s) - started )) -lt "$max_seconds" ]; do
   launch_started=$(date +%s)
   # 前の回で起動したままの「設定」を前面に出すだけで終わらないよう、動いていれば止めてから起動する
   if launch_output=$(run_simctl_within_limit launch --terminate-running-process "$1" com.apple.Preferences 2>&1); then
@@ -66,10 +75,10 @@ while true; do
   else
     fast_in_a_row=0
   fi
-  # 間隔を待つと上限を過ぎる時は、待たずに終える。上限を過ぎてから次の起動を始めないため
-  if [ $(( max_seconds - ($(date +%s) - started) )) -le "$interval" ]; then
-    echo "::warning::${max_seconds} 秒待っても Simulator のアプリの起動が速くならなかった。このままテストを始める"
-    exit 0
+  remaining=$(( max_seconds - ($(date +%s) - started) ))
+  if [ "$remaining" -gt 0 ]; then
+    sleep $(( remaining < interval ? remaining : interval ))
   fi
-  sleep "$interval"
 done
+echo "::warning::上限の ${max_seconds} 秒のうちに、Simulator のアプリの成功した速い起動が ${needed_fast_in_a_row} 回続かなかった。このままテストを始める"
+exit 0
