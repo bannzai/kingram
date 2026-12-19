@@ -28,7 +28,7 @@ max_seconds=${SIMULATOR_LAUNCH_MAX_SECONDS:-600}
 # 試す回数が上限の間に 30 回ほどになる間隔
 interval=${SIMULATOR_LAUNCH_INTERVAL:-10}
 # run 50408514175 の 1 回目で、遅い時の起動は 2 分半、速くなった後の起動は 2 秒だった。その間で、速い側に入る値
-fast_seconds=5
+fast_seconds=4
 # 1 回だけ速かったのが偶然でないことを確かめる回数
 needed_fast_in_a_row=2
 

@@ -28,7 +28,7 @@ launch_timeout='Timed out while launching application via Xcode'
 
 if grep -E '\.swift:[0-9]+: error: -\[' "$1" | grep -qv "$launch_timeout"; then
   echo test
-elif grep -q "$launch_timeout" "$1" || grep 'operation never finished bootstrapping' "$1" | grep -q 'handleStalledWait'; then
+elif grep -q "$launch_timeout" "$1" || grep 'operation never finished bootstrapping' "$1" | grep -q 'bootstrapping'; then
   echo runner
 else
   echo unknown
