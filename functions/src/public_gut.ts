@@ -73,8 +73,9 @@ export const DAILY_STOOL_NOTICE_LIMIT = 5;
 export const DAILY_REPORT_LIMIT = 20;
 
 /**
- * フォロー中の画面に、フォローした人 1 人あたり読むうんちの知らせの数の上限。5: 1 人 1 日の知らせの上限 (`DAILY_STOOL_NOTICE_LIMIT`) と同じにし、
- * 知らせの寿命 (24 時間) の間の新しい知らせを読み切れるようにする (agent の案。issue #154)
+ * フォロー中の画面に、フォローした人 1 人あたり読むうんちの知らせの数の上限。5: issue #154 の本文が「新しい 5 件まで」と決めた数で、
+ * 1 人 1 日の知らせの上限 (`DAILY_STOOL_NOTICE_LIMIT`) と同じ。1 日の上限は日本時間の 0 時に戻るため、知らせの寿命 (24 時間) の内側に
+ * 最大 2 日ぶん並ぶことがあり、その時は古い分を読まない
  */
 export const FOLLOWING_STOOL_NOTICES_PER_GUT = DAILY_STOOL_NOTICE_LIMIT;
 

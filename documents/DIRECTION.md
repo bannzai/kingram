@@ -73,7 +73,7 @@ launched_at:
 | フォローできる人の数 | 1 人がフォローできる、公開中の腸の数。6 人目のフォローを断る (owner の指定。issue #154) | 5 人 | `functions/src/public_gut.ts` の `MAX_FOLLOWINGS` |
 | 1 人が 1 日に送れるうんちの知らせの数 | サーバーが 1 人から 1 日 (日本時間) に受け取って保存する知らせの数。超えた分は保存せずに成功を返す (前の版のアプリは設定を見ずに知らせを送るため、断って失敗の表示を出さない) | 5 件 (agent の案。issue #154) | `functions/src/public_gut.ts` の `DAILY_STOOL_NOTICE_LIMIT` |
 | 1 人が 1 日にできる通報の数 | サーバーが 1 人から 1 日 (日本時間) に受け取る通報の数。超えた分は断る | 20 件 (agent の案。issue #154) | `functions/src/public_gut.ts` の `DAILY_REPORT_LIMIT` |
-| フォローした 1 人ごとに読む知らせの数 | フォロー中の受け取りで、フォローした腸ごとに読む新しい知らせの数 (1 日の知らせの上限と同じ数にし、期限の内側の知らせを読み落とさない) | 5 件 | `functions/src/public_gut.ts` の `FOLLOWING_STOOL_NOTICES_PER_GUT` |
+| フォローした 1 人ごとに読む知らせの数 | フォロー中の受け取りで、フォローした腸ごとに読む新しい知らせの数 (1 日の知らせの上限と同じ数。上限は 0 時に戻るため、24 時間の期限の内側に 2 日ぶん並んだ時は古い分を読まない) | 5 件 | `functions/src/public_gut.ts` の `FOLLOWING_STOOL_NOTICES_PER_GUT` |
 
 調整値にしないもの: 実感の段階の数 (5 段階。保存した値の意味が変わるため)、ふりかえりと菌の画面の「1 週間」(画面の文言と結び付いているため)。
 
