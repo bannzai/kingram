@@ -158,8 +158,8 @@ describe("Report", () => {
     reportedDateTime: Timestamp.now(),
   });
 
-  it("ログインした利用者は自分の通報を作れる", async () => {
-    await assertSucceeds(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "reports/r1"), report("alice")));
+  it("ログインした利用者も、自分の名前の通報を直接は作れない (通報は reportGut だけが書き、1 日の上限を通す。issue #154)", async () => {
+    await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "reports/r1"), report("alice")));
   });
 
   it("ほかの人の名前で通報を作れない", async () => {
