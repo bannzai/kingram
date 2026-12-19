@@ -103,7 +103,7 @@ else
   fail=$((fail + 1))
 fi
 
-for bad in "SIMULATOR_LAUNCH_INTERVAL=abc" "SIMULATOR_LAUNCH_INTERVAL=0.5" "SIMULATOR_LAUNCH_MAX_SECONDS=" "SIMULATOR_LAUNCH_MAX_SECONDS=-1"; do
+for bad in "SIMULATOR_LAUNCH_INTERVAL=abc" "SIMULATOR_LAUNCH_INTERVAL=0.5" "SIMULATOR_LAUNCH_MAX_SECONDS=10s" "SIMULATOR_LAUNCH_MAX_SECONDS=-1"; do
   env "$bad" PATH="$work/bin:$PATH" SIMCTL="$work/fake-simctl" bash "$script" SIM-UDID > /dev/null 2>&1
   if [ "$?" -eq 2 ]; then
     echo "PASS: 整数でない秒数 (${bad}) を環境変数の誤りとして止める"
