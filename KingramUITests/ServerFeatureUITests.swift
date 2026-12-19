@@ -336,6 +336,35 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertFalse(friendPost.exists, "ブロックした人の投稿が出ている")
     }
 
+    /// フォロー中の投稿を長押しして通報すると「通報しました」と出て、その日の通報の上限に達した後の通報は、押し直しを促さず明日まで通報できないことが出る (issue #154)。
+    /// `-uiTestServer` は 2 回目の通報を上限として断る
+    @MainActor
+    func testReportOverDailyLimitShowsLimitMessage() {
+        let app = launch(launchArgument: "-uiTestServer")
+        publishAndFollowFriend(app: app)
+        let notice = element(app: app, identifier: "stool_notice")
+        if notice.waitForExistence(timeout: timeout) {
+            notice.tap()
+        }
+        app.segmentedControls.buttons["フォロー中"].tap()
+        let friendPost = postElement(app: app, text: "フォロー先の菌の 投稿")
+        XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "フォロー中に投稿が出ない")
+        friendPost.press(forDuration: 1)
+        // 確かめの選択肢は、iOS が同じ名前のボタンを 2 つの要素として出すことがあるため (run 47535756774)、最初の 1 つを押す
+        let reportButton = app.buttons["通報する"].firstMatch
+        XCTAssertTrue(reportButton.waitForExistence(timeout: timeout), "通報の選択が出ない")
+        reportButton.tap()
+        XCTAssertTrue(app.staticTexts["通報しました"].waitForExistence(timeout: timeout), "通報できた時の案内が出ない")
+
+        XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "通報した後にフォロー中の投稿が出ない")
+        friendPost.press(forDuration: 1)
+        XCTAssertTrue(reportButton.waitForExistence(timeout: timeout), "2 回目の通報の選択が出ない")
+        reportButton.tap()
+        XCTAssertTrue(app.staticTexts["今日はこれ以上通報できません 明日またお試しください"].waitForExistence(timeout: timeout), "通報の上限の案内が出ない")
+        XCTAssertFalse(app.staticTexts["通信できませんでした もう一度お試しください"].exists, "上限なのに押し直しを促している")
+        attachScreenshot(app: app, name: "gut-sns-report-daily-limit")
+    }
+
     /// 招待のリンクを開くと、腸内SNS に移ってフォローしてよいかを聞き、確かめてフォローすると、フォロー中にその人の投稿が出る。
     /// 確かめる前はフォローしない (リンクは誰でも作れるため)
     @MainActor

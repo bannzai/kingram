@@ -51,6 +51,8 @@
         private var fetchMyPublicGutFailureCount: Int
         /// フォローできる人のうんちの知らせの ID。開くたびに同じ知らせを返す (アプリが 2 回出さないことを確かめるため)
         private let friendStoolNoticeID = "notice-1"
+        /// 通報した回数。2 回目からは 1 日の上限に達したとして断る (1 回: 通報できた時と上限の時の両方の表示を、1 回の起動で確かめるため。issue #154)
+        private var reportCount = 0
 
         /// `aiAnswerMode` の答え方と、フォローできる人の投稿 `friendPostDrafts` で作る。class には memberwise init が無いため書く (状態を持つため class にしている)
         init(aiAnswerMode: AIAnswerMode, friendPostDrafts: [GutPostDraft]) {
@@ -137,8 +139,11 @@
             failsNextFollowingFeed = true
         }
 
-        /// 何もしない (通報は利用者が読めないため)
-        func reportGut(followCode: String, postID: String) async throws {}
+        /// 1 回目は何もしない (通報は利用者が読めないため)。2 回目からは 1 日の上限に達したとして断る
+        func reportGut(followCode: String, postID: String) async throws {
+            reportCount += 1
+            guard reportCount == 1 else { throw KingramServerError.resourceExhausted }
+        }
 
         /// フォローしていてブロックしていなければ、その人の投稿 1 件と知らせ 1 件を返す
         func fetchFollowingFeed() async throws -> FollowingFeed {

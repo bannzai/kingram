@@ -222,8 +222,14 @@ struct GutSNSScreen: View {
     private func runAction(operation: @escaping (any KingramServer) async throws -> String) {
         guard let server else { return }
         Task {
-            // 失敗の理由 (通信・サーバーの断り) を利用者が直せないため、どの失敗も同じ 1 行にする
-            actionResultMessage = (try? await operation(server)) ?? "通信できませんでした もう一度お試しください"
+            // 1 日の上限 (通報の 20 件) は押し直しても通らないため分けて出す。ほかの失敗 (通信・サーバーの断り) は利用者が直せないため同じ 1 行にする
+            do {
+                actionResultMessage = try await operation(server)
+            } catch KingramServerError.resourceExhausted {
+                actionResultMessage = "今日はこれ以上通報できません 明日またお試しください"
+            } catch {
+                actionResultMessage = "通信できませんでした もう一度お試しください"
+            }
             await followingTimeline.load(server: server, noticeCenter: stoolNoticeCenter)
         }
     }
