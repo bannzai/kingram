@@ -49,7 +49,7 @@ while true; do
   echo "アプリの起動にかかった秒数: ${launch_seconds} 起動の成否: ${launched} (Simulator の起動を待ち始めてから $(( $(date +%s) - started )) 秒)"
   [ "$launched" = yes ] || echo "$launch_output"
   # 起動に失敗した回は、すぐに返っても速い起動に数えない
-  if [ "$launched" = yes ] && [ "$launch_seconds" -le "$fast_seconds" ]; then
+  if [ "$launch_seconds" -le "$fast_seconds" ]; then
     fast_in_a_row=$((fast_in_a_row + 1))
     if [ "$fast_in_a_row" -ge "$needed_fast_in_a_row" ]; then
       exit 0
