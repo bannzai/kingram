@@ -66,7 +66,8 @@ while true; do
   else
     fast_in_a_row=0
   fi
-  if [ $(( $(date +%s) - started )) -ge "$max_seconds" ]; then
+  # 間隔を待つと上限を過ぎる時は、待たずに終える。上限を過ぎてから次の起動を始めないため
+  if [ $(( max_seconds - ($(date +%s) - started) )) -le "$interval" ]; then
     echo "::warning::${max_seconds} 秒待っても Simulator のアプリの起動が速くならなかった。このままテストを始める"
     exit 0
   fi

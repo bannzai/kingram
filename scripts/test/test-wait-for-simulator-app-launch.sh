@@ -42,7 +42,7 @@ assert_wait() {
   printf '%s\n' $launches > "$work/launches"
   local output status count
   output=$(PATH="$work/bin:$PATH" SIMCTL="$work/fake-simctl" SIMULATOR_LAUNCH_MAX_SECONDS="${MAX_SECONDS:-600}" \
-    SIMULATOR_LAUNCH_INTERVAL=0 bash "$script" SIM-UDID 2>&1)
+    SIMULATOR_LAUNCH_INTERVAL="${INTERVAL:-0}" bash "$script" SIM-UDID 2>&1)
   status=$?
   count=$(grep -c '^launch --terminate-running-process SIM-UDID com.apple.Preferences$' "$work/calls")
   if [ "$status" -eq 0 ] && [ "$count" -eq "$expected_launches" ] \
@@ -75,6 +75,8 @@ else
   fail=$((fail + 1))
 fi
 MAX_SECONDS=10 assert_wait "失敗が続くなら上限の秒数で warning を出して終わる" "4:fail 4:fail 4:fail 4:fail" 3 "::warning::10 秒待っても"
+MAX_SECONDS=10 INTERVAL=3 assert_wait "上限までの残りが間隔以下なら、待って次の起動を始めずに warning を出して終わる" "8 8" 1 "::warning::10 秒待っても"
+MAX_SECONDS=10 INTERVAL=3 assert_wait "上限までの残りが間隔より長ければ、待って次の起動を試す" "6 6" 2 "::warning::10 秒待っても"
 
 if grep -q '^terminate SIM-UDID com.apple.Preferences$' "$work/calls"; then
   echo "PASS: 起動した「設定」のアプリを閉じる"
