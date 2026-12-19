@@ -34,18 +34,27 @@ fast_seconds=5
 # 1 回だけ速かったのが偶然でないことを確かめる回数
 needed_fast_in_a_row=2
 
+# simctl (第 2 引数以降) を、待つ上限の残りの秒数で打ち切って実行する。simctl が返らない時も上限を守るため。
+# 残りが 0 以下の時も 1 秒は与える。macOS には timeout コマンドが無いため、OS に入っている perl の alarm で打ち切る。
+# 打ち切った時は SIGALRM で終わり、0 以外の exit code を返す。
+run_simctl_within_limit() {
+  local remaining=$(( max_seconds - ($(date +%s) - started) ))
+  [ "$remaining" -ge 1 ] || remaining=1
+  perl -e 'alarm shift; exec @ARGV' "$remaining" $simctl "$@"
+}
+
 started=$(date +%s)
 fast_in_a_row=0
 while true; do
   launch_started=$(date +%s)
   # 前の回で起動したままの「設定」を前面に出すだけで終わらないよう、動いていれば止めてから起動する
-  if launch_output=$($simctl launch --terminate-running-process "$1" com.apple.Preferences 2>&1); then
+  if launch_output=$(run_simctl_within_limit launch --terminate-running-process "$1" com.apple.Preferences 2>&1); then
     launched=yes
   else
     launched=no
   fi
   launch_seconds=$(( $(date +%s) - launch_started ))
-  $simctl terminate "$1" com.apple.Preferences > /dev/null 2>&1
+  run_simctl_within_limit terminate "$1" com.apple.Preferences > /dev/null 2>&1
   echo "アプリの起動にかかった秒数: ${launch_seconds} 起動の成否: ${launched} (Simulator の起動を待ち始めてから $(( $(date +%s) - started )) 秒)"
   [ "$launched" = yes ] || echo "$launch_output"
   # 起動に失敗した回は、すぐに返っても速い起動に数えない

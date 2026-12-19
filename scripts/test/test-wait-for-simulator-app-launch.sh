@@ -18,8 +18,8 @@ cat > "$work/bin/date" <<EOF
 #!/usr/bin/env bash
 cat "$work/now"
 EOF
-# 偽の simctl。呼ばれた引数を $work/calls に残す。launch のたびに $work/launches の先頭の行 ("<秒数>" か "<秒数>:fail") を取り出し、
-# その秒数だけ $work/now を進め、":fail" の時は exit 1 で返す。行が尽きた後は 0 秒で成功する。
+# 偽の simctl。呼ばれた引数を $work/calls に残す。launch のたびに $work/launches の先頭の行 ("<秒数>"・"<秒数>:fail"・"<秒数>:hang") を取り出し、
+# その秒数だけ $work/now を進め、":fail" の時は exit 1 で返し、":hang" の時は返らない simctl として 30 秒 (実際の時間) 止まる。行が尽きた後は 0 秒で成功する。
 cat > "$work/fake-simctl" <<EOF
 #!/usr/bin/env bash
 echo "\$*" >> "$work/calls"
@@ -28,6 +28,7 @@ if [ "\$1" = launch ]; then
   sed -i.bak 1d "$work/launches"
   echo \$(( \$(cat "$work/now") + \${line%%:*} )) > "$work/now"
   [ "\${line#*:}" != fail ] || { echo "An error was encountered processing the command"; exit 1; }
+  [ "\${line#*:}" != hang ] || exec sleep 30
 fi
 exit 0
 EOF
@@ -63,6 +64,7 @@ assert_wait "起動に 6 秒かかった時は遅い側に数える" "6 6 1 1" 4
 assert_wait "すぐに返っても起動に失敗した回は速い側に数えない" "0:fail 0:fail 1 1" 4 "起動の成否: no"
 assert_wait "成功した速い起動の間に失敗が挟まると数え直す" "1 0:fail 1 1" 4 "An error was encountered"
 MAX_SECONDS=10 assert_wait "遅いままなら上限の秒数で warning を出して終わる" "6 6 6 6" 2 "::warning::10 秒待っても"
+MAX_SECONDS=2 assert_wait "simctl が返らない時も上限の秒数で打ち切って warning を出して終わる" "2:hang" 1 "::warning::2 秒待っても"
 MAX_SECONDS=10 assert_wait "失敗が続くなら上限の秒数で warning を出して終わる" "4:fail 4:fail 4:fail 4:fail" 3 "::warning::10 秒待っても"
 
 if grep -q '^terminate SIM-UDID com.apple.Preferences$' "$work/calls"; then

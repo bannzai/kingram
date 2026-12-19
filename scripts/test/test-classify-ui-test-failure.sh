@@ -49,6 +49,7 @@ unwrap='/Users/runner/work/kingram/kingram/KingramUITests/RecordedPrivateCloudCo
 printf '%s\n' "Test Case '-[KingramUITests.AppStoreScreenshotTests testCaptureAppStoreScreenshots]' started." "    t =     4.31s     Launch app.bannzai.kingram" "$launch_timeout" "** TEST FAILED **" > "$work/launch-timeout.log"
 printf '%s\n' "Testing failed:" "" "$runner_crash" "** TEST FAILED **" > "$work/runner-crash.log"
 printf '%s\n' "Test Case '-[KingramUITests.AppStoreScreenshotTests testCaptureAppStoreScreenshots]' started." "$assertion" "** TEST FAILED **" > "$work/assertion.log"
+printf '%s\n' "Testing failed:" "	KingramUITests-Runner (62360) encountered an error (The test runner hung at -[XCTWaiter(StallHandling) handleStalledWait:])" "** TEST FAILED **" > "$work/stall-only.log"
 printf '%s\n' "$unwrap" "** TEST FAILED **" > "$work/unwrap.log"
 printf '%s\n' "$launch_timeout" "$assertion" "** TEST FAILED **" > "$work/both.log"
 printf '%s\n' "error: Build input file cannot be found" "** BUILD FAILED **" > "$work/build-failed.log"
@@ -66,6 +67,7 @@ assert_class "XCTUnwrap が落ちた出力をテストの側とする" "$work/un
 assert_class "起動の待ちの切れとテストの失敗が両方ある出力をテストの側とする (runner の側として再実行で流さない)" "$work/both.log" test
 assert_class "ビルドの失敗をどちらの印も無いものとする" "$work/build-failed.log" unknown
 assert_class "アプリが起動中に落ちた出力を、起動の待ちの切れと似ていてもテストの側とする" "$work/launch-crash.log" test
+assert_class "handleStalledWait だけで準備中に落ちたと書いていない出力を runner の側としない" "$work/stall-only.log" unknown
 assert_class "コンパイルの失敗をどちらの印も無いものとする" "$work/compile-error.log" unknown
 assert_class "xcodebuild の宛先の誤りをどちらの印も無いものとする" "$work/destination.log" unknown
 assert_class "テストの bundle が読めずに準備中に落ちた出力を runner の側としない" "$work/bundle-load.log" unknown
