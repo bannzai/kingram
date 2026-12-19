@@ -450,6 +450,15 @@ describe("うんちの知らせ", () => {
     expect(await documentIDs("publicGuts/alice/stoolNotices")).toHaveLength(DAILY_STOOL_NOTICE_LIMIT + 1);
   });
 
+  it("0 時の前に送った知らせが、次の日の回数を書いた後に届いた時は足さず、次の日の回数を残す (issue #154)", async () => {
+    await publishGut({ firestore, uid: "alice", now });
+    // 2026-12-05T15:00:00Z は日本時間の 12 月 6 日 0 時
+    await noticeStool({ firestore, uid: "alice", data: { departedCount: 1 }, now: new Date("2026-12-05T15:00:00Z"), maxDepartedCount: 100 });
+    await noticeStool({ firestore, uid: "alice", data: { departedCount: 2 }, now, maxDepartedCount: 100 });
+    expect(await documentIDs("publicGuts/alice/stoolNotices")).toHaveLength(1);
+    expect((await firestore.doc("users/alice").get()).get("dailyStoolNotices")).toEqual({ date: "2026-12-06", count: 1 });
+  });
+
   it("データを全部消して公開し直しても、その日の知らせの数は戻らない (issue #154)", async () => {
     await publishGut({ firestore, uid: "alice", now });
     for (let index = 0; index < DAILY_STOOL_NOTICE_LIMIT; index++) {
@@ -1204,6 +1213,15 @@ describe("費用の歯止め (issue #154)", () => {
     expect(DAILY_REPORT_LIMIT).toBe(20);
     await reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now: new Date("2026-12-05T15:00:00Z") });
     expect(await documentIDs("reports")).toHaveLength(DAILY_REPORT_LIMIT + 1);
+  });
+
+  it("0 時の前に送った通報が、次の日の回数を書いた後に届いた時は resource-exhausted で断り、次の日の回数を残す", async () => {
+    const followCode = await followPublished("bob");
+    // 2026-12-05T15:00:00Z は日本時間の 12 月 6 日 0 時
+    await reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now: new Date("2026-12-05T15:00:00Z") });
+    await expect(reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now })).rejects.toMatchObject({ code: "resource-exhausted" });
+    expect(await documentIDs("reports")).toHaveLength(1);
+    expect((await firestore.doc("users/alice").get()).get("dailyReports")).toEqual({ date: "2026-12-06", count: 1 });
   });
 
   it("データを全部消しても、その日の通報の数は戻らない", async () => {

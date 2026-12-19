@@ -566,12 +566,13 @@ export async function followGut({ firestore, uid, data, now }: { firestore: Fire
     }
     if (!isFollowing) {
       const otherFollowings = (await transaction.get(userReference.collection("following"))).docs.filter((following) => following.id !== followedUID);
-      const followingCount = currentFollowings({
-        followings: otherFollowings,
-        publicGuts:
-          otherFollowings.length === 0 ? [] : await transaction.getAll(...otherFollowings.map((following) => firestore.collection("publicGuts").doc(following.id))),
-      }).length;
-      if (followingCount >= MAX_FOLLOWINGS) {
+      if (
+        currentFollowings({
+          followings: otherFollowings,
+          publicGuts:
+            otherFollowings.length === 0 ? [] : await transaction.getAll(...otherFollowings.map((following) => firestore.collection("publicGuts").doc(following.id))),
+        }).length >= MAX_FOLLOWINGS
+      ) {
         throw new HttpsError("resource-exhausted", "You cannot follow more guts");
       }
     }
