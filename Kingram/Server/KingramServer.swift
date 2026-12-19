@@ -184,9 +184,13 @@ enum KingramServerError: Error, Equatable {
     case invalidArgument
     /// 選んだフォローの ID をほかの人が使っている (`already-exists`)
     case alreadyExists
-    /// 1 回の公開で持てるフォローの ID の数を使い切った (`resource-exhausted`)
+    /// 上限に達した (`resource-exhausted`)。ID を変える操作では 1 回の公開で持てるフォローの ID の数を使い切った、
+    /// フォローする操作ではフォローできる人の数の上限 (`functions/src/public_gut.ts` の MAX_FOLLOWINGS) までもうフォローしている (issue #154)
     case resourceExhausted
 }
+
+/// フォローできる人の数の上限 (`functions/src/public_gut.ts` の MAX_FOLLOWINGS) まで、もうフォローしている時に出す文。数はサーバーの上限と同じにする
+let followingLimitReachedMessage = "フォローできるのは 5 人までです"
 
 /// Functions の callable が投げたエラーを、画面の出し分けに使う形に読み替える。`functionsErrorDomain` (Firebase の Functions の SDK のエラーの domain) の
 /// `not-found` (5)・`invalid-argument` (3)・`already-exists` (6)・`resource-exhausted` (8) は `KingramServerError` にし、それ以外はそのまま返す。番号は gRPC の status の番号で、SDK の FunctionsErrorCode と同じ

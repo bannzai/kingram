@@ -112,7 +112,11 @@ struct GutSharingSheet: View {
                     Button("フォローする") {
                         let followCode = followCodeInput.uppercased().filter { !$0.isWhitespace }
                         run {
-                            try await server.followGut(followCode: followCode)
+                            do {
+                                try await server.followGut(followCode: followCode)
+                            } catch KingramServerError.resourceExhausted {
+                                return followingLimitReachedMessage
+                            }
                             followCodeInput = ""
                             await reloadFollowing()
                             return "フォローしました"

@@ -191,6 +191,8 @@ struct GutSNSScreen: View {
         do {
             try await server.followGut(followCode: followCode)
             actionResultMessage = "招待のリンクの腸をフォローしました"
+        } catch KingramServerError.resourceExhausted {
+            actionResultMessage = followingLimitReachedMessage
         } catch {
             actionResultMessage = "招待のリンクの腸をフォローできませんでした"
         }

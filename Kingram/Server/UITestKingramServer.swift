@@ -25,6 +25,8 @@
         static let friendFollowCode = "FRND2345"
         /// 変えようとすると、1 回の公開で ID を変えられる回数を使い切ったとして断られるフォローの ID
         static let exhaustedFollowCode = "FULL2345"
+        /// フォローしようとすると、フォローできる人の数の上限までもうフォローしているとして断られるフォローの ID (issue #154)
+        static let followingLimitFollowCode = "LIMT2345"
         /// フォローできる人の投稿の ID。Functions と同じく小文字の UUID の文字列
         static let friendPostID = "6f9619ff-8b86-d011-b42d-00c04fc964ff"
         /// フォローできる人の投稿の本文
@@ -114,10 +116,11 @@
         /// 何もしない (知らせはほかの人の端末に出るため、この端末の画面には関わらない)
         func noticeStool(departedCount: Int) async throws {}
 
-        /// フォローできる人の ID ならフォローし、ほかの ID は見つからないとして断る
+        /// フォローできる人の ID ならフォローし、`followingLimitFollowCode` はフォローできる人の数の上限として断り、ほかの ID は見つからないとして断る
         func followGut(followCode: String) async throws {
             // 本物の通信と同じく、呼んだ task が取り消されていたら失敗する (取り消された task でフォローしていないかを UI テストで拾うため)
             try Task.checkCancellation()
+            guard followCode != Self.followingLimitFollowCode else { throw KingramServerError.resourceExhausted }
             guard followCode == Self.friendFollowCode else { throw KingramServerError.notFound }
             isFollowingFriend = true
         }

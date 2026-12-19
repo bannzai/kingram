@@ -46,6 +46,12 @@ export const FOLLOWING_POSTS_PER_GUT = 30;
  */
 export const DAILY_SUBMITTED_GUT_POST_LIMIT = USER_DAILY_AI_CALL_LIMIT * MAX_GENERATED_GUT_POSTS;
 
+/**
+ * 1 人がフォローできる人の数の上限。5: owner の指定 (issue #154)。フォロー中のタイムラインを開くたびの読み出しが
+ * フォローした人の数に比例して増えるため、その費用が増え続けないようにする。数えるのは今も公開していて、今の公開に向けたフォローだけ (`currentFollowings`)
+ */
+export const MAX_FOLLOWINGS = 5;
+
 /** フォロー中のタイムラインに返す投稿の数の上限。100: 1 回の画面に並べて読み切れる量 */
 const FOLLOWING_FEED_LIMIT = 100;
 
@@ -422,7 +428,26 @@ export async function noticeStool({
 }
 
 /**
+ * 利用者のフォロー (`users/{uid}/following` の文書) のうち、相手が今も公開していて今の公開に向けたもの (`belongsToPublication`) を、
+ * 相手の `PublicGut` と組にしてフォローした日時の新しい順に返す。`publicGuts` は `followings` と同じ順の、相手の `PublicGut` の文書 (無ければ exists が false)。
+ * 公開をやめた人・公開し直した人へのフォローはフォロー中の画面に出ず、利用者がやめる操作も出ないため、フォローの数の上限 (`MAX_FOLLOWINGS`) に数えない
+ */
+function currentFollowings({
+  followings,
+  publicGuts,
+}: {
+  followings: DocumentSnapshot[];
+  publicGuts: DocumentSnapshot[];
+}): { following: DocumentSnapshot; publicGut: DocumentSnapshot }[] {
+  return followings
+    .map((following, index) => ({ following, publicGut: publicGuts[index] }))
+    .filter(({ following, publicGut }) => publicGut.exists && belongsToPublication({ document: following, publicGut }))
+    .sort((left, right) => (right.following.get("followedDateTime") as Timestamp).toMillis() - (left.following.get("followedDateTime") as Timestamp).toMillis());
+}
+
+/**
  * フォローの ID の人をフォローする。自分の腸はフォローできない (HttpsError("invalid-argument"))。フォロー済みなら日時を変えない (冪等)。
+ * 今の公開に向けたフォローが既に `MAX_FOLLOWINGS` 人ある時は、新しい人をフォローしない (HttpsError("resource-exhausted"))。フォロー済みの人をフォローし直すのは数を増やさないため断らない。
  * `Following` にフォローした時の相手の今のフォローの ID も置く: 相手が公開をやめて `PublicGut` が消えた後でも、その ID でフォローをやめられるようにするため。
  * フォローした公開の ID (`publicationID`) も置く: 公開し直した人を前のフォロワーに見せないため (`fetchFollowingFeed`)。公開し直した人をフォローし直した時は、ID と日時を新しくする。
  * 相手が ID を選び直した後は、前の ID でもフォローできる (`changeFollowCode`)。
@@ -445,9 +470,22 @@ export async function followGut({ firestore, uid, data, now }: { firestore: Fire
     if (block.exists) {
       throw new HttpsError("invalid-argument", "You cannot follow a gut you blocked");
     }
-    if (!current.exists || !belongsToPublication({ document: current, publicGut: followedPublicGut }) || current.get("followCode") !== followCode) {
-      transaction.set(reference, { id: followedUID, followCode, publicationID, followedDateTime: Timestamp.fromDate(now) });
+    const isFollowing = current.exists && belongsToPublication({ document: current, publicGut: followedPublicGut });
+    if (isFollowing && current.get("followCode") === followCode) {
+      return;
     }
+    if (!isFollowing) {
+      const otherFollowings = (await transaction.get(userReference.collection("following"))).docs.filter((following) => following.id !== followedUID);
+      const followingCount = currentFollowings({
+        followings: otherFollowings,
+        publicGuts:
+          otherFollowings.length === 0 ? [] : await transaction.getAll(...otherFollowings.map((following) => firestore.collection("publicGuts").doc(following.id))),
+      }).length;
+      if (followingCount >= MAX_FOLLOWINGS) {
+        throw new HttpsError("resource-exhausted", "You cannot follow more guts");
+      }
+    }
+    transaction.set(reference, { id: followedUID, followCode, publicationID, followedDateTime: Timestamp.fromDate(now) });
   });
 }
 
@@ -517,6 +555,7 @@ export async function reportGut({ firestore, uid, data, now }: { firestore: Fire
 
 /**
  * フォロー中の画面に出すものを返す。ブロックした人と、公開をやめた人の投稿と知らせは入れない。
+ * 投稿と知らせを読むのは、今の公開に向けたフォローのうちフォローした日時の新しい `MAX_FOLLOWINGS` 人ぶんまで (上限を足す前に多くフォローしていた人の読み出しも増やさないため)。
  * 公開し直した人 (`Following` が今の公開に向けたものでない人。`belongsToPublication`) はフォローしていないものとして扱う
  * (公開し直しても前のフォロワーを引き継がない。documents/DIRECTION.md「決めたこと」)。同じ公開の間に ID を選び直した人は、前の ID でフォローした人にも出す。
  * 投稿と知らせも、今の公開に向けて保存したものだけを入れる: 親と下の文書を別々に読むため、
@@ -541,19 +580,21 @@ export async function fetchFollowingFeed({
     userReference.collection("blocks").get(),
   ]);
   const blockedUIDs = new Set(blocksSnapshot.docs.map((document) => document.id));
-  const published = (
-    await Promise.all(
-    followingSnapshot.docs.filter((following) => !blockedUIDs.has(following.id)).map(async (following) => {
-      const publicGutReference = firestore.collection("publicGuts").doc(following.id);
-      const [publicGutSnapshot, postsSnapshot, noticesSnapshot] = await Promise.all([
-        publicGutReference.get(),
-        publicGutReference.collection("posts").orderBy("postedDateTime", "desc").limit(FOLLOWING_POSTS_PER_GUT).get(),
-        publicGutReference.collection("stoolNotices").where("expireDateTime", ">", Timestamp.fromDate(now)).get(),
-      ]);
-      return { publicGutSnapshot, postsSnapshot, noticesSnapshot, following };
-    }),
-    )
-  ).filter(({ publicGutSnapshot, following }) => publicGutSnapshot.exists && belongsToPublication({ document: following, publicGut: publicGutSnapshot }));
+  const followings = followingSnapshot.docs.filter((following) => !blockedUIDs.has(following.id));
+  const published = await Promise.all(
+    currentFollowings({
+      followings,
+      publicGuts: followings.length === 0 ? [] : await firestore.getAll(...followings.map((following) => firestore.collection("publicGuts").doc(following.id))),
+    })
+      .slice(0, MAX_FOLLOWINGS)
+      .map(async ({ publicGut }) => {
+        const [postsSnapshot, noticesSnapshot] = await Promise.all([
+          publicGut.ref.collection("posts").orderBy("postedDateTime", "desc").limit(FOLLOWING_POSTS_PER_GUT).get(),
+          publicGut.ref.collection("stoolNotices").where("expireDateTime", ">", Timestamp.fromDate(now)).get(),
+        ]);
+        return { publicGutSnapshot: publicGut, postsSnapshot, noticesSnapshot };
+      }),
+  );
   return {
     followCodes: published.map(({ publicGutSnapshot }) => publicGutSnapshot.get("followCode") as string),
     posts: published

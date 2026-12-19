@@ -9,6 +9,7 @@ import {
   DAILY_SUBMITTED_GUT_POST_LIMIT,
   FOLLOWING_POSTS_PER_GUT,
   MAX_FOLLOW_CODES_PER_PUBLICATION,
+  MAX_FOLLOWINGS,
   STOOL_NOTICE_LIFETIME_MS,
   blockGut,
   changeFollowCode,
@@ -978,5 +979,68 @@ describe("公開・フォロー・ブロック・削除", () => {
     // ほかの人のデータは残る
     expect((await firestore.doc("users/bob").get()).exists).toBe(true);
     expect(await documentIDs("publicGuts/bob/posts")).toEqual(["p-new", "p-old"]);
+  });
+});
+
+describe("フォローできる人の数の上限 (issue #154)", () => {
+  /** `uids` の人を公開し、フォローの ID を同じ順で返す */
+  async function publishGuts(uids: string[]): Promise<string[]> {
+    return Promise.all(uids.map(async (uid) => (await publishGut({ firestore, uid, now })).followCode));
+  }
+
+  /** フォローされる人の uid。上限より 2 人多い */
+  const followedUIDs = Array.from({ length: MAX_FOLLOWINGS + 2 }, (_, index) => `gut${index}`);
+
+  it("今の公開に向けたフォローが上限に達すると次の人を断り、フォロー済みの人のフォローし直しは断らない", async () => {
+    const followCodes = await publishGuts(followedUIDs);
+    for (const followCode of followCodes.slice(0, MAX_FOLLOWINGS)) {
+      await followGut({ firestore, uid: "alice", data: { followCode }, now });
+    }
+    await expect(followGut({ firestore, uid: "alice", data: { followCode: followCodes[MAX_FOLLOWINGS] }, now })).rejects.toMatchObject({
+      code: "resource-exhausted",
+    });
+    await followGut({ firestore, uid: "alice", data: { followCode: followCodes[0] }, now });
+    expect((await documentIDs("users/alice/following")).sort()).toEqual(followedUIDs.slice(0, MAX_FOLLOWINGS).sort());
+  });
+
+  it("公開をやめた人・公開し直した人へのフォローは数えず、上限に達していてもほかの人をフォローできる", async () => {
+    const followCodes = await publishGuts(followedUIDs);
+    for (const followCode of followCodes.slice(0, MAX_FOLLOWINGS)) {
+      await followGut({ firestore, uid: "alice", data: { followCode }, now });
+    }
+    await unpublishGut({ firestore, uid: followedUIDs[0] });
+    await followGut({ firestore, uid: "alice", data: { followCode: followCodes[MAX_FOLLOWINGS] }, now });
+    await unpublishGut({ firestore, uid: followedUIDs[1] });
+    await publishGut({ firestore, uid: followedUIDs[1], now });
+    await followGut({ firestore, uid: "alice", data: { followCode: followCodes[MAX_FOLLOWINGS + 1] }, now });
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now })).followCodes.sort()).toEqual(
+      [...followCodes.slice(2, MAX_FOLLOWINGS + 2)].sort(),
+    );
+  });
+
+  it("同時にフォローしても、上限より多くはフォローできない", async () => {
+    // transaction が取り合いで失敗する呼び出しもあるため、成功した数ではなく上限を超えないことを確かめる
+    await Promise.allSettled((await publishGuts(followedUIDs)).map((followCode) => followGut({ firestore, uid: "alice", data: { followCode }, now })));
+    const followingCount = (await documentIDs("users/alice/following")).length;
+    expect(followingCount).toBeGreaterThan(0);
+    expect(followingCount).toBeLessThanOrEqual(MAX_FOLLOWINGS);
+  });
+
+  it("上限を足す前に多くフォローしていた人のフォロー中は、フォローした日時の新しい上限の人数ぶんだけ読む", async () => {
+    const followCodes = await publishGuts(followedUIDs);
+    // 上限を足す前のフォローを再現するため、followGut を通さずに書く
+    await Promise.all(
+      followedUIDs.map(async (uid, index) =>
+        firestore.doc(`users/alice/following/${uid}`).set({
+          id: uid,
+          followCode: followCodes[index],
+          publicationID: (await firestore.doc(`publicGuts/${uid}`).get()).get("publicationID"),
+          followedDateTime: Timestamp.fromDate(new Date(now.getTime() + index * 1000)),
+        }),
+      ),
+    );
+    expect((await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now })).followCodes).toEqual(
+      followCodes.slice(followedUIDs.length - MAX_FOLLOWINGS).reverse(),
+    );
   });
 });

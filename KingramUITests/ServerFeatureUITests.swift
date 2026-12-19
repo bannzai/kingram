@@ -255,6 +255,24 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["フォローしました"].exists, "見つからない ID でフォローした")
     }
 
+    /// フォローできる人の数の上限までもうフォローしている時は、5 人までであることが出て、フォローしない (issue #154)。画面を添付する
+    @MainActor
+    func testFollowOverLimitShowsLimitMessage() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app: app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let input = element(app: app, identifier: "gut_sharing_follow_code_input")
+        XCTAssertTrue(input.waitForExistence(timeout: timeout), "フォローの ID の入力欄が無い")
+        input.tap()
+        input.typeText("LIMT2345")
+        app.buttons.matching(identifier: "gut_sharing_follow").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["フォローできるのは 5 人までです"].waitForExistence(timeout: timeout), "フォローの上限の案内が出ない")
+        XCTAssertFalse(app.staticTexts["フォローしました"].exists, "上限なのにフォローした")
+        attachScreenshot(app: app, name: "gut-sharing-following-limit")
+    }
+
     /// フォロー中の投稿を長押ししてブロックすると、その人の投稿が出なくなる。ブロックの後の読み直しが失敗しても (`-uiTestServer` は失敗させる)、前に受け取った投稿を出したままにしない。
     @MainActor
     func testBlockHidesPosts() {
