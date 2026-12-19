@@ -791,8 +791,8 @@ final class RecordScreenTests: XCTestCase {
             let formButton = element(app: app, identifier: "record_stool_form_\(form.0)")
             XCTAssertTrue(swipeUpUntilExists(app: app, target: formButton), "うんちの形のボタン \(form.0) が無い")
             formButton.tap()
-            if index == 0 {
-                XCTAssertTrue(element(app: app, identifier: "stool_rain").waitForExistence(timeout: timeout), "うんちを記録しても雨が降らない")
+            // 降っている間の画面を添付する。雨は数秒で降り終わり、CI の runner では要素を探すだけで十数秒止まる回があるため、出たかで合否を決めない (合否は下の印で決める)
+            if element(app: app, identifier: "stool_rain").waitForExistence(timeout: 3) {
                 attachScreenshot(app: app, name: "stool-rain-\(form.0)")
             }
             XCTAssertTrue(

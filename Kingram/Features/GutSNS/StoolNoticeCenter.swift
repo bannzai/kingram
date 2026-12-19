@@ -51,9 +51,12 @@ func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: Stool
         followingCount = userDefaults?.object(forKey: followingCountKey) as? Int
     }
 
-    /// 知らせの受け取りの番号を進める。フォローの状態を変えた後に呼び、それより前に始めた受け取りの知らせを出さず、フォローしている人の数を覚えないようにする
+    /// 知らせの受け取りの番号を進め、フォローしている人の数を確かめていない状態に戻す。フォローの状態を変えた後に呼び、それより前に始めた受け取りの知らせを出さず、
+    /// フォローしている人の数を覚えないようにする (変えた後の数を読めなかった時も、0 人のまま知らせの受け取りを止めないため)
     func invalidateNoticeFetches() {
         noticeFetchNumber += 1
+        followingCount = nil
+        userDefaults?.removeObject(forKey: followingCountKey)
     }
 
     /// フォローしている人の数 `followingCount` を覚える。`fetchNumber` (受け取りを始めた時の `noticeFetchNumber`) が今の番号と違う時は覚えない

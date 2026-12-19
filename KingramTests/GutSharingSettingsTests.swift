@@ -153,6 +153,19 @@ struct GutSharingSettingsTests {
         #expect(center.followingCount == 1)
     }
 
+    /// フォローの状態を変えると、0 人と覚えていた数を確かめていない状態に戻し、次にアプリが前に出た時は知らせを読む (フォローした後の読み直しに失敗しても止めたままにしないため)。
+    @Test func changingFollowsForgetsZeroFollowingCount() async {
+        let server = CountingKingramServer(gutPostAnswer: nil)
+        server.followingStoolNotices = FollowingStoolNotices(followCodes: [], stoolNotices: [])
+        let center = StoolNoticeCenter(userDefaults: nil)
+        await presentFollowingStoolNotices(server: server, noticeCenter: center)
+        #expect(center.followingCount == 0)
+        center.invalidateNoticeFetches()
+        #expect(center.followingCount == nil)
+        await presentFollowingStoolNotices(server: server, noticeCenter: center)
+        #expect(server.fetchFollowingStoolNoticesCount == 2)
+    }
+
     // MARK: - 公開していない人の投稿の送り
 
     /// 公開していないと端末で確かめてある時は、投稿を作っても公開の状態をサーバーで確かめず、送らない。

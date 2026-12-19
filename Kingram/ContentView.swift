@@ -71,6 +71,8 @@ struct ContentView: View {
                 ) {
                     stoolRainCenter.finish(rainID: rain.id)
                 }
+                // 降っている途中に次の雨を始めた時も、絵文字を上から降らせ直すため、雨ごとに作り直す
+                .id(rain.id)
             }
         }
         #if DEBUG
