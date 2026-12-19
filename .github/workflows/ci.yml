@@ -38,6 +38,8 @@ jobs:
       - run: bash scripts/test/test-mask-signing-identity.sh
       - run: bash scripts/test/test-check-developer-menu-in-app.sh
       - run: bash scripts/test/test-ci-python-isolated.sh
+      - run: bash scripts/test/test-classify-ui-test-failure.sh
+      - run: bash scripts/test/test-wait-for-simulator-app-launch.sh
       # 同梱の食材が成分表から作った結果と同じかと、作り方の決まりのテスト (tools/mext-foods/README.md)
       # -I: PR の作業ツリーに置いた標準ライブラリと同名のモジュールを読まないよう、作業ディレクトリとスクリプトのディレクトリを読み込み先から外す
       - run: python3 -I -m unittest discover -s tools/mext-foods/test -v
@@ -82,7 +84,8 @@ jobs:
     # 配る構成 (Release) のビルドを 2 回 (Simulator 向けと実機向け) 足したため、30 分を足した。
     # 120 分: run 50217882614 は Build 4 分・Test 61 分・TestFlight の内部テスト用の構成 7 分半・App Store で配る構成 3 分で計 75 分。
     # App Store のスクリーンショットの step を足した run 50242216205 は Build 5 分・Test 65 分・スクリーンショット 11 分で、
-    # TestFlight の内部テスト用の構成の途中の 90 分で打ち切られた。2 つの run の遅い方を足すと約 92 分になり、それに 2 割強の余裕を足した
+    # TestFlight の内部テスト用の構成の途中の 90 分で打ち切られた。2 つの run の遅い方を足すと約 92 分になり、それに 2 割強の余裕を足した。
+    # スクリーンショットの前に Simulator のアプリの起動が速くなるまで待つ分 (scripts/wait-for-simulator-app-launch.sh の上限 10 分) を足しても 120 分に収まる
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,14 +110,49 @@ jobs:
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
       # App Store に載せるスクリーンショットを撮る (documents/app-store-submission.md)。App Store Connect が iPhone に求める 6.9 インチ (1320×2868) の画像にするため、
       # 6.9 インチの iPhone 18 Pro Max で動かす。runner (xcode-27) の Simulator に iPhone 17 Pro Max が無いため (run 50203813262 の失敗のログ)。画像が 1320x2868 であることを取り出した画像で確かめる (https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications )
+      # 起動したばかりの Simulator ではアプリの起動に数分かかることがあり、XCTest の決まった待ち (アプリの起動 60 秒・Accessibility の読み込み 70 秒) が
+      # 切れて、アプリを変えていなくても落ちる (issue #155。run 50408514175 の 2 回は、Simulator の起動から 3〜4 分後に始まった待ちが切れた)。
+      # 起動をテストと別の step にし、アプリの起動が速く済むようになるまで待ってからテストを始める (遅い理由は確かめていない。scripts/wait-for-simulator-app-launch.sh のヘッダー)
+      - name: App Store のスクリーンショットに使う Simulator を起動する
+        run: |
+          set -euo pipefail
+          # 最も新しい iOS の runtime の iPhone 18 Pro Max (xcodebuild の OS=latest と同じ選び方)
+          udid=$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[]
+              | select(.key | test("SimRuntime\\.iOS-"))
+              | (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $version
+              | .value[] | select(.name == "iPhone 18 Pro Max") | {version: $version, udid}]
+            | sort_by(.version) | last | .udid // empty')
+          if [ -z "$udid" ]; then
+            echo "::error::iPhone 18 Pro Max の Simulator がありません"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "APP_STORE_SCREENSHOT_SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
+          started=$(date +%s)
+          xcrun simctl bootstatus "$udid" -b
+          echo "Simulator ($udid) の起動を待った秒数: $(( $(date +%s) - started ))"
+          bash scripts/wait-for-simulator-app-launch.sh "$udid"
+      # 落ちた時は、原因が CI の実行マシンの側 (テストの中身に入る前の XCTest の待ちの切れ) か、テストの側かを scripts/classify-ui-test-failure.sh で見分けてログに出す
       - name: App Store のスクリーンショットを撮る
         run: |
           set -o pipefail
+          mkdir -p tmp
           xcodebuild -project Kingram.xcodeproj -scheme Kingram \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest' \
+            -destination "platform=iOS Simulator,id=${APP_STORE_SCREENSHOT_SIMULATOR_ID}" \
             -resultBundlePath tmp/AppStoreScreenshotResults.xcresult \
             -only-testing:KingramUITests/AppStoreScreenshotTests \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test 2>&1 | tee tmp/app-store-screenshot-xcodebuild.log && exit 0
+          case "$(bash scripts/classify-ui-test-failure.sh tmp/app-store-screenshot-xcodebuild.log)" in
+            runner) echo "::error::CI の実行マシンの側で落ちた: テストの中身に入る前に XCTest の待ち (アプリの起動・テストランナーの準備) が切れた。アプリの変更が原因ではない" ;;
+            test) echo "::error::テストの側で落ちた: 上の「error:」の行の確かめが通らなかった" ;;
+            *) echo "::error::落ちた原因を見分けられない (テストの失敗も XCTest の待ちの切れも出力に無い)" ;;
+          esac
+          exit 1
+      # 続く step が iPhone 17 の Simulator を使う時に、iPhone 18 Pro Max の Simulator が CPU とメモリを取らないよう止める
+      - name: App Store のスクリーンショットに使った Simulator を止める
+        if: ${{ !cancelled() && env.APP_STORE_SCREENSHOT_SIMULATOR_ID != '' }}
+        run: xcrun simctl shutdown "$APP_STORE_SCREENSHOT_SIMULATOR_ID" || true
       # TestFlight の内部テスト用のビルド (ios-deploy.yml の distribution が testflight-internal) と同じ構成 (Release にコンパイル条件 DEVELOPER_MENU を足す) で、
       # 開発者メニューが開けることを UI テストで確かめ、実行ファイルに開発者メニューが入っていることも配布の前と同じ検査で確かめる。
       # ENABLE_TESTABILITY=YES は配るビルドとの違いで、-only-testing を付けても scheme の単体テスト (KingramTests) もビルドされ、
