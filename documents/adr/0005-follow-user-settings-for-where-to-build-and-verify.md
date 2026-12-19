@@ -14,7 +14,7 @@ Accepted (2026-12-19)。[0001](0001-verify-on-external-machines.md) を置き換
 ## Decision
 
 - ビルド・テスト・Simulator・ブラウザをどのマシンで動かすかを、このリポジトリの文書で決めない。ユーザー設定 (`~/.claude/CLAUDE.md`、verify skill の「実行場所の判定」、ios-simulator skill の Phase 1) に従う
-- AGENTS.md の「検証方法」には、このリポジトリに固有の入口 (CI の workflow・simtunnel と webtunnel の caller workflow・セッション名・開発者メニュー) だけを書く
+- AGENTS.md の「検証方法」には、このリポジトリに固有の入口 (CI の workflow・simtunnel と webtunnel の caller workflow・セッション名・開発者メニュー・UI テストのスクリーンショットの取り出し方) だけを書く
 - 審査用のビルドと TestFlight への配布は、今までどおり GitHub の workflow (`ios-deploy.yml`) で行う
 
 ## Consequences
