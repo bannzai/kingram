@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [0005](0005-follow-user-settings-for-where-to-build-and-verify.md) (2026-12-19)
 
 ## Context
 
