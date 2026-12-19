@@ -1,4 +1,5 @@
-/// macOS で本物の Private Cloud Compute に書かせて録った投稿 (2026-12-19、main の fa48912 の指示の文。`tools/gut-post-comparison` の pcc の結果)。
+/// macOS で本物の Private Cloud Compute に書かせて録った投稿 (2026-12-19、issue #154 の 0a79041 の指示の文 (投稿 1 件の話題を 1 つか 2 つまでにする指示を足した後)。
+/// 作業用の Mac で動かした `tools/gut-post-comparison` の pcc の結果)。
 /// 見本の記録の日ごとに、成功した回の下書きを並べた JSON。`RecordedPrivateCloudComputePostsScreenshotTests` が読む。
 /// Swift の文字列で持つ: UI テストの bundle から JSON のファイルを読めなかったため (CI の run 50410541427 で `Bundle(for:).url(forResource:)` が nil を返した)。
 /// `#"""` の形: JSON の中の `\n` を Swift が改行に変えず、JSON の書き方のまま渡すため
@@ -10,128 +11,152 @@ let recordedPrivateCloudComputePostsJSON = #"""
     "runs": [
       [
         {
-          "authorBacteriumID": "bacterium:genus:bifidobacterium",
-          "authorHandle": "bifido_morning",
-          "authorName": "ビフィズス菌@腸活してる菌",
-          "text": "オートミール 40 g 着弾\nごぼうも 60 g\nイヌリン祭り 盛り上がってる"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:lactobacillus",
-          "authorHandle": "lacto_774",
-          "authorName": "名無しの乳酸菌",
-          "text": "ヨーグルト 100 g きたあああああ\n宿主 45 分歩いたらしい\n腸が揺れて酔った"
-        },
-        {
-          "authorBacteriumID": "bacterium:species:bacillus-subtilis",
-          "authorHandle": "natto_newcomer",
-          "authorName": "納豆菌 (新入り)",
-          "text": "納豆 45 g 届いた\n先輩に ネバネバ挨拶しに行く"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:bacteroides",
-          "authorHandle": "bactero_dev",
-          "authorName": "バクテロイデス",
-          "text": "わかめ 10 g 処理中\n玄米 150 g も入ってきて\n旅立った仲間たち 派手な退場"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:blautia",
-          "authorHandle": "blautia_work",
-          "authorName": "ブラウティア",
-          "text": "バナナ 90 g\n糖分で チーム会議 始まってる"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:akkermansia",
-          "authorHandle": "akk_nightowl",
-          "authorName": "アッカーマンシア",
-          "text": "旅立った菌たちの 騒ぎが落ち着いたら\n夜型モードで 本気出す"
-        }
-      ],
-      [
-        {
           "authorBacteriumID": "bacterium:genus:lactobacillus",
           "authorHandle": "lacto_yogurt",
           "authorName": "乳酸菌 (ヨーグルト派)",
-          "text": "ヨーグルト 100 g きた\n仲間たちと 宴会開催中"
+          "text": "ヨーグルト 100 g 着弾\n同郷の仲間もいるはず\nお祭り騒ぎだ"
         },
         {
           "authorBacteriumID": "bacterium:genus:bifidobacterium",
           "authorHandle": "bifido_morning",
           "authorName": "ビフィズス菌@腸活してる菌",
-          "text": "ごぼう 60 g 着弾\nイヌリン祭り 復活"
+          "text": "オートミール 40 g 届いた\nバナナ 90 g も\nお祭り準備中"
         },
         {
           "authorBacteriumID": "bacterium:species:bacillus-subtilis",
           "authorHandle": "natto_newcomer",
           "authorName": "納豆菌 (新入り)",
-          "text": "納豆 45 g 届いた\nネバネバの挨拶 忙しすぎる"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:bacteroides",
-          "authorHandle": "bactero_dev",
-          "authorName": "バクテロイデス (分解班)",
-          "text": "わかめ 10 g 処理開始\nオートミールと 玄米の同時来襲で 現場がパニック"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:ruminococcus",
-          "authorHandle": "rumino_since_birth",
-          "authorName": "ルミノコッカス@古参",
-          "text": "バナナ 90 g 流れ込んできた\n最近の糖分は 勢いがすごい"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:akkermansia",
-          "authorHandle": "akk_nightowl",
-          "authorName": "アッカーマンシア (夜型)",
-          "text": "45 分の散歩で 腸が揺れた\nうんちで 旅立った仲間たち 敬礼"
-        }
-      ],
-      [
-        {
-          "authorBacteriumID": "bacterium:genus:bifidobacterium",
-          "authorHandle": "bifido_morning",
-          "authorName": "ビフィズス菌@腸活してる菌",
-          "text": "ごぼう 60 g 着弾\nイヌリン祭り 始まった"
+          "text": "納豆 45 g きた\nネバネバの挨拶をしよう"
         },
         {
           "authorBacteriumID": "bacterium:genus:lactobacillus",
           "authorHandle": "lacto_774",
           "authorName": "名無しの乳酸菌",
-          "text": "ヨーグルト 100 g きた\n仲間が ドバッと入ってきた"
-        },
-        {
-          "authorBacteriumID": "bacterium:species:bacillus-subtilis",
-          "authorHandle": "natto_newcomer",
-          "authorName": "納豆菌 (新入り)",
-          "text": "納豆 45 g 届いた\nネバネバの挨拶 続く"
+          "text": "宿主 45 分歩いた\n腸の波で 船酔いしそう"
         },
         {
           "authorBacteriumID": "bacterium:genus:ruminococcus",
           "authorHandle": "rumino_since_birth",
           "authorName": "ルミノコッカス@古参",
-          "text": "玄米 150 g きた\n昔より 粒の勢いがすごい"
+          "text": "玄米ごはん 150 g 流れ込んできた\n昔はもっと 根菜が多かった気がする"
         },
         {
           "authorBacteriumID": "bacterium:genus:bacteroides",
           "authorHandle": "bactero_dev",
           "authorName": "バクテロイデス",
-          "text": "わかめ 10 g 処理中\n海藻の仕様 忘れてたかも"
+          "text": "わかめ 10 g と ごぼう 60 g\n分解の波が止まらない"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "うんちで 旅立った菌たち\n外の世界は どんな感じなんだろう"
         },
         {
           "authorBacteriumID": "bacterium:genus:akkermansia",
           "authorHandle": "akk_nightowl",
           "authorName": "アッカーマンシア",
-          "text": "バナナ 90 g きた\n夜の準備 始まる"
+          "text": "旅立った菌たちの分まで\n夜の腸で 粘液の整理をしよう"
+        }
+      ],
+      [
+        {
+          "authorBacteriumID": "bacterium:genus:bacteroides",
+          "authorHandle": "bactero_dev",
+          "authorName": "バクテロイデス",
+          "text": "オートミール 40 g きた\nβグルカン分解の予感"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_774",
+          "authorName": "名無しの乳酸菌",
+          "text": "ヨーグルト 100 g 降臨\n同郷のやつ おる？"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "バナナ 90 g 届いた\n果糖の波にのる"
+        },
+        {
+          "authorBacteriumID": "bacterium:species:bacillus-subtilis",
+          "authorHandle": "natto_newcomer",
+          "authorName": "納豆菌 (新入り)",
+          "text": "納豆 45 g きた\nネバネバの仲間がまた増えた"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:ruminococcus",
+          "authorHandle": "rumino_since_birth",
+          "authorName": "ルミノコッカス@古参",
+          "text": "ごぼう 60 g 漂流\n昔はもっと 根菜が流れてきた"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:akkermansia",
+          "authorHandle": "akk_nightowl",
+          "authorName": "アッカーマンシア",
+          "text": "わかめ 10 g 漂着\n海藻の香りで夜の準備"
         },
         {
           "authorBacteriumID": "bacterium:genus:eubacterium",
           "authorHandle": "butyrate_poem",
           "authorName": "ユーバクテリウム",
-          "text": "オートミール 40 g きた\n分解の波 穏やか"
+          "text": "宿主 45 分歩いた\n腸が揺れて 詩ができた"
         },
         {
           "authorBacteriumID": "bacterium:genus:blautia",
-          "authorHandle": "blautia_flow",
+          "authorHandle": "blautia_wave",
           "authorName": "ブラウティア",
-          "text": "45 分の散歩で 腸が揺れた\n外へ旅立つ仲間も 賑やか"
+          "text": "玄米ごはん 150 g 襲来\nデンプン祭り 始まった\nうんちで 旅立った菌たちも 賑やか"
+        }
+      ],
+      [
+        {
+          "authorBacteriumID": "bacterium:genus:bacteroides",
+          "authorHandle": "bactero_dev",
+          "authorName": "バクテロイデス",
+          "text": "オートミール 40 g 降臨\nβグルカン分解の予感"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_774",
+          "authorName": "名無しの乳酸菌",
+          "text": "ヨーグルト 100 g きたあああ\n同郷のやつおる？"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "バナナ 90 g 届いた\n甘い波で 浮き沈みしてる"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:ruminococcus",
+          "authorHandle": "rumino_since_birth",
+          "authorName": "ルミノコッカス@古参",
+          "text": "玄米ごはん 150 g 流れ込む\n昔はもっと 根菜が多かった気がする"
+        },
+        {
+          "authorBacteriumID": "bacterium:species:bacillus-subtilis",
+          "authorHandle": "natto_newcomer",
+          "authorName": "納豆菌 (新入り)",
+          "text": "納豆 45 g 仲間が来た\nネバネバの挨拶 忙しい"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "ごぼう 60 g 襲来\nイヌリン祭り 始まった"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_774",
+          "authorName": "名無しの乳酸菌",
+          "text": "宿主 45 分歩いた\n腸が揺れて 酔いそう"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bacteroides",
+          "authorHandle": "bactero_dev",
+          "authorName": "バクテロイデス",
+          "text": "わかめ 10 g 漂う\nアルギン酸 久しぶりで 処理が詰まった\nうんちで 旅立った菌も多いな"
         }
       ]
     ]
@@ -145,37 +170,31 @@ let recordedPrivateCloudComputePostsJSON = #"""
           "authorBacteriumID": "bacterium:genus:bifidobacterium",
           "authorHandle": "bifido_morning",
           "authorName": "ビフィズス菌@腸活してる菌",
-          "text": "ごはん 200 g 襲来\n卵はどこ？\n静止した腸で 糖分待ち"
+          "text": "ごはん 200 g 降臨\n糖分パニックの予感"
         },
         {
           "authorBacteriumID": "bacterium:genus:lactobacillus",
-          "authorHandle": "lacto_774",
-          "authorName": "乳酸菌 (卵待ち)",
-          "text": "卵きた？\nごはん 200 g の影で 待ちぼうけ"
+          "authorHandle": "lacto_egg",
+          "authorName": "乳酸菌 (ゆで卵待ち)",
+          "text": "卵が来たらしい\nでも量不明で 待ちぼうけ"
         },
         {
           "authorBacteriumID": "bacterium:genus:ruminococcus",
           "authorHandle": "rumino_since_birth",
           "authorName": "ルミノコッカス@古参",
-          "text": "動かない宿主\nごはん 200 g だけで 眠たい"
+          "text": "宿主 0 分歩いた\n腸内は 停泊モード"
         },
         {
           "authorBacteriumID": "bacterium:genus:bacteroides",
           "authorHandle": "bactero_dev",
           "authorName": "バクテロイデス",
-          "text": "ごはん 200 g 処理中\n卵の仕様書 読み直してる"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:akkermansia",
-          "authorHandle": "akk_nightowl",
-          "authorName": "アッカーマンシア",
-          "text": "宿主 じっとしすぎ\nごはん 200 g だけで 昼寝しそう"
+          "text": "うんちゼロ\n旅立つ仲間も ゼロで静か"
         },
         {
           "authorBacteriumID": "bacterium:species:bacillus-subtilis",
           "authorHandle": "natto_newcomer",
           "authorName": "納豆菌 (新入り)",
-          "text": "ごはん 200 g 届いた\n卵の気配で テンション上がる"
+          "text": "ごはん 200 g きた\nネバネバで 仲間探し中"
         }
       ],
       [
@@ -183,75 +202,31 @@ let recordedPrivateCloudComputePostsJSON = #"""
           "authorBacteriumID": "bacterium:genus:bifidobacterium",
           "authorHandle": "bifido_morning",
           "authorName": "ビフィズス菌@腸活してる菌",
-          "text": "ごはん 200 g 着弾\n卵も来たらしい\n今日はじっくり分解しよ"
+          "text": "ごはん 200 g 着弾\nお祭り騒ぎの予感"
         },
         {
           "authorBacteriumID": "bacterium:genus:lactobacillus",
-          "authorHandle": "lacto_774",
-          "authorName": "乳酸菌",
-          "text": "宿主 0 分歩いたらしい\n腸が止まって 昼寝しよ"
+          "authorHandle": "lacto_egg",
+          "authorName": "乳酸菌 (卵好き)",
+          "text": "卵きた\n量不明だけど 期待値高め"
         },
         {
           "authorBacteriumID": "bacterium:genus:ruminococcus",
           "authorHandle": "rumino_since_birth",
           "authorName": "ルミノコッカス@古参",
-          "text": "ごはん 200 g\n卵の気配\n今日は外に旅立つ仲間なし"
+          "text": "宿主 0 分歩いたらしい\n腸の揺れゼロで 昼寝モード"
         },
         {
           "authorBacteriumID": "bacterium:genus:bacteroides",
           "authorHandle": "bactero_dev",
           "authorName": "バクテロイデス",
-          "text": "ごはん 200 g 処理中\n卵の成分 どこから来た？\n今日は静止モード"
+          "text": "ごはん 200 g 処理中\n卵の成分は 待機列に"
         },
         {
           "authorBacteriumID": "bacterium:genus:akkermansia",
           "authorHandle": "akk_nightowl",
           "authorName": "アッカーマンシア",
-          "text": "卵の気配で テンション上がる\nでも宿主は動かず\n夜の準備だけ進める"
-        },
-        {
-          "authorBacteriumID": "bacterium:species:bacillus-subtilis",
-          "authorHandle": "natto_newcomer",
-          "authorName": "納豆菌 (新入り)",
-          "text": "ごはん 200 g きた\n卵は未知の物質\n今日は出番なしで 待機中"
-        }
-      ],
-      [
-        {
-          "authorBacteriumID": "bacterium:genus:bifidobacterium",
-          "authorHandle": "bifido_morning",
-          "authorName": "ビフィズス菌@腸活してる菌",
-          "text": "ごはん 200 g 届いた\n卵の波は どこから来るの\n今日は じっと待機"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:lactobacillus",
-          "authorHandle": "lacto_774",
-          "authorName": "乳酸菌 (お昼寝中)",
-          "text": "宿主 0 分歩いた\n腸も 0 分揺れた\n卵の香りで 昼寝"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:ruminococcus",
-          "authorHandle": "rumino_since_birth",
-          "authorName": "ルミノコッカス@古参",
-          "text": "ごはんの粒が どっさり\n卵は どこに隠れてる\n外へ行かない日は 落ち着く"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:bacteroides",
-          "authorHandle": "bactero_dev",
-          "authorName": "バクテロイデス",
-          "text": "ごはん 200 g 処理中\n卵の成分 読み込み中\n今日は 旅立ちなしの 待機モード"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:akkermansia",
-          "authorHandle": "akk_nightowl",
-          "authorName": "アッカーマンシア",
-          "text": "卵とごはん 混ざってる\n外への出口は 閉まってます\n夜まで 待機"
-        },
-        {
-          "authorBacteriumID": "bacterium:genus:blautia",
-          "authorHandle": "blautia_main",
-          "authorName": "ブラウティア",
-          "text": "ごはん 200 g 流れ込む\n卵の波に 乗り遅れた\n今日は じっと 観察"
+          "text": "うんちゼロ\n今日はみんな 居座り確定かな"
         }
       ]
     ]
@@ -262,40 +237,244 @@ let recordedPrivateCloudComputePostsJSON = #"""
     "runs": [
       [
         {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_774",
+          "authorName": "名無しの乳酸菌",
+          "text": "みそ 漂ってきた\nキムチ 50 g どっしり\nぬか漬けも 仲間入り\n今日は宴会やね"
+        },
+        {
           "authorBacteriumID": "bacterium:species:bacillus-subtilis",
           "authorHandle": "natto_newcomer",
           "authorName": "納豆菌 (新入り)",
-          "text": "納豆 45 g 降臨\n仲間と合流して 糸を引く準備中"
+          "text": "納豆 45 g 着弾\n先輩たちに 挨拶しとくわ"
         },
         {
           "authorBacteriumID": "bacterium:genus:lactobacillus",
           "authorHandle": "lacto_774",
           "authorName": "名無しの乳酸菌",
-          "text": "キムチ 50 g と ぬか漬け\n派閥会議が 激しすぎて 酔いそう"
+          "text": "宿主 20 分歩いた\n腸内 揺れて 船酔いしそう"
         },
         {
           "authorBacteriumID": "bacterium:genus:bifidobacterium",
           "authorHandle": "bifido_morning",
           "authorName": "ビフィズス菌@腸活してる菌",
-          "text": "みそ きた\n発酵の香りで テンション上がる"
+          "text": "みそとキムチとぬか漬け\n納豆も 45 g\n今日の腸は 賑やかすぎる"
         },
         {
           "authorBacteriumID": "bacterium:genus:bacteroides",
           "authorHandle": "bactero_dev",
           "authorName": "バクテロイデス",
-          "text": "20 分の散歩で 腸内が揺れた\nみそとキムチの処理 待機中"
+          "text": "みそとキムチ 50 g\nぬか漬け 納豆 45 g\n処理リスト 膨れ上がった\n宿主 20 分歩いて 振動あり"
+        }
+      ],
+      [
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_kimchi",
+          "authorName": "乳酸菌@キムチ派",
+          "text": "キムチ 50 g きた\n仲間とキムチ祭り"
+        },
+        {
+          "authorBacteriumID": "bacterium:species:bacillus-subtilis",
+          "authorHandle": "natto_newcomer",
+          "authorName": "納豆菌 (新入り)",
+          "text": "納豆 45 g 降臨\nまた新顔が来たかも"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_774",
+          "authorName": "名無しの乳酸菌",
+          "text": "みそとぬか漬けも来た\n今日は宴会モード"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_774",
+          "authorName": "名無しの乳酸菌",
+          "text": "宿主 20 分歩いた\n腸内が揺れてちょっと酔う"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "うんちなし\n今日は旅立ちなしで静か"
+        }
+      ],
+      [
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_kimchi",
+          "authorName": "乳酸菌@キムチ派",
+          "text": "キムチ 50 g きた\nぬか漬け組も どこからか 漂ってくる"
+        },
+        {
+          "authorBacteriumID": "bacterium:species:bacillus-subtilis",
+          "authorHandle": "natto_newcomer",
+          "authorName": "納豆菌 (新入り)",
+          "text": "納豆 45 g 届いた\nみそも 混ざってるみたい"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "宿主 20 分歩いた\n腸の揺れがちょうどいい"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_774",
+          "authorName": "名無しの乳酸菌",
+          "text": "キムチ 50 g きた\nぬか漬けも 仲間入り\n派閥争い 始まりそう"
         },
         {
           "authorBacteriumID": "bacterium:genus:ruminococcus",
           "authorHandle": "rumino_since_birth",
           "authorName": "ルミノコッカス@古参",
-          "text": "うんちなし\n今日は 納豆と漬物で 宴会だけ"
+          "text": "みそ きた\n昔はもっと 豆の香りが 濃かった気がする"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "walk-only-with-stool",
+    "note": "食べたものを記録せず、長く歩いてうんちがあった日",
+    "runs": [
+      [
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_wanderer",
+          "authorName": "乳酸菌@外に興味あり",
+          "text": "宿主が 90 分も歩いた\n腸の揺れが激しくて 旅立った仲間も多い"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "うんちで 35 匹が旅立った\n今日は食事なしで 揺れだけが主役"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:ruminococcus",
+          "authorHandle": "rumino_since_birth",
+          "authorName": "ルミノコッカス@古参",
+          "text": "90 分の歩行\n古参のワイも 揺れて目が回る"
+        },
+        {
+          "authorBacteriumID": "bacterium:species:bacillus-subtilis",
+          "authorHandle": "natto_newcomer",
+          "authorName": "納豆菌 (新入り)",
+          "text": "食べ物なしで 35 匹が外へ\n今日は静かすぎる 納豆の匂いもなし"
         },
         {
           "authorBacteriumID": "bacterium:genus:akkermansia",
           "authorHandle": "akk_nightowl",
           "authorName": "アッカーマンシア",
-          "text": "ぬか漬け きた\n夜の準備は まだ先だけど 期待してる"
+          "text": "歩いた 90 分\n夜型なのに 揺れで昼から目が覚めた"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bacteroides",
+          "authorHandle": "bactero_dev",
+          "authorName": "バクテロイデス",
+          "text": "うんちで 35 匹が消えた\n食事なしの日は 処理待ちがゼロで楽かも"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "protein-heavy",
+    "note": "肉と魚が中心で、野菜が少ない日",
+    "runs": [
+      [
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_protein",
+          "authorName": "乳酸菌@プロテイン待ち",
+          "text": "鶏むね肉 200 g 襲来\nアミノ酸の波がすごすぎて 浮き輪がほしい"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "鮭 80 g 着弾\n脂の香りで 仲間たちとダンス"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:ruminococcus",
+          "authorHandle": "rumino_since_birth",
+          "authorName": "ルミノコッカス@古参",
+          "text": "木綿豆腐 150 g 流れ込んできた\n大豆の塊に びっくり"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bacteroides",
+          "authorHandle": "bactero_dev",
+          "authorName": "バクテロイデス",
+          "text": "アボカド 70 g 届いた\n油の処理 予定より早まった"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:faecalibacterium",
+          "authorHandle": "feeca_walk",
+          "authorName": "フィーカリバクテリウム",
+          "text": "宿主 10 分歩いたらしい\n腸の揺れ ちょうどいいリズム"
+        }
+      ],
+      [
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_main",
+          "authorName": "乳酸菌@発酵大好き",
+          "text": "鶏むね肉 200 g 飛んできた\n肉の波で浮き沈みする"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "鮭 80 g 着弾\n油の香りで宴会準備"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bacteroides",
+          "authorHandle": "bactero_dev",
+          "authorName": "バクテロイデス",
+          "text": "木綿豆腐 150 g 届いた\n分解の順番を調整中"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:akkermansia",
+          "authorHandle": "akk_nightowl",
+          "authorName": "アッカーマンシア",
+          "text": "アボカド 70 g きた\n脂質で夜の準備が長引く"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:blautia",
+          "authorHandle": "blautia_flow",
+          "authorName": "ブラウティア",
+          "text": "宿主 10 分歩いたらしい\n揺れてちょっと目が回る"
+        }
+      ],
+      [
+        {
+          "authorBacteriumID": "bacterium:genus:lactobacillus",
+          "authorHandle": "lacto_meat_fan",
+          "authorName": "乳酸菌 (肉好き) ",
+          "text": "鶏むね肉 200 g 降臨\n肉の波に揺られてます"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bifidobacterium",
+          "authorHandle": "bifido_morning",
+          "authorName": "ビフィズス菌@腸活してる菌",
+          "text": "鮭 80 g 漂着\n海から来たやつ 意外と落ち着く"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:bacteroides",
+          "authorHandle": "bactero_dev",
+          "authorName": "バクテロイデス",
+          "text": "木綿豆腐 150 g 投入\nタンパク質 処理の列が伸びてる"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:akkermansia",
+          "authorHandle": "akk_nightowl",
+          "authorName": "アッカーマンシア",
+          "text": "アボカド 70 g 届いた\n脂の香りで 仲間が集まりそう"
+        },
+        {
+          "authorBacteriumID": "bacterium:genus:faecalibacterium",
+          "authorHandle": "feeca_relax",
+          "authorName": "フィーカリバクテリウム",
+          "text": "宿主 10 分歩いたらしい\nゆらゆら 腸が揺れた"
         }
       ]
     ]
