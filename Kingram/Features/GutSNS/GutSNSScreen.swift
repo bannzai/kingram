@@ -34,7 +34,7 @@ struct GutSNSScreen: View {
     @Environment(TuningStore.self) private var tuningStore
     /// 開かれた招待のリンク
     @Environment(InvitationInbox.self) private var invitationInbox
-    /// お通じの知らせを出すもの
+    /// うんちの知らせを出すもの
     @Environment(StoolNoticeCenter.self) private var stoolNoticeCenter
     /// その日の記録の一部を外部の AI に送ってよいかの答え。まだ聞いていない時は、この画面を開いた時に説明の画面を出して聞く
     @Environment(AIConsentStore.self) private var aiConsentStore
@@ -43,7 +43,7 @@ struct GutSNSScreen: View {
     @Query private var meals: [MealRecord]
     /// 全部の歩いた記録
     @Query private var walks: [WalkRecord]
-    /// 全部のお通じ
+    /// 全部のうんち
     @Query private var stools: [StoolRecord]
 
     /// 選んでいる切り替え
@@ -134,7 +134,7 @@ struct GutSNSScreen: View {
             }
             Button("やめる", role: .cancel) {}
         } message: { _ in
-            Text("フォローすると その腸の菌の投稿とお通じの知らせが フォロー中に出ます")
+            Text("フォローすると その腸の菌の投稿とうんちの知らせが フォロー中に出ます")
         }
         // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す
         .sheet(isPresented: $isSharingSheetPresented, onDismiss: { Task { await reloadFollowing() } }) {

@@ -95,7 +95,7 @@
         @Query private var meals: [MealRecord]
         /// 全ての歩いた記録
         @Query private var walks: [WalkRecord]
-        /// 全てのお通じ
+        /// 全てのうんち
         @Query private var stools: [StoolRecord]
         /// 全ての実感
         @Query private var feelings: [FeelingRecord]
@@ -122,7 +122,7 @@
                     Section("記録") {
                         countRow(title: "食べたもの", count: meals.count, identifier: "developer_menu_count_meals")
                         countRow(title: "歩いた", count: walks.count, identifier: "developer_menu_count_walks")
-                        countRow(title: "お通じ", count: stools.count, identifier: "developer_menu_count_stools")
+                        countRow(title: "うんち", count: stools.count, identifier: "developer_menu_count_stools")
                         countRow(title: "実感", count: feelings.count, identifier: "developer_menu_count_feelings")
                         Button("直近 7 日分の見本の記録を入れる") {
                             perform { try replaceSampleRecords(modelContext: modelContext, now: .now) }
@@ -261,7 +261,7 @@
                 switch field.kind {
                 case .double(let keyPath, let step, let range):
                     Stepper(value: tuningBinding(keyPath: keyPath), in: range(tuningStore.tuning), step: step) {
-                        // 小数第 2 位まで: 1 回押した時に変わる量の最小が 0.05 (お通じ 1 回で旅立つ菌の割合) のため
+                        // 小数第 2 位まで: 1 回押した時に変わる量の最小が 0.05 (うんち 1 回で旅立つ菌の割合) のため
                         tuningLabel(title: field.title, value: tuningStore.tuning[keyPath: keyPath].formatted(.number.precision(.fractionLength(0...2))))
                     }
                 case .int(let keyPath, let step, let range):

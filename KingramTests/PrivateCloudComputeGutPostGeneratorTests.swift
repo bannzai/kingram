@@ -65,7 +65,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
         #expect(selectedGutPostModel(savedRawValue: "unknown", hasDeveloperMenu: true) == .privateCloudCompute)
     }
 
-    /// モデルには、菌の一覧と見本を含む指示の文と、サーバーへ送るのと同じ JSON の記録を渡す。お通じの無い日は stool を null で書く
+    /// モデルには、菌の一覧と見本を含む指示の文と、サーバーへ送るのと同じ JSON の記録を渡す。うんちの無い日は stool を null で書く
     @Test func writerReceivesInstructionsAndRequestJSON() async throws {
         let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft()])
         _ = await generator(writer: writer).generatedPosts(
@@ -81,15 +81,15 @@ struct PrivateCloudComputeGutPostGeneratorTests {
         }
         #expect(arguments.instructions.contains(try #require(samplePosts.first { $0.author.bacteriumID != nil }).text.replacingOccurrences(of: "\n", with: "\\n")))
         #expect(arguments.instructions.contains("投稿は 5 件から 8 件にしてください。1 件の本文は 140 文字以内"))
-        // 旅立った菌の数をお通じの回数と取り違えさせない (issue #147)
-        #expect(arguments.instructions.contains("記録の stool.departedCount は、その日のお通じで腸から外へ旅立った菌の数の合計です。お通じの回数ではありません。"))
+        // 旅立った菌の数をうんちの回数と取り違えさせない (issue #147)
+        #expect(arguments.instructions.contains("記録の stool.departedCount は、その日のうんちで腸から外へ旅立った菌の数の合計です。うんちの回数ではありません。"))
         // 菌でない投稿者 (腸内ニュース速報など) の見本は渡さない (gut_posts.ts と同じ)
         for post in samplePosts where post.author.bacteriumID == nil {
             #expect(!arguments.instructions.contains(post.author.handle))
         }
     }
 
-    /// お通じのある日は、旅立った菌の数を送る
+    /// うんちのある日は、旅立った菌の数を送る
     @Test func promptIncludesDepartedCount() throws {
         #expect(
             try promptRecord(prompt: gutPostPrompt(request: GutPostRequest(meals: [], walkMinutes: 0, stool: GutPostRequest.Stool(departedCount: 12)), previousGenerationCount: 0))
@@ -160,7 +160,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
                     GutPostDraft(authorName: valid.authorName, authorHandle: valid.authorHandle, authorBacteriumID: "bacterium:genus:unknown", text: valid.text),
                     bifidobacteriumGutPostDraft(text: "便秘ぎみ"),
                     // 菌の個数は書かせない (issue #121)
-                    bifidobacteriumGutPostDraft(text: "お通じで 12 匹が旅立ち"),
+                    bifidobacteriumGutPostDraft(text: "うんちで 12 匹が旅立ち"),
                     // 禁止する語の後ろに異体字セレクタ (U+FE0F) が付いても、サーバーの includes と同じく捨てる
                     bifidobacteriumGutPostDraft(text: "病\u{FE0F}の話"),
                     GutPostDraft(authorName: "ビフィズス菌@病\u{FE0F}", authorHandle: valid.authorHandle, authorBacteriumID: valid.authorBacteriumID, text: valid.text),

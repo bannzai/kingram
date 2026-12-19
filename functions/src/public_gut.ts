@@ -7,10 +7,10 @@ import { deleteUserKeepingDailyAICall, jstDateString, USER_DAILY_AI_CALL_LIMIT }
 import { containsForbiddenGutPostWord, type GeneratedGutPost, keepAllowedGutPosts, MAX_GENERATED_GUT_POSTS } from "./gut_posts";
 import type { Food, Master } from "./master";
 
-// 腸の公開・フォロー・お通じの知らせ・通報・ブロック・データの削除 (issue #30)。保存する形は owner が承認した型 (issue #30 の本文) のとおり。
+// 腸の公開・フォロー・うんちの知らせ・通報・ブロック・データの削除 (issue #30)。保存する形は owner が承認した型 (issue #30 の本文) のとおり。
 // アプリは Firestore を直接読み書きせず、ここの関数を callable で呼ぶ (index.ts)。アプリにはフォローの ID (followCode) だけを見せ、uid は見せない。
 
-/** お通じの知らせの寿命 (ミリ秒)。24 時間: 「寿命を短くする」(owner の決定) の長さとして agent が決めた (issue #30)。期限を過ぎた知らせは Firestore の TTL が消す */
+/** うんちの知らせの寿命 (ミリ秒)。24 時間: 「寿命を短くする」(owner の決定) の長さとして agent が決めた (issue #30)。期限を過ぎた知らせは Firestore の TTL が消す */
 export const STOOL_NOTICE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 /** 公開した時に乱数で作るフォローの ID に使う文字。紛らわしい文字 (0・O・1・I・L) を除いた英大文字と数字。手で入れる時に打ち間違えにくくするため (利用者が選ぶ ID は FOLLOW_CODE_PATTERN) */
@@ -65,7 +65,7 @@ export interface FollowingGutPost {
   postedDateTime: string;
 }
 
-/** フォローした人のお通じの知らせ 1 件 (callable `fetchFollowingFeed` の答えの 1 件)。 */
+/** フォローした人のうんちの知らせ 1 件 (callable `fetchFollowingFeed` の答えの 1 件)。 */
 export interface FollowingStoolNotice {
   /** 知らせの ID。アプリは出した知らせの ID を覚えて 2 回出さない */
   id: string;
@@ -81,7 +81,7 @@ export interface FollowingFeed {
   followCodes: string[];
   /** フォローしている人の投稿を新しい順に並べたもの。ブロックした人の投稿は入れない */
   posts: FollowingGutPost[];
-  /** 期限の内側のお通じの知らせ。ブロックした人の知らせは入れない */
+  /** 期限の内側のうんちの知らせ。ブロックした人の知らせは入れない */
   stoolNotices: FollowingStoolNotice[];
 }
 
@@ -381,7 +381,7 @@ export async function submitGutPosts({
 }
 
 /**
- * 公開中の人のお通じを知らせる (`StoolNotice` を 1 件足す)。保存するのは旅立った菌の数と日時だけで、お通じの形は受け取らない。
+ * 公開中の人のうんちを知らせる (`StoolNotice` を 1 件足す)。保存するのは旅立った菌の数と日時だけで、うんちの形は受け取らない。
  * 公開していなければ何もしない。公開しているかの確かめと保存を 1 つの transaction で行う (`unpublishGut` の説明)。
  * 旅立った菌の数が範囲の外なら HttpsError("invalid-argument") を投げる
  */

@@ -29,9 +29,9 @@
         // 0.5 刻み・0〜10: 既定値 (1 匹) を 0 (集まらない) から、量を入れた食べたもの 1 件で 1 つの菌に届く数 (ごぼう 100 g で約 5.7 匹) を超える 10 匹まで動かせるように
         TuningField(id: "bacteriaPerBacteriumOfMealWithoutGrams", title: "量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数 (匹)", kind: .double(\.bacteriaPerBacteriumOfMealWithoutGrams, step: 0.5, range: { _ in 0...10 })),
         // 0.05 刻み・0〜1: 割合として取りうる値の全体。5% 刻みは旅立つ数の違いが画面で見分けられる最小の幅として選んだ
-        TuningField(id: "stoolDepartureRatio", title: "お通じ 1 回で旅立つ菌の割合 (0〜1)", kind: .double(\.stoolDepartureRatio, step: 0.05, range: { _ in 0...1 })),
+        TuningField(id: "stoolDepartureRatio", title: "うんち 1 回で旅立つ菌の割合 (0〜1)", kind: .double(\.stoolDepartureRatio, step: 0.05, range: { _ in 0...1 })),
         // 1 日刻み・1〜7: 見本の記録とふりかえりが扱う期間が 1 週間のため
-        TuningField(id: "lookbackDaysBeforeStool", title: "ふりかえりで、お通じの日からさかのぼる日数", kind: .int(\.lookbackDaysBeforeStool, step: 1, range: { _ in 1...7 })),
+        TuningField(id: "lookbackDaysBeforeStool", title: "ふりかえりで、うんちの日からさかのぼる日数", kind: .int(\.lookbackDaysBeforeStool, step: 1, range: { _ in 1...7 })),
         // 10 匹刻み・10〜1000: 既定値の約 1/20 から約 5 倍まで。描画の重さを確かめる上限として 1000 にした
         TuningField(id: "drawnBacteriaLimit", title: "腸の中に描く菌の数の上限 (匹)", kind: .int(\.drawnBacteriaLimit, step: 10, range: { _ in 10...1000 })),
         // 0.1 倍刻み・0.1〜3 倍: 0 倍は菌が見えなくなるため下限を 0.1、腸の形からはみ出さない見込みの大きさとして上限を 3 倍にした

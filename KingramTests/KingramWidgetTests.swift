@@ -44,7 +44,7 @@ struct KingramWidgetTests {
     /// 今日の 0 時から `hours` 時間後の時刻を返す (負の数で昨日以前)。
     func today(hours: Double) -> Date { startOfToday.addingTimeInterval(hours * 60 * 60) }
 
-    /// 昨日のヨーグルトと納豆、今日のごぼうと、今日のお通じ 1 回の記録
+    /// 昨日のヨーグルトと納豆、今日のごぼうと、今日のうんち 1 回の記録
     var mealsOfYesterdayAndToday: [MealRecord] {
         [
             MealRecord(eatenDateTime: today(hours: -12), foodID: "food:mext-8-2023:13025", grams: 100),
@@ -55,7 +55,7 @@ struct KingramWidgetTests {
 
     // MARK: - 数
 
-    /// Widget の菌ごとの数は、菌の画面の「今日」の一覧と同じ値になる (昨日の記録は数えず、今日のお通じの旅立ちは数える)。
+    /// Widget の菌ごとの数は、菌の画面の「今日」の一覧と同じ値になる (昨日の記録は数えず、今日のうんちの旅立ちは数える)。
     @Test func entryRowsMatchBacteriaScreenToday() {
         let stools = [StoolRecord(passedDateTime: today(hours: 12), form: .banana)]
         // 菌の画面 (`BacteriaScreen.body`) が今日の期間で求める一覧
@@ -300,7 +300,7 @@ struct KingramWidgetTests {
 
     // MARK: - Widget が記録を読む
 
-    /// Widget は記録の入れ物から食べたものとお通じを読み、菌の画面の今日と同じ数で描く。
+    /// Widget は記録の入れ物から食べたものとうんちを読み、菌の画面の今日と同じ数で描く。
     @Test func loadTimelineReadsRecordsFromContainer() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
         for meal in mealsOfYesterdayAndToday {

@@ -384,8 +384,8 @@ describe("端末が作った投稿の受け取り (submitGutPosts。issue #147)"
   });
 });
 
-describe("お通じの知らせ", () => {
-  it("公開中の人のお通じで StoolNotice が 1 件足され、形の値が入らず、期限が寿命の定数のとおり", async () => {
+describe("うんちの知らせ", () => {
+  it("公開中の人のうんちで StoolNotice が 1 件足され、形の値が入らず、期限が寿命の定数のとおり", async () => {
     await publishGut({ firestore, uid: "alice", now });
     await noticeStool({ firestore, uid: "alice", data: { departedCount: 4, bristolScale: 6 }, now, maxDepartedCount: 100 });
     const notices = (await firestore.collection("publicGuts/alice/stoolNotices").get()).docs.map((document) => document.data());
@@ -397,7 +397,7 @@ describe("お通じの知らせ", () => {
     expect(STOOL_NOTICE_LIFETIME_MS).toBe(24 * 60 * 60 * 1000);
   });
 
-  it("公開していない人のお通じでは足されない", async () => {
+  it("公開していない人のうんちでは足されない", async () => {
     await noticeStool({ firestore, uid: "bob", data: { departedCount: 4 }, now, maxDepartedCount: 100 });
     expect(await documentIDs("publicGuts/bob/stoolNotices")).toEqual([]);
   });
@@ -451,7 +451,7 @@ describe("公開・フォロー・ブロック・削除", () => {
       firestore,
       uid: "bob",
       posts: [
-        { id: "p-count", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "お通じで 12 匹が旅立ち", postedDateTime: "2026-12-05T12:00:00.000Z" },
+        { id: "p-count", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "うんちで 12 匹が旅立ち", postedDateTime: "2026-12-05T12:00:00.000Z" },
         { id: "p-hiki", authorName: "乳酸菌", authorHandle: "lacto", authorBacteriumID: "b", text: "引き続き 発酵", postedDateTime: "2026-12-05T12:30:00.000Z" },
       ],
       generationStartedDateTime: now,

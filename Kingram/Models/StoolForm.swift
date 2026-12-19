@@ -1,4 +1,4 @@
-/// お通じの形。記録の画面の 5 つの選択肢。
+/// うんちの形。記録の画面の 5 つの選択肢。
 /// 保存した記録が rawValue を持つため、rawValue は一度配った後に変えない。
 enum StoolForm: String, Codable, CaseIterable {
     /// コロコロ

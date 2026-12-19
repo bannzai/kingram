@@ -60,7 +60,7 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertLessThan(count(app: app, identifier: identifier), rowCountBefore, "\(identifier) を消しても行の数が減らない")
     }
 
-    /// 選んでいる日の食べたもの・活動・お通じの行を全部消す (前の実行が端末に残した記録で、残っていることの確認が通ってしまわないようにするため)
+    /// 選んでいる日の食べたもの・活動・うんちの行を全部消す (前の実行が端末に残した記録で、残っていることの確認が通ってしまわないようにするため)
     @MainActor
     private func deleteAllRows(app: XCUIApplication) {
         for identifier in ["record_meal_row", "record_walk_row", "record_stool_row"] {
@@ -184,7 +184,7 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertEqual(element(app: app, identifier: "record_walk_minutes").label, "30 分")
 
         element(app: app, identifier: "record_stool_form_banana").tap()
-        XCTAssertTrue(element(app: app, identifier: "record_stool_row").waitForExistence(timeout: timeout), "お通じの行が出ない")
+        XCTAssertTrue(element(app: app, identifier: "record_stool_row").waitForExistence(timeout: timeout), "うんちの行が出ない")
         XCTAssertEqual(element(app: app, identifier: "record_stool_form").label, "バナナ")
 
         // 前の実行が残した実感と違う値を選ぶ (起動し直した後に、この実行で保存した値だと見分けるため)

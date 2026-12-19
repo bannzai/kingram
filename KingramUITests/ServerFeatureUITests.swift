@@ -1,6 +1,6 @@
 import XCTest
 
-/// サーバーを使う機能 (AI の投稿・腸の公開とフォロー・お通じの知らせ・ブロック) の UI テスト。
+/// サーバーを使う機能 (AI の投稿・腸の公開とフォロー・うんちの知らせ・ブロック) の UI テスト。
 /// サーバーは呼ばず、起動引数 `-uiTestServer`・`-uiTestServerFailing` の差し替え (`UITestKingramServer`) を使う。
 /// AI の投稿を書く Private Cloud Compute のモデルは、起動引数 `-uiTestGutPostWriter` の差し替え (`UITestGutPostWriter`) を使う。
 final class ServerFeatureUITests: XCTestCase {
@@ -147,17 +147,17 @@ final class ServerFeatureUITests: XCTestCase {
     }
 
     /// ID を入れてフォローすると「フォロー中」にその人の投稿が出て、誰の腸かの名前 (フォローの ID) は出ない。
-    /// お通じの知らせは 1 回だけ出て、タブを開き直しても出ず、タイムラインの並びには入らない。フォロー中の画面と知らせの画面を添付する。
+    /// うんちの知らせは 1 回だけ出て、タブを開き直しても出ず、タイムラインの並びには入らない。フォロー中の画面と知らせの画面を添付する。
     @MainActor
     func testFollowByIDShowsFollowingPostsAndNoticeOnce() {
         let app = launch(launchArgument: "-uiTestServer")
         publishAndFollowFriend(app: app)
 
         let notice = element(app: app, identifier: "stool_notice")
-        XCTAssertTrue(notice.waitForExistence(timeout: timeout), "お通じの知らせが出ない")
+        XCTAssertTrue(notice.waitForExistence(timeout: timeout), "うんちの知らせが出ない")
         // 旅立った菌の個数は数字で出さない (issue #121)
-        XCTAssertTrue(notice.label.contains("菌たちが旅立った"), "お通じの知らせの文が違う: \(notice.label)")
-        XCTAssertNil(notice.label.firstMatch(of: /[0-9０-９]/), "お通じの知らせに数字が出ている: \(notice.label)")
+        XCTAssertTrue(notice.label.contains("菌たちが旅立った"), "うんちの知らせの文が違う: \(notice.label)")
+        XCTAssertNil(notice.label.firstMatch(of: /[0-9０-９]/), "うんちの知らせに数字が出ている: \(notice.label)")
         attachScreenshot(app: app, name: "stool-notice")
         notice.tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: timeout), "押しても知らせが消えない")

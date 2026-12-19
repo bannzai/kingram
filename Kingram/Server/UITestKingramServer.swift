@@ -47,7 +47,7 @@
         private var failsNextFollowingFeed = false
         /// 自分の腸の公開の状態を読む操作を、あと何回失敗させるか
         private var fetchMyPublicGutFailureCount: Int
-        /// フォローできる人のお通じの知らせの ID。開くたびに同じ知らせを返す (アプリが 2 回出さないことを確かめるため)
+        /// フォローできる人のうんちの知らせの ID。開くたびに同じ知らせを返す (アプリが 2 回出さないことを確かめるため)
         private let friendStoolNoticeID = "notice-1"
 
         /// `aiAnswerMode` の答え方と、フォローできる人の投稿 `friendPostDrafts` で作る。class には memberwise init が無いため書く (状態を持つため class にしている)

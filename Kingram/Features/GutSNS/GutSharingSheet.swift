@@ -95,7 +95,7 @@ struct GutSharingSheet: View {
                     Text("自分の腸を公開する")
                 } footer: {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("名前は出しません\nほかの人に見えるのは 菌の投稿 と お通じがあったこと と 旅立った菌の数 だけです\n食べたものの一覧 お通じの形 実感 は見えません")
+                        Text("名前は出しません\nほかの人に見えるのは 菌の投稿 と うんちがあったこと と 旅立った菌の数 だけです\n食べたものの一覧 うんちの形 実感 は見えません")
                             .accessibilityIdentifier("gut_sharing_visibility")
                         if myPublicGut?.followCode != nil {
                             Text("ID はほかの人が使っていなければ選べます\n前の ID と招待のリンクも 公開をやめるまでは使えます")
@@ -151,7 +151,7 @@ struct GutSharingSheet: View {
                     .disabled(myPublicGut == nil)
                     .accessibilityIdentifier("gut_sharing_delete_my_data")
                 } footer: {
-                    Text("サーバーにある 公開の投稿 お通じの知らせ フォロー ブロック を消します\n端末の記録は消えません")
+                    Text("サーバーにある 公開の投稿 うんちの知らせ フォロー ブロック を消します\n端末の記録は消えません")
                 }
             }
             // 操作の結果は、押した場所が一覧のどこでも見えるように画面の下に重ねる (ID を選び直す欄を足して一覧が長くなり、一覧の末尾では画面の外に出るため)

@@ -1,13 +1,13 @@
 import SwiftData
 import SwiftUI
 
-/// ふりかえりの画面。保存した記録を読み、直近 7 日の食物繊維の量・集めた菌・歩いた時間・お通じ・実感を日ごとに縦にそろえて並べる。
+/// ふりかえりの画面。保存した記録を読み、直近 7 日の食物繊維の量・集めた菌・歩いた時間・うんち・実感を日ごとに縦にそろえて並べる。
 struct ReviewScreen: View {
     /// 食べたもの
     @Query private var meals: [MealRecord]
     /// 歩いた記録
     @Query private var walks: [WalkRecord]
-    /// お通じ
+    /// うんち
     @Query private var stools: [StoolRecord]
     /// 実感
     @Query private var feelings: [FeelingRecord]

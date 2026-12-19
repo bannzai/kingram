@@ -126,7 +126,7 @@ final class GatedFollowingFeedServer: KingramServer {
     func deleteMyData() async throws { throw Failure() }
 }
 
-/// サーバーを使う機能 (開発者メニューで選ぶ Claude の道の投稿・招待のリンク・メンテナンス中・お通じの知らせ) の、端末の側の計算のテスト。
+/// サーバーを使う機能 (開発者メニューで選ぶ Claude の道の投稿・招待のリンク・メンテナンス中・うんちの知らせ) の、端末の側の計算のテスト。
 /// 投稿の受け取りのテストは、その日の投稿への足し方・上限・日の変わり目を、サーバーに作ってもらう道 (`ServerGutPostGenerator`) で確かめる (Private Cloud Compute の道と同じ `DailyGutPostSource` を通るため)。
 @MainActor
 struct ServerFeatureTests {
@@ -176,7 +176,7 @@ struct ServerFeatureTests {
 
     // MARK: - AI に送る依頼
 
-    /// Functions に送る内容に、お通じの形と実感が入らない。送るのはその日の食べたもの (名前と量)・歩いた分数・旅立った菌の数だけ。
+    /// Functions に送る内容に、うんちの形と実感が入らない。送るのはその日の食べたもの (名前と量)・歩いた分数・旅立った菌の数だけ。
     @Test func gutPostRequestDoesNotContainStoolFormOrFeeling() throws {
         let burdock = try food(name: "ごぼう")
         let request = gutPostRequest(
@@ -219,7 +219,7 @@ struct ServerFeatureTests {
         #expect(overLimit.walkMinutes == 1440)
     }
 
-    /// お通じの無い日は stool を null で送り、量の無い食べたものは grams を null で送る。
+    /// うんちの無い日は stool を null で送り、量の無い食べたものは grams を null で送る。
     @Test func gutPostRequestSendsNullForNoStoolAndNoGrams() throws {
         let json = try #require(
             String(
@@ -681,7 +681,7 @@ struct ServerFeatureTests {
         }
     }
 
-    // MARK: - お通じの知らせ
+    // MARK: - うんちの知らせ
 
     /// まだ出していない知らせを 1 回だけ出し、同じ知らせは閉じた後にもう一度受け取っても出さない。
     @Test func stoolNoticeIsPresentedOnlyOnce() {
@@ -892,9 +892,9 @@ struct ServerFeatureTests {
         #expect(remembered["expired"] == nil)
     }
 
-    // MARK: - お通じの知らせを送る日
+    // MARK: - うんちの知らせを送る日
 
-    /// 今日のお通じは旅立った菌の数を返し、足したばかりで @Query の並びにまだ無いお通じも数える。前の日に足したお通じは知らせない (nil)。
+    /// 今日のうんちは旅立った菌の数を返し、足したばかりで @Query の並びにまだ無いうんちも数える。前の日に足したうんちは知らせない (nil)。
     @Test func stoolNoticeIsSentOnlyForToday() throws {
         let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
         let meals = [MealRecord(eatenDateTime: startOfToday.addingTimeInterval(3_600), foodID: try #require(master.foods.first { $0.name == "ごぼう" }).id, grams: 100)]
@@ -907,7 +907,7 @@ struct ServerFeatureTests {
         #expect(
             todayCount
                 == departedBacteriaCount(meals: meals, stools: [newStool], interval: todayInterval, master: master, tuning: tuning))
-        // 足したお通じが @Query の並びに既に入っていても、2 回数えない
+        // 足したうんちが @Query の並びに既に入っていても、2 回数えない
         #expect(
             stoolNoticeDepartedCount(
                 selectedDay: startOfToday, now: now, calendar: calendar, meals: meals, stools: [newStool], newStool: newStool, master: master, tuning: tuning)
@@ -918,10 +918,10 @@ struct ServerFeatureTests {
                 master: master, tuning: tuning) == nil)
     }
 
-    /// その日 2 回目のお通じの知らせは、そのお通じで旅立った分だけで、1 回目の分を重ねない (その日の合計より少ない)。
+    /// その日 2 回目のうんちの知らせは、そのうんちで旅立った分だけで、1 回目の分を重ねない (その日の合計より少ない)。
     @Test func secondStoolNoticeCountsOnlyItsOwnDeparture() throws {
         let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
-        // 300g: 2 回のお通じの後にも菌が残り、2 回目でも旅立つ菌が出る量
+        // 300g: 2 回のうんちの後にも菌が残り、2 回目でも旅立つ菌が出る量
         let meals = [MealRecord(eatenDateTime: startOfToday.addingTimeInterval(3_600), foodID: try #require(master.foods.first { $0.name == "ごぼう" }).id, grams: 300)]
         let firstStool = StoolRecord(passedDateTime: startOfToday.addingTimeInterval(5 * 3_600), form: .banana)
         let secondStool = StoolRecord(passedDateTime: startOfToday.addingTimeInterval(10 * 3_600), form: .banana)

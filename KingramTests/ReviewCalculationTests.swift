@@ -135,7 +135,7 @@ struct ReviewCalculationTests {
             actual: lookbackAverageFiberGrams(meals: meals, stoolDay: december(day: 5), lookbackDays: 1, master: master, calendar: calendar), expected: 10)
     }
 
-    /// 記録の無い日は、どの数も 0 で、お通じと実感は無い。
+    /// 記録の無い日は、どの数も 0 で、うんちと実感は無い。
     @Test func emptyDayHasZeroAndNothing() {
         expectClose(actual: fiberGrams(meals: [], interval: december5, master: master), expected: 0)
         expectClose(actual: collectedBacteriaTotal(meals: [], stools: [], interval: december5, master: master, tuning: makeTuning()), expected: 0)
@@ -144,9 +144,9 @@ struct ReviewCalculationTests {
         #expect(feelingOfDay(feelings: [], day: december(day: 5), calendar: calendar) == nil)
     }
 
-    /// 集めた菌は、その日の記録を時刻の順にたどった全ての菌の合計で、その日のお通じの旅立ちを引く。
-    /// 8 時に育菌の食材 200 g (食物繊維 10 g → 40 匹)、9 時のお通じで 3 割が旅立って 28 匹、10 時に補菌の食材 50 g (3.5 匹) → 31.5 匹。
-    /// 前の日の記録とお通じは数えない。
+    /// 集めた菌は、その日の記録を時刻の順にたどった全ての菌の合計で、その日のうんちの旅立ちを引く。
+    /// 8 時に育菌の食材 200 g (食物繊維 10 g → 40 匹)、9 時のうんちで 3 割が旅立って 28 匹、10 時に補菌の食材 50 g (3.5 匹) → 31.5 匹。
+    /// 前の日の記録とうんちは数えない。
     @Test func collectedBacteriaTotalSumsAllBacteriaOfTheDayAfterDeparture() {
         expectClose(
             actual: collectedBacteriaTotal(
@@ -180,7 +180,7 @@ struct ReviewCalculationTests {
             ) == 45)
     }
 
-    /// 1 日に 2 回のお通じは、両方を時刻の順に返す。前の日のお通じは入らない。
+    /// 1 日に 2 回のうんちは、両方を時刻の順に返す。前の日のうんちは入らない。
     @Test func twoStoolsInOneDayAreReturnedInTimeOrder() {
         #expect(
             stoolsInInterval(
@@ -214,9 +214,9 @@ struct ReviewCalculationTests {
         #expect(feelingOfDay(feelings: feelings, day: newYorkCalendar.date(byAdding: .day, value: -1, to: december5Noon)!, calendar: newYorkCalendar) == nil)
     }
 
-    // MARK: - お通じまでの N 日間
+    // MARK: - うんちまでの N 日間
 
-    /// お通じの日 12/5 までの記録。12/2 に 20 g、12/3 に 5 g、12/4 に 3 g、12/5 に 10 g。
+    /// うんちの日 12/5 までの記録。12/2 に 20 g、12/3 に 5 g、12/4 に 3 g、12/5 に 10 g。
     var lookbackMeals: [MealRecord] {
         [
             MealRecord(eatenDateTime: december(day: 2, hour: 12), foodID: "food:test:grow", grams: 400),
@@ -226,7 +226,7 @@ struct ReviewCalculationTests {
         ]
     }
 
-    /// N = 3 の時は、お通じの日を含む 12/3〜12/5 の 3 日。食物繊維は (5 + 3 + 10) / 3 = 6 g。12/2 は入らない。
+    /// N = 3 の時は、うんちの日を含む 12/3〜12/5 の 3 日。食物繊維は (5 + 3 + 10) / 3 = 6 g。12/2 は入らない。
     @Test func lookbackCoversThreeDaysIncludingTheStoolDay() {
         expectClose(actual: lookbackAverageFiberGrams(meals: lookbackMeals, stoolDay: december(day: 5, hour: 21), lookbackDays: 3, master: master, calendar: calendar), expected: 6)
     }
@@ -254,9 +254,9 @@ struct ReviewCalculationTests {
             )?.mood == 4)
     }
 
-    // MARK: - お通じの日の並びと表の背景・行の高さ
+    // MARK: - うんちの日の並びと表の背景・行の高さ
 
-    /// 11/29〜12/5 の 7 日に、12/1 に 1 回、12/4 に 2 回のお通じ。7 日の外の 11/28 にも 1 回。
+    /// 11/29〜12/5 の 7 日に、12/1 に 1 回、12/4 に 2 回のうんち。7 日の外の 11/28 にも 1 回。
     var stoolsAroundWeek: [StoolRecord] {
         [
             StoolRecord(passedDateTime: december(day: 1, hour: 7), form: .hard),
@@ -269,29 +269,29 @@ struct ReviewCalculationTests {
     /// 11/29〜12/5 の 7 日。
     var week: [Date] { daysInInterval(interval: oneWeekInterval(now: december(day: 5), calendar: calendar), calendar: calendar) }
 
-    /// お通じのあった日の添字だけを新しい順に返す。1 日に 2 回あっても 1 日として数え、7 日の外のお通じは入らない。
+    /// うんちのあった日の添字だけを新しい順に返す。1 日に 2 回あっても 1 日として数え、7 日の外のうんちは入らない。
     /// 12/4 は 7 日の 6 番目 (添字 5)、12/1 は 3 番目 (添字 2)。
     @Test func stoolDayIndicesAreNewestFirstAndOncePerDay() {
         #expect(stoolDayIndicesNewestFirst(days: week, stools: stoolsAroundWeek, calendar: calendar) == [5, 2])
     }
 
-    /// お通じの無い週は空 (画面はまとめの代わりに説明を出す)。
+    /// うんちの無い週は空 (画面はまとめの代わりに説明を出す)。
     @Test func weekWithoutStoolHasNoStoolDays() {
         #expect(stoolDayIndicesNewestFirst(days: week, stools: [], calendar: calendar).isEmpty)
     }
 
-    /// 背景を敷くのは、最後のお通じの日 (12/4) までの N 日。最初のお通じの日 (12/1) の N 日ではない。
+    /// 背景を敷くのは、最後のうんちの日 (12/4) までの N 日。最初のうんちの日 (12/1) の N 日ではない。
     @Test func highlightedDaysAreTheLookbackOfTheLatestStoolDay() {
         #expect(lookbackHighlightedDays(days: week, stools: stoolsAroundWeek, lookbackDays: 3, calendar: calendar) == [december(day: 2), december(day: 3), december(day: 4)])
         #expect(lookbackHighlightedDays(days: week, stools: stoolsAroundWeek, lookbackDays: 1, calendar: calendar) == [december(day: 4)])
     }
 
-    /// お通じの無い週は背景を敷かない。
+    /// うんちの無い週は背景を敷かない。
     @Test func noHighlightWithoutStool() {
         #expect(lookbackHighlightedDays(days: week, stools: [], lookbackDays: 3, calendar: calendar).isEmpty)
     }
 
-    /// お通じの行の高さに使う回数は、1 日の回数の最大 (12/4 の 2 回)。お通じの無い週と日が無い時は 0。
+    /// うんちの行の高さに使う回数は、1 日の回数の最大 (12/4 の 2 回)。うんちの無い週と日が無い時は 0。
     @Test func maxStoolCountOfDayIsTheBusiestDay() {
         #expect(maxStoolCountOfDay(days: week, stools: stoolsAroundWeek, calendar: calendar) == 2)
         #expect(maxStoolCountOfDay(days: week, stools: [], calendar: calendar) == 0)

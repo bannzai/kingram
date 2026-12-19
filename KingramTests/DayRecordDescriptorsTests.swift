@@ -27,7 +27,7 @@ struct DayRecordDescriptorsTests {
     }
 
     /// 前の日・その日・次の日に記録を入れた、端末に保存しない入れ物を返す。
-    /// 食べたものとお通じは菌が旅立つ数を比べられるよう、ごぼう (食物繊維のある食材) を食べた後にお通じが 2 回ある日にする
+    /// 食べたものとうんちは菌が旅立つ数を比べられるよう、ごぼう (食物繊維のある食材) を食べた後にうんちが 2 回ある日にする
     func makeContainerWithRecords() throws -> ModelContainer {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)
         let burdockID = "food:mext-8-2023:06084"

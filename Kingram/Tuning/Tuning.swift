@@ -7,9 +7,9 @@ struct Tuning: Codable, Equatable {
     var bacteriaPerTenGramsOfAddFood: Double
     /// 量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数 (匹)
     var bacteriaPerBacteriumOfMealWithoutGrams: Double
-    /// お通じ 1 回で旅立つ菌の割合 (0〜1)
+    /// うんち 1 回で旅立つ菌の割合 (0〜1)
     var stoolDepartureRatio: Double
-    /// ふりかえりで、お通じの日からさかのぼる日数
+    /// ふりかえりで、うんちの日からさかのぼる日数
     var lookbackDaysBeforeStool: Int
     /// 腸の中に描く菌の数の上限
     var drawnBacteriaLimit: Int

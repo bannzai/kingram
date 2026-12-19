@@ -26,7 +26,7 @@ struct KingramApp: App {
     private let gutPostCache: GutPostCache
     /// 開かれた招待のリンクのフォローの ID を、腸内SNS の画面へ渡す受け口
     @State private var invitationInbox = InvitationInbox()
-    /// フォローしている人のお通じの知らせを 1 回ずつ出すもの
+    /// フォローしている人のうんちの知らせを 1 回ずつ出すもの
     @State private var stoolNoticeCenter: StoolNoticeCenter
     /// 外部の AI に送ることへの利用者の答え
     @State private var aiConsentStore = makeAIConsentStore()

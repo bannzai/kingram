@@ -203,8 +203,8 @@ struct CollectedBacteriaTests {
 
     // MARK: - 期間
 
-    /// 量の無い食べたものも期間の数に足し、お通じの旅立ちを引く。
-    /// 量の無い育菌の食材で b1・b2 に 1 匹ずつ、お通じで 3 割が旅立って 0.7 匹ずつ、その後の育菌の食材 200 g で 20 匹ずつ足して 20.7 匹ずつ。
+    /// 量の無い食べたものも期間の数に足し、うんちの旅立ちを引く。
+    /// 量の無い育菌の食材で b1・b2 に 1 匹ずつ、うんちで 3 割が旅立って 0.7 匹ずつ、その後の育菌の食材 200 g で 20 匹ずつ足して 20.7 匹ずつ。
     @Test func mealWithoutGramsIsCountedInIntervalAndDeparts() {
         expectClose(
             actual: collectedBacteria(
@@ -220,8 +220,8 @@ struct CollectedBacteriaTests {
             expected: ["b1": 20.7, "b2": 20.7])
     }
 
-    /// お通じでは、その時点で集めた数のうち旅立ちの割合が出ていき、その後の食べたものはそのまま足される。
-    /// 20・20 → お通じで 30% 旅立ち 14・14 → 補菌 3.15 を足す。
+    /// うんちでは、その時点で集めた数のうち旅立ちの割合が出ていき、その後の食べたものはそのまま足される。
+    /// 20・20 → うんちで 30% 旅立ち 14・14 → 補菌 3.15 を足す。
     @Test func stoolDepartsRatioOfCountsAtThatTime() {
         expectClose(
             actual: collectedBacteria(
@@ -234,7 +234,7 @@ struct CollectedBacteriaTests {
             ), expected: ["b1": 14, "b2": 14, "b3": 3.15])
     }
 
-    /// お通じが 2 回なら 2 回旅立つ。20 → 14 → 9.8。
+    /// うんちが 2 回なら 2 回旅立つ。20 → 14 → 9.8。
     @Test func eachStoolDepartsAgain() {
         expectClose(
             actual: collectedBacteria(
@@ -254,8 +254,8 @@ struct CollectedBacteriaTests {
             ), expected: ["b1": 10, "b2": 10])
     }
 
-    /// 同じ菌に届く食べたものが、お通じの前後に 1 件ずつあると、前の分だけ旅立ち、後の分はそのまま足される。
-    /// 前の育菌 20・20 → お通じで 30% 旅立ち 14・14 → 後の育菌 (2 本の線) 20・20 を足して 34・34。
+    /// 同じ菌に届く食べたものが、うんちの前後に 1 件ずつあると、前の分だけ旅立ち、後の分はそのまま足される。
+    /// 前の育菌 20・20 → うんちで 30% 旅立ち 14・14 → 後の育菌 (2 本の線) 20・20 を足して 34・34。
     @Test func mealsForSameBacteriumAreSummedAroundStool() {
         expectClose(
             actual: collectedBacteria(
@@ -269,7 +269,7 @@ struct CollectedBacteriaTests {
             expected: ["b1": 34, "b2": 34])
     }
 
-    /// 旅立ちの割合が 0 ならお通じで減らず、1 ならその時点の菌が全部旅立ち、その後の食べたものだけが残る。
+    /// 旅立ちの割合が 0 ならうんちで減らず、1 ならその時点の菌が全部旅立ち、その後の食べたものだけが残る。
     @Test func departureRatioBoundaries() {
         let meals = [
             MealRecord(eatenDateTime: at(minutes: 10), foodID: "food:test:grow", grams: 200),
@@ -284,7 +284,7 @@ struct CollectedBacteriaTests {
             expected: ["b1": 0, "b2": 0, "b3": 3.15])
     }
 
-    /// 食べたものより前のお通じは、後から集めた菌を減らさない。
+    /// 食べたものより前のうんちは、後から集めた菌を減らさない。
     @Test func stoolBeforeMealsDepartsNothing() {
         expectClose(
             actual: collectedBacteria(
@@ -294,7 +294,7 @@ struct CollectedBacteriaTests {
             ), expected: ["b1": 20, "b2": 20])
     }
 
-    /// 同じ時刻の食べたものとお通じは、食べたものを先に数える。20 → 14。
+    /// 同じ時刻の食べたものとうんちは、食べたものを先に数える。20 → 14。
     @Test func mealAtSameTimeAsStoolIsCountedFirst() {
         expectClose(
             actual: collectedBacteria(
@@ -304,7 +304,7 @@ struct CollectedBacteriaTests {
             ), expected: ["b1": 14, "b2": 14])
     }
 
-    /// 期間は起点を含み終点を含まない。期間の外の食べたものとお通じは数えない。
+    /// 期間は起点を含み終点を含まない。期間の外の食べたものとうんちは数えない。
     @Test func recordsOutsideIntervalAreIgnored() {
         expectClose(
             actual: collectedBacteria(

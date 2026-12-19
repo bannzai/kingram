@@ -2,8 +2,8 @@ import XCTest
 
 /// ふりかえりの画面の UI テスト。
 final class ReviewScreenTests: XCTestCase {
-    /// 記録の無い状態でふりかえりのタブを開くと、7 つの日の列が左から順に並び、各列に食物繊維の量・集めた菌・歩いた時間・お通じ・実感の行が出て、
-    /// お通じのまとめの代わりの説明が出ることを確かめ、画面のスクリーンショットをテスト結果に添付する。
+    /// 記録の無い状態でふりかえりのタブを開くと、7 つの日の列が左から順に並び、各列に食物繊維の量・集めた菌・歩いた時間・うんち・実感の行が出て、
+    /// うんちのまとめの代わりの説明が出ることを確かめ、画面のスクリーンショットをテスト結果に添付する。
     @MainActor
     func testReviewShowsSevenAlignedDayColumns() {
         let app = XCUIApplication()
@@ -25,7 +25,7 @@ final class ReviewScreenTests: XCTestCase {
             }
         }
         XCTAssertFalse(app.staticTexts["review_fiber_7"].exists, "8 日以上並んでいる")
-        XCTAssertTrue(app.staticTexts["review_lookback_empty"].exists, "お通じの無い週の説明が無い")
+        XCTAssertTrue(app.staticTexts["review_lookback_empty"].exists, "うんちの無い週の説明が無い")
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "review-without-records"
@@ -34,7 +34,7 @@ final class ReviewScreenTests: XCTestCase {
     }
 
     /// 開発者メニューで見本の記録 (直近 7 日分) を入れてからふりかえりのタブを開くと、保存データの記録が列に出て (7 日とも食物繊維が 0 でない)、
-    /// お通じのあった日のまとめが出ることを確かめ、アプリの画面のスクリーンショットをテスト結果に添付する。
+    /// うんちのあった日のまとめが出ることを確かめ、アプリの画面のスクリーンショットをテスト結果に添付する。
     @MainActor
     func testReviewShowsSampleRecordsFromDeveloperMenu() {
         let app = XCUIApplication()
@@ -51,8 +51,8 @@ final class ReviewScreenTests: XCTestCase {
             XCTAssertTrue(fiber.exists, "\(index) 番目の日の食物繊維の量が無い")
             XCTAssertNotEqual(fiber.label, "0", "\(index) 番目の日に見本の記録の食物繊維が出ていない")
         }
-        XCTAssertFalse(app.staticTexts["review_lookback_empty"].exists, "見本の記録にお通じがあるのに、まとめの代わりの説明が出ている")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'review_lookback_fiber_'")).firstMatch.exists, "お通じの日のまとめが無い")
+        XCTAssertFalse(app.staticTexts["review_lookback_empty"].exists, "見本の記録にうんちがあるのに、まとめの代わりの説明が出ている")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'review_lookback_fiber_'")).firstMatch.exists, "うんちの日のまとめが無い")
         // 集めた菌の個数は数字で出さない (issue #121)。丸の読み上げにも数字が入らない
         for index in 0..<7 {
             let bacteria = app.descendants(matching: .any)["review_bacteria_\(index)"]

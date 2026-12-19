@@ -2,7 +2,7 @@ import Testing
 
 @testable import Kingram
 
-/// 菌の個数を数字で出さずに見せる表示 (issue #121) のテスト。多さの棒の割合と、お通じで旅立った行の文を確かめる。
+/// 菌の個数を数字で出さずに見せる表示 (issue #121) のテスト。多さの棒の割合と、うんちで旅立った行の文を確かめる。
 struct BacteriumAmountDisplayTests {
     /// 最も多いものを 1 とした割合になる。最も多いものはちょうど 1、半分は 0.5。
     @Test func fractionIsRelativeToTheMaximum() {
@@ -31,26 +31,26 @@ struct BacteriumAmountDisplayTests {
 
     /// 旅立った菌がいる時は、期間の名前と旅立ったことだけを出し、数字を出さない。
     @Test func departureTextHasNoCount() {
-        #expect(bacteriaDepartureText(period: .today, departedCount: 12) == "今日のお通じで 菌が旅立った")
-        #expect(bacteriaDepartureText(period: .week, departedCount: 1) == "この 1 週間のお通じで 菌が旅立った")
+        #expect(bacteriaDepartureText(period: .today, departedCount: 12) == "今日のうんちで 菌が旅立った")
+        #expect(bacteriaDepartureText(period: .week, departedCount: 1) == "この 1 週間のうんちで 菌が旅立った")
         #expect(!bacteriaDepartureText(period: .today, departedCount: 12).contains("12"))
     }
 
-    /// 1 匹も旅立たなかった時 (集めた菌より前のお通じ) は、旅立ったと書かない。
+    /// 1 匹も旅立たなかった時 (集めた菌より前のうんち) は、旅立ったと書かない。
     @Test func departureTextWithoutDepartedBacteria() {
-        #expect(bacteriaDepartureText(period: .today, departedCount: 0) == "今日のお通じで 旅立った菌はいません")
-        #expect(bacteriaDepartureText(period: .week, departedCount: 0) == "この 1 週間のお通じで 旅立った菌はいません")
+        #expect(bacteriaDepartureText(period: .today, departedCount: 0) == "今日のうんちで 旅立った菌はいません")
+        #expect(bacteriaDepartureText(period: .week, departedCount: 0) == "この 1 週間のうんちで 旅立った菌はいません")
     }
 
-    /// フォロー中の腸のお通じの知らせは、旅立った菌がいれば旅立ったことだけを書き、数字を出さない。
+    /// フォロー中の腸のうんちの知らせは、旅立った菌がいれば旅立ったことだけを書き、数字を出さない。
     @Test func stoolNoticeTextWithDepartedBacteriaHasNoCount() {
-        #expect(stoolNoticeText(departedCount: 12) == "フォロー中の腸でお通じ\n菌たちが旅立った")
-        #expect(stoolNoticeText(departedCount: 1) == "フォロー中の腸でお通じ\n菌たちが旅立った")
+        #expect(stoolNoticeText(departedCount: 12) == "フォロー中の腸でうんち\n菌たちが旅立った")
+        #expect(stoolNoticeText(departedCount: 1) == "フォロー中の腸でうんち\n菌たちが旅立った")
     }
 
-    /// 旅立った菌が 0 匹の知らせは、お通じがあったことだけを書き、旅立ったと書かない。
+    /// 旅立った菌が 0 匹の知らせは、うんちがあったことだけを書き、旅立ったと書かない。
     @Test func stoolNoticeTextWithoutDepartedBacteria() {
-        #expect(stoolNoticeText(departedCount: 0) == "フォロー中の腸でお通じ")
+        #expect(stoolNoticeText(departedCount: 0) == "フォロー中の腸でうんち")
     }
 
     /// ふりかえりの丸は、週で最も多い日が 30pt、半分の日が 20pt。少ない日ほど小さいが 10pt より小さくならない。

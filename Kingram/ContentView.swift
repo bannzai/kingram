@@ -7,11 +7,11 @@ struct ContentView: View {
     @State private var selectedTab: AppTab = .record
     /// 開かれた招待のリンク。届いたら腸内SNS のタブへ移る (腸内SNS の画面がフォローする)
     @Environment(InvitationInbox.self) private var invitationInbox
-    /// フォローしている人のお通じの知らせを出すもの
+    /// フォローしている人のうんちの知らせを出すもの
     @Environment(StoolNoticeCenter.self) private var stoolNoticeCenter
     /// フォロー中の知らせを受け取るサーバー。Firebase の設定の無いビルドでは nil
     @Environment(\.kingramServer) private var server
-    /// アプリが前に出ているか。前に出るたびに、フォローしている人のお通じの知らせを確かめる
+    /// アプリが前に出ているか。前に出るたびに、フォローしている人のうんちの知らせを確かめる
     @Environment(\.scenePhase) private var scenePhase
     /// 腸内SNS の自分の腸のタイムライン。記録の後に腸内SNS のタブを開く前から投稿を受け取っておくため、タブの外で持つ (issue #90)
     @State private var gutSNSTimeline = GutSNSTimeline()

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// 出したお通じの知らせの ID と出した日時を覚える置き場所 (UserDefaults のキー)。同じ知らせを 2 回出さないため (issue #30 の agent の決定)
+/// 出したうんちの知らせの ID と出した日時を覚える置き場所 (UserDefaults のキー)。同じ知らせを 2 回出さないため (issue #30 の agent の決定)
 private let shownStoolNoticeDateTimesKey = "shownStoolNoticeDateTimes"
 
 /// 出した知らせの ID を覚えておく長さ (秒)。48 時間: 知らせの寿命 (`functions/src/public_gut.ts` の STOOL_NOTICE_LIFETIME_MS の 24 時間) の 2 倍。
@@ -23,7 +23,7 @@ func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: Stool
     noticeCenter.present(notices: feed.stoolNotices, fetchNumber: noticeFetchNumber, now: .now)
 }
 
-/// フォローしている人のお通じの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID を覚える。
+/// フォローしている人のうんちの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID を覚える。
 @Observable final class StoolNoticeCenter {
     /// 今出している知らせ。出していない時は nil
     private(set) var presentedNotice: FollowingFeed.StoolNotice?
@@ -63,7 +63,7 @@ func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: Stool
     }
 }
 
-/// 画面の上に重ねる、お通じの知らせ。菌が跳ねる動きで出て、押すか 4 秒たつと消える。
+/// 画面の上に重ねる、うんちの知らせ。菌が跳ねる動きで出て、押すか 4 秒たつと消える。
 struct StoolNoticeOverlay: View {
     /// 出す知らせ
     let notice: FollowingFeed.StoolNotice
@@ -117,7 +117,7 @@ struct StoolNoticeOverlay: View {
     }
 }
 
-/// フォロー中の腸でお通じがあった知らせの文を返す。旅立った菌の数 (`departedCount`) は数字で出さず、1 匹以上なら旅立ったことだけを足す (issue #121)。
+/// フォロー中の腸でうんちがあった知らせの文を返す。旅立った菌の数 (`departedCount`) は数字で出さず、1 匹以上なら旅立ったことだけを足す (issue #121)。
 func stoolNoticeText(departedCount: Int) -> String {
-    departedCount > 0 ? "フォロー中の腸でお通じ\n菌たちが旅立った" : "フォロー中の腸でお通じ"
+    departedCount > 0 ? "フォロー中の腸でうんち\n菌たちが旅立った" : "フォロー中の腸でうんち"
 }

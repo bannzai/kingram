@@ -52,11 +52,11 @@ final class BacteriaScreenTests: XCTestCase {
         openBacteriaScreen(app: app)
         XCTAssertTrue(app.staticTexts["bacteria_empty_message"].waitForExistence(timeout: uiTestWaitTimeout), "記録を促す 1 行が出ない")
         XCTAssertEqual(bacteriumCountRows(app: app).count, 0, "記録が無いのに菌の数の行が出た")
-        XCTAssertFalse(app.staticTexts["bacteria_departed"].exists, "お通じが無いのに旅立った行が出た")
+        XCTAssertFalse(app.staticTexts["bacteria_departed"].exists, "うんちが無いのに旅立った行が出た")
         attachScreenshot(app: app, name: "bacteria-1-empty")
     }
 
-    /// 見本の記録がある時は、今日の菌ごとの多さの一覧とお通じで旅立った行が出る。1 週間に切り替えると旅立った行が 1 週間の文になる。
+    /// 見本の記録がある時は、今日の菌ごとの多さの一覧とうんちで旅立った行が出る。1 週間に切り替えると旅立った行が 1 週間の文になる。
     /// どちらの期間も、菌の個数 (数字と「匹」) は画面のどこにも出ない (issue #121)。
     @MainActor
     func testRecordsShowCountsAndDepartureForTodayAndWeek() {
@@ -66,7 +66,7 @@ final class BacteriaScreenTests: XCTestCase {
         insertSampleRecordsFromDeveloperMenu(app: app)
         openBacteriaScreen(app: app)
         XCTAssertTrue(bacteriumCountRows(app: app).firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "今日の菌の数の行が出ない")
-        XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "今日のお通じで旅立った行が出ない")
+        XCTAssertTrue(app.staticTexts["bacteria_departed"].exists, "今日のうんちで旅立った行が出ない")
         XCTAssertFalse(app.staticTexts["bacteria_empty_message"].exists, "記録があるのに記録を促す 1 行が出た")
         assertNoBacteriaCountShown(app: app)
         attachScreenshot(app: app, name: "bacteria-2-today")

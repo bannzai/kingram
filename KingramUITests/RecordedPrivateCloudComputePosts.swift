@@ -6,7 +6,7 @@ let recordedPrivateCloudComputePostsJSON = #"""
 [
   {
     "id": "fiber-rich-with-stool",
-    "note": "食物繊維の多い食事を 3 食とり、よく歩き、お通じがあった日",
+    "note": "食物繊維の多い食事を 3 食とり、よく歩き、うんちがあった日",
     "runs": [
       [
         {
@@ -81,7 +81,7 @@ let recordedPrivateCloudComputePostsJSON = #"""
           "authorBacteriumID": "bacterium:genus:akkermansia",
           "authorHandle": "akk_nightowl",
           "authorName": "アッカーマンシア (夜型)",
-          "text": "45 分の散歩で 腸が揺れた\nお通じで 旅立った仲間たち 敬礼"
+          "text": "45 分の散歩で 腸が揺れた\nうんちで 旅立った仲間たち 敬礼"
         }
       ],
       [
@@ -138,7 +138,7 @@ let recordedPrivateCloudComputePostsJSON = #"""
   },
   {
     "id": "few-meals-no-walk",
-    "note": "白いごはんと卵だけで、歩かず、お通じも無かった日",
+    "note": "白いごはんと卵だけで、歩かず、うんちも無かった日",
     "runs": [
       [
         {
@@ -289,7 +289,7 @@ let recordedPrivateCloudComputePostsJSON = #"""
           "authorBacteriumID": "bacterium:genus:ruminococcus",
           "authorHandle": "rumino_since_birth",
           "authorName": "ルミノコッカス@古参",
-          "text": "お通じなし\n今日は 納豆と漬物で 宴会だけ"
+          "text": "うんちなし\n今日は 納豆と漬物で 宴会だけ"
         },
         {
           "authorBacteriumID": "bacterium:genus:akkermansia",

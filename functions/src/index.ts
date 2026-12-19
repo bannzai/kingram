@@ -105,7 +105,7 @@ export const unpublishGut = onCall(callableOptions, async (request) => {
   return {};
 });
 
-/** 公開中なら、お通じの知らせを 1 件足す (issue #30) */
+/** 公開中なら、うんちの知らせを 1 件足す (issue #30) */
 export const noticeStool = onCall(callableOptions, async (request) => {
   await noticeStoolWith({
     firestore,
@@ -141,7 +141,7 @@ export const reportGut = onCall(callableOptions, async (request) => {
   return {};
 });
 
-/** フォロー中の投稿と、期限の内側のお通じの知らせを返す (issue #30) */
+/** フォロー中の投稿と、期限の内側のうんちの知らせを返す (issue #30) */
 export const fetchFollowingFeed = onCall(callableOptions, (request) =>
   fetchFollowingFeedWith({ firestore, uid: requireUID(request), foods: aiCallDependencies.master.foods, now: new Date() }),
 );

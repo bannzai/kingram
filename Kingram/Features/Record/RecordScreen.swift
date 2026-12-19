@@ -11,7 +11,7 @@ let recordScreenMaster: Master = {
     }
 }()
 
-/// 記録の画面。選んだ日の食べたもの・活動・お通じ・実感を入れ、その日の記録を並べる。日付は前の日・次の日に切り替えられる (今日より先には進めない)。
+/// 記録の画面。選んだ日の食べたもの・活動・うんち・実感を入れ、その日の記録を並べる。日付は前の日・次の日に切り替えられる (今日より先には進めない)。
 struct RecordScreen: View {
     /// 記録を入れて並べる日 (その日の 0 時)
     @State private var selectedDay = Calendar.current.startOfDay(for: .now)

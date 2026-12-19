@@ -40,7 +40,7 @@ func hasMeal(meals: [MealRecord], interval: DateInterval) -> Bool {
     meals.contains { interval.start <= $0.eatenDateTime && $0.eatenDateTime < interval.end }
 }
 
-/// `interval` の中 (始まりを含み、終わりを含まない) にお通じの記録が 1 件でもあるかを返す。菌の画面の「旅立った」の行を出すかを決める。
+/// `interval` の中 (始まりを含み、終わりを含まない) にうんちの記録が 1 件でもあるかを返す。菌の画面の「旅立った」の行を出すかを決める。
 func hasStool(stools: [StoolRecord], interval: DateInterval) -> Bool {
     stools.contains { interval.start <= $0.passedDateTime && $0.passedDateTime < interval.end }
 }
@@ -55,10 +55,10 @@ func bacteriumCountRows(collected: [Bacterium.ID: Double], master: Master) -> [(
     }
 }
 
-/// 期間のお通じで旅立った菌の数 (匹) を返す。
+/// 期間のうんちで旅立った菌の数 (匹) を返す。
 ///
-/// お通じが無いとした時の一覧の数の和 (`bacteriumCountRows` の菌ごとに四捨五入した数の和) から、お通じを数えた時の一覧の数の和を引いた差。
-/// 菌の画面の上の合計も一覧の数の和のため、お通じの前後の合計の差と旅立った数が一致する。
+/// うんちが無いとした時の一覧の数の和 (`bacteriumCountRows` の菌ごとに四捨五入した数の和) から、うんちを数えた時の一覧の数の和を引いた差。
+/// 菌の画面の上の合計も一覧の数の和のため、うんちの前後の合計の差と旅立った数が一致する。
 func departedBacteriaCount(meals: [MealRecord], stools: [StoolRecord], interval: DateInterval, master: Master, tuning: Tuning) -> Int {
     bacteriumCountRows(collected: collectedBacteria(meals: meals, stools: [], interval: interval, master: master, tuning: tuning), master: master).map(\.count).reduce(0, +)
         - bacteriumCountRows(collected: collectedBacteria(meals: meals, stools: stools, interval: interval, master: master, tuning: tuning), master: master).map(\.count).reduce(0, +)

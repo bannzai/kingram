@@ -116,7 +116,7 @@ struct FirebaseKingramServer: KingramServer {
         try await callWithoutAnswer(name: "unpublishGut", request: EmptyMessage())
     }
 
-    /// 旅立った菌の数だけを送り、公開中ならお通じの知らせを足してもらう
+    /// 旅立った菌の数だけを送り、公開中ならうんちの知らせを足してもらう
     func noticeStool(departedCount: Int) async throws {
         try await callWithoutAnswer(name: "noticeStool", request: GutPostRequest.Stool(departedCount: departedCount))
     }

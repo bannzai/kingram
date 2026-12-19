@@ -87,7 +87,7 @@ final class RecordedPrivateCloudComputePostsScreenshotTests: XCTestCase {
         }
     }
 
-    /// 腸を公開してフォローし、フォローした人のお通じの知らせと、「フォロー中」に並んだ録った投稿、投稿を長押しした時の通報とブロックの選択を撮る。
+    /// 腸を公開してフォローし、フォローした人のうんちの知らせと、「フォロー中」に並んだ録った投稿、投稿を長押しした時の通報とブロックの選択を撮る。
     /// 自分の腸には 1 件目の日の投稿を、フォローした人の投稿には 2 件目の日の投稿を出す (アプリは渡した並びの最後の回をフォローした人の投稿にする)
     @MainActor
     func testCaptureFollowingTimelineWithRecordedPosts() throws {
@@ -114,7 +114,7 @@ final class RecordedPrivateCloudComputePostsScreenshotTests: XCTestCase {
         app.buttons["閉じる"].tap()
 
         let notice = app.descendants(matching: .any).matching(identifier: "stool_notice").firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: uiTestWaitTimeout), "お通じの知らせが出ない")
+        XCTAssertTrue(notice.waitForExistence(timeout: uiTestWaitTimeout), "うんちの知らせが出ない")
         attachScreenshot(app: app, name: "pcc-follow-3-stool-notice")
         notice.tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: uiTestWaitTimeout), "押しても知らせが消えない")

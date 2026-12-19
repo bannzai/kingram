@@ -18,7 +18,7 @@ protocol KingramServer {
     func changeFollowCode(followCode: String) async throws -> MyPublicGut
     /// 自分の腸の公開をやめる (`unpublishGut`)
     func unpublishGut() async throws
-    /// 公開中なら、お通じの知らせを足す (`noticeStool`)。送るのは旅立った菌の数だけ
+    /// 公開中なら、うんちの知らせを足す (`noticeStool`)。送るのは旅立った菌の数だけ
     func noticeStool(departedCount: Int) async throws
     /// フォローの ID の人をフォローする (`followGut`)
     func followGut(followCode: String) async throws
@@ -28,7 +28,7 @@ protocol KingramServer {
     func blockGut(followCode: String) async throws
     /// フォローの ID の人の投稿を通報する (`reportGut`)
     func reportGut(followCode: String, postID: String) async throws
-    /// フォロー中の投稿と、期限の内側のお通じの知らせを返す (`fetchFollowingFeed`)
+    /// フォロー中の投稿と、期限の内側のうんちの知らせを返す (`fetchFollowingFeed`)
     func fetchFollowingFeed() async throws -> FollowingFeed
     /// 自分のデータを全部消す (`deleteMyData`)
     func deleteMyData() async throws
@@ -45,7 +45,7 @@ protocol KingramServer {
 #endif
 
 /// 投稿を作るモデル (Private Cloud Compute か、開発者メニューで選んだ時の `generateGutPosts`) に送る、その日の記録の一部 (`functions/src/gut_posts.ts` の GutPostRequest)。
-/// 送る情報は owner の決定 (issue #21) のとおりで、お通じの形と実感はこの型に置き場が無く送らない。
+/// 送る情報は owner の決定 (issue #21) のとおりで、うんちの形と実感はこの型に置き場が無く送らない。
 nonisolated struct GutPostRequest: Codable, Equatable, Sendable {
     /// 食べたもの 1 件
     nonisolated struct Meal: Codable, Equatable, Sendable {
@@ -62,7 +62,7 @@ nonisolated struct GutPostRequest: Codable, Equatable, Sendable {
         }
     }
 
-    /// お通じがあった日の、旅立った菌の数
+    /// うんちがあった日の、旅立った菌の数
     nonisolated struct Stool: Codable, Equatable, Sendable {
         /// 旅立った菌の数
         var departedCount: Int
@@ -72,10 +72,10 @@ nonisolated struct GutPostRequest: Codable, Equatable, Sendable {
     var meals: [Meal]
     /// 歩いた分数の合計
     var walkMinutes: Int
-    /// お通じがあった時だけ。無い日は nil (JSON では null)
+    /// うんちがあった時だけ。無い日は nil (JSON では null)
     var stool: Stool?
 
-    /// stool が nil の時も `"stool": null` を書く (Functions が null でお通じの無い日を読むため)
+    /// stool が nil の時も `"stool": null` を書く (Functions が null でうんちの無い日を読むため)
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(meals, forKey: .meals)
@@ -113,7 +113,7 @@ nonisolated struct FollowingFeed: Decodable, Equatable, Sendable {
         }
     }
 
-    /// お通じの知らせ 1 件 (`functions/src/public_gut.ts` の FollowingStoolNotice)
+    /// うんちの知らせ 1 件 (`functions/src/public_gut.ts` の FollowingStoolNotice)
     nonisolated struct StoolNotice: Decodable, Equatable, Identifiable, Sendable {
         /// 知らせの ID
         var id: String
@@ -132,7 +132,7 @@ nonisolated struct FollowingFeed: Decodable, Equatable, Sendable {
     var followCodes: [String]
     /// フォローしている人の投稿 (新しい順)
     var posts: [Post]
-    /// 期限の内側のお通じの知らせ (新しい順)
+    /// 期限の内側のうんちの知らせ (新しい順)
     var stoolNotices: [StoolNotice]
 }
 

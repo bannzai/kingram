@@ -10,7 +10,7 @@ struct HealthEffectScreen: View {
     @Environment(TuningStore.self) private var tuningStore
     /// 端末に保存した食べたもの
     @Query private var meals: [MealRecord]
-    /// 端末に保存したお通じ
+    /// 端末に保存したうんち
     @Query private var stools: [StoolRecord]
     /// 「今週」の末尾の日を決める時刻。画面を開いたまま日をまたいだ時と、アプリが前に戻った時に今の時刻へ更新し、記録が変わらなくても今週の期間を今日に合わせる
     @State private var now: Date = .now
