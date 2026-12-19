@@ -158,9 +158,9 @@ export const fetchFollowingFeed = snsCallable("fetchFollowingFeed", (request) =>
   fetchFollowingFeedWith({ firestore, uid: requireUID(request), foods: aiCallDependencies.master.foods, now: new Date() }),
 );
 
-/** フォローしている人のフォローの ID と、期限の内側のうんちの知らせだけを返す。アプリが前に出た時に読む (issue #154) */
-export const fetchFollowingStoolNotices = snsCallable("fetchFollowingStoolNotices", (request) =>
-  fetchFollowingStoolNoticesWith({ firestore, uid: requireUID(request), now: new Date() }),
+/** フォローしている人のフォローの ID と、期限の内側のうんちの知らせだけを返す。アプリが前に出た時に読む。メンテナンス中は知らせを読まずフォローの ID だけを返す (issue #154) */
+export const fetchFollowingStoolNotices = snsCallable("fetchFollowingStoolNotices", async (request) =>
+  fetchFollowingStoolNoticesWith({ firestore, uid: requireUID(request), now: new Date(), isInMaintenance: (await readMaintenanceState()).maintenance }),
 );
 
 /** 自分のデータを全部消す (issue #30) */

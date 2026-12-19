@@ -1174,7 +1174,7 @@ describe("費用の歯止め (issue #154)", () => {
     await noticeStool({ firestore, uid: "bob", data: { departedCount: 2, form: "soft" }, now, maxDepartedCount: 100 });
     const feed = await fetchFollowingFeed({ firestore, uid: "alice", foods: TEST_MASTER.foods, now });
     expect(feed.posts).toHaveLength(1);
-    expect(await fetchFollowingStoolNotices({ firestore, uid: "alice", now })).toEqual({ followCodes: [followCode], stoolNotices: feed.stoolNotices });
+    expect(await fetchFollowingStoolNotices({ firestore, uid: "alice", now, isInMaintenance: false })).toEqual({ followCodes: [followCode], stoolNotices: feed.stoolNotices });
   });
 
   it("知らせだけを読む道も、ブロックした人と公開をやめた人の知らせを返さない", async () => {
@@ -1184,7 +1184,14 @@ describe("費用の歯止め (issue #154)", () => {
     await noticeStool({ firestore, uid: "carol", data: { departedCount: 2 }, now, maxDepartedCount: 100 });
     await blockGut({ firestore, uid: "alice", data: { followCode: bobFollowCode }, now });
     await unpublishGut({ firestore, uid: "carol" });
-    expect(await fetchFollowingStoolNotices({ firestore, uid: "alice", now })).toEqual({ followCodes: [], stoolNotices: [] });
+    expect(await fetchFollowingStoolNotices({ firestore, uid: "alice", now, isInMaintenance: false })).toEqual({ followCodes: [], stoolNotices: [] });
+  });
+
+  it("メンテナンス中の知らせだけを読む道は、知らせを返さずフォローの ID だけを返す (フォローの解除の画面が一覧を読めるように)", async () => {
+    const followCode = await followPublished("bob");
+    await noticeStool({ firestore, uid: "bob", data: { departedCount: 2 }, now, maxDepartedCount: 100 });
+    expect(await fetchFollowingStoolNotices({ firestore, uid: "alice", now, isInMaintenance: false })).toMatchObject({ followCodes: [followCode], stoolNotices: [{ departedCount: 2 }] });
+    expect(await fetchFollowingStoolNotices({ firestore, uid: "alice", now, isInMaintenance: true })).toEqual({ followCodes: [followCode], stoolNotices: [] });
   });
 
   it("通報は 1 人 1 日 20 件まで。超えると resource-exhausted で、Report を足さない。次の日 (日本時間) はまた通報できる", async () => {

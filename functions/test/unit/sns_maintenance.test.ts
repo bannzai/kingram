@@ -20,11 +20,13 @@ const refusedNames = [
   "followGut",
   "reportGut",
   "fetchFollowingFeed",
-  "fetchFollowingStoolNotices",
 ];
 
-/** メンテナンス中にも通す SNS の callable (データの全削除・公開の停止・フォローの解除・ブロックと、公開の停止の画面が読む自分の公開の状態) */
-const passedNames = ["deleteMyData", "unpublishGut", "unfollowGut", "blockGut", "fetchMyPublicGut"];
+/**
+ * メンテナンス中にも通す SNS の callable (データの全削除・公開の停止・フォローの解除・ブロックと、公開の停止の画面が読む自分の公開の状態と、
+ * フォローの解除の画面が読むフォローの ID の一覧。一覧の callable はメンテナンス中は知らせを返さない)
+ */
+const passedNames = ["deleteMyData", "unpublishGut", "unfollowGut", "blockGut", "fetchMyPublicGut", "fetchFollowingStoolNotices"];
 
 describe("SNS の callable のメンテナンス中の扱い (issue #154)", () => {
   it("断る callable は、メンテナンス中に unavailable で断り、メンテナンス中でなければ通す", async () => {
@@ -34,7 +36,7 @@ describe("SNS の callable のメンテナンス中の扱い (issue #154)", () =
     }
   });
 
-  it("データの全削除・公開の停止・フォローの解除・ブロック・自分の公開の状態は、メンテナンス中にも通す", async () => {
+  it("データの全削除・公開の停止・フォローの解除・ブロック・自分の公開の状態・フォローの ID の一覧は、メンテナンス中にも通す", async () => {
     for (const name of passedNames) {
       await expect(refuseSNSCallableInMaintenance({ name, readMaintenanceState: inMaintenance }), name).resolves.toBeUndefined();
     }

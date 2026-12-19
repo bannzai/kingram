@@ -756,13 +756,25 @@ export async function fetchFollowingFeed({
 
 /**
  * フォローしている人のフォローの ID と、期限の内側のうんちの知らせだけを返す (`fetchFollowingFeed` から投稿を除いたもの)。
- * アプリが前に出た時に、投稿まで読まずに知らせだけを読むため (owner の答え「アプリの読み出しを減らす」。issue #154)
+ * アプリが前に出た時に、投稿まで読まずに知らせだけを読むため (owner の答え「アプリの読み出しを減らす」。issue #154)。
+ * `isInMaintenance` が true の時は知らせを読まず、空の知らせとフォローの ID だけを返す: メンテナンス中も、腸の公開とフォローの画面が
+ * フォローの ID の一覧を読んで「フォローをやめる」(メンテナンス中にも通す `unfollowGut`) を出せるようにし、知らせの読み出しの費用は止めるため
  */
-export async function fetchFollowingStoolNotices({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<FollowingStoolNotices> {
+export async function fetchFollowingStoolNotices({
+  firestore,
+  uid,
+  now,
+  isInMaintenance,
+}: {
+  firestore: Firestore;
+  uid: string;
+  now: Date;
+  isInMaintenance: boolean;
+}): Promise<FollowingStoolNotices> {
   const publicGuts = await readFollowedPublicGuts({ firestore, uid });
   return {
     followCodes: publicGuts.map((publicGut) => publicGut.get("followCode") as string),
-    stoolNotices: await readFollowingStoolNotices({ publicGuts, now }),
+    stoolNotices: isInMaintenance ? [] : await readFollowingStoolNotices({ publicGuts, now }),
   };
 }
 

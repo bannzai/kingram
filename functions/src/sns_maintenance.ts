@@ -8,7 +8,9 @@ import type { MaintenanceState } from "./maintenance/maintenance-state";
  * メンテナンス中に断る SNS の callable の名前 (src/index.ts の export の名前)。
  * データの全削除 (`deleteMyData`)・公開の停止 (`unpublishGut`)・フォローの解除 (`unfollowGut`)・ブロック (`blockGut`) は入れない:
  * 利用者が自分のデータと、見えるものを減らす操作で、メンテナンス中にも行えるようにするため。
- * 自分の公開の状態 (`fetchMyPublicGut`) も入れない: 公開の停止の画面が、今の状態を読んでから出すため
+ * 自分の公開の状態 (`fetchMyPublicGut`) も入れない: 公開の停止の画面が、今の状態を読んでから出すため。
+ * フォロー中の知らせ (`fetchFollowingStoolNotices`) も入れない: 腸の公開とフォローの画面が、フォローの解除に使うフォローの ID の一覧をここから読むため。
+ * メンテナンス中は知らせを読まずにフォローの ID だけを返す (`public_gut.ts` の `fetchFollowingStoolNotices`)
  */
 export const SNS_CALLABLES_REFUSED_IN_MAINTENANCE: ReadonlySet<string> = new Set([
   "submitGutPosts",
@@ -18,7 +20,6 @@ export const SNS_CALLABLES_REFUSED_IN_MAINTENANCE: ReadonlySet<string> = new Set
   "followGut",
   "reportGut",
   "fetchFollowingFeed",
-  "fetchFollowingStoolNotices",
 ]);
 
 /**
