@@ -171,6 +171,8 @@
                             // "形なし": 形を知らせない人 (設定が切か前の版のアプリ) の知らせを試す選択肢の名前
                             Button("フォローした人の知らせ (\(form?.title ?? "形なし"))") {
                                 dismiss()
+                                // 差し替えるのはサーバーからの知らせの受け取り (fetchFollowingStoolNotices) だけで、
+                                // 札と雨は本番と同じく、知らせが出た時の ContentView の処理が出す
                                 // 押すたびに別の ID にする: 同じ知らせは 1 回しか出さないため。5 匹: 旅立った菌がいる時の札の文を出すため
                                 stoolNoticeCenter.present(
                                     notices: [
