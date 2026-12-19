@@ -1,6 +1,6 @@
 import XCTest
 
-/// サーバーを使う機能 (AI の投稿・腸の公開とフォロー・お通じの知らせ・ブロック) の UI テスト。
+/// サーバーを使う機能 (AI の投稿・腸の公開とフォロー・うんちの知らせ・ブロック) の UI テスト。
 /// サーバーは呼ばず、起動引数 `-uiTestServer`・`-uiTestServerFailing` の差し替え (`UITestKingramServer`) を使う。
 /// AI の投稿を書く Private Cloud Compute のモデルは、起動引数 `-uiTestGutPostWriter` の差し替え (`UITestGutPostWriter`) を使う。
 final class ServerFeatureUITests: XCTestCase {
@@ -147,17 +147,20 @@ final class ServerFeatureUITests: XCTestCase {
     }
 
     /// ID を入れてフォローすると「フォロー中」にその人の投稿が出て、誰の腸かの名前 (フォローの ID) は出ない。
-    /// お通じの知らせは 1 回だけ出て、タブを開き直しても出ず、タイムラインの並びには入らない。フォロー中の画面と知らせの画面を添付する。
+    /// うんちの知らせは 1 回だけ出て、タブを開き直しても出ず、タイムラインの並びには入らない。フォロー中の画面と知らせの画面を添付する。
     @MainActor
     func testFollowByIDShowsFollowingPostsAndNoticeOnce() {
-        let app = launch(launchArgument: "-uiTestServer")
+        let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestStoolNoticeStays"])
         publishAndFollowFriend(app: app)
 
         let notice = element(app: app, identifier: "stool_notice")
-        XCTAssertTrue(notice.waitForExistence(timeout: timeout), "お通じの知らせが出ない")
+        XCTAssertTrue(notice.waitForExistence(timeout: timeout), "うんちの知らせが出ない")
         // 旅立った菌の個数は数字で出さない (issue #121)
-        XCTAssertTrue(notice.label.contains("菌たちが旅立った"), "お通じの知らせの文が違う: \(notice.label)")
-        XCTAssertNil(notice.label.firstMatch(of: /[0-9０-９]/), "お通じの知らせに数字が出ている: \(notice.label)")
+        XCTAssertTrue(notice.label.contains("菌たちが旅立った"), "うんちの知らせの文が違う: \(notice.label)")
+        XCTAssertNil(notice.label.firstMatch(of: /[0-9０-９]/), "うんちの知らせに数字が出ている: \(notice.label)")
+        // フォローした人が形も知らせている (差し替えのサーバーの知らせはバナナ) ため、💩 とバナナの雨が降る (issue #154)
+        let lastRain = element(app: app, identifier: "stool_rain_last")
+        XCTAssertTrue(waitForValue(element: lastRain, value: "1 💩🍌"), "フォローした人の知らせで降る雨の絵文字が違う: \(lastRain.value as? String ?? "")")
         attachScreenshot(app: app, name: "stool-notice")
         notice.tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: timeout), "押しても知らせが消えない")
@@ -174,6 +177,45 @@ final class ServerFeatureUITests: XCTestCase {
         openTab(app: app, title: "腸内SNS")
         XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "開き直した後にフォロー中の投稿が出ない")
         XCTAssertFalse(notice.waitForExistence(timeout: 5), "開き直した後に同じ知らせがもう一度出た")
+    }
+
+    /// 公開すると、フォローした人へのうんちの知らせの 2 つの設定が出て、どちらも切で始まる。形も知らせる設定は、うんちを知らせる設定を入れるまで押せない。
+    /// うんちを知らせる設定を切にすると、形も知らせる設定も切に戻る (issue #154)。設定の画面を添付する。
+    @MainActor
+    func testStoolNoticeSettingsStartOffAndFormNeedsNotice() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app: app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let publishButton = app.buttons.matching(identifier: "gut_sharing_publish").firstMatch
+        XCTAssertTrue(publishButton.waitForExistence(timeout: timeout), "公開のボタンが無い")
+        let noticeToggle = app.switches["gut_sharing_stool_notice_toggle"]
+        let formToggle = app.switches["gut_sharing_stool_form_notice_toggle"]
+        XCTAssertFalse(noticeToggle.exists, "公開する前にうんちの知らせの設定が出ている")
+        publishButton.tap()
+        XCTAssertTrue(noticeToggle.waitForExistence(timeout: timeout), "公開した後にうんちを知らせる設定が出ない")
+        XCTAssertEqual(noticeToggle.value as? String, "0", "うんちを知らせる設定が切で始まらない")
+        XCTAssertEqual(formToggle.value as? String, "0", "形も知らせる設定が切で始まらない")
+        XCTAssertFalse(formToggle.isEnabled, "うんちを知らせる前に形も知らせる設定が押せる")
+
+        // 切り替えの部品は右端にあり、要素の中央 (名前の文字) を押しても切り替わらないため、右端を押す
+        noticeToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(waitForValue(element: noticeToggle, value: "1"), "うんちを知らせる設定が入らない")
+        XCTAssertTrue(formToggle.isEnabled, "うんちを知らせる設定を入れても形も知らせる設定が押せない")
+        formToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(waitForValue(element: formToggle, value: "1"), "形も知らせる設定が入らない")
+        attachScreenshot(app: app, name: "gut-sharing-stool-notice-settings")
+
+        noticeToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(waitForValue(element: noticeToggle, value: "0"), "うんちを知らせる設定が切にならない")
+        XCTAssertTrue(waitForValue(element: formToggle, value: "0"), "うんちを知らせる設定を切にしても形も知らせる設定が切に戻らない")
+    }
+
+    /// `element` の値が `value` になるまで待ち、なったかを返す
+    @MainActor
+    private func waitForValue(element: XCUIElement, value: String) -> Bool {
+        XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)], timeout: timeout) == .completed
     }
 
     /// 公開の状態を読めなかった時は、読めなかったことと読み直すボタンが出て、公開のボタンは出ない。読み直して読めると公開のボタンが出る。
@@ -255,10 +297,28 @@ final class ServerFeatureUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["フォローしました"].exists, "見つからない ID でフォローした")
     }
 
+    /// フォローできる人の数の上限までもうフォローしている時は、5 人までであることが出て、フォローしない (issue #154)。画面を添付する
+    @MainActor
+    func testFollowOverLimitShowsLimitMessage() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app: app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let input = element(app: app, identifier: "gut_sharing_follow_code_input")
+        XCTAssertTrue(input.waitForExistence(timeout: timeout), "フォローの ID の入力欄が無い")
+        input.tap()
+        input.typeText("LIMT2345")
+        app.buttons.matching(identifier: "gut_sharing_follow").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["フォローできるのは 5 人までです"].waitForExistence(timeout: timeout), "フォローの上限の案内が出ない")
+        XCTAssertFalse(app.staticTexts["フォローしました"].exists, "上限なのにフォローした")
+        attachScreenshot(app: app, name: "gut-sharing-following-limit")
+    }
+
     /// フォロー中の投稿を長押ししてブロックすると、その人の投稿が出なくなる。ブロックの後の読み直しが失敗しても (`-uiTestServer` は失敗させる)、前に受け取った投稿を出したままにしない。
     @MainActor
     func testBlockHidesPosts() {
-        let app = launch(launchArgument: "-uiTestServer")
+        let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestStoolNoticeStays"])
         publishAndFollowFriend(app: app)
         let notice = element(app: app, identifier: "stool_notice")
         if notice.waitForExistence(timeout: timeout) {
@@ -274,6 +334,35 @@ final class ServerFeatureUITests: XCTestCase {
         blockButton.tap()
         XCTAssertTrue(element(app: app, identifier: "gut_sns_following_empty").waitForExistence(timeout: timeout), "ブロックした後もフォロー中が空にならない")
         XCTAssertFalse(friendPost.exists, "ブロックした人の投稿が出ている")
+    }
+
+    /// フォロー中の投稿を長押しして通報すると「通報しました」と出て、その日の通報の上限に達した後の通報は、押し直しを促さず明日まで通報できないことが出る (issue #154)。
+    /// `-uiTestServer` は 2 回目の通報を上限として断る
+    @MainActor
+    func testReportOverDailyLimitShowsLimitMessage() {
+        let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestStoolNoticeStays"])
+        publishAndFollowFriend(app: app)
+        let notice = element(app: app, identifier: "stool_notice")
+        if notice.waitForExistence(timeout: timeout) {
+            notice.tap()
+        }
+        app.segmentedControls.buttons["フォロー中"].tap()
+        let friendPost = postElement(app: app, text: "フォロー先の菌の 投稿")
+        XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "フォロー中に投稿が出ない")
+        friendPost.press(forDuration: 1)
+        // 確かめの選択肢は、iOS が同じ名前のボタンを 2 つの要素として出すことがあるため (run 47535756774)、最初の 1 つを押す
+        let reportButton = app.buttons["通報する"].firstMatch
+        XCTAssertTrue(reportButton.waitForExistence(timeout: timeout), "通報の選択が出ない")
+        reportButton.tap()
+        XCTAssertTrue(app.staticTexts["通報しました"].waitForExistence(timeout: timeout), "通報できた時の案内が出ない")
+
+        XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "通報した後にフォロー中の投稿が出ない")
+        friendPost.press(forDuration: 1)
+        XCTAssertTrue(reportButton.waitForExistence(timeout: timeout), "2 回目の通報の選択が出ない")
+        reportButton.tap()
+        XCTAssertTrue(app.staticTexts["今日はこれ以上通報できません 明日またお試しください"].waitForExistence(timeout: timeout), "通報の上限の案内が出ない")
+        XCTAssertFalse(app.staticTexts["通信できませんでした もう一度お試しください"].exists, "上限なのに押し直しを促している")
+        attachScreenshot(app: app, name: "gut-sns-report-daily-limit")
     }
 
     /// 招待のリンクを開くと、腸内SNS に移ってフォローしてよいかを聞き、確かめてフォローすると、フォロー中にその人の投稿が出る。

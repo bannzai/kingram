@@ -58,7 +58,7 @@ private struct GutPostDayPrefetcher: View {
     @Query private var meals: [MealRecord]
     /// `day` の歩いた記録
     @Query private var walks: [WalkRecord]
-    /// `day` のお通じ
+    /// `day` のうんち
     @Query private var stools: [StoolRecord]
     /// アプリを開いた後に記録を足して変わった依頼を、依頼を作った日の区間をキーにして持つ。足した記録が無い時は nil で、受け取らない (待っていた先読みも取り消す)。
     /// 日もキーに含めるのは、先読みに依頼の日を渡すため
@@ -108,8 +108,8 @@ func addedRecordGutPostRequest(compared: [DateInterval: GutPostRequest], new: [D
     return hasAddedRecord(compared: comparedRequest, new: newRequest) ? new : nil
 }
 
-/// `new` に、`compared` に無い記録があるかを返す。食べたものは件数、歩いた記録は分数の合計、お通じは旅立った菌の数が増えたことで見る。
-/// お通じの後に食べたものの量を直した時も旅立った菌の数は変わるため、2 つ目以降のお通じは、食べたものが同じ時だけ足されたとみなす
+/// `new` に、`compared` に無い記録があるかを返す。食べたものは件数、歩いた記録は分数の合計、うんちは旅立った菌の数が増えたことで見る。
+/// うんちの後に食べたものの量を直した時も旅立った菌の数は変わるため、2 つ目以降のうんちは、食べたものが同じ時だけ足されたとみなす
 private func hasAddedRecord(compared: GutPostRequest, new: GutPostRequest) -> Bool {
     if new.meals.count > compared.meals.count || new.walkMinutes > compared.walkMinutes { return true }
     guard let newStool = new.stool else { return false }

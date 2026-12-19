@@ -24,7 +24,9 @@ struct BacteriaScreenCountsTests {
         gutPostsPerOpen: 12,
         widgetDrawnBacteriaLimit: 60,
         widgetBacteriumScale: 2,
-        connectionDimmedNodeOpacity: 0.35
+        connectionDimmedNodeOpacity: 0.35,
+        stoolRainEmojiCount: 100,
+        stoolRainSeconds: 3.0
     )
     /// 日の区切りを UTC にした暦 (テストを動かす端末の時間帯によらないため)
     let calendar: Calendar = {
@@ -144,7 +146,7 @@ struct BacteriaScreenCountsTests {
 
     // MARK: - 旅立った数
 
-    /// ごぼう 100 g の後のお通じで、6 つの菌が 3.8 匹 (一覧は 4 匹) から 2.66 匹 (一覧は 3 匹) になり、一覧の和の差の 24 − 18 = 6 匹が旅立つ
+    /// ごぼう 100 g の後のうんちで、6 つの菌が 3.8 匹 (一覧は 4 匹) から 2.66 匹 (一覧は 3 匹) になり、一覧の和の差の 24 − 18 = 6 匹が旅立つ
     /// (四捨五入する前の差 6.84 を丸めた 7 ではなく、画面の合計の差と一致する 6)。
     @Test func stoolAfterMealDepartsRatio() {
         #expect(
@@ -154,7 +156,7 @@ struct BacteriaScreenCountsTests {
                 interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning) == 6)
     }
 
-    /// 2 回のお通じは、1 回目の残り (菌ごとに 2.66 匹) からまた 30% が旅立ち、菌ごとに 1.862 匹 (一覧は 2 匹) になる。一覧の和の差の 24 − 12 = 12 匹。
+    /// 2 回のうんちは、1 回目の残り (菌ごとに 2.66 匹) からまた 30% が旅立ち、菌ごとに 1.862 匹 (一覧は 2 匹) になる。一覧の和の差の 24 − 12 = 12 匹。
     @Test func twoStoolsDepartFromWhatRemains() {
         #expect(
             departedBacteriaCount(
@@ -163,7 +165,7 @@ struct BacteriaScreenCountsTests {
                 interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning) == 12)
     }
 
-    /// 食べたものより前のお通じでは、まだ集めていないので 0 匹。
+    /// 食べたものより前のうんちでは、まだ集めていないので 0 匹。
     @Test func stoolBeforeMealDepartsNothing() {
         #expect(
             departedBacteriaCount(
@@ -172,7 +174,7 @@ struct BacteriaScreenCountsTests {
                 interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master, tuning: tuning) == 0)
     }
 
-    /// お通じが無ければ 0 匹。期間の外 (昨日) のお通じも数えない。
+    /// うんちが無ければ 0 匹。期間の外 (昨日) のうんちも数えない。
     @Test func noStoolInIntervalDepartsNothing() {
         let meals = [MealRecord(eatenDateTime: today(hours: 7), foodID: "food:mext-8-2023:06084", grams: 100)]
         let interval = BacteriaPeriod.today.interval(now: now, calendar: calendar)
@@ -203,7 +205,7 @@ struct BacteriaScreenCountsTests {
                 == startOfToday.addingTimeInterval(24 * 60 * 60))
     }
 
-    // MARK: - 期間のお通じ
+    // MARK: - 期間のうんち
 
     /// 「旅立った」の行を出すかは、期間の始まり (0 時ちょうど) を含み、終わり (明日の 0 時ちょうど) を含まない。
     @Test func hasStoolIncludesStartAndExcludesEnd() {
@@ -225,14 +227,14 @@ struct BacteriaScreenCountsTests {
         #expect(hasMeal(meals: [MealRecord(eatenDateTime: today(hours: 9), foodID: "food:test:not-in-master", grams: 100)], interval: interval))
     }
 
-    /// 昨日だけお通じがある時は、今日には無く、1 週間にはある。
+    /// 昨日だけうんちがある時は、今日には無く、1 週間にはある。
     @Test func stoolOnlyYesterdayCountsForWeekNotToday() {
         let stools = [StoolRecord(passedDateTime: today(hours: -16), form: .banana)]
         #expect(!hasStool(stools: stools, interval: BacteriaPeriod.today.interval(now: now, calendar: calendar)))
         #expect(hasStool(stools: stools, interval: BacteriaPeriod.week.interval(now: now, calendar: calendar)))
     }
 
-    /// 1 週間の始まり (6 日前の 0 時ちょうど) のお通じは 1 週間に入り、その直前 (7 日前の 23:59 台) は入らない。
+    /// 1 週間の始まり (6 日前の 0 時ちょうど) のうんちは 1 週間に入り、その直前 (7 日前の 23:59 台) は入らない。
     @Test func weekStartIsIncludedAndJustBeforeIsExcluded() {
         let interval = BacteriaPeriod.week.interval(now: now, calendar: calendar)
         let sixDaysAgoStart = startOfToday.addingTimeInterval(-6 * 24 * 60 * 60)
@@ -358,7 +360,7 @@ struct BacteriaScreenCountsTests {
 
     // MARK: - 見本の記録
 
-    /// 開発者メニューの見本の記録 (`replaceSampleRecords`) の今日の分では、朝のオートミールの後のお通じで菌が旅立ち、1 週間の合計は今日より多い (菌の画面の切り替えと「旅立った」の行が見える形)。
+    /// 開発者メニューの見本の記録 (`replaceSampleRecords`) の今日の分では、朝のオートミールの後のうんちで菌が旅立ち、1 週間の合計は今日より多い (菌の画面の切り替えと「旅立った」の行が見える形)。
     @MainActor
     @Test func sampleRecordsShowDepartureTodayAndMoreInWeek() throws {
         let container = try makeModelContainer(isStoredInMemoryOnly: true)

@@ -17,6 +17,7 @@ import {
   changeFollowCode as changeFollowCodeWith,
   deleteMyData as deleteMyDataWith,
   fetchFollowingFeed as fetchFollowingFeedWith,
+  fetchFollowingStoolNotices as fetchFollowingStoolNoticesWith,
   fetchMyPublicGut as fetchMyPublicGutWith,
   followGut as followGutWith,
   noticeStool as noticeStoolWith,
@@ -28,6 +29,7 @@ import {
   unpublishGut as unpublishGutWith,
 } from "./public_gut";
 import { FUNCTIONS_SERVICE_ACCOUNT } from "./service_account";
+import { refuseSNSCallableInMaintenance } from "./sns_maintenance";
 
 initializeApp();
 
@@ -61,6 +63,16 @@ function requireUID(request: CallableRequest): string {
 /** onCall の共通の設定。App Check を通った呼び出しだけを受ける (app_check.ts) */
 const callableOptions = { enforceAppCheck: ENFORCE_APP_CHECK };
 
+/**
+ * 腸内SNS の callable を作る。`name` は export の名前で、メンテナンス中に断るものか (`SNS_CALLABLES_REFUSED_IN_MAINTENANCE`) を名前で決める (issue #154)
+ */
+function snsCallable<Result>(name: string, run: (request: CallableRequest) => Promise<Result>) {
+  return onCall(callableOptions, async (request) => {
+    await refuseSNSCallableInMaintenance({ name, readMaintenanceState });
+    return run(request);
+  });
+}
+
 /** 写真の JPEG を受け取り、写っている食材の ID の並びを返す (issue #28) */
 export const analyzeMealPhoto = onCall(
   // 60 秒: Claude の応答 (画像 1 枚と短い出力) に余裕を持たせるため
@@ -86,27 +98,27 @@ export const generateGutPosts = onCall(
  * 腸を公開している人の端末が Private Cloud Compute で作った投稿を受け取り、公開の投稿に保存する (issue #147)。
  * AI を呼ばないため、AI の呼び出しの回数の上限 (ai_call_limit.ts) では数えない
  */
-export const submitGutPosts = onCall(callableOptions, (request) =>
+export const submitGutPosts = snsCallable("submitGutPosts", (request) =>
   submitGutPostsWith({ firestore, uid: requireUID(request), data: request.data, master: aiCallDependencies.master, now: new Date() }),
 );
 
 /** 自分の腸の公開の状態を返す (issue #30) */
-export const fetchMyPublicGut = onCall(callableOptions, (request) => fetchMyPublicGutWith({ firestore, uid: requireUID(request) }));
+export const fetchMyPublicGut = snsCallable("fetchMyPublicGut", (request) => fetchMyPublicGutWith({ firestore, uid: requireUID(request) }));
 
 /** 自分の腸を公開し、フォローの ID を返す (issue #30) */
-export const publishGut = onCall(callableOptions, (request) => publishGutWith({ firestore, uid: requireUID(request), now: new Date() }));
+export const publishGut = snsCallable("publishGut", (request) => publishGutWith({ firestore, uid: requireUID(request), now: new Date() }));
 
 /** 公開中の自分の腸のフォローの ID を、利用者が選んだ ID に変える (issue #90) */
-export const changeFollowCode = onCall(callableOptions, (request) => changeFollowCodeWith({ firestore, uid: requireUID(request), data: request.data }));
+export const changeFollowCode = snsCallable("changeFollowCode", (request) => changeFollowCodeWith({ firestore, uid: requireUID(request), data: request.data }));
 
 /** 自分の腸の公開をやめ、公開の投稿と知らせを消す (issue #30) */
-export const unpublishGut = onCall(callableOptions, async (request) => {
+export const unpublishGut = snsCallable("unpublishGut", async (request) => {
   await unpublishGutWith({ firestore, uid: requireUID(request) });
   return {};
 });
 
-/** 公開中なら、お通じの知らせを 1 件足す (issue #30) */
-export const noticeStool = onCall(callableOptions, async (request) => {
+/** 公開中なら、うんちの知らせを 1 件足す (issue #30) */
+export const noticeStool = snsCallable("noticeStool", async (request) => {
   await noticeStoolWith({
     firestore,
     uid: requireUID(request),
@@ -118,36 +130,41 @@ export const noticeStool = onCall(callableOptions, async (request) => {
 });
 
 /** フォローの ID の人をフォローする (issue #30) */
-export const followGut = onCall(callableOptions, async (request) => {
+export const followGut = snsCallable("followGut", async (request) => {
   await followGutWith({ firestore, uid: requireUID(request), data: request.data, now: new Date() });
   return {};
 });
 
 /** フォローの ID の人のフォローをやめる (issue #30) */
-export const unfollowGut = onCall(callableOptions, async (request) => {
+export const unfollowGut = snsCallable("unfollowGut", async (request) => {
   await unfollowGutWith({ firestore, uid: requireUID(request), data: request.data });
   return {};
 });
 
 /** フォローの ID の人をブロックする (issue #30) */
-export const blockGut = onCall(callableOptions, async (request) => {
+export const blockGut = snsCallable("blockGut", async (request) => {
   await blockGutWith({ firestore, uid: requireUID(request), data: request.data, now: new Date() });
   return {};
 });
 
 /** フォローの ID の人か、その人の投稿を通報する (issue #30) */
-export const reportGut = onCall(callableOptions, async (request) => {
+export const reportGut = snsCallable("reportGut", async (request) => {
   await reportGutWith({ firestore, uid: requireUID(request), data: request.data, now: new Date() });
   return {};
 });
 
-/** フォロー中の投稿と、期限の内側のお通じの知らせを返す (issue #30) */
-export const fetchFollowingFeed = onCall(callableOptions, (request) =>
+/** フォロー中の投稿と、期限の内側のうんちの知らせを返す (issue #30) */
+export const fetchFollowingFeed = snsCallable("fetchFollowingFeed", (request) =>
   fetchFollowingFeedWith({ firestore, uid: requireUID(request), foods: aiCallDependencies.master.foods, now: new Date() }),
 );
 
+/** フォローしている人のフォローの ID と、期限の内側のうんちの知らせだけを返す。アプリが前に出た時に読む。メンテナンス中は知らせを読まずフォローの ID だけを返す (issue #154) */
+export const fetchFollowingStoolNotices = snsCallable("fetchFollowingStoolNotices", async (request) =>
+  fetchFollowingStoolNoticesWith({ firestore, uid: requireUID(request), now: new Date(), isInMaintenance: (await readMaintenanceState()).maintenance }),
+);
+
 /** 自分のデータを全部消す (issue #30) */
-export const deleteMyData = onCall(callableOptions, async (request) => {
+export const deleteMyData = snsCallable("deleteMyData", async (request) => {
   await deleteMyDataWith({ firestore, uid: requireUID(request), now: new Date() });
   return {};
 });

@@ -7,9 +7,9 @@ struct Tuning: Codable, Equatable {
     var bacteriaPerTenGramsOfAddFood: Double
     /// 量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数 (匹)
     var bacteriaPerBacteriumOfMealWithoutGrams: Double
-    /// お通じ 1 回で旅立つ菌の割合 (0〜1)
+    /// うんち 1 回で旅立つ菌の割合 (0〜1)
     var stoolDepartureRatio: Double
-    /// ふりかえりで、お通じの日からさかのぼる日数
+    /// ふりかえりで、うんちの日からさかのぼる日数
     var lookbackDaysBeforeStool: Int
     /// 腸の中に描く菌の数の上限
     var drawnBacteriaLimit: Int
@@ -27,4 +27,8 @@ struct Tuning: Codable, Equatable {
     var widgetBacteriumScale: Double
     /// つながりの画面で、光っていない段の要素を出す不透明度 (0〜1。光っている要素は 1)
     var connectionDimmedNodeOpacity: Double
+    /// うんちを記録した時と、フォローした人のうんちの知らせが届いた時に、画面の上から降らせる絵文字の数 (issue #154)
+    var stoolRainEmojiCount: Int
+    /// 絵文字の雨が降り始めてから降り終わるまでの秒数
+    var stoolRainSeconds: Double
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// その日の記録から、AI に投稿を作ってもらう依頼 (`GutPostRequest`) を作る。
-/// 送るのは、その日の食べたもの (食材の名前と量)・歩いた分数の合計・お通じがあった時の旅立った菌の数だけで、お通じの形と実感は入れない (owner の決定。issue #21)。
+/// 送るのは、その日の食べたもの (食材の名前と量)・歩いた分数の合計・うんちがあった時の旅立った菌の数だけで、うんちの形と実感は入れない (owner の決定。issue #21)。
 /// 依頼に入れるのはその日 (`interval`) の記録だけで、それより前の記録を渡しても数は変わらない (旅立った菌の数は `collectedBacteria(meals:stools:interval:master:tuning:)` が期間の中の記録だけで求める)。
 /// 同梱のデータに無い食材の記録は入れない。食べたものは食べた順に先頭から `gutPostRequestMealsLimit` 件まで、歩いた分数の合計は `walkMinutesUpperBound` 分までにする
 /// (記録の画面は 1 日の件数と合計を制限しないが、Functions は上限を超えた依頼を断り、その日は AI の投稿を作れなくなるため)。
@@ -43,7 +43,7 @@ private func totalWalkMinutes(walks: [WalkRecord], interval: DateInterval) -> In
     min(walks.filter { (walk: WalkRecord) -> Bool in isWithinDay(dateTime: walk.walkedDateTime, interval: interval) }.map(\.minutes).reduce(0, +), walkMinutesUpperBound)
 }
 
-/// その日にお通じがあれば旅立った菌の数を、無ければ nil を返す
+/// その日にうんちがあれば旅立った菌の数を、無ければ nil を返す
 private func requestStool(meals: [MealRecord], stools: [StoolRecord], interval: DateInterval, master: Master, tuning: Tuning) -> GutPostRequest.Stool? {
     guard hasStool(stools: stools, interval: interval) else { return nil }
     return GutPostRequest.Stool(departedCount: departedBacteriaCount(meals: meals, stools: stools, interval: interval, master: master, tuning: tuning))

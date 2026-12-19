@@ -25,6 +25,8 @@
         static let friendFollowCode = "FRND2345"
         /// 変えようとすると、1 回の公開で ID を変えられる回数を使い切ったとして断られるフォローの ID
         static let exhaustedFollowCode = "FULL2345"
+        /// フォローしようとすると、フォローできる人の数の上限までもうフォローしているとして断られるフォローの ID (issue #154)
+        static let followingLimitFollowCode = "LIMT2345"
         /// フォローできる人の投稿の ID。Functions と同じく小文字の UUID の文字列
         static let friendPostID = "6f9619ff-8b86-d011-b42d-00c04fc964ff"
         /// フォローできる人の投稿の本文
@@ -32,6 +34,9 @@
 
         /// AI を使う操作の答え方
         private let aiAnswerMode: AIAnswerMode
+        /// フォローできる人の投稿にする下書き。空の時は `friendPostText` の 1 件にする。
+        /// 録った Private Cloud Compute の下書きを渡すと、フォロー中の画面をその文で確かめられる (`UITestRecordedGutPostWriter`)
+        private let friendPostDrafts: [GutPostDraft]
         /// 自分の腸を公開しているか
         private var isPublished = false
         /// 公開中の自分のフォローの ID。公開した時は `myFollowCode` で、ID を変えると変わる
@@ -44,12 +49,15 @@
         private var failsNextFollowingFeed = false
         /// 自分の腸の公開の状態を読む操作を、あと何回失敗させるか
         private var fetchMyPublicGutFailureCount: Int
-        /// フォローできる人のお通じの知らせの ID。開くたびに同じ知らせを返す (アプリが 2 回出さないことを確かめるため)
+        /// フォローできる人のうんちの知らせの ID。開くたびに同じ知らせを返す (アプリが 2 回出さないことを確かめるため)
         private let friendStoolNoticeID = "notice-1"
+        /// 通報した回数。2 回目からは 1 日の上限に達したとして断る (1 回: 通報できた時と上限の時の両方の表示を、1 回の起動で確かめるため。issue #154)
+        private var reportCount = 0
 
-        /// `aiAnswerMode` の答え方で作る。class には memberwise init が無いため書く (状態を持つため class にしている)
-        init(aiAnswerMode: AIAnswerMode) {
+        /// `aiAnswerMode` の答え方と、フォローできる人の投稿 `friendPostDrafts` で作る。class には memberwise init が無いため書く (状態を持つため class にしている)
+        init(aiAnswerMode: AIAnswerMode, friendPostDrafts: [GutPostDraft]) {
             self.aiAnswerMode = aiAnswerMode
+            self.friendPostDrafts = friendPostDrafts
             // 1 回: 読めなかった時の表示と、読み直して読めた時の表示の両方を 1 回の起動で確かめるため
             fetchMyPublicGutFailureCount = aiAnswerMode == .failing ? 1 : 0
         }
@@ -108,12 +116,13 @@
         }
 
         /// 何もしない (知らせはほかの人の端末に出るため、この端末の画面には関わらない)
-        func noticeStool(departedCount: Int) async throws {}
+        func noticeStool(departedCount: Int, form: StoolForm?) async throws {}
 
-        /// フォローできる人の ID ならフォローし、ほかの ID は見つからないとして断る
+        /// フォローできる人の ID ならフォローし、`followingLimitFollowCode` はフォローできる人の数の上限として断り、ほかの ID は見つからないとして断る
         func followGut(followCode: String) async throws {
             // 本物の通信と同じく、呼んだ task が取り消されていたら失敗する (取り消された task でフォローしていないかを UI テストで拾うため)
             try Task.checkCancellation()
+            guard followCode != Self.followingLimitFollowCode else { throw KingramServerError.resourceExhausted }
             guard followCode == Self.friendFollowCode else { throw KingramServerError.notFound }
             isFollowingFriend = true
         }
@@ -130,8 +139,11 @@
             failsNextFollowingFeed = true
         }
 
-        /// 何もしない (通報は利用者が読めないため)
-        func reportGut(followCode: String, postID: String) async throws {}
+        /// 1 回目は何もしない (通報は利用者が読めないため)。2 回目からは 1 日の上限に達したとして断る
+        func reportGut(followCode: String, postID: String) async throws {
+            reportCount += 1
+            guard reportCount == 1 else { throw KingramServerError.resourceExhausted }
+        }
 
         /// フォローしていてブロックしていなければ、その人の投稿 1 件と知らせ 1 件を返す
         func fetchFollowingFeed() async throws -> FollowingFeed {
@@ -142,12 +154,31 @@
             guard isFollowingFriend, !isFriendBlocked else { return FollowingFeed(followCodes: [], posts: [], stoolNotices: []) }
             return FollowingFeed(
                 followCodes: [Self.friendFollowCode],
-                posts: [
-                    FollowingFeed.Post(
-                        id: Self.friendPostID, followCode: Self.friendFollowCode, authorName: "乳酸菌@フォロー先",
-                        authorBacteriumID: "bacterium:unknown", text: Self.friendPostText, postedDateTime: Date())
-                ],
-                stoolNotices: [FollowingFeed.StoolNotice(id: friendStoolNoticeID, departedCount: 5, noticedDateTime: Date())])
+                posts: friendPostDrafts.isEmpty
+                    ? [
+                        FollowingFeed.Post(
+                            id: Self.friendPostID, followCode: Self.friendFollowCode, authorName: "乳酸菌@フォロー先",
+                            authorBacteriumID: "bacterium:unknown", text: Self.friendPostText, postedDateTime: Date())
+                    ]
+                    : friendPostDrafts.enumerated().map { offset, draft in
+                        FollowingFeed.Post(
+                            id: "recorded-\(offset)", followCode: Self.friendFollowCode, authorName: draft.authorName,
+                            authorBacteriumID: draft.authorBacteriumID, text: draft.text,
+                            // 7 分おき: 並んだ投稿の時刻の表示を 1 件ずつ変えて、タイムラインらしく見せるため
+                            postedDateTime: Date().addingTimeInterval(-Double(offset) * 7 * 60))
+                    },
+                stoolNotices: [friendStoolNotice])
+        }
+
+        /// フォロー中の受け取りから投稿を除いた、フォローの ID と知らせを返す (受け取りの失敗も同じにする)
+        func fetchFollowingStoolNotices() async throws -> FollowingStoolNotices {
+            let feed = try await fetchFollowingFeed()
+            return FollowingStoolNotices(followCodes: feed.followCodes, stoolNotices: feed.stoolNotices)
+        }
+
+        /// フォローできる人のうんちの知らせ。その人が形も知らせる設定にしているとして、バナナの形を持たせる (フォローした側の絵文字の雨を UI テストで確かめるため。issue #154)
+        private var friendStoolNotice: FollowingFeed.StoolNotice {
+            FollowingFeed.StoolNotice(id: friendStoolNoticeID, departedCount: 5, noticedDateTime: Date(), form: .banana)
         }
 
         /// 全部の状態を初めに戻す

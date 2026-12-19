@@ -8,14 +8,14 @@ import type { Bacterium, Food, Master } from "./master";
 
 /**
  * 投稿の生成の依頼 (callable `generateGutPosts` の data)。その日の記録の一部で、送る情報は owner の決定 (issue #21) のとおり。
- * お通じの形と実感は受け取らない (この型に置き場が無く、data に入っていても読まない)。
+ * うんちの形と実感は受け取らない (この型に置き場が無く、data に入っていても読まない)。
  */
 export interface GutPostRequest {
   /** 食べたもの。食材の名前と、量 (g。入れていない時は null) */
   meals: { foodName: string; grams: number | null }[];
   /** 歩いた分数の合計 */
   walkMinutes: number;
-  /** お通じがあった時だけ、旅立った菌の数。無い日は null */
+  /** うんちがあった時だけ、旅立った菌の数。無い日は null */
   stool: { departedCount: number } | null;
 }
 
@@ -159,7 +159,7 @@ function isIntegerWithin(value: unknown, max: number): value is number {
 
 /**
  * callable の data を投稿の生成の依頼として読む。食材の名前が同梱の一覧に無い時と、値が上限の外の時は HttpsError("invalid-argument") を投げる。
- * 依頼に入っているほかの項目 (お通じの形・実感など) は読まずに捨てる
+ * 依頼に入っているほかの項目 (うんちの形・実感など) は読まずに捨てる
  */
 export function parseGutPostRequest({ data, master }: { data: unknown; master: Master }): GutPostRequest {
   const record = (data ?? {}) as { meals?: unknown; walkMinutes?: unknown; stool?: unknown };
@@ -224,9 +224,10 @@ export function gutPostClaudeRequest({
       "宿主の今日の記録を話題に、立場の違う菌たちが好き勝手に、短く、くすっと笑える投稿を書いてください。",
       `投稿は 5 件から ${MAX_GENERATED_GUT_POSTS} 件にしてください。1 件の本文は ${MAX_GUT_POST_TEXT_LENGTH} 文字以内で、改行を入れてもかまいません。`,
       "書き手は渡された菌の一覧の中からだけ選び、authorBacteriumID にその ID を入れてください。authorName は菌の名前に @ や括弧で立場を足したもの、authorHandle は英小文字・数字・_ だけの短い名前にしてください。",
+      "1 件の投稿に書く話題は 1 つか 2 つまでにしてください。食べたもの 1 つとその量、歩いた時間、うんちと旅立った菌、菌の感想を、それぞれ 1 つの話題と数えます。記録に話題が多い日は、1 件に詰めずに投稿を分けてください。",
       "書き方は見本の投稿に合わせてください。句読点はなるべく使わず、改行と空白で区切ってください。",
       "次のことは書かないでください: 病名、宿主の体への効果の断定、病気の予防や体調の改善の断定、腸の状態を測ったように見える言い方、アドバイス。",
-      "記録の stool.departedCount は、その日のお通じで腸から外へ旅立った菌の数の合計です。お通じの回数ではありません。stool が null の日はお通じがありませんでした。",
+      "記録の stool.departedCount は、その日のうんちで腸から外へ旅立った菌の数の合計です。うんちの回数ではありません。stool が null の日はうんちがありませんでした。",
       "菌の数 (何匹か) は書かないでください。旅立った菌の数が記録にあっても、数ではなく様子で書いてください。",
       `菌の一覧 (ID と名前):\n${master.bacteria.map((bacterium) => `${bacterium.id} ${bacterium.name}`).join("\n")}`,
       `見本の投稿:\n${JSON.stringify(samplePosts)}`,

@@ -1,4 +1,4 @@
-import { FieldPath, FieldValue, type Firestore, Timestamp } from "firebase-admin/firestore";
+import { type DocumentSnapshot, FieldPath, FieldValue, type Firestore, Timestamp } from "firebase-admin/firestore";
 
 // AI (Claude) の呼び出しの費用を月 10 USD 以下に抑えるための値と、呼び出しの回数の予約 (owner の決定: issue #21 の表の「月 10 USD」)。
 // 値はすべて最悪の場合 (入力と出力が上限いっぱい) で計算する。計算は documents/adr/0003-firebase-server-for-ai.md と PR 本文にも書く。
@@ -60,16 +60,69 @@ export function aiDailyCountExpireDateTime(date: string): Date {
   return new Date(`${date}T15:00:00Z`);
 }
 
-/** 利用者 1 人の、その日の呼び出しの回数 (`users/{uid}` の `dailyAICall`)。 */
-export interface DailyAICall {
+/**
+ * 利用者 1 人の、その日の回数 (`users/{uid}` の `DAILY_COUNT_FIELDS` の `userField` のフィールド)。
+ * `publicGuts/{uid}` ではなく `users/{uid}` に置く: 公開をやめると `publicGuts/{uid}` を消すため、公開し直すだけで回数が 0 に戻らないようにする
+ */
+export interface DailyCount {
   /** 日本時間の日付 (`YYYY-MM-DD`) */
   date: string;
-  /** その日の呼び出しの回数 */
+  /** その日の回数 */
   count: number;
 }
 
 /**
- * 今の回数から、もう 1 回呼んでよいかを決める。`deletedUserCount` は、この利用者がその日にデータを消す前に呼んだ回数 (`deleteUserKeepingDailyAICall`) で、
+ * 1 人 1 日の上限で数える回数を持つ `users/{uid}` のフィールド (`userField`) と、データを全部消した利用者のその日の回数を残す
+ * `aiDailyCounts/{日付}` のフィールド (`deletedUserField`。`{uid}` をキーにした回数の map)。
+ * 消した後も同じ利用者の回数を数え続け、データを消すたびに回数を戻して上限をすり抜けさせないため (`deleteUserKeepingDailyCounts`)。
+ * AI の呼び出しの回数のほかに、端末が作った投稿を受け取った数・うんちの知らせの数・通報の数も残す (owner の答え。issue #154)
+ */
+export const DAILY_COUNT_FIELDS = {
+  /** AI の呼び出し (`reserveAICall`) */
+  aiCall: { userField: "dailyAICall", deletedUserField: "deletedUserCounts" },
+  /** 端末から受け取って保存した投稿 (`submitGutPosts`) */
+  submittedGutPosts: { userField: "dailySubmittedGutPosts", deletedUserField: "deletedUserSubmittedGutPostCounts" },
+  /** うんちの知らせ (`noticeStool`) */
+  stoolNotices: { userField: "dailyStoolNotices", deletedUserField: "deletedUserStoolNoticeCounts" },
+  /** 通報 (`reportGut`) */
+  reports: { userField: "dailyReports", deletedUserField: "deletedUserReportCounts" },
+} as const;
+
+/** `DAILY_COUNT_FIELDS` の 1 つ (1 種類の回数) */
+export type DailyCountField = (typeof DAILY_COUNT_FIELDS)[keyof typeof DAILY_COUNT_FIELDS];
+
+/**
+ * 利用者のその日 (`date`。日本時間の `YYYY-MM-DD`) の `field` の回数を返す。`user` は `users/{uid}`、`dailyCounts` は `aiDailyCounts/{date}` の文書 (無くてもよい)。
+ * 利用者の回数と、データを消す前の回数 (`deletedUserField`) の大きい方を返す。利用者の回数の日付が `date` より前なら 0 回として数える。
+ * `date` より後の日付の回数がある時 (0 時をまたいで、前の日に始めた書き込みが次の日の書き込みより後に来た時) は null を返す: 呼び出し側は何も書かない。
+ * 前の日の日付で書くと、次の日の回数を戻し、1 人 1 日の上限を超えられてしまうため
+ */
+export function currentDailyCount({
+  user,
+  dailyCounts,
+  field,
+  uid,
+  date,
+}: {
+  user: DocumentSnapshot;
+  dailyCounts: DocumentSnapshot;
+  field: DailyCountField;
+  uid: string;
+  date: string;
+}): number | null {
+  const userDailyCount = user.get(field.userField) as DailyCount | undefined;
+  // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
+  if (userDailyCount !== undefined && userDailyCount.date > date) {
+    return null;
+  }
+  return Math.max(
+    userDailyCount?.date === date ? userDailyCount.count : 0,
+    (dailyCounts.get(new FieldPath(field.deletedUserField, uid)) as number | undefined) ?? 0,
+  );
+}
+
+/**
+ * 今の回数から、もう 1 回呼んでよいかを決める。`deletedUserCount` は、この利用者がその日にデータを消す前に呼んだ回数 (`deleteUserKeepingDailyCounts`) で、
  * 利用者の回数はこれと `userDailyAICall` の大きい方から数える。呼んでよい時は、予約した後の利用者の回数と全体の回数を返す。
  * `userDailyAICall` の日付が `date` より前 (前の日の回数) の時は 0 回として数える。
  * `date` より後の日付の回数がある時 (0 時をまたいで、前の日に始めた予約が次の日の予約より後に書かれる時) は断る:
@@ -81,7 +134,7 @@ export function decideAICallReservation({
   globalCount,
   date,
 }: {
-  userDailyAICall: DailyAICall | null;
+  userDailyAICall: DailyCount | null;
   deletedUserCount: number;
   globalCount: number;
   date: string;
@@ -109,7 +162,7 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
   return firestore.runTransaction(async (transaction) => {
     const [userSnapshot, dailyCountSnapshot] = await transaction.getAll(userReference, dailyCountReference);
     const decision = decideAICallReservation({
-      userDailyAICall: (userSnapshot.get("dailyAICall") as DailyAICall | undefined) ?? null,
+      userDailyAICall: (userSnapshot.get("dailyAICall") as DailyCount | undefined) ?? null,
       deletedUserCount: (dailyCountSnapshot.get(new FieldPath("deletedUserCounts", uid)) as number | undefined) ?? 0,
       globalCount: (dailyCountSnapshot.get("count") as number | undefined) ?? 0,
       date,
@@ -136,28 +189,42 @@ export async function reserveAICall({ firestore, uid, now }: { firestore: Firest
 }
 
 /**
- * データを消す利用者の `users/{uid}` を消し、その日の呼び出しの回数を `aiDailyCounts/{日付}` の `deletedUserCounts.{uid}` に移す (`deleteMyData` が呼ぶ)。
- * 読む・移す・消すを 1 つの transaction で行う: `reserveAICall` も同じ文書を transaction で読み書きするため、どちらかが先に終わり、
- * 予約で増えた回数を移さずに消すことがない。`users/{uid}` の下のコレクション (Following・Block) は消さない (呼び出し側が消す)。
+ * データを消す利用者の `users/{uid}` を消し、その日の回数 (`DAILY_COUNT_FIELDS` の各回数) を `aiDailyCounts/{日付}` の `deletedUserField` の `{uid}` に移す (`deleteMyData` が呼ぶ)。
+ * 読む・移す・消すを 1 つの transaction で行う: 回数を数える関数 (`reserveAICall` 等) も同じ文書を transaction で読み書きするため、どちらかが先に終わり、
+ * 増えた回数を移さずに消すことがない。`users/{uid}` の下のコレクション (Following・Block) は消さない (呼び出し側が消す)。
  * 移すのは `now` の日本時間の日付 (今日) か、それより後の日の回数だけにする: 上限の判定に使うのはその日の回数だけで、消した利用者の uid を前の日の文書に残さないため
- * (後の日: 消し始めた後に 0 時をまたぎ、次の日の予約が先に終わった時の回数)。回数はその回数の日付の文書に移し、移した回数が既にある時 (同じ日に何度も消した時) は大きい方を残す。
+ * (後の日: 消し始めた後に 0 時をまたぎ、次の日の書き込みが先に終わった時の回数)。回数はその回数の日付の文書に移し、移した回数が既にある時 (同じ日に何度も消した時) は大きい方を残す。
  * 移した回数は、その日が過ぎた後に文書ごと期限 (`aiDailyCountExpireDateTime`) で消える
  */
-export async function deleteUserKeepingDailyAICall({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<void> {
+export async function deleteUserKeepingDailyCounts({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<void> {
   const userReference = firestore.collection("users").doc(uid);
   await firestore.runTransaction(async (transaction) => {
-    const dailyAICall = (await transaction.get(userReference)).get("dailyAICall") as DailyAICall | undefined;
-    // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
-    if (dailyAICall !== undefined && dailyAICall.date >= jstDateString(now)) {
-      const dailyCountReference = firestore.collection("aiDailyCounts").doc(dailyAICall.date);
+    const user = await transaction.get(userReference);
+    const keptCounts = Object.values(DAILY_COUNT_FIELDS).flatMap((field) => {
+      const dailyCount = user.get(field.userField) as DailyCount | undefined;
+      // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
+      return dailyCount !== undefined && dailyCount.date >= jstDateString(now) ? [{ field, dailyCount }] : [];
+    });
+    // transaction は書く前に読み終える必要があるため、移す先 (回数の日付ごとの文書) を先に全部読む
+    for (const dailyCounts of keptCounts.length === 0
+      ? []
+      : await transaction.getAll(
+          ...[...new Set(keptCounts.map(({ dailyCount }) => dailyCount.date))].map((date) => firestore.collection("aiDailyCounts").doc(date)),
+        )) {
+      const date = dailyCounts.id;
       transaction.set(
-        dailyCountReference,
+        dailyCounts.ref,
         {
-          id: dailyAICall.date,
-          expireDateTime: Timestamp.fromDate(aiDailyCountExpireDateTime(dailyAICall.date)),
-          deletedUserCounts: {
-            [uid]: Math.max(dailyAICall.count, ((await transaction.get(dailyCountReference)).get(new FieldPath("deletedUserCounts", uid)) as number | undefined) ?? 0),
-          },
+          id: date,
+          expireDateTime: Timestamp.fromDate(aiDailyCountExpireDateTime(date)),
+          ...Object.fromEntries(
+            keptCounts
+              .filter(({ dailyCount }) => dailyCount.date === date)
+              .map(({ field, dailyCount }) => [
+                field.deletedUserField,
+                { [uid]: Math.max(dailyCount.count, (dailyCounts.get(new FieldPath(field.deletedUserField, uid)) as number | undefined) ?? 0) },
+              ]),
+          ),
         },
         { merge: true },
       );

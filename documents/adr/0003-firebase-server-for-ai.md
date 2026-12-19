@@ -66,3 +66,11 @@ owner の依頼 ( https://github.com/bannzai/kingram/issues/102 ) で、開発�
 - CI の `build-and-test` と配布は Xcode 27 でビルドし、Private Cloud Compute の型を含める (CodeQL の解析は Xcode 26 のまま)
 - `Kingram/Kingram.entitlements` に `com.apple.developer.private-cloud-compute` を足した。App ID の Capability と配布の profile は `documents/ios-testflight-distribution.md` の手順で整える
 - TestFlight は内部テスターだけに配っているため、プライバシーポリシーと App Store の申告は変えない。App Store で配るビルドは開発者メニューを持たず、今までどおり Claude の道だけで作る
+
+### うんちの知らせを送る側の設定と、うんちの形の送信を足す (2026-12-19 に追記)
+
+owner の答え ( https://github.com/bannzai/kingram/issues/154 の本文の「2026-12-19 11:35 の owner の答えで変わったこと」と 2026-12-19T02:39:47Z のコメント) で、上の「サーバーへ送る情報」のうち、うんちの知らせと形の扱いを次のとおり置き換える。
+
+- 腸を公開している人 (送る側) が、腸の公開とフォローの画面で「フォローした人にうんちを知らせる」「うんちの形も知らせる」を決める。どちらも既定は切で、形の設定は知らせる設定が入っている時だけ入る。設定は端末の UserDefaults に置き、サーバーには置かない。公開をやめた時と「自分のデータを全部消す」の時は既定に戻す
+- 知らせる設定が切の時は `noticeStool` を呼ばない。形の設定が入っている時だけ、知らせにうんちの形 (`StoolForm` の rawValue) を足して送る。サーバーは形を知らせの Optional の値として保存し、フォローした人に返す。形の無い知らせ (設定が切・形を送らない前の版のアプリ) は形の無い知らせのまま返す
+- 実感と、Private Cloud Compute へ送る記録の一部 (うんちの形を含まない) は変えない

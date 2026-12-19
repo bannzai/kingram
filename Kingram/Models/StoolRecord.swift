@@ -1,15 +1,15 @@
 import Foundation
 import SwiftData
 
-/// お通じ 1 回。
+/// うんち 1 回。
 @Model final class StoolRecord {
     /// 記録の ID の型
     typealias ID = UUID
     /// 記録の ID
     var id: ID
-    /// お通じがあった日時
+    /// うんちがあった日時
     var passedDateTime: Date
-    /// お通じの形
+    /// うんちの形
     var form: StoolForm
 
     /// 記録を作る。`id` を省くと新しい記録として新しい UUID を振る。

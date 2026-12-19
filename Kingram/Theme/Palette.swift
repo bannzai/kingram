@@ -11,7 +11,7 @@ enum Palette {
     static let grow = green
     /// 補菌の印
     static let add = Color(hex: 0xC9577A)
-    /// お通じ
+    /// うんち
     static let stool = Color(hex: 0x8A5A33)
     /// 集めた菌の数の印
     static let collectedBacteria = Color(hex: 0xE0913A)
@@ -19,7 +19,7 @@ enum Palette {
     static let walk = Color(hex: 0x2F97A8)
     /// 記録の無い日の印。ダークモードでも背景から見分けられるよう、標準の灰色にする
     static let empty = Color(.systemGray4)
-    /// ふりかえりで、お通じの日までの期間の列の背景。上に標準の色の文字を載せるため、ダークモードで暗くなる標準の塗りにする
+    /// ふりかえりで、うんちの日までの期間の列の背景。上に標準の色の文字を載せるため、ダークモードで暗くなる標準の塗りにする
     static let lookback = Color(.tertiarySystemFill)
 }
 

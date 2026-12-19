@@ -20,6 +20,11 @@ on:
   pull_request:
   # agent が手元でビルド・テストを始めず、ブランチを指定して GitHub Actions で実行するための入口 (AGENTS.md「検証方法」)。
   workflow_dispatch:
+    inputs:
+      only_testing:
+        description: "この UI テストだけを動かして画面を撮る (例: KingramUITests/RecordedPrivateCloudComputePostsScreenshotTests)。空なら全部のテストと検査を動かす"
+        required: false
+        default: ""
 
 permissions:
   contents: read # checkout のみ
@@ -101,12 +106,20 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
       - name: Test
+        # 入力を式で shell の文に埋めると、入力の中の $() が実行されるため、環境変数で渡して 1 つの引数にする
+        env:
+          ONLY_TESTING: ${{ inputs.only_testing }}
         run: |
           set -o pipefail
+          if [ -n "$ONLY_TESTING" ]; then
+            test_selection=("-only-testing:$ONLY_TESTING")
+          else
+            test_selection=("-skip-testing:KingramUITests/AppStoreScreenshotTests")
+          fi
           xcodebuild -project Kingram.xcodeproj -scheme Kingram \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
             -resultBundlePath tmp/TestResults.xcresult \
-            -skip-testing:KingramUITests/AppStoreScreenshotTests \
+            "${test_selection[@]}" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
       # App Store に載せるスクリーンショットを撮る (documents/app-store-submission.md)。App Store Connect が iPhone に求める 6.9 インチ (1320×2868) の画像にするため、
       # 6.9 インチの iPhone 18 Pro Max で動かす。runner (xcode-27) の Simulator に iPhone 17 Pro Max が無いため (run 50203813262 の失敗のログ)。画像が 1320x2868 であることを取り出した画像で確かめる (https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications )
@@ -135,6 +148,7 @@ jobs:
           bash scripts/wait-for-simulator-app-launch.sh "$udid"
       # 落ちた時は、原因が CI の実行マシンの側 (テストの中身に入る前の XCTest の待ちの切れ) か、テストの側かを scripts/classify-ui-test-failure.sh で見分けてログに出す
       - name: App Store のスクリーンショットを撮る
+        if: ${{ inputs.only_testing == '' }}
         run: |
           set -o pipefail
           mkdir -p tmp
@@ -160,6 +174,7 @@ jobs:
       # (実測: https://github.com/bannzai/kingram/actions/runs/49038854830 の「module built without '-enable-testing'」)。
       # 変わるのは内部の型を単体テストから見えるようにすることだけで、コンパイル条件と開発者メニューの有無は変わらない
       - name: TestFlight の内部テスト用の構成で開発者メニューが開けることを確かめる
+        if: ${{ inputs.only_testing == '' }}
         run: |
           set -o pipefail
           xcodebuild -project Kingram.xcodeproj -scheme Kingram -configuration Release \
@@ -173,6 +188,7 @@ jobs:
       # App Store で配るビルド (ios-deploy.yml の distribution が app-store) と同じ構成 (Release の実機向け。DEVELOPER_MENU なし) で、
       # 実行ファイルに開発者メニューが入っていないことを確かめる。配布の資格情報を CI に置かないため、署名せずにビルドする
       - name: App Store で配る構成に開発者メニューが入らないことを確かめる
+        if: ${{ inputs.only_testing == '' }}
         run: |
           set -o pipefail
           xcodebuild -project Kingram.xcodeproj -scheme Kingram -configuration Release \

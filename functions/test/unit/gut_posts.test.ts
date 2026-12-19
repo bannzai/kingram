@@ -25,7 +25,7 @@ function answerPost(overrides: Record<string, unknown> = {}) {
 }
 
 describe("parseGutPostRequest", () => {
-  it("お通じの形と実感は、依頼に入っていても読まずに捨てる", () => {
+  it("うんちの形と実感は、依頼に入っていても読まずに捨てる", () => {
     expect(
       parseGutPostRequest({
         data: { ...validRequest, stool: { departedCount: 3, bristolScale: 4 }, feeling: "good", bristolScale: 4 },
@@ -97,7 +97,7 @@ describe("keepAllowedGutPosts", () => {
           answerPost({ text: "免疫力アップ" }),
           answerPost({ authorName: "病院菌" }),
           // 菌の個数は書かせない (issue #121)
-          answerPost({ text: "お通じで 12 匹が旅立ち" }),
+          answerPost({ text: "うんちで 12 匹が旅立ち" }),
           answerPost({ text: "今日も 発酵 日和" }),
         ],
       },
@@ -187,7 +187,7 @@ describe("generateGutPosts", () => {
     expect(dependencies.callClaudeJSON).not.toHaveBeenCalled();
   });
 
-  it("Claude に送る記録に、お通じの形と実感が入らない", async () => {
+  it("Claude に送る記録に、うんちの形と実感が入らない", async () => {
     const dependencies = createTestAICallDependencies({ answer: { posts: [] } });
     await generateGutPosts({
       uid: "user-1",
@@ -242,9 +242,15 @@ describe("同梱のデータでの依頼の大きさと見本", () => {
     }
   });
 
-  it("指示の文に、stool.departedCount がお通じで旅立った菌の数の合計で、お通じの回数ではないことを書く (Swift の Private Cloud Compute の指示と同じ意味)", () => {
+  it("指示の文に、stool.departedCount がうんちで旅立った菌の数の合計で、うんちの回数ではないことを書く (Swift の Private Cloud Compute の指示と同じ意味)", () => {
     expect(gutPostClaudeRequest({ request: validRequest, previousGenerationCount: 0, master: TEST_MASTER }).system.split("\n")).toContain(
-      "記録の stool.departedCount は、その日のお通じで腸から外へ旅立った菌の数の合計です。お通じの回数ではありません。stool が null の日はお通じがありませんでした。",
+      "記録の stool.departedCount は、その日のうんちで腸から外へ旅立った菌の数の合計です。うんちの回数ではありません。stool が null の日はうんちがありませんでした。",
+    );
+  });
+
+  it("指示の文に、1 件の投稿の話題を 1 つか 2 つまでにすることを書く (owner の指定。issue #154。Swift の Private Cloud Compute の指示と同じ文)", () => {
+    expect(gutPostClaudeRequest({ request: validRequest, previousGenerationCount: 0, master: TEST_MASTER }).system.split("\n")).toContain(
+      "1 件の投稿に書く話題は 1 つか 2 つまでにしてください。食べたもの 1 つとその量、歩いた時間、うんちと旅立った菌、菌の感想を、それぞれ 1 つの話題と数えます。記録に話題が多い日は、1 件に詰めずに投稿を分けてください。",
     );
   });
 

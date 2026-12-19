@@ -6,8 +6,8 @@ import SwiftUI
 /// 記録の保存に失敗した時に書き出すログ
 private let recordLogger = Logger(subsystem: "com.bannzai.kingram", category: "record")
 
-/// 1 日分の記録の一覧。食べたもの・歩いた時間・利用者が足した活動の種類ごと・お通じ・実感の区切りに、その日の記録を並べ、入れる操作を置く。
-/// 活動の区切りの見出しには「活動」ではなく種類の名前を出し、歩いた時間の区切りにはヘルスケアの歩数の行を置く。食べたもの・活動・お通じの行は左へなぞると消せる。食べたものの行を押すと量を直す画面を出す。
+/// 1 日分の記録の一覧。食べたもの・歩いた時間・利用者が足した活動の種類ごと・うんち・実感の区切りに、その日の記録を並べ、入れる操作を置く。
+/// 活動の区切りの見出しには「活動」ではなく種類の名前を出し、歩いた時間の区切りにはヘルスケアの歩数の行を置く。食べたもの・活動・うんちの行は左へなぞると消せる。食べたものの行を押すと量を直す画面を出す。
 struct RecordDayList: View {
     /// 並べる日 (その日の 0 時)
     let selectedDay: Date
@@ -24,7 +24,7 @@ struct RecordDayList: View {
     @Query(sort: \CustomActivityKind.createdDateTime) private var customActivityKinds: [CustomActivityKind]
     /// その日の、利用者が足した種類の記録 (した日時の順)
     @Query private var customActivityRecords: [CustomActivityRecord]
-    /// その日のお通じ (あった日時の順)
+    /// その日のうんち (あった日時の順)
     @Query private var stools: [StoolRecord]
     /// その日の実感。1 日 1 件
     @Query private var feelings: [FeelingRecord]
@@ -33,8 +33,12 @@ struct RecordDayList: View {
     @Environment(\.modelContext) private var modelContext
     /// 食べたものの行の菌の数に使う調整値
     @Environment(TuningStore.self) private var tuningStore
-    /// お通じの知らせを送るサーバー。Firebase の設定の無いビルドでは nil で、知らせを送らない
+    /// うんちの知らせを送るサーバー。Firebase の設定の無いビルドでは nil で、知らせを送らない
     @Environment(\.kingramServer) private var server
+    /// フォローした人にうんちを知らせるかの設定と、端末が確かめた公開の状態
+    @Environment(GutSharingSettings.self) private var gutSharingSettings
+    /// うんちを記録した時に絵文字の雨を降らせるもの
+    @Environment(StoolRainCenter.self) private var stoolRainCenter
     /// アプリが前面に戻った時に、ヘルスケアの歩数と許可の状態を読み直すために見る
     @Environment(\.scenePhase) private var scenePhase
 
@@ -148,6 +152,8 @@ struct RecordDayList: View {
                 StoolFormPicker { form in
                     let stool = StoolRecord(passedDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), form: form)
                     insertAndSave(record: stool)
+                    // 前の日に足したうんちでも降らせる: 記録した手応えを返すためで、知らせとは違い今のうんちかを問わない (issue #154 の agent の決定)
+                    stoolRainCenter.start(form: form)
                     noticeStoolIfToday(newStool: stool)
                 }
                 ForEach(stools) { stool in
@@ -167,7 +173,7 @@ struct RecordDayList: View {
                     .swipeActions { deleteButton(record: stool) }
                 }
             } header: {
-                sectionHeader(title: "お通じ")
+                sectionHeader(title: "うんち")
             }
             Section {
                 FeelingForm(savedFeeling: feelings.first) { bellyLightness, skinCondition, mood in
@@ -303,9 +309,9 @@ struct RecordDayList: View {
         }
     }
 
-    /// 今日のお通じを記録した時、腸を公開していればフォローしている人に知らせてもらう (issue #30)。送るのは今日旅立った菌の数だけで、お通じの形は送らない。
-    /// 前の日に足したお通じは知らせない (今のお通じではないため)。失敗しても記録には関わらないため何もしない
-    /// `newStool` は足したばかりのお通じ (@Query の並びにまだ入っていないことがあるため渡す)
+    /// 今日のうんちを記録した時、腸を公開していて、うんちを知らせる設定にしていれば、フォローしている人に知らせてもらう (issue #30・#154)。
+    /// 送るのは今日旅立った菌の数と、形も知らせる設定の時だけうんちの形 (`noticeStoolIfAllowed`)。
+    /// 前の日に足したうんちは知らせない (今のうんちではないため)。`newStool` は足したばかりのうんち (@Query の並びにまだ入っていないことがあるため渡す)
     private func noticeStoolIfToday(newStool: StoolRecord) {
         guard let server,
             let departedCount = stoolNoticeDepartedCount(
@@ -313,7 +319,7 @@ struct RecordDayList: View {
                 tuning: tuningStore.tuning)
         else { return }
         Task {
-            try? await server.noticeStool(departedCount: departedCount)
+            await noticeStoolIfAllowed(server: server, settings: gutSharingSettings, departedCount: departedCount, form: newStool.form)
         }
     }
 }
@@ -397,7 +403,7 @@ struct FoodRoleTag: View {
     }
 }
 
-/// お通じの 5 つの形の選択肢。押すと `onSelect` にその形を渡す。
+/// うんちの 5 つの形の選択肢。押すと `onSelect` にその形を渡す。
 struct StoolFormPicker: View {
     /// 形を押した時に呼ぶ
     let onSelect: (StoolForm) -> Void

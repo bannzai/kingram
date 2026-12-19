@@ -245,6 +245,9 @@ struct DailyGutPostSource: GutPostSource {
     /// 利用者がその日の記録の一部を、機能 (`GutPostGenerator.consentFeature`。送り先ごとに分かれる) で送ることを許可しているか (`AIConsentStore.isAllowed(feature:)`)。
     /// 受け取るたびに読む (記録の後の先読みも、許可の答えが変わった後に始めた受け取りも、その時の答えで送るかを決めるため)
     var isSendingAllowed: (AIConsentFeature) -> Bool
+    /// 端末が確かめた自分の腸の公開の状態。公開していないと確かめてある時は、送る前にサーバーで確かめず送らない (issue #154 の費用の歯止め)。
+    /// サーバーで確かめた結果をここに覚える
+    var sharingSettings: GutSharingSettings? = nil  // nil: 端末の公開の状態を持たない呼び出し元 (テスト) は、前と同じく送るたびにサーバーで確かめるため
     /// 今の時刻
     var now: () -> Date = { Date() }
 
@@ -291,11 +294,16 @@ struct DailyGutPostSource: GutPostSource {
         return try await sampleSource.posts()
     }
 
-    /// 腸を公開している時だけ、`posts` を公開の投稿として `server` に送る。公開しているかは送る前にサーバーで確かめ、確かめられない時と送れない時は送らない
-    /// (送れなかった投稿は、フォローした人に出ないだけで、自分の画面には出ているため、送り直さない)。
+    /// 腸を公開している時だけ、`posts` を公開の投稿として `server` に送る。公開しているかは送る前にサーバーで確かめ (確かめた結果は、確かめる間に公開の状態を変えていない時だけ `sharingSettings` に覚える)、
+    /// 確かめられない時と送れない時は送らない (送れなかった投稿は、フォローした人に出ないだけで、自分の画面には出ているため、送り直さない)。
+    /// 公開していないと端末で確かめてある時は、サーバーで確かめずに送らない。
     /// `receiving` を始めた後に置き場所を空にした時 (公開した時・公開をやめた時) は送らない (公開する前に作った投稿を公開の投稿にしないため)
     private func submitToPublicGut(posts: [GutPost], receiving: GutPostReceiving) async {
-        guard let server, !posts.isEmpty, (try? await server.fetchMyPublicGut())?.followCode != nil, cache.generation() == receiving.generation else { return }
+        guard let server, !posts.isEmpty, sharingSettings?.isPublished != false, let myPublicGut = try? await server.fetchMyPublicGut(),
+            cache.generation() == receiving.generation
+        else { return }
+        sharingSettings?.recordPublished(isPublished: myPublicGut.followCode != nil)
+        guard myPublicGut.followCode != nil else { return }
         _ = try? await server.submitGutPosts(
             posts: posts.compactMap(gutPostDraft(post:)))
     }

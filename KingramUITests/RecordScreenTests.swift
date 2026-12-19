@@ -60,7 +60,7 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertLessThan(count(app: app, identifier: identifier), rowCountBefore, "\(identifier) を消しても行の数が減らない")
     }
 
-    /// 選んでいる日の食べたもの・活動・お通じの行を全部消す (前の実行が端末に残した記録で、残っていることの確認が通ってしまわないようにするため)
+    /// 選んでいる日の食べたもの・活動・うんちの行を全部消す (前の実行が端末に残した記録で、残っていることの確認が通ってしまわないようにするため)
     @MainActor
     private func deleteAllRows(app: XCUIApplication) {
         for identifier in ["record_meal_row", "record_walk_row", "record_stool_row"] {
@@ -184,7 +184,7 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertEqual(element(app: app, identifier: "record_walk_minutes").label, "30 分")
 
         element(app: app, identifier: "record_stool_form_banana").tap()
-        XCTAssertTrue(element(app: app, identifier: "record_stool_row").waitForExistence(timeout: timeout), "お通じの行が出ない")
+        XCTAssertTrue(element(app: app, identifier: "record_stool_row").waitForExistence(timeout: timeout), "うんちの行が出ない")
         XCTAssertEqual(element(app: app, identifier: "record_stool_form").label, "バナナ")
 
         // 前の実行が残した実感と違う値を選ぶ (起動し直した後に、この実行で保存した値だと見分けるため)
@@ -773,6 +773,38 @@ final class RecordScreenTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// うんちの形を選んで記録すると、💩 と形ごとの絵文字 (コロコロ 🪨・かたい 💎・バナナ 🍌・やわらかい 🫧・水っぽい 💦) の雨が降る (issue #154)。
+    /// 雨は数秒で降り終わるため、降らせ始めた回数と絵文字の種類を DEBUG ビルドの印 (`stool_rain_last`) で確かめ、1 回目の雨の画面を添付する。
+    @MainActor
+    func testRecordingStoolRainsFormEmojis() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        // 降らせる数の上書きを持ち越さない (0 にした上書きが残ると雨が降らない)
+        resetTuning(app: app)
+        closeDeveloperMenu(app: app)
+        let lastRain = element(app: app, identifier: "stool_rain_last")
+        for (index, form) in [("pellets", "🪨"), ("hard", "💎"), ("banana", "🍌"), ("soft", "🫧"), ("watery", "💦")].enumerated() {
+            let formButton = element(app: app, identifier: "record_stool_form_\(form.0)")
+            XCTAssertTrue(swipeUpUntilExists(app: app, target: formButton), "うんちの形のボタン \(form.0) が無い")
+            formButton.tap()
+            // 降っている間の画面を添付する。雨は数秒で降り終わり、CI の runner では要素を探すだけで十数秒止まる回があるため、出たかで合否を決めない (合否は下の印で決める)
+            if element(app: app, identifier: "stool_rain").waitForExistence(timeout: 3) {
+                attachScreenshot(app: app, name: "stool-rain-\(form.0)")
+            }
+            XCTAssertTrue(
+                waitForValue(element: lastRain, value: "\(index + 1) 💩\(form.1)"),
+                "\(form.0) を記録した雨の絵文字が違う: \(lastRain.value as? String ?? "")")
+        }
+    }
+
+    /// `element` の値が `value` になるまで待ち、なったかを返す
+    @MainActor
+    private func waitForValue(element: XCUIElement, value: String) -> Bool {
+        XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)], timeout: timeout) == .completed
     }
 
     /// 実感を選んで保存した後に、開発者メニューで記録を全部消すと、実感の丸の選択も消える (保存データと画面の選択がずれない)。

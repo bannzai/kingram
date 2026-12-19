@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// 出したお通じの知らせの ID と出した日時を覚える置き場所 (UserDefaults のキー)。同じ知らせを 2 回出さないため (issue #30 の agent の決定)
+/// 出したうんちの知らせの ID と出した日時を覚える置き場所 (UserDefaults のキー)。同じ知らせを 2 回出さないため (issue #30 の agent の決定)
 private let shownStoolNoticeDateTimesKey = "shownStoolNoticeDateTimes"
 
 /// 出した知らせの ID を覚えておく長さ (秒)。48 時間: 知らせの寿命 (`functions/src/public_gut.ts` の STOOL_NOTICE_LIFETIME_MS の 24 時間) の 2 倍。
@@ -15,21 +15,30 @@ func rememberedStoolNoticeShownDateTimes(shownDateTimes: [String: Date], newNoti
     shownDateTimes.merging([newNoticeID: now]) { _, new in new }.filter { now.timeIntervalSince($0.value) <= shownStoolNoticeRetention }
 }
 
-/// `server` からフォロー中の知らせを受け取り、まだ出していないものを `noticeCenter` に出させる。アプリが前に出た時に呼ぶ。
-/// 受け取りの途中でブロックした時は出させない (受け取りを始める前の番号を渡す。`StoolNoticeCenter.invalidateNoticeFetches()`)。受け取れない時は何もしない
+/// フォローしている人の数を書く UserDefaults のキー。まだ確かめていない時はキーが無い
+private let followingCountKey = "followingCount"
+
+/// `server` からフォロー中の知らせだけを受け取り (投稿は読まない)、まだ出していないものを `noticeCenter` に出させる。アプリが前に出た時に呼ぶ。
+/// フォローしている人が 0 人と確かめてある時は `server` を呼ばない (issue #154 の費用の歯止め)。受け取ったフォローしている人の数は `noticeCenter` に覚えさせる。
+/// 受け取りの途中でフォローの状態を変えた時は出させない (受け取りを始める前の番号を渡す。`StoolNoticeCenter.invalidateNoticeFetches()`)。受け取れない時は何もしない
 func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: StoolNoticeCenter) async {
+    guard noticeCenter.followingCount != 0 else { return }
     let noticeFetchNumber = noticeCenter.noticeFetchNumber
-    guard let feed = try? await server.fetchFollowingFeed() else { return }
-    noticeCenter.present(notices: feed.stoolNotices, fetchNumber: noticeFetchNumber, now: .now)
+    guard let notices = try? await server.fetchFollowingStoolNotices() else { return }
+    noticeCenter.recordFollowingCount(followingCount: notices.followCodes.count, fetchNumber: noticeFetchNumber)
+    noticeCenter.present(notices: notices.stoolNotices, fetchNumber: noticeFetchNumber, now: .now)
 }
 
-/// フォローしている人のお通じの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID を覚える。
+/// フォローしている人のうんちの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID と、フォローしている人の数を覚える。
 @Observable final class StoolNoticeCenter {
     /// 今出している知らせ。出していない時は nil
     private(set) var presentedNotice: FollowingFeed.StoolNotice?
-    /// 知らせの受け取りの番号。ブロックしたたびに進める。受け取りを始めた時の番号を `present(notices:fetchNumber:now:)` に渡し、違う時は出さない
-    /// (ブロックする前に始めた受け取りが、ブロックした人の知らせを後から出さないため)
+    /// 知らせの受け取りの番号。フォロー・フォローをやめる・ブロック・データの削除のたびに進める。受け取りを始めた時の番号を
+    /// `present(notices:fetchNumber:now:)`・`recordFollowingCount(followingCount:fetchNumber:)` に渡し、違う時は出さず覚えない
+    /// (ブロックする前に始めた受け取りが、ブロックした人の知らせを後から出さないため。フォローする前に始めた受け取りの 0 人で、フォローした後の数を上書きしないため)
     @ObservationIgnored private(set) var noticeFetchNumber = 0
+    /// フォローしている人の数。この端末でまだ確かめていない時は nil (0 人と決めつけず、サーバーで確かめるため)
+    @ObservationIgnored private(set) var followingCount: Int?
     /// 出した知らせの ID と出した日時
     private var shownDateTimes: [String: Date]
     /// 出した知らせの ID を書く UserDefaults。nil の時はメモリにだけ持つ (UI テストで前の起動の記憶を持ち越さないため)
@@ -39,11 +48,22 @@ func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: Stool
     init(userDefaults: UserDefaults?) {
         self.userDefaults = userDefaults
         shownDateTimes = (userDefaults?.dictionary(forKey: shownStoolNoticeDateTimesKey) as? [String: Date]) ?? [:]
+        followingCount = userDefaults?.object(forKey: followingCountKey) as? Int
     }
 
-    /// 知らせの受け取りの番号を進める。ブロックした後に呼び、それより前に始めた受け取りの知らせを出さないようにする
+    /// 知らせの受け取りの番号を進め、フォローしている人の数を確かめていない状態に戻す。フォローの状態を変えた後に呼び、それより前に始めた受け取りの知らせを出さず、
+    /// フォローしている人の数を覚えないようにする (変えた後の数を読めなかった時も、0 人のまま知らせの受け取りを止めないため)
     func invalidateNoticeFetches() {
         noticeFetchNumber += 1
+        followingCount = nil
+        userDefaults?.removeObject(forKey: followingCountKey)
+    }
+
+    /// フォローしている人の数 `followingCount` を覚える。`fetchNumber` (受け取りを始めた時の `noticeFetchNumber`) が今の番号と違う時は覚えない
+    func recordFollowingCount(followingCount: Int, fetchNumber: Int) {
+        guard fetchNumber == noticeFetchNumber else { return }
+        self.followingCount = followingCount
+        userDefaults?.set(followingCount, forKey: followingCountKey)
     }
 
     /// `notices` のうち、まだ出していない一番新しい知らせを出し、`now` に出したと覚える。出している途中は何もしない。
@@ -63,7 +83,7 @@ func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: Stool
     }
 }
 
-/// 画面の上に重ねる、お通じの知らせ。菌が跳ねる動きで出て、押すか 4 秒たつと消える。
+/// 画面の上に重ねる、うんちの知らせ。菌が跳ねる動きで出て、押すか 4 秒たつと消える。
 struct StoolNoticeOverlay: View {
     /// 出す知らせ
     let notice: FollowingFeed.StoolNotice
@@ -110,14 +130,25 @@ struct StoolNoticeOverlay: View {
         .accessibilityIdentifier("stool_notice")
         .task {
             isBouncing = true
-            // 4 秒: 2 行の文を読み終えられる長さ。押して消えた (task が取り消された) 時は閉じない
-            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            guard let autoDismissDelay = Self.autoDismissDelay else { return }
+            // 押して消えた (task が取り消された) 時は閉じない
+            guard (try? await Task.sleep(for: autoDismissDelay)) != nil else { return }
             onDismiss()
         }
     }
+
+    /// 押さずに消えるまでの長さ。4 秒: 2 行の文を読み終えられる長さ。
+    /// UI テストが `-uiTestStoolNoticeStays` で起動した時は nil (押すまで消さない)。知らせが出たことを確かめてから押すまでに、
+    /// GitHub Actions の runner では 4 秒を超えることがあり、押す前に消えてテストが落ちたため (run 50484978781)
+    private static var autoDismissDelay: Duration? {
+        #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-uiTestStoolNoticeStays") { return nil }
+        #endif
+        return .seconds(4)
+    }
 }
 
-/// フォロー中の腸でお通じがあった知らせの文を返す。旅立った菌の数 (`departedCount`) は数字で出さず、1 匹以上なら旅立ったことだけを足す (issue #121)。
+/// フォロー中の腸でうんちがあった知らせの文を返す。旅立った菌の数 (`departedCount`) は数字で出さず、1 匹以上なら旅立ったことだけを足す (issue #121)。
 func stoolNoticeText(departedCount: Int) -> String {
-    departedCount > 0 ? "フォロー中の腸でお通じ\n菌たちが旅立った" : "フォロー中の腸でお通じ"
+    departedCount > 0 ? "フォロー中の腸でうんち\n菌たちが旅立った" : "フォロー中の腸でうんち"
 }
