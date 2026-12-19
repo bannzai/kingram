@@ -79,16 +79,17 @@ struct ContentView: View {
             // UI テストが、降らせ始めた雨の回数と絵文字の種類を、雨が降り終わった後も読めるようにする (雨は数秒で消え、CI の runner では要素を探すだけで十数秒止まる回があるため)
             .overlay(alignment: .topLeading) {
                 Color.clear
-                    .frame(width: 1, height: 1)
-                    .accessibilityElement()
-                    .accessibilityLabel("最後に降らせた絵文字の雨")
-                    .accessibilityValue(
-                        "\(stoolRainCenter.startedRainCount) "
-                            + stoolRainEmojiKinds(
-                                emojis: stoolRainEmojis(
-                                    form: stoolRainCenter.lastStartedRain?.form, count: tuningStore.tuning.stoolRainEmojiCount,
-                                    isReduceMotionEnabled: isReduceMotionEnabled)))
-                    .accessibilityIdentifier("stool_rain_last")
+                .frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityLabel("最後に降らせた絵文字の雨")
+                .accessibilityValue(
+                    "\(stoolRainCenter.startedRainCount) "
+                        + stoolRainEmojiKinds(
+                            emojis: stoolRainEmojis(
+                                form: stoolRainCenter.lastStartedRain?.form, count: tuningStore.tuning.stoolRainEmojiCount,
+                                isReduceMotionEnabled: isReduceMotionEnabled))
+                )
+                .accessibilityIdentifier("stool_rain_last")
             }
         #endif
         // フォローした人のうんちの知らせを出した時に、知らせの形 (形を知らせていない人は 💩 だけ) の雨を降らせる
