@@ -1034,7 +1034,13 @@ describe("公開・フォロー・ブロック・削除", () => {
 describe("フォローできる人の数の上限 (issue #154)", () => {
   /** `uids` の人を公開し、フォローの ID を同じ順で返す */
   async function publishGuts(uids: string[]): Promise<string[]> {
-    return Promise.all(uids.map(async (uid) => (await publishGut({ firestore, uid, now })).followCode));
+    // 1 人ずつ公開する。同時に公開すると Firestore の Emulator が transaction を取り合わせて待たせ、
+    // この describe のテストが 1 件 3 秒を超え、既定の 5 秒で落ちた (CI の run 50453966798。ほかの describe の公開は 1 件 50ms ほど)
+    const followCodes: string[] = [];
+    for (const uid of uids) {
+      followCodes.push((await publishGut({ firestore, uid, now })).followCode);
+    }
+    return followCodes;
   }
 
   /** フォローされる人の uid。上限より 2 人多い */
