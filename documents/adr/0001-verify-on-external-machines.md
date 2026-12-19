@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted。Decision のうち、ビルドと単体テスト・UI テストを GitHub の CI で行う部分は [0005](0005-run-ios-build-and-tests-on-local-mac.md) で改めた (Simulator を操作しながらの確認とブラウザでの確認は、この記録のまま)
 
 ## Context
 
