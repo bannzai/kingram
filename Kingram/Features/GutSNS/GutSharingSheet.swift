@@ -5,7 +5,7 @@ import SwiftUI
 struct GutSharingSheet: View {
     /// 呼ぶサーバー
     let server: any KingramServer
-    /// フォローか公開の状態を変えた時に呼ぶ (腸内SNS の画面が、閉じた時にフォロー中を読み直すかを決めるため。issue #154)
+    /// フォローか公開の状態を変えた時に呼ぶ。この画面を閉じた後に、サーバーの返事が届いて呼ぶこともある (腸内SNS の画面が、変えた時だけフォロー中を読み直すため。issue #154)
     let onSharingChange: () -> Void
 
     /// 自分の腸の公開の状態。読み終わるまでは nil

@@ -138,7 +138,8 @@ struct GutSNSScreen: View {
         } message: { _ in
             Text("フォローすると その腸の菌の投稿とうんちの知らせが フォロー中に出ます")
         }
-        // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す。何も変えずに閉じた時は読み直さない (issue #154 の費用の歯止め)
+        // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す。何も変えずに閉じた時は読み直さない (issue #154 の費用の歯止め)。
+        // サーバーの返事を待つ間に閉じられ、閉じた後に変化が届いた時は、その時に読み直す
         .sheet(
             isPresented: $isSharingSheetPresented,
             onDismiss: {
@@ -148,7 +149,13 @@ struct GutSNSScreen: View {
             }
         ) {
             if let server {
-                GutSharingSheet(server: server) { isSharingChangedInSheet = true }
+                GutSharingSheet(server: server) {
+                    if isSharingSheetPresented {
+                        isSharingChangedInSheet = true
+                    } else {
+                        Task { await reloadFollowing() }
+                    }
+                }
             }
         }
         .confirmationDialog("この投稿", isPresented: actionTargetBinding, titleVisibility: .visible, presenting: actionTargetPost) { post in
