@@ -248,6 +248,12 @@ describe("同梱のデータでの依頼の大きさと見本", () => {
     );
   });
 
+  it("指示の文に、1 件の投稿の話題を 1 つか 2 つまでにすることを書く (owner の指定。issue #154。Swift の Private Cloud Compute の指示と同じ文)", () => {
+    expect(gutPostClaudeRequest({ request: validRequest, previousGenerationCount: 0, master: TEST_MASTER }).system.split("\n")).toContain(
+      "1 件の投稿に書く話題は 1 つか 2 つまでにしてください。食べたもの 1 つとその量、歩いた時間、うんちと旅立った菌、菌の感想を、それぞれ 1 つの話題と数えます。記録に話題が多い日は、1 件に詰めずに投稿を分けてください。",
+    );
+  });
+
   it("記録の上限いっぱいの依頼の文が、1 回の文の上限 (バイト数) に収まる", () => {
     const longestFoodName = master.foods.reduce((longest, food) => (food.name.length > longest.length ? food.name : longest), "");
     const request = gutPostClaudeRequest({

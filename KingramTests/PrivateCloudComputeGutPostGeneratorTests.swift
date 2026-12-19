@@ -83,6 +83,8 @@ struct PrivateCloudComputeGutPostGeneratorTests {
         #expect(arguments.instructions.contains("投稿は 5 件から 8 件にしてください。1 件の本文は 140 文字以内"))
         // 旅立った菌の数をうんちの回数と取り違えさせない (issue #147)
         #expect(arguments.instructions.contains("記録の stool.departedCount は、その日のうんちで腸から外へ旅立った菌の数の合計です。うんちの回数ではありません。"))
+        // 1 件の投稿の話題を 1 つか 2 つまでにする (owner の指定。issue #154)
+        #expect(arguments.instructions.contains("1 件の投稿に書く話題は 1 つか 2 つまでにしてください。"))
         // 菌でない投稿者 (腸内ニュース速報など) の見本は渡さない (gut_posts.ts と同じ)
         for post in samplePosts where post.author.bacteriumID == nil {
             #expect(!arguments.instructions.contains(post.author.handle))
