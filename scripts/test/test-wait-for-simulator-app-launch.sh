@@ -64,7 +64,16 @@ assert_wait "起動に 6 秒かかった時は遅い側に数える" "6 6 1 1" 4
 assert_wait "すぐに返っても起動に失敗した回は速い側に数えない" "0:fail 0:fail 1 1" 4 "起動の成否: no"
 assert_wait "成功した速い起動の間に失敗が挟まると数え直す" "1 0:fail 1 1" 4 "An error was encountered"
 MAX_SECONDS=10 assert_wait "遅いままなら上限の秒数で warning を出して終わる" "6 6 6 6" 2 "::warning::10 秒待っても"
+hang_started=$(/bin/date +%s)
 MAX_SECONDS=2 assert_wait "simctl が返らない時も上限の秒数で打ち切って warning を出して終わる" "2:hang" 1 "::warning::2 秒待っても"
+# 偽の simctl は 30 秒止まるため、打ち切らない実装では 30 秒を超える。打ち切れば上限の 2 秒と terminate の 1 秒の後に終わる。その間で、起動の遅い CI でも収まる値
+if [ $(( $(/bin/date +%s) - hang_started )) -lt 15 ]; then
+  echo "PASS: 返らない simctl を、止まりきる前に打ち切った"
+  pass=$((pass + 1))
+else
+  echo "FAIL: 返らない simctl を打ち切らず、$(( $(/bin/date +%s) - hang_started )) 秒かかった"
+  fail=$((fail + 1))
+fi
 MAX_SECONDS=10 assert_wait "失敗が続くなら上限の秒数で warning を出して終わる" "4:fail 4:fail 4:fail 4:fail" 3 "::warning::10 秒待っても"
 
 if grep -q '^terminate SIM-UDID com.apple.Preferences$' "$work/calls"; then
