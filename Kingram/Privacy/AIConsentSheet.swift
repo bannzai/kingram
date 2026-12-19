@@ -31,10 +31,10 @@ extension AIConsentFeature {
     var headline: String { "投稿を作るために\nその日の記録の一部を送ります" }
 
     /// 送るもの。プライバシーポリシーの「Apple の Private Cloud Compute に送る情報」と同じものを書く。どの機能も同じ `GutPostRequest` を送るため同じ
-    var sentItems: [String] { ["その日に食べたものの名前と量", "その日に歩いた分数の合計", "お通じがあったこととその時に旅立った菌の数"] }
+    var sentItems: [String] { ["その日に食べたものの名前と量", "その日に歩いた分数の合計", "うんちがあったこととその時に旅立った菌の数"] }
 
     /// 送らないもの。どの機能も同じ `GutPostRequest` を送るため同じ
-    var notSentItems: [String] { ["お通じの形と実感", "自分で追加した活動の種類とその記録"] }
+    var notSentItems: [String] { ["うんちの形と実感", "自分で追加した活動の種類とその記録"] }
 
     /// 許可しない時に起きること。どの機能も同じ
     var deniedResult: String { "送らずに\nアプリに入っている見本の投稿を出します" }

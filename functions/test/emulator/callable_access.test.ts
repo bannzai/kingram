@@ -69,6 +69,7 @@ const callableNames = [
   "blockGut",
   "reportGut",
   "fetchFollowingFeed",
+  "fetchFollowingStoolNotices",
   "deleteMyData",
 ];
 

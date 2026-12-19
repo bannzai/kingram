@@ -110,38 +110,42 @@ describe("PublicGut・PublicGutPost・StoolNotice", () => {
   });
 });
 
-describe("Following・Block", () => {
-  // 型のとおりの文書 (Following はフォローの ID も持つ)
-  for (const [path, validDocument] of [
-    ["users/alice/following/bob", () => ({ id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.now() })],
-    ["users/alice/blocks/carol", () => ({ id: "carol", blockedDateTime: Timestamp.now() })],
-  ] as const) {
-    it(`${path}: 本人は読めて、型のとおりなら書けて消せる`, async () => {
-      const firestore = testEnvironment.authenticatedContext("alice").firestore();
-      await assertSucceeds(getDoc(doc(firestore, path)));
-      await assertSucceeds(setDoc(doc(firestore, path), validDocument()));
-      await assertSucceeds(deleteDoc(doc(firestore, path)));
-    });
+describe("Following", () => {
+  const following = () => ({ id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.now() });
 
-    it(`${path}: 本人でも型に無い項目は書けない`, async () => {
-      await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), path), { ...validDocument(), extra: 1 }));
-    });
+  it("本人は読めて消せるが、作ることも書き換えることもできない (フォローできる人の数の上限を followGut だけが守るため。issue #154)", async () => {
+    const firestore = testEnvironment.authenticatedContext("alice").firestore();
+    await assertSucceeds(getDoc(doc(firestore, "users/alice/following/bob")));
+    await assertFails(setDoc(doc(firestore, "users/alice/following/dave"), { ...following(), id: "dave" }));
+    await assertFails(updateDoc(doc(firestore, "users/alice/following/bob"), { followedDateTime: Timestamp.now() }));
+    await assertSucceeds(deleteDoc(doc(firestore, "users/alice/following/bob")));
+  });
 
-    it(`${path}: ほかの利用者は読めない・書けない`, async () => {
-      const firestore = testEnvironment.authenticatedContext("bob").firestore();
-      await assertFails(getDoc(doc(firestore, path)));
-      await assertFails(setDoc(doc(firestore, path), validDocument()));
-    });
-  }
+  it("ほかの利用者は読めない・書けない", async () => {
+    const firestore = testEnvironment.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(firestore, "users/alice/following/bob")));
+    await assertFails(setDoc(doc(firestore, "users/alice/following/bob"), following()));
+  });
+});
 
-  it("users/alice/following/bob: フォローの ID が文字列でないと書けない", async () => {
-    await assertFails(
-      setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "users/alice/following/bob"), {
-        id: "bob",
-        followCode: 1,
-        followedDateTime: Timestamp.now(),
-      }),
-    );
+describe("Block", () => {
+  const block = () => ({ id: "carol", blockedDateTime: Timestamp.now() });
+
+  it("本人は読めて、型のとおりなら書けて消せる", async () => {
+    const firestore = testEnvironment.authenticatedContext("alice").firestore();
+    await assertSucceeds(getDoc(doc(firestore, "users/alice/blocks/carol")));
+    await assertSucceeds(setDoc(doc(firestore, "users/alice/blocks/carol"), block()));
+    await assertSucceeds(deleteDoc(doc(firestore, "users/alice/blocks/carol")));
+  });
+
+  it("本人でも型に無い項目は書けない", async () => {
+    await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "users/alice/blocks/carol"), { ...block(), extra: 1 }));
+  });
+
+  it("ほかの利用者は読めない・書けない", async () => {
+    const firestore = testEnvironment.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(firestore, "users/alice/blocks/carol")));
+    await assertFails(setDoc(doc(firestore, "users/alice/blocks/carol"), block()));
   });
 });
 
@@ -154,8 +158,8 @@ describe("Report", () => {
     reportedDateTime: Timestamp.now(),
   });
 
-  it("ログインした利用者は自分の通報を作れる", async () => {
-    await assertSucceeds(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "reports/r1"), report("alice")));
+  it("ログインした利用者も、自分の名前の通報を直接は作れない (通報は reportGut だけが書き、1 日の上限を通す。issue #154)", async () => {
+    await assertFails(setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "reports/r1"), report("alice")));
   });
 
   it("ほかの人の名前で通報を作れない", async () => {

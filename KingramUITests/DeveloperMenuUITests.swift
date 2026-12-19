@@ -83,14 +83,14 @@ final class DeveloperMenuUITests: XCTestCase {
     @MainActor
     private func scrollToElement(app: XCUIApplication, identifier: String) -> Bool {
         let element = app.descendants(matching: .any)[identifier]
-        // 4 回: 今日の見本 (食べたもの 4 件・歩いた・お通じ) の一覧が、画面 3 枚分より短いため
+        // 4 回: 今日の見本 (食べたもの 4 件・歩いた・うんち) の一覧が、画面 3 枚分より短いため
         for _ in 0..<4 where !element.exists {
             app.swipeUp()
         }
         return element.exists
     }
 
-    /// 開発者メニューで見本の記録を入れると、記録の画面の今日の一覧に食べたもの・歩いた・お通じの行が出て、
+    /// 開発者メニューで見本の記録を入れると、記録の画面の今日の一覧に食べたもの・歩いた・うんちの行が出て、
     /// もう 1 回入れても一覧の上の食べたものの行の数が変わらないことを確かめ、スクリーンショットを添付する。
     @MainActor
     func testSampleRecordsAppearOnRecordScreen() {
@@ -108,7 +108,7 @@ final class DeveloperMenuUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         XCTAssertTrue(scrollToElement(app: app, identifier: "record_walk_row"), "見本を入れても記録の画面に歩いた行が出ない")
-        XCTAssertTrue(scrollToElement(app: app, identifier: "record_stool_row"), "見本を入れても記録の画面にお通じの行が出ない")
+        XCTAssertTrue(scrollToElement(app: app, identifier: "record_stool_row"), "見本を入れても記録の画面にうんちの行が出ない")
 
         insertSampleRecords(app: app)
         // 4 回: 上と同じく画面 3 枚分より短い一覧の先頭まで戻すため

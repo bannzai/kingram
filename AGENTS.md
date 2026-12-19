@@ -19,7 +19,7 @@
 - 画面を操作しながらの確認: `/ios-simulator` skill を起点にし、リポジトリが public の間は、特別な理由がない限り simtunnel (GitHub Actions の macOS runner 上のリモート iOS Simulator) で行う。ローカルの simulator (sim-boot) には倒さない。issue や手順書にローカル前提の記述 (`make ios` 等) があっても、それだけではローカルに倒す理由にしない
   - 手順: 確かめるブランチを push してから `SIMTUNNEL_REPO=bannzai/kingram ~/ghq/github.com/bannzai/simtunnel/local/simtunnel up <セッション名> --ref <ブランチ> --wait` で起動する (`--ref` を省くと main がビルドされる)。caller workflow は `.github/workflows/simulator-session.yml`。セッション名は `kingram-<worktree 名>` (例: `kingram-issue-12`) にする。操作とスクリーンショットは `/ios-simulator` skill の `scripts/ios-wda.sh --session <セッション名>` で行う。終わったら `SIMTUNNEL_REPO=bannzai/kingram ~/ghq/github.com/bannzai/simtunnel/local/simtunnel down <セッション名>` で閉じる (macOS runner の並列の枠を CI と共有するため放置しない)
   - `gh secret list -R bannzai/kingram` に `TS_OIDC_CLIENT_ID` と `TS_OIDC_AUDIENCE` が無い間は、セッションが Tailscale の認証で失敗する。その間は上の UI テストとスクリーンショットで確かめる
-  - 到達しにくい状態 (1 週間分の記録がある状態・お通じの後の状態等) は、開発者メニュー (DEBUG ビルドと TestFlight の内部テスト用のビルドだけにある) で作る
+  - 到達しにくい状態 (1 週間分の記録がある状態・うんちの後の状態等) は、開発者メニュー (DEBUG ビルドと TestFlight の内部テスト用のビルドだけにある) で作る
 - 公開サイト (`docs/`) と owner に見せる資料 (`documents/design/`) のブラウザでの確認: `/webtunnel` skill で GitHub Actions の Linux runner 上の Chromium に開かせる (caller workflow は `.github/workflows/browser-session.yml`。リポジトリの直下を静的サーバで配信するため、URL のパスはリポジトリ内のパスと同じ)。手元のブラウザ (agent-browser) は起動しない。Secrets の要件は simtunnel と同じ
 - リポジトリが private に変わった時: GitHub-hosted の macOS runner と simtunnel を使わず、`/devin-macos-e2e` skill の Devin の macOS セッションで確かめる
 - owner が手元で触る入口: `make` (iOS Simulator にインストールして起動)、`make install-device` (接続中の iPhone にインストールして起動)。agent は実行しない

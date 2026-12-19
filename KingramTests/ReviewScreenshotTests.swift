@@ -9,13 +9,13 @@ import XCTest
 /// 画面の中身 `ReviewWeekView` にテストが作った記録を渡して描く (アプリの画面は ReviewScreenTests が撮る)。CI が画像を artifact `screenshots` に取り出す。
 nonisolated final class ReviewScreenshotTests: XCTestCase {
     /// 土曜から金曜の 7 日 (2026/11/28〜12/4) に、毎日の食べたものと、
-    /// 4 日の歩いた記録・5 日のお通じ (最後の日は 2 回)・毎日の実感を入れて描いた画像を添付する。テストが確かめるのは描けたこと (画像の高さ) だけで、出す数と並びは ReviewCalculationTests が値で確かめ、見た目は添付した画像を目で見る。
+    /// 4 日の歩いた記録・5 日のうんち (最後の日は 2 回)・毎日の実感を入れて描いた画像を添付する。テストが確かめるのは描けたこと (画像の高さ) だけで、出す数と並びは ReviewCalculationTests が値で確かめ、見た目は添付した画像を目で見る。
     @MainActor
     func testRendersWeekWithRecords() throws {
         try renderAndAttachWeek(colorScheme: .light, attachmentName: "review-week-with-records")
     }
 
-    /// 同じ 7 日の記録を、ダークモードの色で描いた画像を添付する。文字・背景を標準の色にし、お通じの日までの期間の列の塗りを標準の塗りにしたことを、
+    /// 同じ 7 日の記録を、ダークモードの色で描いた画像を添付する。文字・背景を標準の色にし、うんちの日までの期間の列の塗りを標準の塗りにしたことを、
     /// ダークモードの画像で目で見て確かめるため (CI の UI テストの Simulator は `XCUIDevice.shared.appearance` を変えてもライトのまま撮れたため、画面の中身をここで描く)。
     @MainActor
     func testRendersWeekWithRecordsInDarkMode() throws {

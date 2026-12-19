@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// ふりかえりの画面の中身。`today` で終わる 7 日を横に並べ、食物繊維の量・集めた菌・歩いた時間・お通じ・実感の行を日の列が縦にそろう形で出し、
-/// その下にお通じのあった日ごとの、その日までの N 日間 (N は調整値 `lookbackDaysBeforeStool`) のまとめを出す。
+/// ふりかえりの画面の中身。`today` で終わる 7 日を横に並べ、食物繊維の量・集めた菌・歩いた時間・うんち・実感の行を日の列が縦にそろう形で出し、
+/// その下にうんちのあった日ごとの、その日までの N 日間 (N は調整値 `lookbackDaysBeforeStool`) のまとめを出す。
 /// 集めた菌は個数を数字で出さず、日ごとの丸の大きさで多い・少ないを見せる (issue #121)。
-/// 記録を並べるだけで、食事とお通じの因果を示す文・アドバイスの文は出さない (`documents/PROJECT.md` の「表現の制約」)。
+/// 記録を並べるだけで、食事とうんちの因果を示す文・アドバイスの文は出さない (`documents/PROJECT.md` の「表現の制約」)。
 /// 文字の大きさ・余白・角丸は、見本 (`documents/design/mock-2026-12-04/index.html`) の同じ要素の px を目安にした pt の値。
 /// 記録と同梱のデータと調整値を引数で受け取り、保存データの入れ物に触れないため、テストが記録を渡して描ける。
 struct ReviewWeekView: View {
@@ -11,7 +11,7 @@ struct ReviewWeekView: View {
     let meals: [MealRecord]
     /// 歩いた記録 (全期間)
     let walks: [WalkRecord]
-    /// お通じ (全期間)
+    /// うんち (全期間)
     let stools: [StoolRecord]
     /// 実感 (全期間)
     let feelings: [FeelingRecord]
@@ -24,14 +24,14 @@ struct ReviewWeekView: View {
     /// 日の境目と曜日を決める calendar
     let calendar: Calendar
 
-    /// 7 日の表と、お通じまでの N 日間のまとめ。画面の名前はふりかえりの画面 (`ReviewScreen`) がナビゲーションバーに出す
+    /// 7 日の表と、うんちまでの N 日間のまとめ。画面の名前はふりかえりの画面 (`ReviewScreen`) がナビゲーションバーに出す
     var body: some View {
         let days = daysInInterval(interval: oneWeekInterval(now: today, calendar: calendar), calendar: calendar)
         let stoolDayIndices = stoolDayIndicesNewestFirst(days: days, stools: stools, calendar: calendar)
         VStack(alignment: .leading, spacing: 8) {
             weekTable(days: days, highlightedDays: lookbackHighlightedDays(days: days, stools: stools, lookbackDays: tuning.lookbackDaysBeforeStool, calendar: calendar))
             if stoolDayIndices.isEmpty {
-                Text("お通じを記録した日には\nその日までの \(tuning.lookbackDaysBeforeStool) 日間のまとめが出ます")
+                Text("うんちを記録した日には\nその日までの \(tuning.lookbackDaysBeforeStool) 日間のまとめが出ます")
                     .font(.system(size: 12))
                     .foregroundStyle(Color.secondary)
                     .frame(maxWidth: .infinity)
@@ -48,12 +48,12 @@ struct ReviewWeekView: View {
         .padding(.bottom, 16)
     }
 
-    /// 行の名前の列と、日ごとの列。`highlightedDays` の列 (最後のお通じの日までの N 日間) に背景を敷く。
+    /// 行の名前の列と、日ごとの列。`highlightedDays` の列 (最後のうんちの日までの N 日間) に背景を敷く。
     private func weekTable(days: [Date], highlightedDays: [Date]) -> some View {
         // 棒の高さの基準 (その週の最大の日の量)。日の列ごとに求め直さないよう、表で 1 回だけ求める
         // 日が無い時は最大も無く、記録の無い週と同じ 0 g として扱う
         let maxFiberGrams = days.map { fiberGrams(meals: meals, interval: dayInterval(date: $0, calendar: calendar), master: master) }.max() ?? 0
-        // お通じの行の高さは、1 日のお通じの回数の最大に合わせる (回数の多い日も列からはみ出さないように)。記録が無い週でも 1 回分の高さを取る
+        // うんちの行の高さは、1 日のうんちの回数の最大に合わせる (回数の多い日も列からはみ出さないように)。記録が無い週でも 1 回分の高さを取る
         let stoolRowHeight = CGFloat(max(1, maxStoolCountOfDay(days: days, stools: stools, calendar: calendar))) * ReviewRowHeight.stoolMark
         // 集めた菌の丸の大きさの基準 (その週の最も多い日)。日の列ごとに求め直さないよう、表で 1 回だけ求める
         // 日が無い時は最大も無く、記録の無い週と同じ 0 匹として扱う (丸は 0 より多い日にだけ描く)
@@ -64,7 +64,7 @@ struct ReviewWeekView: View {
                 rowLabel(title: "食物繊維 g", height: ReviewRowHeight.fiber)
                 rowLabel(title: "集めた菌", height: ReviewRowHeight.bacteria)
                 rowLabel(title: "歩いた 分", height: ReviewRowHeight.walk)
-                rowLabel(title: "お通じ", height: stoolRowHeight)
+                rowLabel(title: "うんち", height: stoolRowHeight)
                 rowLabel(title: "おなかの軽さ", height: ReviewRowHeight.feeling)
                 rowLabel(title: "肌の調子", height: ReviewRowHeight.feeling)
                 rowLabel(title: "気分", height: ReviewRowHeight.feeling)
@@ -98,7 +98,7 @@ struct ReviewWeekView: View {
             .frame(height: height, alignment: .center)
     }
 
-    /// 1 日の列。上から曜日と日付・食物繊維の量・集めた菌・歩いた時間・お通じ・実感の 3 項目。
+    /// 1 日の列。上から曜日と日付・食物繊維の量・集めた菌・歩いた時間・うんち・実感の 3 項目。
     /// 集めた菌の丸は、その週の最も多い日の数 `maxCollectedBacteria` を最も大きい丸にした大きさにする。
     private func dayColumn(day: Date, index: Int, maxFiberGrams: Double, maxCollectedBacteria: Int, stoolRowHeight: CGFloat) -> some View {
         let interval = dayInterval(date: day, calendar: calendar)
@@ -224,10 +224,10 @@ struct ReviewWeekView: View {
         Rectangle().fill(Palette.empty).frame(width: 6, height: 2)
     }
 
-    /// お通じのあった日 `stoolDay` までの N 日間のまとめ。食物繊維の量の 1 日平均を出す。集めた菌は個数を出さないため (issue #121)、上の表の丸だけで見せる。
+    /// うんちのあった日 `stoolDay` までの N 日間のまとめ。食物繊維の量の 1 日平均を出す。集めた菌は個数を出さないため (issue #121)、上の表の丸だけで見せる。
     private func lookbackCard(stoolDay: Date, dayIndex: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(calendar.component(.month, from: stoolDay))/\(calendar.component(.day, from: stoolDay)) (\(weekdaySymbol(day: stoolDay))) のお通じまでの \(tuning.lookbackDaysBeforeStool) 日間")
+            Text("\(calendar.component(.month, from: stoolDay))/\(calendar.component(.day, from: stoolDay)) (\(weekdaySymbol(day: stoolDay))) のうんちまでの \(tuning.lookbackDaysBeforeStool) 日間")
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Color.secondary)
             lookbackValue(
@@ -275,7 +275,7 @@ private enum ReviewRowHeight {
     static let bacteria: CGFloat = 38
     /// 歩いた時間の行
     static let walk: CGFloat = 28
-    /// お通じ 1 回分の印の高さ。お通じの行は 1 日の回数の最大 × この高さ
+    /// うんち 1 回分の印の高さ。うんちの行は 1 日の回数の最大 × この高さ
     static let stoolMark: CGFloat = 18
     /// 実感の 1 項目の行
     static let feeling: CGFloat = 24

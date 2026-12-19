@@ -1,7 +1,7 @@
 [
   {
     "id": "fiber-rich-with-stool",
-    "note": "食物繊維の多い食事を 3 食とり、よく歩き、お通じがあった日",
+    "note": "食物繊維の多い食事を 3 食とり、よく歩き、うんちがあった日",
     "request": {
       "meals": [
         { "foodName": "オートミール", "grams": 40 },
@@ -18,7 +18,7 @@
   },
   {
     "id": "few-meals-no-walk",
-    "note": "白いごはんと卵だけで、歩かず、お通じも無かった日",
+    "note": "白いごはんと卵だけで、歩かず、うんちも無かった日",
     "request": {
       "meals": [
         { "foodName": "ごはん", "grams": 200 },
@@ -44,7 +44,7 @@
   },
   {
     "id": "walk-only-with-stool",
-    "note": "食べたものを記録せず、長く歩いてお通じがあった日",
+    "note": "食べたものを記録せず、長く歩いてうんちがあった日",
     "request": {
       "meals": [],
       "walkMinutes": 90,

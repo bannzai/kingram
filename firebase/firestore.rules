@@ -18,14 +18,10 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow write: if false;
 
-      // Following: 本人だけが読み書きできる
+      // Following: 本人だけが読み・消せる。書くのは Functions (followGut) だけ: フォローできる人の数の上限 (public_gut.ts の MAX_FOLLOWINGS) を端末から直接書いてすり抜けさせないため (issue #154)
       match /following/{followedUID} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['id', 'followCode', 'followedDateTime'])
-          && request.resource.data.id == followedUID
-          && request.resource.data.followCode is string
-          && request.resource.data.followedDateTime is timestamp;
+        allow create, update: if false;
       }
 
       // Block: 本人だけが読み書きできる
@@ -54,16 +50,11 @@ service cloud.firestore {
       }
     }
 
-    // Report: 利用者は自分の通報を作るだけで、読めない
+    // Report: 利用者は直接読み書きできない。通報は Functions (reportGut) だけが書く。
+    // 端末から直接作れると、reportGut の 1 人 1 日の通報の上限 (issue #154) を通らずに書き込みを増やせるため。
+    // アプリは通報を callable で送り、Firestore を直接書かない
     match /reports/{reportID} {
-      allow read, update, delete: if false;
-      allow create: if isSignedIn()
-        && request.resource.data.keys().hasOnly(['id', 'reporterUID', 'reportedUID', 'reportedPostID', 'reportedDateTime'])
-        && request.resource.data.id == reportID
-        && request.resource.data.reporterUID == request.auth.uid
-        && request.resource.data.reportedUID is string
-        && (request.resource.data.reportedPostID == null || request.resource.data.reportedPostID is string)
-        && request.resource.data.reportedDateTime is timestamp;
+      allow read, write: if false;
     }
 
     // AIDailyCount: Functions だけが読み書きする

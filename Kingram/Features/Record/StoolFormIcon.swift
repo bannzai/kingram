@@ -13,9 +13,9 @@ extension StoolForm {
     }
 }
 
-/// お通じの形の絵。承認済みの見本 (`documents/design/mock-2026-12-04/index.html` の `TYPES`) の 26 × 24 の絵を同じ座標で描く。
+/// うんちの形の絵。承認済みの見本 (`documents/design/mock-2026-12-04/index.html` の `TYPES`) の 26 × 24 の絵を同じ座標で描く。
 struct StoolFormIcon: View {
-    /// 描くお通じの形
+    /// 描くうんちの形
     let form: StoolForm
     /// 絵の色
     let color: Color

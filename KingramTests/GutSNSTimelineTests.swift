@@ -11,7 +11,7 @@ private nonisolated func walkGutPostRequest(minutes: Int) -> GutPostRequest {
     GutPostRequest(meals: [], walkMinutes: minutes, stool: nil)
 }
 
-/// 食べたものの量が順に `grams` (量を入れていないものは nil)、旅立った菌の数が `departedCount` (お通じが無い時は nil) の依頼。足した記録と直した記録を見分けることを確かめるために使う
+/// 食べたものの量が順に `grams` (量を入れていないものは nil)、旅立った菌の数が `departedCount` (うんちが無い時は nil) の依頼。足した記録と直した記録を見分けることを確かめるために使う
 private nonisolated func mealsGutPostRequest(grams: [Double?], departedCount: Int? = nil) -> GutPostRequest {
     GutPostRequest(
         meals: grams.map { GutPostRequest.Meal(foodName: "ごぼう", grams: $0) }, walkMinutes: 0, stool: departedCount.map { GutPostRequest.Stool(departedCount: $0) })
@@ -410,12 +410,12 @@ struct GutSNSTimelineTests {
             // 歩いた記録を足した・消した
             (walkGutPostRequest(minutes: 10), walkGutPostRequest(minutes: 20), true),
             (walkGutPostRequest(minutes: 20), walkGutPostRequest(minutes: 10), false),
-            // 最初のお通じ (旅立った菌が 0 匹の時を含む)・2 回目のお通じを足した、お通じを消した
+            // 最初のうんち (旅立った菌が 0 匹の時を含む)・2 回目のうんちを足した、うんちを消した
             (mealsGutPostRequest(grams: [nil]), mealsGutPostRequest(grams: [nil], departedCount: 0), true),
             (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [nil], departedCount: 2), true),
             (mealsGutPostRequest(grams: [nil], departedCount: 2), mealsGutPostRequest(grams: [nil], departedCount: 1), false),
             (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [nil]), false),
-            // お通じの後に量を入れて、旅立った菌の数が増えた
+            // うんちの後に量を入れて、旅立った菌の数が増えた
             (mealsGutPostRequest(grams: [nil], departedCount: 1), mealsGutPostRequest(grams: [100], departedCount: 5), false),
         ] as [(GutPostRequest, GutPostRequest, Bool)])
     func onlyAddedRecordsArePrefetched(compared: GutPostRequest, new: GutPostRequest, expectsPrefetch: Bool) {

@@ -3,7 +3,8 @@ import Testing
 
 @testable import Kingram
 
-/// 投稿の生成と自分の腸の公開の状態の答えを決めておき、投稿の生成の依頼と送られた公開の投稿を覚える `KingramServer`。投稿の生成・公開の状態の読み出し・公開の投稿の送信以外の操作は使わない。
+/// 投稿の生成と自分の腸の公開の状態の答えを決めておき、投稿の生成の依頼と送られた公開の投稿・うんちの知らせと、フォロー中の受け取りの回数を覚える `KingramServer`。
+/// 投稿の生成・公開の状態の読み出し・公開の投稿の送信・うんちの知らせ・フォロー中の受け取り以外の操作は使わない。
 final class CountingKingramServer: KingramServer {
     /// 投稿の生成の答え。nil の時は通信に失敗する
     var gutPostAnswer: GutPostAnswer?
@@ -40,8 +41,12 @@ final class CountingKingramServer: KingramServer {
     /// 公開の状態を答える前に呼ぶ (答えを待つ間に利用者が公開した時を作るため)
     var onFetchingMyPublicGut: () -> Void = {}
 
-    /// `onFetchingMyPublicGut` を呼んでから、決めておいた公開の状態を返すか失敗する
+    /// 公開の状態の読み出しが呼ばれた回数
+    private(set) var fetchMyPublicGutCount = 0
+
+    /// 呼ばれた回数を数え、`onFetchingMyPublicGut` を呼んでから、決めておいた公開の状態を返すか失敗する
     func fetchMyPublicGut() async throws -> MyPublicGut {
+        fetchMyPublicGutCount += 1
         onFetchingMyPublicGut()
         guard let myPublicGut else { throw Failure() }
         return myPublicGut
@@ -66,8 +71,12 @@ final class CountingKingramServer: KingramServer {
     func changeFollowCode(followCode: String) async throws -> MyPublicGut { throw Failure() }
     /// 使わない
     func unpublishGut() async throws { throw Failure() }
-    /// 使わない
-    func noticeStool(departedCount: Int) async throws { throw Failure() }
+    /// うんちの知らせとして送られた旅立った菌の数と形 (送られた順)
+    private(set) var noticedStools: [(departedCount: Int, form: StoolForm?)] = []
+    /// 送られた知らせを覚える
+    func noticeStool(departedCount: Int, form: StoolForm?) async throws {
+        noticedStools.append((departedCount, form))
+    }
     /// 使わない
     func followGut(followCode: String) async throws { throw Failure() }
     /// 使わない
@@ -76,8 +85,23 @@ final class CountingKingramServer: KingramServer {
     func blockGut(followCode: String) async throws { throw Failure() }
     /// 使わない
     func reportGut(followCode: String, postID: String) async throws { throw Failure() }
-    /// 使わない
-    func fetchFollowingFeed() async throws -> FollowingFeed { throw Failure() }
+    /// フォロー中の投稿と知らせの受け取りが呼ばれた回数
+    private(set) var fetchFollowingFeedCount = 0
+    /// 呼ばれた回数を数えて失敗する (投稿を読む関数を呼ばないことを確かめるテストで、呼ばれた回数だけを見る)
+    func fetchFollowingFeed() async throws -> FollowingFeed {
+        fetchFollowingFeedCount += 1
+        throw Failure()
+    }
+    /// 知らせだけの受け取りの答え。nil の時は通信に失敗する
+    var followingStoolNotices: FollowingStoolNotices?
+    /// 知らせだけの受け取りが呼ばれた回数
+    private(set) var fetchFollowingStoolNoticesCount = 0
+    /// 呼ばれた回数を数えて、決めておいた答えを返すか失敗する
+    func fetchFollowingStoolNotices() async throws -> FollowingStoolNotices {
+        fetchFollowingStoolNoticesCount += 1
+        guard let followingStoolNotices else { throw Failure() }
+        return followingStoolNotices
+    }
     /// 使わない
     func deleteMyData() async throws { throw Failure() }
 }
@@ -113,7 +137,7 @@ final class GatedFollowingFeedServer: KingramServer {
     /// 使わない
     func unpublishGut() async throws { throw Failure() }
     /// 使わない
-    func noticeStool(departedCount: Int) async throws { throw Failure() }
+    func noticeStool(departedCount: Int, form: StoolForm?) async throws { throw Failure() }
     /// 使わない
     func followGut(followCode: String) async throws { throw Failure() }
     /// 使わない
@@ -122,11 +146,16 @@ final class GatedFollowingFeedServer: KingramServer {
     func blockGut(followCode: String) async throws { throw Failure() }
     /// 使わない
     func reportGut(followCode: String, postID: String) async throws { throw Failure() }
+    /// フォロー中の受け取りと同じく止まり、渡された結果から投稿を除いて返す (知らせだけの受け取りの完了の順も、フォロー中の受け取りと同じ順で作るため)
+    func fetchFollowingStoolNotices() async throws -> FollowingStoolNotices {
+        let feed = try await fetchFollowingFeed()
+        return FollowingStoolNotices(followCodes: feed.followCodes, stoolNotices: feed.stoolNotices)
+    }
     /// 使わない
     func deleteMyData() async throws { throw Failure() }
 }
 
-/// サーバーを使う機能 (開発者メニューで選ぶ Claude の道の投稿・招待のリンク・メンテナンス中・お通じの知らせ) の、端末の側の計算のテスト。
+/// サーバーを使う機能 (開発者メニューで選ぶ Claude の道の投稿・招待のリンク・メンテナンス中・うんちの知らせ) の、端末の側の計算のテスト。
 /// 投稿の受け取りのテストは、その日の投稿への足し方・上限・日の変わり目を、サーバーに作ってもらう道 (`ServerGutPostGenerator`) で確かめる (Private Cloud Compute の道と同じ `DailyGutPostSource` を通るため)。
 @MainActor
 struct ServerFeatureTests {
@@ -176,7 +205,7 @@ struct ServerFeatureTests {
 
     // MARK: - AI に送る依頼
 
-    /// Functions に送る内容に、お通じの形と実感が入らない。送るのはその日の食べたもの (名前と量)・歩いた分数・旅立った菌の数だけ。
+    /// Functions に送る内容に、うんちの形と実感が入らない。送るのはその日の食べたもの (名前と量)・歩いた分数・旅立った菌の数だけ。
     @Test func gutPostRequestDoesNotContainStoolFormOrFeeling() throws {
         let burdock = try food(name: "ごぼう")
         let request = gutPostRequest(
@@ -219,7 +248,7 @@ struct ServerFeatureTests {
         #expect(overLimit.walkMinutes == 1440)
     }
 
-    /// お通じの無い日は stool を null で送り、量の無い食べたものは grams を null で送る。
+    /// うんちの無い日は stool を null で送り、量の無い食べたものは grams を null で送る。
     @Test func gutPostRequestSendsNullForNoStoolAndNoGrams() throws {
         let json = try #require(
             String(
@@ -681,7 +710,7 @@ struct ServerFeatureTests {
         }
     }
 
-    // MARK: - お通じの知らせ
+    // MARK: - うんちの知らせ
 
     /// まだ出していない知らせを 1 回だけ出し、同じ知らせは閉じた後にもう一度受け取っても出さない。
     @Test func stoolNoticeIsPresentedOnlyOnce() {
@@ -823,10 +852,11 @@ struct ServerFeatureTests {
     /// 読み直しが重なり、後から始めた読み直しが先に返った時、先に始めた読み直しの答えで上書きしない。
     @Test func followCodesListKeepsLatestReload() async {
         let server = GatedFollowingFeedServer()
+        let center = StoolNoticeCenter(userDefaults: nil)
         let list = FollowCodesList()
-        let earlier = Task { await list.reload(server: server) }
+        let earlier = Task { await list.reload(server: server, noticeCenter: center) }
         await waitUntilCalled(server: server, callCount: 1)
-        let later = Task { await list.reload(server: server) }
+        let later = Task { await list.reload(server: server, noticeCenter: center) }
         await waitUntilCalled(server: server, callCount: 2)
         server.finish(callIndex: 1, result: .success(FollowingFeed(followCodes: ["NEWCODE2"], posts: [], stoolNotices: [])))
         await later.value
@@ -838,18 +868,19 @@ struct ServerFeatureTests {
     /// 空にした後に、空にする前に始めた読み直しの答えが返っても、空のままにする。読めなかった時は前の一覧のままにする。
     @Test func followCodesListClearDiscardsInFlightReload() async {
         let server = GatedFollowingFeedServer()
+        let center = StoolNoticeCenter(userDefaults: nil)
         let list = FollowCodesList()
-        let first = Task { await list.reload(server: server) }
+        let first = Task { await list.reload(server: server, noticeCenter: center) }
         await waitUntilCalled(server: server, callCount: 1)
         server.finish(callIndex: 0, result: .success(FollowingFeed(followCodes: ["FRND2345"], posts: [], stoolNotices: [])))
         await first.value
         #expect(list.followCodes == ["FRND2345"])
-        let failing = Task { await list.reload(server: server) }
+        let failing = Task { await list.reload(server: server, noticeCenter: center) }
         await waitUntilCalled(server: server, callCount: 2)
         server.finish(callIndex: 1, result: .failure(GatedFollowingFeedServer.Failure()))
         await failing.value
         #expect(list.followCodes == ["FRND2345"])
-        let inFlight = Task { await list.reload(server: server) }
+        let inFlight = Task { await list.reload(server: server, noticeCenter: center) }
         await waitUntilCalled(server: server, callCount: 3)
         list.clear()
         server.finish(callIndex: 2, result: .success(FollowingFeed(followCodes: ["FRND2345"], posts: [], stoolNotices: [])))
@@ -877,6 +908,29 @@ struct ServerFeatureTests {
         }
     }
 
+    /// うんちの知らせの形は、サーバーの形の名前 (StoolForm の rawValue) から読む。形の無い知らせ (null・キーが無い) と、このアプリの知らない形は形の無い知らせとして読む (issue #154)。
+    /// 知らせだけの受け取りの答えも同じ形で読む。
+    @Test func stoolNoticeFormIsReadLeniently() throws {
+        let notices = try JSONDecoder().decode(
+            FollowingStoolNotices.self,
+            from: Data(
+                #"{"followCodes":["FRND2345"],"stoolNotices":[{"id":"n1","departedCount":3,"noticedDateTime":"2026-12-05T00:00:00.000Z","form":"banana"},{"id":"n2","departedCount":1,"noticedDateTime":"2026-12-05T00:00:00.000Z","form":null},{"id":"n3","departedCount":1,"noticedDateTime":"2026-12-05T00:00:00.000Z"},{"id":"n4","departedCount":1,"noticedDateTime":"2026-12-05T00:00:00.000Z","form":"sparkly"}]}"#
+                    .utf8))
+        #expect(notices.followCodes == ["FRND2345"])
+        #expect(notices.stoolNotices.map(\.form) == [.banana, nil, nil, nil])
+        #expect(Set(StoolForm.allCases.map(\.rawValue)) == ["pellets", "hard", "banana", "soft", "watery"])
+    }
+
+    /// うんちの知らせの依頼は、形がある時だけ form のキーを送り、無い時はキーごと送らない (サーバーは無いキーを形の無い知らせとして保存する)。
+    @Test func stoolNoticeRequestOmitsMissingForm() throws {
+        let withForm = try JSONSerialization.jsonObject(with: JSONEncoder().encode(StoolNoticeRequest(departedCount: 2, form: .watery))) as? [String: Any]
+        #expect(withForm?["form"] as? String == "watery")
+        #expect(withForm?["departedCount"] as? Int == 2)
+        #expect(
+            (try JSONSerialization.jsonObject(with: JSONEncoder().encode(StoolNoticeRequest(departedCount: 2, form: nil))) as? [String: Any])?.keys.sorted()
+                == ["departedCount"])
+    }
+
     // MARK: - 覚える知らせの ID の数
 
     /// 覚える知らせの ID は、出してから覚えておく長さ (48 時間) ちょうどまでは数によらず捨てず、それを 1 秒でも過ぎたものだけを捨てる。
@@ -892,9 +946,9 @@ struct ServerFeatureTests {
         #expect(remembered["expired"] == nil)
     }
 
-    // MARK: - お通じの知らせを送る日
+    // MARK: - うんちの知らせを送る日
 
-    /// 今日のお通じは旅立った菌の数を返し、足したばかりで @Query の並びにまだ無いお通じも数える。前の日に足したお通じは知らせない (nil)。
+    /// 今日のうんちは旅立った菌の数を返し、足したばかりで @Query の並びにまだ無いうんちも数える。前の日に足したうんちは知らせない (nil)。
     @Test func stoolNoticeIsSentOnlyForToday() throws {
         let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
         let meals = [MealRecord(eatenDateTime: startOfToday.addingTimeInterval(3_600), foodID: try #require(master.foods.first { $0.name == "ごぼう" }).id, grams: 100)]
@@ -907,7 +961,7 @@ struct ServerFeatureTests {
         #expect(
             todayCount
                 == departedBacteriaCount(meals: meals, stools: [newStool], interval: todayInterval, master: master, tuning: tuning))
-        // 足したお通じが @Query の並びに既に入っていても、2 回数えない
+        // 足したうんちが @Query の並びに既に入っていても、2 回数えない
         #expect(
             stoolNoticeDepartedCount(
                 selectedDay: startOfToday, now: now, calendar: calendar, meals: meals, stools: [newStool], newStool: newStool, master: master, tuning: tuning)
@@ -918,10 +972,10 @@ struct ServerFeatureTests {
                 master: master, tuning: tuning) == nil)
     }
 
-    /// その日 2 回目のお通じの知らせは、そのお通じで旅立った分だけで、1 回目の分を重ねない (その日の合計より少ない)。
+    /// その日 2 回目のうんちの知らせは、そのうんちで旅立った分だけで、1 回目の分を重ねない (その日の合計より少ない)。
     @Test func secondStoolNoticeCountsOnlyItsOwnDeparture() throws {
         let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
-        // 300g: 2 回のお通じの後にも菌が残り、2 回目でも旅立つ菌が出る量
+        // 300g: 2 回のうんちの後にも菌が残り、2 回目でも旅立つ菌が出る量
         let meals = [MealRecord(eatenDateTime: startOfToday.addingTimeInterval(3_600), foodID: try #require(master.foods.first { $0.name == "ごぼう" }).id, grams: 300)]
         let firstStool = StoolRecord(passedDateTime: startOfToday.addingTimeInterval(5 * 3_600), form: .banana)
         let secondStool = StoolRecord(passedDateTime: startOfToday.addingTimeInterval(10 * 3_600), form: .banana)

@@ -24,7 +24,7 @@ struct DeveloperMenuTests {
         return defaults
     }
 
-    /// 入れ物の中の、記録の種類ごとの件数 (食べたもの・歩いた・お通じ・実感)。
+    /// 入れ物の中の、記録の種類ごとの件数 (食べたもの・歩いた・うんち・実感)。
     private func recordCounts(modelContext: ModelContext) throws -> [Int] {
         [
             try modelContext.fetchCount(FetchDescriptor<MealRecord>()),

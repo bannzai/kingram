@@ -34,7 +34,7 @@ struct GutSNSScreen: View {
     @Environment(TuningStore.self) private var tuningStore
     /// 開かれた招待のリンク
     @Environment(InvitationInbox.self) private var invitationInbox
-    /// お通じの知らせを出すもの
+    /// うんちの知らせを出すもの
     @Environment(StoolNoticeCenter.self) private var stoolNoticeCenter
     /// その日の記録の一部を外部の AI に送ってよいかの答え。まだ聞いていない時は、この画面を開いた時に説明の画面を出して聞く
     @Environment(AIConsentStore.self) private var aiConsentStore
@@ -43,7 +43,7 @@ struct GutSNSScreen: View {
     @Query private var meals: [MealRecord]
     /// 全部の歩いた記録
     @Query private var walks: [WalkRecord]
-    /// 全部のお通じ
+    /// 全部のうんち
     @Query private var stools: [StoolRecord]
 
     /// 選んでいる切り替え
@@ -55,6 +55,8 @@ struct GutSNSScreen: View {
     @State private var followingTimeline = FollowingTimeline()
     /// 腸の公開とフォローの画面を出しているか
     @State private var isSharingSheetPresented = false
+    /// 出している腸の公開とフォローの画面で、フォローか公開の状態を変えたか
+    @State private var isSharingChangedInSheet = false
     /// 通報・ブロックを選んでいる投稿
     @State private var actionTargetPost: FollowingFeed.Post?
     /// 開かれた招待のリンクのフォローの ID。利用者がフォローすると決めるまで持つ (リンクは誰でも作れるため、確かめずにフォローしない)
@@ -134,18 +136,38 @@ struct GutSNSScreen: View {
             }
             Button("やめる", role: .cancel) {}
         } message: { _ in
-            Text("フォローすると その腸の菌の投稿とお通じの知らせが フォロー中に出ます")
+            Text("フォローすると その腸の菌の投稿とうんちの知らせが フォロー中に出ます")
         }
-        // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す
-        .sheet(isPresented: $isSharingSheetPresented, onDismiss: { Task { await reloadFollowing() } }) {
+        // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す。何も変えずに閉じた時は読み直さない (issue #154 の費用の歯止め)。
+        // サーバーの返事を待つ間に閉じられ、閉じた後に変化が届いた時は、その時に読み直す
+        .sheet(
+            isPresented: $isSharingSheetPresented,
+            onDismiss: {
+                guard isSharingChangedInSheet else { return }
+                isSharingChangedInSheet = false
+                Task { await reloadFollowing() }
+            }
+        ) {
             if let server {
-                GutSharingSheet(server: server)
+                GutSharingSheet(server: server) {
+                    if isSharingSheetPresented {
+                        isSharingChangedInSheet = true
+                    } else if !isSharingChangedInSheet {
+                        // 印が立っている時は、閉じる動きの途中で、閉じた時の処理がこれから読み直す
+                        Task { await reloadFollowing() }
+                    }
+                }
             }
         }
         .confirmationDialog("この投稿", isPresented: actionTargetBinding, titleVisibility: .visible, presenting: actionTargetPost) { post in
             Button("通報する", role: .destructive) {
                 runAction { server in
-                    try await server.reportGut(followCode: post.followCode, postID: post.id)
+                    // 1 日の上限 (通報の 20 件) は押し直しても通らないため分けて出す
+                    do {
+                        try await server.reportGut(followCode: post.followCode, postID: post.id)
+                    } catch KingramServerError.resourceExhausted {
+                        return "今日はこれ以上通報できません 明日またお試しください"
+                    }
                     return "通報しました"
                 }
             }
@@ -190,7 +212,10 @@ struct GutSNSScreen: View {
         guard let server else { return }
         do {
             try await server.followGut(followCode: followCode)
+            stoolNoticeCenter.invalidateNoticeFetches()
             actionResultMessage = "招待のリンクの腸をフォローしました"
+        } catch KingramServerError.resourceExhausted {
+            actionResultMessage = followingLimitReachedMessage
         } catch {
             actionResultMessage = "招待のリンクの腸をフォローできませんでした"
         }
@@ -321,6 +346,7 @@ struct GutSNSScreen: View {
             .environment(InvitationInbox())
             .environment(StoolNoticeCenter(userDefaults: nil))
             .environment(AIConsentStore(userDefaults: nil))
+            .environment(GutSharingSettings(userDefaults: nil))
             .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
     }
 }

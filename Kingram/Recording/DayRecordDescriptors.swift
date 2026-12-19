@@ -17,7 +17,7 @@ func dayWalksDescriptor(interval: DateInterval) -> FetchDescriptor<WalkRecord> {
     return FetchDescriptor(predicate: #Predicate<WalkRecord> { $0.walkedDateTime >= start && $0.walkedDateTime < end }, sortBy: [SortDescriptor(\.walkedDateTime)])
 }
 
-/// `interval` の中 (始まりを含み、終わりを含まない) にあったお通じを、あった日時の順に読む条件
+/// `interval` の中 (始まりを含み、終わりを含まない) にあったうんちを、あった日時の順に読む条件
 func dayStoolsDescriptor(interval: DateInterval) -> FetchDescriptor<StoolRecord> {
     let start = interval.start
     let end = interval.end

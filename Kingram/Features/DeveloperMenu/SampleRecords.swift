@@ -28,14 +28,14 @@
         [(4, 3, 4), (2, 3, 3), (3, 3, 4), (4, 4, 5), (2, 2, 3), (3, 4, 4), (5, 4, 4)][daysSince1970(feltDate: feltDate) % 7]
     }
 
-    /// 今日から 6 日前までの 7 日分の見本の記録 (食べたもの・歩いた・お通じ・実感) を作る。
+    /// 今日から 6 日前までの 7 日分の見本の記録 (食べたもの・歩いた・うんち・実感) を作る。
     /// 同じ `now` なら同じ ID・同じ値の記録を返す。食材は同梱の Master.json の食材 (成分表の食品番号) から選んだ。
     /// 見本は開発者メニューのあるビルド (`DEVELOPER_MENU`) だけで使うため、App Store 配布のビルドに入る同梱のファイルではなくコードに置く。
     // calendar の既定値 .current: 端末の時間帯の日の区切りで記録する本番の画面と同じ日にするため (テストは UTC の暦を渡す)
     func makeSampleRecords(now: Date, calendar: Calendar = .current) -> (meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], feelings: [FeelingRecord]) {
         /// 日ごとの歩いた時間 (分)。0 の日は歩いた記録を入れない (歩かない日もある 1 週間にするため)
         let walkMinutes = [30, 20, 45, 0, 25, 40, 15]
-        /// 日ごとのお通じ。nil の日はお通じが無い (旅立ちが無い日もある 1 週間にするため)
+        /// 日ごとのうんち。nil の日はうんちが無い (旅立ちが無い日もある 1 週間にするため)
         let stools: [(hour: Int, minute: Int, form: StoolForm)?] = [(7, 40, .banana), nil, (8, 10, .hard), (7, 20, .banana), nil, (9, 0, .soft), (7, 30, .banana)]
 
         var records: (meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], feelings: [FeelingRecord]) = ([], [], [], [])

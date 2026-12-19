@@ -157,9 +157,9 @@ func movedSelectedDay(selectedDay: Date, days: Int, now: Date, calendar: Calenda
     return movedDay <= calendar.startOfDay(for: now) ? movedDay : nil
 }
 
-/// お通じを足した時にフォローしている人へ知らせる、そのお通じで旅立った菌の数を返す。`selectedDay` が今日でない (前の日に足したお通じ) 時は知らせないため nil。
-/// 数は、そのお通じを足した後と足す前の、その日の旅立った菌の数の差 (その日 2 回目のお通じで、1 回目の分を重ねて知らせないため。documents/DIRECTION.md「決めたこと」)。
-/// `newStool` は足したばかりのお通じで、`stools` (@Query の並び) に入っていても入っていなくても同じ数になる
+/// うんちを足した時にフォローしている人へ知らせる、そのうんちで旅立った菌の数を返す。`selectedDay` が今日でない (前の日に足したうんち) 時は知らせないため nil。
+/// 数は、そのうんちを足した後と足す前の、その日の旅立った菌の数の差 (その日 2 回目のうんちで、1 回目の分を重ねて知らせないため。documents/DIRECTION.md「決めたこと」)。
+/// `newStool` は足したばかりのうんちで、`stools` (@Query の並び) に入っていても入っていなくても同じ数になる
 func stoolNoticeDepartedCount(
     selectedDay: Date, now: Date, calendar: Calendar, meals: [MealRecord], stools: [StoolRecord], newStool: StoolRecord, master: Master, tuning: Tuning
 ) -> Int? {

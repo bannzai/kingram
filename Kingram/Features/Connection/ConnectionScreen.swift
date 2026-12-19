@@ -58,7 +58,7 @@ struct ConnectionScreen: View {
     @Environment(TuningStore.self) private var tuningStore
     /// 端末に保存した食べたもの
     @Query private var meals: [MealRecord]
-    /// 端末に保存したお通じ (集めた菌の種類を菌の画面の同じ期間と同じ数にするため、旅立った菌を引く)
+    /// 端末に保存したうんち (集めた菌の種類を菌の画面の同じ期間と同じ数にするため、旅立った菌を引く)
     @Query private var stools: [StoolRecord]
     /// 集めた菌を見る期間。最初の値の今週は owner の指定 (issue #104)
     @State private var period: BacteriaPeriod = .week

@@ -2,7 +2,7 @@ import Combine
 import SwiftData
 import SwiftUI
 
-/// 菌の画面。集めた菌が腸の形の中で種類ごとの色と形で動き、下に菌ごとの多さの棒と、お通じで菌が旅立ったかを出す。今日と 1 週間を切り替えられる。
+/// 菌の画面。集めた菌が腸の形の中で種類ごとの色と形で動き、下に菌ごとの多さの棒と、うんちで菌が旅立ったかを出す。今日と 1 週間を切り替えられる。
 /// 菌の個数は数字で出さない (issue #121)。
 struct BacteriaScreen: View {
     /// アプリ全体が見る調整値
@@ -11,7 +11,7 @@ struct BacteriaScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 食べたものの記録の全部
     @Query private var meals: [MealRecord]
-    /// お通じの記録の全部
+    /// うんちの記録の全部
     @Query private var stools: [StoolRecord]
     /// 見ている期間。開いた時は今日
     @State private var period: BacteriaPeriod = .today
@@ -139,11 +139,11 @@ struct BacteriaScreen: View {
     }
 }
 
-/// 期間 `period` にお通じがあった時の、菌の画面の 1 行の文。旅立った菌の数 `departedCount` は数字で出さず、旅立ったかどうかだけを出す (issue #121)。
-/// 集めた菌より前のお通じのように 1 匹も旅立たなかった時は、旅立ったと書かない
+/// 期間 `period` にうんちがあった時の、菌の画面の 1 行の文。旅立った菌の数 `departedCount` は数字で出さず、旅立ったかどうかだけを出す (issue #121)。
+/// 集めた菌より前のうんちのように 1 匹も旅立たなかった時は、旅立ったと書かない
 func bacteriaDepartureText(period: BacteriaPeriod, departedCount: Int) -> String {
     let periodName = period == .today ? "今日" : "この 1 週間"
-    return departedCount > 0 ? "\(periodName)のお通じで 菌が旅立った" : "\(periodName)のお通じで 旅立った菌はいません"
+    return departedCount > 0 ? "\(periodName)のうんちで 菌が旅立った" : "\(periodName)のうんちで 旅立った菌はいません"
 }
 
 /// 端末の日付が変わった時 (`NSCalendarDayChanged`) に、その時の時刻 (`currentDate` が返す値) をメインのスレッドで流す。

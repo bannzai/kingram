@@ -4,7 +4,7 @@ import FirebaseCore
 import Foundation
 
 /// Firebase を使う準備をする。アプリに `GoogleService-Info.plist` が入っていない時 (CI の UI テスト、設定ファイルを生成していない手元のビルド) は何もせず false を返す。
-/// その時はサーバーの機能 (腸の公開とフォロー・お通じの知らせ) が使えないだけで、記録はこれまでどおり使える。
+/// その時はサーバーの機能 (腸の公開とフォロー・うんちの知らせ) が使えないだけで、記録はこれまでどおり使える。
 ///
 /// App Check は、実機は App Attest、simulator と DEBUG ビルドは debug provider を使う。
 /// debug provider の token は、起動時の環境変数 `FIRAAppCheckDebugToken` で渡したものか、無ければ SDK が作ってログに出したものを Firebase に登録して使う。
