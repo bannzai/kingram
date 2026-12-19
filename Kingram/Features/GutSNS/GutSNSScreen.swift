@@ -55,6 +55,8 @@ struct GutSNSScreen: View {
     @State private var followingTimeline = FollowingTimeline()
     /// 腸の公開とフォローの画面を出しているか
     @State private var isSharingSheetPresented = false
+    /// 出している腸の公開とフォローの画面で、フォローか公開の状態を変えたか
+    @State private var isSharingChangedInSheet = false
     /// 通報・ブロックを選んでいる投稿
     @State private var actionTargetPost: FollowingFeed.Post?
     /// 開かれた招待のリンクのフォローの ID。利用者がフォローすると決めるまで持つ (リンクは誰でも作れるため、確かめずにフォローしない)
@@ -136,10 +138,17 @@ struct GutSNSScreen: View {
         } message: { _ in
             Text("フォローすると その腸の菌の投稿とうんちの知らせが フォロー中に出ます")
         }
-        // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す
-        .sheet(isPresented: $isSharingSheetPresented, onDismiss: { Task { await reloadFollowing() } }) {
+        // 閉じた時に、フォローの変化とデータの削除をフォロー中に映すため読み直す。何も変えずに閉じた時は読み直さない (issue #154 の費用の歯止め)
+        .sheet(
+            isPresented: $isSharingSheetPresented,
+            onDismiss: {
+                guard isSharingChangedInSheet else { return }
+                isSharingChangedInSheet = false
+                Task { await reloadFollowing() }
+            }
+        ) {
             if let server {
-                GutSharingSheet(server: server)
+                GutSharingSheet(server: server) { isSharingChangedInSheet = true }
             }
         }
         .confirmationDialog("この投稿", isPresented: actionTargetBinding, titleVisibility: .visible, presenting: actionTargetPost) { post in
@@ -190,6 +199,7 @@ struct GutSNSScreen: View {
         guard let server else { return }
         do {
             try await server.followGut(followCode: followCode)
+            stoolNoticeCenter.invalidateNoticeFetches()
             actionResultMessage = "招待のリンクの腸をフォローしました"
         } catch KingramServerError.resourceExhausted {
             actionResultMessage = followingLimitReachedMessage
@@ -323,6 +333,7 @@ struct GutSNSScreen: View {
             .environment(InvitationInbox())
             .environment(StoolNoticeCenter(userDefaults: nil))
             .environment(AIConsentStore(userDefaults: nil))
+            .environment(GutSharingSettings(userDefaults: nil))
             .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
     }
 }

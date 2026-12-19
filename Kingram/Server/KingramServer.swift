@@ -18,8 +18,8 @@ protocol KingramServer {
     func changeFollowCode(followCode: String) async throws -> MyPublicGut
     /// 自分の腸の公開をやめる (`unpublishGut`)
     func unpublishGut() async throws
-    /// 公開中なら、うんちの知らせを足す (`noticeStool`)。送るのは旅立った菌の数だけ
-    func noticeStool(departedCount: Int) async throws
+    /// 公開中なら、うんちの知らせを足す (`noticeStool`)。送るのは旅立った菌の数 `departedCount` と、利用者が形も知らせると決めた時だけうんちの形 `form` (nil の時は送らない。issue #154)
+    func noticeStool(departedCount: Int, form: StoolForm?) async throws
     /// フォローの ID の人をフォローする (`followGut`)
     func followGut(followCode: String) async throws
     /// フォローの ID の人のフォローをやめる (`unfollowGut`)
@@ -30,6 +30,8 @@ protocol KingramServer {
     func reportGut(followCode: String, postID: String) async throws
     /// フォロー中の投稿と、期限の内側のうんちの知らせを返す (`fetchFollowingFeed`)
     func fetchFollowingFeed() async throws -> FollowingFeed
+    /// フォローしている人のフォローの ID と、期限の内側のうんちの知らせだけを返す (`fetchFollowingStoolNotices`)。投稿を読まないため、アプリが前に出た時に使う (issue #154)
+    func fetchFollowingStoolNotices() async throws -> FollowingStoolNotices
     /// 自分のデータを全部消す (`deleteMyData`)
     func deleteMyData() async throws
 }
@@ -121,10 +123,12 @@ nonisolated struct FollowingFeed: Decodable, Equatable, Sendable {
         var departedCount: Int
         /// 知らせた日時
         var noticedDateTime: Date
+        /// うんちの形。知らせた人が形も知らせると決めた時だけ持つ。決めていない時・形を送らない前の版のアプリの知らせは nil (issue #154)
+        var form: StoolForm?
 
         /// JSON のキー (Functions の FollowingStoolNotice のプロパティ名)。`init(from:)` を自分で書くため、合成されない分を書く
         nonisolated enum CodingKeys: String, CodingKey {
-            case id, departedCount, noticedDateTime
+            case id, departedCount, noticedDateTime, form
         }
     }
 
@@ -134,6 +138,14 @@ nonisolated struct FollowingFeed: Decodable, Equatable, Sendable {
     var posts: [Post]
     /// 期限の内側のうんちの知らせ (新しい順)
     var stoolNotices: [StoolNotice]
+}
+
+/// フォローしている人と、うんちの知らせだけ (`functions/src/public_gut.ts` の FollowingStoolNotices。FollowingFeed から投稿を除いた形)。
+nonisolated struct FollowingStoolNotices: Decodable, Equatable, Sendable {
+    /// フォローしている人のフォローの ID
+    var followCodes: [String]
+    /// 期限の内側のうんちの知らせ (新しい順)
+    var stoolNotices: [FollowingFeed.StoolNotice]
 }
 
 /// Functions の答えの日時の文字列 (`Date.toISOString()` の ISO 8601。ミリ秒つき) を読む。読めない時は nil
@@ -172,7 +184,9 @@ extension FollowingFeed.StoolNotice {
         self.init(
             id: try container.decode(String.self, forKey: .id),
             departedCount: try container.decode(Int.self, forKey: .departedCount),
-            noticedDateTime: try decodeKingramServerDateTime(container: container, key: .noticedDateTime))
+            noticedDateTime: try decodeKingramServerDateTime(container: container, key: .noticedDateTime),
+            // 知らない形 (このアプリより新しい版が足した形) は形の無い知らせとして読む: 知らせ自体は出すため
+            form: try container.decodeIfPresent(String.self, forKey: .form).flatMap(StoolForm.init(rawValue:)))
     }
 }
 

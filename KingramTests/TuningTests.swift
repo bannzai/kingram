@@ -29,6 +29,8 @@ struct TuningTests {
         #expect(tuning.widgetDrawnBacteriaLimit == 60)
         #expect(tuning.widgetBacteriumScale == 2.0)
         #expect(tuning.connectionDimmedNodeOpacity == 0.35)
+        #expect(tuning.stoolRainEmojiCount == 100)
+        #expect(tuning.stoolRainSeconds == 3.0)
     }
 
     /// 端末の設定に置いた上書きは、上書きしたプロパティだけを既定値に重ねる (テストは開発者メニューのある DEBUG ビルドで動く)。

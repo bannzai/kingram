@@ -24,7 +24,9 @@ struct BacteriaScreenCountsTests {
         gutPostsPerOpen: 12,
         widgetDrawnBacteriaLimit: 60,
         widgetBacteriumScale: 2,
-        connectionDimmedNodeOpacity: 0.35
+        connectionDimmedNodeOpacity: 0.35,
+        stoolRainEmojiCount: 100,
+        stoolRainSeconds: 3.0
     )
     /// 日の区切りを UTC にした暦 (テストを動かす端末の時間帯によらないため)
     let calendar: Calendar = {

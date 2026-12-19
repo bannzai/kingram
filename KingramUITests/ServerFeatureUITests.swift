@@ -158,6 +158,9 @@ final class ServerFeatureUITests: XCTestCase {
         // 旅立った菌の個数は数字で出さない (issue #121)
         XCTAssertTrue(notice.label.contains("菌たちが旅立った"), "うんちの知らせの文が違う: \(notice.label)")
         XCTAssertNil(notice.label.firstMatch(of: /[0-9０-９]/), "うんちの知らせに数字が出ている: \(notice.label)")
+        // フォローした人が形も知らせている (差し替えのサーバーの知らせはバナナ) ため、💩 とバナナの雨が降る (issue #154)
+        let lastRain = element(app: app, identifier: "stool_rain_last")
+        XCTAssertTrue(waitForValue(element: lastRain, value: "1 💩🍌"), "フォローした人の知らせで降る雨の絵文字が違う: \(lastRain.value as? String ?? "")")
         attachScreenshot(app: app, name: "stool-notice")
         notice.tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: timeout), "押しても知らせが消えない")
@@ -174,6 +177,45 @@ final class ServerFeatureUITests: XCTestCase {
         openTab(app: app, title: "腸内SNS")
         XCTAssertTrue(friendPost.waitForExistence(timeout: timeout), "開き直した後にフォロー中の投稿が出ない")
         XCTAssertFalse(notice.waitForExistence(timeout: 5), "開き直した後に同じ知らせがもう一度出た")
+    }
+
+    /// 公開すると、フォローした人へのうんちの知らせの 2 つの設定が出て、どちらも切で始まる。形も知らせる設定は、うんちを知らせる設定を入れるまで押せない。
+    /// うんちを知らせる設定を切にすると、形も知らせる設定も切に戻る (issue #154)。設定の画面を添付する。
+    @MainActor
+    func testStoolNoticeSettingsStartOffAndFormNeedsNotice() {
+        let app = launch(launchArgument: "-uiTestServer")
+        openTab(app: app, title: "腸内SNS")
+        let sharingButton = element(app: app, identifier: "gut_sns_sharing")
+        XCTAssertTrue(sharingButton.waitForExistence(timeout: timeout), "腸の公開とフォローの入口が無い")
+        sharingButton.tap()
+        let publishButton = app.buttons.matching(identifier: "gut_sharing_publish").firstMatch
+        XCTAssertTrue(publishButton.waitForExistence(timeout: timeout), "公開のボタンが無い")
+        let noticeToggle = app.switches["gut_sharing_stool_notice_toggle"]
+        let formToggle = app.switches["gut_sharing_stool_form_notice_toggle"]
+        XCTAssertFalse(noticeToggle.exists, "公開する前にうんちの知らせの設定が出ている")
+        publishButton.tap()
+        XCTAssertTrue(noticeToggle.waitForExistence(timeout: timeout), "公開した後にうんちを知らせる設定が出ない")
+        XCTAssertEqual(noticeToggle.value as? String, "0", "うんちを知らせる設定が切で始まらない")
+        XCTAssertEqual(formToggle.value as? String, "0", "形も知らせる設定が切で始まらない")
+        XCTAssertFalse(formToggle.isEnabled, "うんちを知らせる前に形も知らせる設定が押せる")
+
+        // 切り替えの部品は右端にあり、要素の中央 (名前の文字) を押しても切り替わらないため、右端を押す
+        noticeToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(waitForValue(element: noticeToggle, value: "1"), "うんちを知らせる設定が入らない")
+        XCTAssertTrue(formToggle.isEnabled, "うんちを知らせる設定を入れても形も知らせる設定が押せない")
+        formToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(waitForValue(element: formToggle, value: "1"), "形も知らせる設定が入らない")
+        attachScreenshot(app: app, name: "gut-sharing-stool-notice-settings")
+
+        noticeToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(waitForValue(element: noticeToggle, value: "0"), "うんちを知らせる設定が切にならない")
+        XCTAssertTrue(waitForValue(element: formToggle, value: "0"), "うんちを知らせる設定を切にしても形も知らせる設定が切に戻らない")
+    }
+
+    /// `element` の値が `value` になるまで待ち、なったかを返す
+    @MainActor
+    private func waitForValue(element: XCUIElement, value: String) -> Bool {
+        XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)], timeout: timeout) == .completed
     }
 
     /// 公開の状態を読めなかった時は、読めなかったことと読み直すボタンが出て、公開のボタンは出ない。読み直して読めると公開のボタンが出る。

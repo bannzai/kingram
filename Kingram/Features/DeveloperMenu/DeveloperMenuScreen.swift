@@ -91,6 +91,10 @@
         @Environment(\.modelContext) private var modelContext
         /// 開発者メニューを閉じる
         @Environment(\.dismiss) private var dismiss
+        /// うんちの絵文字の雨を降らせるもの
+        @Environment(StoolRainCenter.self) private var stoolRainCenter
+        /// フォローした人のうんちの知らせを出すもの
+        @Environment(StoolNoticeCenter.self) private var stoolNoticeCenter
         /// 全ての食べたもの
         @Query private var meals: [MealRecord]
         /// 全ての歩いた記録
@@ -152,6 +156,30 @@
                         .accessibilityIdentifier("developer_menu_reset_tuning")
                         ForEach(tuningFields) { field in
                             tuningRow(field: field)
+                        }
+                    }
+                    // 押すと開発者メニューを閉じて降らせる (雨はタブの画面の上に降り、開発者メニューの下に隠れるため)
+                    Section("うんちの絵文字の雨") {
+                        ForEach(StoolForm.allCases, id: \.self) { form in
+                            Button("記録した時の雨 (\(form.title))") {
+                                dismiss()
+                                stoolRainCenter.start(form: form)
+                            }
+                            .accessibilityIdentifier("developer_menu_stool_rain_\(form.rawValue)")
+                        }
+                        ForEach([StoolForm?.none] + StoolForm.allCases.map(Optional.some), id: \.self) { form in
+                            // "形なし": 形を知らせない人 (設定が切か前の版のアプリ) の知らせを試す選択肢の名前
+                            Button("フォローした人の知らせ (\(form?.title ?? "形なし"))") {
+                                dismiss()
+                                // 押すたびに別の ID にする: 同じ知らせは 1 回しか出さないため。5 匹: 旅立った菌がいる時の札の文を出すため
+                                stoolNoticeCenter.present(
+                                    notices: [
+                                        FollowingFeed.StoolNotice(
+                                            id: "developer-menu-\(UUID().uuidString)", departedCount: 5, noticedDateTime: .now, form: form)
+                                    ],
+                                    fetchNumber: stoolNoticeCenter.noticeFetchNumber, now: .now)
+                            }
+                            .accessibilityIdentifier("developer_menu_friend_stool_notice_\(form?.rawValue ?? "none")")
                         }
                     }
                     Section("日付の変化") {

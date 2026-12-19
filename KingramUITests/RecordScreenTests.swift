@@ -775,6 +775,38 @@ final class RecordScreenTests: XCTestCase {
         add(attachment)
     }
 
+    /// うんちの形を選んで記録すると、💩 と形ごとの絵文字 (コロコロ 🪨・かたい 💎・バナナ 🍌・やわらかい 🫧・水っぽい 💦) の雨が降る (issue #154)。
+    /// 雨は数秒で降り終わるため、降らせ始めた回数と絵文字の種類を DEBUG ビルドの印 (`stool_rain_last`) で確かめ、1 回目の雨の画面を添付する。
+    @MainActor
+    func testRecordingStoolRainsFormEmojis() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(navigationBar(app: app, title: "記録").waitForExistence(timeout: timeout), "記録の画面が出ない")
+        // 降らせる数の上書きを持ち越さない (0 にした上書きが残ると雨が降らない)
+        resetTuning(app: app)
+        closeDeveloperMenu(app: app)
+        let lastRain = element(app: app, identifier: "stool_rain_last")
+        for (index, form) in [("pellets", "🪨"), ("hard", "💎"), ("banana", "🍌"), ("soft", "🫧"), ("watery", "💦")].enumerated() {
+            let formButton = element(app: app, identifier: "record_stool_form_\(form.0)")
+            XCTAssertTrue(swipeUpUntilExists(app: app, target: formButton), "うんちの形のボタン \(form.0) が無い")
+            formButton.tap()
+            if index == 0 {
+                XCTAssertTrue(element(app: app, identifier: "stool_rain").waitForExistence(timeout: timeout), "うんちを記録しても雨が降らない")
+                attachScreenshot(app: app, name: "stool-rain-\(form.0)")
+            }
+            XCTAssertTrue(
+                waitForValue(element: lastRain, value: "\(index + 1) 💩\(form.1)"),
+                "\(form.0) を記録した雨の絵文字が違う: \(lastRain.value as? String ?? "")")
+        }
+    }
+
+    /// `element` の値が `value` になるまで待ち、なったかを返す
+    @MainActor
+    private func waitForValue(element: XCUIElement, value: String) -> Bool {
+        XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)], timeout: timeout) == .completed
+    }
+
     /// 実感を選んで保存した後に、開発者メニューで記録を全部消すと、実感の丸の選択も消える (保存データと画面の選択がずれない)。
     @MainActor
     func testFeelingFormFollowsDeletedRecords() {

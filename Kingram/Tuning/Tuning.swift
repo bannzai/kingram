@@ -27,4 +27,8 @@ struct Tuning: Codable, Equatable {
     var widgetBacteriumScale: Double
     /// つながりの画面で、光っていない段の要素を出す不透明度 (0〜1。光っている要素は 1)
     var connectionDimmedNodeOpacity: Double
+    /// うんちを記録した時と、フォローした人のうんちの知らせが届いた時に、画面の上から降らせる絵文字の数 (issue #154)
+    var stoolRainEmojiCount: Int
+    /// 絵文字の雨が降り始めてから降り終わるまでの秒数
+    var stoolRainSeconds: Double
 }

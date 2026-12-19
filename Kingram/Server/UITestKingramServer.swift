@@ -114,7 +114,7 @@
         }
 
         /// 何もしない (知らせはほかの人の端末に出るため、この端末の画面には関わらない)
-        func noticeStool(departedCount: Int) async throws {}
+        func noticeStool(departedCount: Int, form: StoolForm?) async throws {}
 
         /// フォローできる人の ID ならフォローし、`followingLimitFollowCode` はフォローできる人の数の上限として断り、ほかの ID は見つからないとして断る
         func followGut(followCode: String) async throws {
@@ -162,7 +162,18 @@
                             // 7 分おき: 並んだ投稿の時刻の表示を 1 件ずつ変えて、タイムラインらしく見せるため
                             postedDateTime: Date().addingTimeInterval(-Double(offset) * 7 * 60))
                     },
-                stoolNotices: [FollowingFeed.StoolNotice(id: friendStoolNoticeID, departedCount: 5, noticedDateTime: Date())])
+                stoolNotices: [friendStoolNotice])
+        }
+
+        /// フォロー中の受け取りから投稿を除いた、フォローの ID と知らせを返す (受け取りの失敗も同じにする)
+        func fetchFollowingStoolNotices() async throws -> FollowingStoolNotices {
+            let feed = try await fetchFollowingFeed()
+            return FollowingStoolNotices(followCodes: feed.followCodes, stoolNotices: feed.stoolNotices)
+        }
+
+        /// フォローできる人のうんちの知らせ。その人が形も知らせる設定にしているとして、バナナの形を持たせる (フォローした側の絵文字の雨を UI テストで確かめるため。issue #154)
+        private var friendStoolNotice: FollowingFeed.StoolNotice {
+            FollowingFeed.StoolNotice(id: friendStoolNoticeID, departedCount: 5, noticedDateTime: Date(), form: .banana)
         }
 
         /// 全部の状態を初めに戻す

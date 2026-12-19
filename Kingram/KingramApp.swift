@@ -30,6 +30,10 @@ struct KingramApp: App {
     @State private var stoolNoticeCenter: StoolNoticeCenter
     /// 外部の AI に送ることへの利用者の答え
     @State private var aiConsentStore = makeAIConsentStore()
+    /// 腸を公開している人が決める、フォローした人へのうんちの知らせの設定と、端末が確かめた公開の状態
+    @State private var gutSharingSettings: GutSharingSettings
+    /// うんちの絵文字の雨を降らせるもの
+    @State private var stoolRainCenter = StoolRainCenter()
     /// 開発者メニューで選んだ、自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil。App Store で配るビルドでは読んでも使わない (`selectedGutPostModel(savedRawValue:hasDeveloperMenu:)`)
     @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
 
@@ -54,6 +58,8 @@ struct KingramApp: App {
                 ? URL.temporaryDirectory.appending(path: "ReceivedGutPosts-\(UUID().uuidString).json") : defaultGutPostCacheURL())
         // UI テストは出した知らせを覚えず、前の起動で出した知らせを持ち越さない
         _stoolNoticeCenter = State(initialValue: StoolNoticeCenter(userDefaults: isStoredInMemoryOnlyRequested() ? nil : .standard))
+        // UI テストは知らせの設定と公開の状態を覚えず、前の起動の設定を持ち越さない
+        _gutSharingSettings = State(initialValue: GutSharingSettings(userDefaults: isStoredInMemoryOnlyRequested() ? nil : .standard))
         do {
             modelContainer = try makeModelContainer(isStoredInMemoryOnly: isStoredInMemoryOnlyRequested())
             tuningStore = try makeTuningStoreAtLaunch()
@@ -84,6 +90,8 @@ struct KingramApp: App {
                     .environment(invitationInbox)
                     .environment(stoolNoticeCenter)
                     .environment(aiConsentStore)
+                    .environment(gutSharingSettings)
+                    .environment(stoolRainCenter)
                     // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため
                     .environment(
                         \.gutPostSource,
@@ -120,7 +128,8 @@ struct KingramApp: App {
             server: server,
             sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
             cache: gutPostCache,
-            isSendingAllowed: { [aiConsentStore] feature in aiConsentStore.isAllowed(feature: feature) })
+            isSendingAllowed: { [aiConsentStore] feature in aiConsentStore.isAllowed(feature: feature) },
+            sharingSettings: gutSharingSettings)
     }
 }
 

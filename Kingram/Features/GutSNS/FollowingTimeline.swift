@@ -17,8 +17,8 @@ import Observation
     /// 最後に始めた `load(server:noticeCenter:)` の番号。後から始めた受け取り (ブロック・フォローの後の読み直し) の結果を、先に始めた受け取りの結果で上書きしないために使う
     private var latestLoadNumber = 0
 
-    /// `server` からフォロー中の投稿と知らせを受け取り直す。受け取った知らせのうちまだ出していないものを `noticeCenter` に出させる
-    /// (受け取りの途中でブロックした時は出させない。`StoolNoticeCenter.invalidateNoticeFetches()`)。
+    /// `server` からフォロー中の投稿と知らせを受け取り直す。受け取った知らせのうちまだ出していないものを `noticeCenter` に出させ、フォローしている人の数を覚えさせる
+    /// (受け取りの途中でフォローの状態を変えた時は出させず覚えさせない。`StoolNoticeCenter.invalidateNoticeFetches()`)。
     /// 受け取り直す間は前に受け取ったものを出したままにし、失敗した時も前に受け取ったものがあればそれを出したままにする。
     /// 受け取りの途中で次の `load(server:noticeCenter:)` が始まった時は、この呼び出しの結果を捨てる
     func load(server: any KingramServer, noticeCenter: StoolNoticeCenter) async {
@@ -33,6 +33,7 @@ import Observation
             return
         }
         phase = .loaded(feed)
+        noticeCenter.recordFollowingCount(followingCount: feed.followCodes.count, fetchNumber: noticeFetchNumber)
         noticeCenter.present(notices: feed.stoolNotices, fetchNumber: noticeFetchNumber, now: .now)
     }
 

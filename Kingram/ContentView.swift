@@ -9,6 +9,14 @@ struct ContentView: View {
     @Environment(InvitationInbox.self) private var invitationInbox
     /// フォローしている人のうんちの知らせを出すもの
     @Environment(StoolNoticeCenter.self) private var stoolNoticeCenter
+    /// うんちの絵文字の雨を降らせるもの
+    @Environment(StoolRainCenter.self) private var stoolRainCenter
+    /// 絵文字の雨の数と秒数を読む調整値
+    @Environment(TuningStore.self) private var tuningStore
+    #if DEBUG
+        /// 視差効果を減らす設定。UI テスト用の雨の印が、雨と同じく降らせる絵文字を求めるため
+        @Environment(\.accessibilityReduceMotion) private var isReduceMotionEnabled
+    #endif
     /// フォロー中の知らせを受け取るサーバー。Firebase の設定の無いビルドでは nil
     @Environment(\.kingramServer) private var server
     /// アプリが前に出ているか。前に出るたびに、フォローしている人のうんちの知らせを確かめる
@@ -55,6 +63,38 @@ struct ContentView: View {
             }
         }
         .animation(.spring, value: stoolNoticeCenter.presentedNotice)
+        // 絵文字の雨は知らせの札の上に重ね、どのタブを開いていても降らせる (issue #154 の agent の決定。`documents/DIRECTION.md`「決めたこと」)
+        .overlay {
+            if let rain = stoolRainCenter.rain {
+                StoolRainOverlay(
+                    rain: rain, emojiCount: tuningStore.tuning.stoolRainEmojiCount, seconds: tuningStore.tuning.stoolRainSeconds
+                ) {
+                    stoolRainCenter.finish(rainID: rain.id)
+                }
+            }
+        }
+        #if DEBUG
+            // UI テストが、降らせ始めた雨の回数と絵文字の種類を、雨が降り終わった後も読めるようにする (雨は数秒で消え、CI の runner では要素を探すだけで十数秒止まる回があるため)
+            .overlay(alignment: .topLeading) {
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityLabel("最後に降らせた絵文字の雨")
+                    .accessibilityValue(
+                        "\(stoolRainCenter.startedRainCount) "
+                            + stoolRainEmojiKinds(
+                                emojis: stoolRainEmojis(
+                                    form: stoolRainCenter.lastStartedRain?.form, count: tuningStore.tuning.stoolRainEmojiCount,
+                                    isReduceMotionEnabled: isReduceMotionEnabled)))
+                    .accessibilityIdentifier("stool_rain_last")
+            }
+        #endif
+        // フォローした人のうんちの知らせを出した時に、知らせの形 (形を知らせていない人は 💩 だけ) の雨を降らせる
+        .onChange(of: stoolNoticeCenter.presentedNotice?.id) {
+            if let notice = stoolNoticeCenter.presentedNotice {
+                stoolRainCenter.start(form: notice.form)
+            }
+        }
         // アプリを開いた時 (前に出た時) に、フォローしている人の期限の内側の知らせを確かめる (issue #30)
         .task(id: scenePhase) {
             guard scenePhase == .active, let server else { return }
@@ -79,6 +119,8 @@ struct ContentView: View {
     ContentView()
         .environment(InvitationInbox())
         .environment(StoolNoticeCenter(userDefaults: nil))
+        .environment(StoolRainCenter())
+        .environment(GutSharingSettings(userDefaults: nil))
         .environment(AIConsentStore(userDefaults: nil))
         .environment(try! TuningStore())
         .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))

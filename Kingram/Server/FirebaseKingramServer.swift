@@ -116,9 +116,9 @@ struct FirebaseKingramServer: KingramServer {
         try await callWithoutAnswer(name: "unpublishGut", request: EmptyMessage())
     }
 
-    /// 旅立った菌の数だけを送り、公開中ならうんちの知らせを足してもらう
-    func noticeStool(departedCount: Int) async throws {
-        try await callWithoutAnswer(name: "noticeStool", request: GutPostRequest.Stool(departedCount: departedCount))
+    /// 旅立った菌の数と、渡された時だけうんちの形を送り、公開中ならうんちの知らせを足してもらう
+    func noticeStool(departedCount: Int, form: StoolForm?) async throws {
+        try await callWithoutAnswer(name: "noticeStool", request: StoolNoticeRequest(departedCount: departedCount, form: form))
     }
 
     /// フォローの ID の人をフォローする
@@ -146,6 +146,11 @@ struct FirebaseKingramServer: KingramServer {
         try await call(name: "fetchFollowingFeed", request: EmptyMessage())
     }
 
+    /// フォローしている人とうんちの知らせだけを受け取る
+    func fetchFollowingStoolNotices() async throws -> FollowingStoolNotices {
+        try await call(name: "fetchFollowingStoolNotices", request: EmptyMessage())
+    }
+
     /// 自分のデータを全部消す
     func deleteMyData() async throws {
         try await callWithoutAnswer(name: "deleteMyData", request: EmptyMessage())
@@ -170,6 +175,14 @@ struct FirebaseKingramServer: KingramServer {
 
 /// 中身の無い依頼と答え (`{}`)。
 nonisolated struct EmptyMessage: Codable, Sendable {}
+
+/// うんちの知らせの依頼 (`functions/src/public_gut.ts` の noticeStool が読む data)。
+nonisolated struct StoolNoticeRequest: Encodable, Sendable {
+    /// 旅立った菌の数
+    var departedCount: Int
+    /// うんちの形。nil の時はキーごと送らない (合成した Encodable は nil を書かない。サーバーは無いキーを形の無い知らせとして保存する)
+    var form: StoolForm?
+}
 
 /// フォローの ID だけの依頼。
 nonisolated struct FollowCodeRequest: Codable, Sendable {

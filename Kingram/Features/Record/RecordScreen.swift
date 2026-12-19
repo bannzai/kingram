@@ -132,6 +132,8 @@ func recordDateText(date: Date) -> String {
         RecordScreen()
             .environment(try! TuningStore())
             .environment(AIConsentStore(userDefaults: nil))
+            .environment(GutSharingSettings(userDefaults: nil))
+            .environment(StoolRainCenter())
             .modelContainer(try! makeModelContainer(isStoredInMemoryOnly: true))
     }
 }

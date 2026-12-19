@@ -15,21 +15,30 @@ func rememberedStoolNoticeShownDateTimes(shownDateTimes: [String: Date], newNoti
     shownDateTimes.merging([newNoticeID: now]) { _, new in new }.filter { now.timeIntervalSince($0.value) <= shownStoolNoticeRetention }
 }
 
-/// `server` からフォロー中の知らせを受け取り、まだ出していないものを `noticeCenter` に出させる。アプリが前に出た時に呼ぶ。
-/// 受け取りの途中でブロックした時は出させない (受け取りを始める前の番号を渡す。`StoolNoticeCenter.invalidateNoticeFetches()`)。受け取れない時は何もしない
+/// フォローしている人の数を書く UserDefaults のキー。まだ確かめていない時はキーが無い
+private let followingCountKey = "followingCount"
+
+/// `server` からフォロー中の知らせだけを受け取り (投稿は読まない)、まだ出していないものを `noticeCenter` に出させる。アプリが前に出た時に呼ぶ。
+/// フォローしている人が 0 人と確かめてある時は `server` を呼ばない (issue #154 の費用の歯止め)。受け取ったフォローしている人の数は `noticeCenter` に覚えさせる。
+/// 受け取りの途中でフォローの状態を変えた時は出させない (受け取りを始める前の番号を渡す。`StoolNoticeCenter.invalidateNoticeFetches()`)。受け取れない時は何もしない
 func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: StoolNoticeCenter) async {
+    guard noticeCenter.followingCount != 0 else { return }
     let noticeFetchNumber = noticeCenter.noticeFetchNumber
-    guard let feed = try? await server.fetchFollowingFeed() else { return }
-    noticeCenter.present(notices: feed.stoolNotices, fetchNumber: noticeFetchNumber, now: .now)
+    guard let notices = try? await server.fetchFollowingStoolNotices() else { return }
+    noticeCenter.recordFollowingCount(followingCount: notices.followCodes.count, fetchNumber: noticeFetchNumber)
+    noticeCenter.present(notices: notices.stoolNotices, fetchNumber: noticeFetchNumber, now: .now)
 }
 
-/// フォローしている人のうんちの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID を覚える。
+/// フォローしている人のうんちの知らせを、1 つずつ 1 回だけ出すもの。出した知らせの ID と、フォローしている人の数を覚える。
 @Observable final class StoolNoticeCenter {
     /// 今出している知らせ。出していない時は nil
     private(set) var presentedNotice: FollowingFeed.StoolNotice?
-    /// 知らせの受け取りの番号。ブロックしたたびに進める。受け取りを始めた時の番号を `present(notices:fetchNumber:now:)` に渡し、違う時は出さない
-    /// (ブロックする前に始めた受け取りが、ブロックした人の知らせを後から出さないため)
+    /// 知らせの受け取りの番号。フォロー・フォローをやめる・ブロック・データの削除のたびに進める。受け取りを始めた時の番号を
+    /// `present(notices:fetchNumber:now:)`・`recordFollowingCount(followingCount:fetchNumber:)` に渡し、違う時は出さず覚えない
+    /// (ブロックする前に始めた受け取りが、ブロックした人の知らせを後から出さないため。フォローする前に始めた受け取りの 0 人で、フォローした後の数を上書きしないため)
     @ObservationIgnored private(set) var noticeFetchNumber = 0
+    /// フォローしている人の数。この端末でまだ確かめていない時は nil (0 人と決めつけず、サーバーで確かめるため)
+    @ObservationIgnored private(set) var followingCount: Int?
     /// 出した知らせの ID と出した日時
     private var shownDateTimes: [String: Date]
     /// 出した知らせの ID を書く UserDefaults。nil の時はメモリにだけ持つ (UI テストで前の起動の記憶を持ち越さないため)
@@ -39,11 +48,19 @@ func presentFollowingStoolNotices(server: any KingramServer, noticeCenter: Stool
     init(userDefaults: UserDefaults?) {
         self.userDefaults = userDefaults
         shownDateTimes = (userDefaults?.dictionary(forKey: shownStoolNoticeDateTimesKey) as? [String: Date]) ?? [:]
+        followingCount = userDefaults?.object(forKey: followingCountKey) as? Int
     }
 
-    /// 知らせの受け取りの番号を進める。ブロックした後に呼び、それより前に始めた受け取りの知らせを出さないようにする
+    /// 知らせの受け取りの番号を進める。フォローの状態を変えた後に呼び、それより前に始めた受け取りの知らせを出さず、フォローしている人の数を覚えないようにする
     func invalidateNoticeFetches() {
         noticeFetchNumber += 1
+    }
+
+    /// フォローしている人の数 `followingCount` を覚える。`fetchNumber` (受け取りを始めた時の `noticeFetchNumber`) が今の番号と違う時は覚えない
+    func recordFollowingCount(followingCount: Int, fetchNumber: Int) {
+        guard fetchNumber == noticeFetchNumber else { return }
+        self.followingCount = followingCount
+        userDefaults?.set(followingCount, forKey: followingCountKey)
     }
 
     /// `notices` のうち、まだ出していない一番新しい知らせを出し、`now` に出したと覚える。出している途中は何もしない。

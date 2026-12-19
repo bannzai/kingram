@@ -35,6 +35,10 @@ struct RecordDayList: View {
     @Environment(TuningStore.self) private var tuningStore
     /// うんちの知らせを送るサーバー。Firebase の設定の無いビルドでは nil で、知らせを送らない
     @Environment(\.kingramServer) private var server
+    /// フォローした人にうんちを知らせるかの設定と、端末が確かめた公開の状態
+    @Environment(GutSharingSettings.self) private var gutSharingSettings
+    /// うんちを記録した時に絵文字の雨を降らせるもの
+    @Environment(StoolRainCenter.self) private var stoolRainCenter
     /// アプリが前面に戻った時に、ヘルスケアの歩数と許可の状態を読み直すために見る
     @Environment(\.scenePhase) private var scenePhase
 
@@ -148,6 +152,8 @@ struct RecordDayList: View {
                 StoolFormPicker { form in
                     let stool = StoolRecord(passedDateTime: recordDateTime(selectedDay: selectedDay, now: .now, calendar: .current), form: form)
                     insertAndSave(record: stool)
+                    // 前の日に足したうんちでも降らせる: 記録した手応えを返すためで、知らせとは違い今のうんちかを問わない (issue #154 の agent の決定)
+                    stoolRainCenter.start(form: form)
                     noticeStoolIfToday(newStool: stool)
                 }
                 ForEach(stools) { stool in
@@ -303,9 +309,9 @@ struct RecordDayList: View {
         }
     }
 
-    /// 今日のうんちを記録した時、腸を公開していればフォローしている人に知らせてもらう (issue #30)。送るのは今日旅立った菌の数だけで、うんちの形は送らない。
-    /// 前の日に足したうんちは知らせない (今のうんちではないため)。失敗しても記録には関わらないため何もしない
-    /// `newStool` は足したばかりのうんち (@Query の並びにまだ入っていないことがあるため渡す)
+    /// 今日のうんちを記録した時、腸を公開していて、うんちを知らせる設定にしていれば、フォローしている人に知らせてもらう (issue #30・#154)。
+    /// 送るのは今日旅立った菌の数と、形も知らせる設定の時だけうんちの形 (`noticeStoolIfAllowed`)。
+    /// 前の日に足したうんちは知らせない (今のうんちではないため)。`newStool` は足したばかりのうんち (@Query の並びにまだ入っていないことがあるため渡す)
     private func noticeStoolIfToday(newStool: StoolRecord) {
         guard let server,
             let departedCount = stoolNoticeDepartedCount(
@@ -313,7 +319,7 @@ struct RecordDayList: View {
                 tuning: tuningStore.tuning)
         else { return }
         Task {
-            try? await server.noticeStool(departedCount: departedCount)
+            await noticeStoolIfAllowed(server: server, settings: gutSharingSettings, departedCount: departedCount, form: newStool.form)
         }
     }
 }
