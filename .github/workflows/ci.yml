@@ -38,6 +38,7 @@ jobs:
       - run: bash scripts/test/test-mask-signing-identity.sh
       - run: bash scripts/test/test-check-developer-menu-in-app.sh
       - run: bash scripts/test/test-ci-python-isolated.sh
+      - run: bash scripts/test/test-classify-ui-test-failure.sh
       # 同梱の食材が成分表から作った結果と同じかと、作り方の決まりのテスト (tools/mext-foods/README.md)
       # -I: PR の作業ツリーに置いた標準ライブラリと同名のモジュールを読まないよう、作業ディレクトリとスクリプトのディレクトリを読み込み先から外す
       - run: python3 -I -m unittest discover -s tools/mext-foods/test -v
@@ -82,7 +83,8 @@ jobs:
     # 配る構成 (Release) のビルドを 2 回 (Simulator 向けと実機向け) 足したため、30 分を足した。
     # 120 分: run 50217882614 は Build 4 分・Test 61 分・TestFlight の内部テスト用の構成 7 分半・App Store で配る構成 3 分で計 75 分。
     # App Store のスクリーンショットの step を足した run 50242216205 は Build 5 分・Test 65 分・スクリーンショット 11 分で、
-    # TestFlight の内部テスト用の構成の途中の 90 分で打ち切られた。2 つの run の遅い方を足すと約 92 分になり、それに 2 割強の余裕を足した
+    # TestFlight の内部テスト用の構成の途中の 90 分で打ち切られた。2 つの run の遅い方を足すと約 92 分になり、それに 2 割強の余裕を足した。
+    # スクリーンショットを runner の側の失敗で撮り直す時は、1 回目の失敗 (run 50408514175 で 8〜12 分) の分が足されるが、120 分に収まる
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,14 +109,59 @@ jobs:
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
       # App Store に載せるスクリーンショットを撮る (documents/app-store-submission.md)。App Store Connect が iPhone に求める 6.9 インチ (1320×2868) の画像にするため、
       # 6.9 インチの iPhone 18 Pro Max で動かす。runner (xcode-27) の Simulator に iPhone 17 Pro Max が無いため (run 50203813262 の失敗のログ)。画像が 1320x2868 であることを取り出した画像で確かめる (https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications )
+      # 起動したばかりの Simulator では、XCTest の決まった待ち (Accessibility の読み込み 70 秒・アプリの起動 60 秒) が切れて、
+      # アプリを変えていなくても落ちることがある (issue #155。run 50408514175 の 2 回は、起動から 3〜4 分後に始まった Accessibility の読み込みが 63 秒・70 秒超かかった。
+      # 成功した run 50402022076 は起動から約 6 分後で 15 秒)。起動をテストと別の step にし、起動にかかった時間をログに残す
+      - name: App Store のスクリーンショットに使う Simulator を起動する
+        run: |
+          set -euo pipefail
+          # 最も新しい iOS の runtime の iPhone 18 Pro Max (xcodebuild の OS=latest と同じ選び方)
+          udid=$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[]
+              | select(.key | test("SimRuntime\\.iOS-"))
+              | (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $version
+              | .value[] | select(.name == "iPhone 18 Pro Max") | {version: $version, udid}]
+            | sort_by(.version) | last | .udid // empty')
+          if [ -z "$udid" ]; then
+            echo "::error::iPhone 18 Pro Max の Simulator がありません"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "APP_STORE_SCREENSHOT_SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
+          started=$(date +%s)
+          xcrun simctl bootstatus "$udid" -b
+          echo "Simulator ($udid) の起動を待った秒数: $(( $(date +%s) - started ))"
+      # 落ちた時は scripts/classify-ui-test-failure.sh で原因を見分ける。runner の側 (テストの中身に入る前の XCTest の待ちの切れ) だけなら、
+      # Simulator の起動から時間が経った状態で 1 回だけ撮り直す (run 50408514175 の 1 回目は、起動から 10 分経った時点のアプリの起動は 2 秒で済んでいた)。
+      # テストの側の失敗は撮り直さずに落とす
       - name: App Store のスクリーンショットを撮る
         run: |
           set -o pipefail
-          xcodebuild -project Kingram.xcodeproj -scheme Kingram \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max,OS=latest' \
-            -resultBundlePath tmp/AppStoreScreenshotResults.xcresult \
-            -only-testing:KingramUITests/AppStoreScreenshotTests \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
+          # 結果の置き場 (第 1 引数) に撮った結果を置き、xcodebuild の出力を tmp/app-store-screenshot-xcodebuild.log にも残す。
+          capture() {
+            xcodebuild -project Kingram.xcodeproj -scheme Kingram \
+              -destination "platform=iOS Simulator,id=${APP_STORE_SCREENSHOT_SIMULATOR_ID}" \
+              -resultBundlePath "$1" \
+              -only-testing:KingramUITests/AppStoreScreenshotTests \
+              CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test 2>&1 | tee tmp/app-store-screenshot-xcodebuild.log
+          }
+          # 落ちた原因を runner の側・テストの側・どちらでもない に分けてログに出し、runner の側の時だけ exit 0 を返す。
+          report_failure() {
+            case "$(bash scripts/classify-ui-test-failure.sh tmp/app-store-screenshot-xcodebuild.log)" in
+              runner) echo "::warning::CI の実行マシンの側で落ちた: テストの中身に入る前に XCTest の待ち (アプリの起動・テストランナーの準備) が切れた"; return 0 ;;
+              test) echo "::error::テストの側で落ちた: 上の「error:」の行の確かめが通らなかった"; return 1 ;;
+              *) echo "::error::落ちた原因を見分けられない (テストの失敗も XCTest の待ちの切れも出力に無い)"; return 1 ;;
+            esac
+          }
+          mkdir -p tmp
+          capture tmp/AppStoreScreenshotResults.xcresult && exit 0
+          report_failure || exit 1
+          mv tmp/AppStoreScreenshotResults.xcresult tmp/AppStoreScreenshotResults-first.xcresult
+          echo "Simulator の起動から時間が経った状態で 1 回だけ撮り直す"
+          capture tmp/AppStoreScreenshotResults.xcresult && exit 0
+          report_failure
+          echo "::error::撮り直しても落ちた"
+          exit 1
       # TestFlight の内部テスト用のビルド (ios-deploy.yml の distribution が testflight-internal) と同じ構成 (Release にコンパイル条件 DEVELOPER_MENU を足す) で、
       # 開発者メニューが開けることを UI テストで確かめ、実行ファイルに開発者メニューが入っていることも配布の前と同じ検査で確かめる。
       # ENABLE_TESTABILITY=YES は配るビルドとの違いで、-only-testing を付けても scheme の単体テスト (KingramTests) もビルドされ、
@@ -173,4 +220,5 @@ jobs:
             tmp/TestResults.xcresult
             tmp/DistributedBuildTestResults.xcresult
             tmp/AppStoreScreenshotResults.xcresult
+            tmp/AppStoreScreenshotResults-first.xcresult
           if-no-files-found: ignore
