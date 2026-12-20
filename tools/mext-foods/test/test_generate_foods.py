@@ -449,7 +449,7 @@ class HandLinksByFoodTests(unittest.TestCase):
 
     def test_increase_line_to_non_nutrient_is_error(self):
         """食材から栄養素でないもの (菌) への菌が増える方向の線があると失敗する"""
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "栄養素でないもの"):
             generate_foods.hand_links_by_food({"links": [{"from": "food:mext-8-2023:06084", "to": "bacterium:kingram:bifidobacterium"}]})
 
     def test_empty_links(self):
