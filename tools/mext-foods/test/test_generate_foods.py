@@ -177,16 +177,16 @@ class RenderMasterTests(unittest.TestCase):
     def test_food_without_boolean_is_common_stops_before_writing(self):
         master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": []}]}
         with self.assertRaisesRegex(ValueError, "food:kingram:egg"):
-            generate_foods.render_master(master, [], [], [])
+            generate_foods.render_master(master, [], [], [], {"links": []}, {})
 
     def test_string_is_common_stops_before_writing(self):
         master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": [], "isCommon": "true"}]}
         with self.assertRaisesRegex(ValueError, "food:kingram:egg"):
-            generate_foods.render_master(master, [], [], [])
+            generate_foods.render_master(master, [], [], [], {"links": []}, {})
 
     def test_boolean_is_common_is_accepted(self):
         master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": [], "isCommon": True}]}
-        master_text, _ = generate_foods.render_master(master, [], [], [])
+        master_text, _ = generate_foods.render_master(master, [], [], [], {"links": []}, {})
         self.assertEqual([food["id"] for food in json.loads(master_text)["foods"]], ["food:kingram:egg"])
 
 
@@ -365,6 +365,7 @@ class GeneratedFoodsTests(unittest.TestCase):
             ],
             [{"number": "06001", **fiber_row(FIBSOL="0.5", FIBINS="1.5", STARES="Tr")}],
             common_food_numbers={"06084"},
+            hand_links={},
         )
         self.assertEqual(
             foods,
@@ -396,9 +397,127 @@ class GeneratedFoodsTests(unittest.TestCase):
             ],
             [],
             common_food_numbers=set(),
+            hand_links={},
         )
         self.assertEqual([food["id"] for food in foods], ["food:mext-8-2023:01205", "food:mext-8-2023:01206"])
         self.assertEqual([number for number, _, _ in excluded], ["01204", "01207"])
+
+    def test_hand_links_come_before_table_links_without_duplicates(self):
+        # 出典の一覧の線を成分表の決まりの線より前に引き、両方にある線 (不溶性食物繊維) は 1 本にする。
+        # 線の無い食材 (06002) にも手の線は引く。手の線の無い食材 (06003) は決まりの線だけ
+        foods, _ = generate_foods.generated_foods(
+            [
+                {"group": "06", "number": "06001", "name": "あ", "FIB-": "2.0"},
+                {"group": "06", "number": "06002", "name": "い", "FIB-": "1.0"},
+                {"group": "06", "number": "06003", "name": "う", "FIB-": "2.0"},
+            ],
+            [{"number": "06001", **fiber_row(FIBSOL="0.5", FIBINS="1.5", STARES="Tr")}, {"number": "06003", **fiber_row(FIBSOL="0.5", FIBINS="1.5", STARES="Tr")}],
+            common_food_numbers=set(),
+            hand_links={
+                "food:mext-8-2023:06001": ["nutrient:kingram:polyphenol", generate_foods.INSOLUBLE_FIBER_ID],
+                "food:mext-8-2023:06002": ["nutrient:kingram:alginate"],
+            },
+        )
+        self.assertEqual(
+            [food["nutrientIDs"] for food in foods],
+            [
+                ["nutrient:kingram:polyphenol", generate_foods.INSOLUBLE_FIBER_ID],
+                ["nutrient:kingram:alginate"],
+                [generate_foods.INSOLUBLE_FIBER_ID],
+            ],
+        )
+
+
+class HandLinksByFoodTests(unittest.TestCase):
+    """出典の一覧から食材ごとの手の線を引く"""
+
+    def test_only_increase_lines_from_foods_in_order(self):
+        links = generate_foods.hand_links_by_food(
+            {
+                "links": [
+                    {"from": "food:mext-8-2023:06084", "to": "nutrient:kingram:inulin"},
+                    {"from": "nutrient:kingram:inulin", "to": "bacterium:kingram:bifidobacterium"},
+                    {"from": "food:mext-8-2023:11051", "to": "bacterium:kingram:bacteroides", "direction": "decrease"},
+                    {"from": "food:mext-8-2023:06084", "to": "nutrient:kingram:polyphenol"},
+                ]
+            }
+        )
+        self.assertEqual(links, {"food:mext-8-2023:06084": ["nutrient:kingram:inulin", "nutrient:kingram:polyphenol"]})
+
+    def test_empty_links(self):
+        self.assertEqual(generate_foods.hand_links_by_food({"links": []}), {})
+
+
+class ReadPickerFoodsTests(unittest.TestCase):
+    """食材を選ぶ画面に出す食材の表の読み方"""
+
+    def read(self, text: str) -> dict[str, str]:
+        """表の中身 `text` を一時ファイルに書いて read_picker_foods で読んだ結果を返す"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "picker-foods.tsv"
+            path.write_text(text, encoding="utf-8")
+            return generate_foods.read_picker_foods(path)
+
+    def test_reads_rows_after_header(self):
+        self.assertEqual(
+            self.read("食品番号\t食材の名前\tふだん食べる理由\n06084\tごぼう\t煮物で食べる\n07107\tバナナ\tそのまま食べる\n"),
+            {"06084": "ごぼう", "07107": "バナナ"},
+        )
+
+    def test_header_only_is_empty(self):
+        self.assertEqual(self.read("食品番号\t食材の名前\tふだん食べる理由\n"), {})
+
+    def test_blank_reason_is_error(self):
+        with self.assertRaisesRegex(ValueError, "理由が無い: 06084"):
+            self.read("食品番号\t食材の名前\tふだん食べる理由\n06084\tごぼう\t \n")
+
+    def test_duplicate_number_is_error(self):
+        with self.assertRaisesRegex(ValueError, "2 回書かれている: 06084"):
+            self.read("食品番号\t食材の名前\tふだん食べる理由\n06084\tごぼう\ta\n06084\tごぼう\tb\n")
+
+
+class WithPickerMarksTests(unittest.TestCase):
+    """食材を選ぶ画面に出す印と検索に当てる名前"""
+
+    def test_marks_picked_foods_and_adds_other_source_names(self):
+        foods = [
+            {"id": "food:mext-8-2023:01015", "name": "小麦粉", "mergedFoodIDs": ["food:mext-8-2023:01016", "food:mext-8-2023:01018"]},
+            {"id": "food:mext-8-2023:06247", "name": "パプリカ"},
+            {"id": "food:mext-8-2023:06084", "name": "ごぼう"},
+            {"id": "food:mext-8-2023:09001", "name": "あおさ"},
+            {"id": "food:mext-8-2023:09099", "name": "こんぶ"},
+        ]
+        marked = generate_foods.with_picker_marks(
+            foods,
+            {"01015": "小麦粉", "06247": "パプリカ", "06084": "ごぼう", "09099": "こんぶ"},
+            {
+                "01015": "＜小麦粉＞　薄力粉　１等",
+                "01016": "＜小麦粉＞　薄力粉　２等",
+                "01018": "＜小麦粉＞　中力粉　１等",
+                "06247": "（ピーマン類）　赤ピーマン　果実　生",
+                "09001": "あおさ　素干し",
+                "09099": "こんぶ",
+            },
+        )
+        self.assertEqual([food["isPickable"] for food in marked], [True, True, True, False, True])
+        self.assertEqual(
+            marked[0]["searchNames"],
+            ["薄力粉 １等", "薄力粉 ２等", "中力粉 １等"],
+        )
+        self.assertEqual(marked[1]["searchNames"], ["（ピーマン類） 赤ピーマン 果実 生"])
+        # 成分表の名前の無い食材 (1 品ずつ選んだ食材) と、画面に出さない食材は検索に当てる名前を持たない
+        self.assertNotIn("searchNames", marked[2])
+        self.assertNotIn("searchNames", marked[3])
+        # 成分表の名前が食材の名前と同じなら、検索に当てる名前は無い
+        self.assertNotIn("searchNames", marked[4])
+
+    def test_unknown_number_is_error(self):
+        with self.assertRaisesRegex(ValueError, "99999"):
+            generate_foods.with_picker_marks([{"id": "food:mext-8-2023:06084", "name": "ごぼう"}], {"99999": "ごぼう"}, {})
+
+    def test_mismatched_name_is_error(self):
+        with self.assertRaisesRegex(ValueError, "06084 にんじん"):
+            generate_foods.with_picker_marks([{"id": "food:mext-8-2023:06084", "name": "ごぼう"}], {"06084": "にんじん"}, {})
 
 
 def generated_food(number: str) -> dict:
@@ -535,7 +654,12 @@ class RealTablesTests(unittest.TestCase):
 
     def test_master_and_excluded_list_are_up_to_date(self):
         master_text, excluded_text = generate_foods.render_master(
-            self.master, self.standard_rows, self.fiber_rows, generate_foods.read_name_rules(generate_foods.MERGED_NAMES_PATH)
+            self.master,
+            self.standard_rows,
+            self.fiber_rows,
+            generate_foods.read_name_rules(generate_foods.MERGED_NAMES_PATH),
+            json.loads(generate_foods.CONNECTION_SOURCES_PATH.read_text(encoding="utf-8")),
+            generate_foods.read_picker_foods(generate_foods.PICKER_FOODS_PATH),
         )
         # 改行の違い (CRLF) も差分として扱うため、バイト列で比べる
         self.assertEqual(generate_foods.MASTER_PATH.read_bytes(), master_text.encode("utf-8"), "generate_foods.py を実行し直していない")
@@ -591,7 +715,10 @@ class RealTablesTests(unittest.TestCase):
                 "grow",
                 ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"],
             ),
-            "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"]),
+            "food:mext-8-2023:06084": (
+                "grow",
+                ["nutrient:kingram:inulin", "nutrient:kingram:polyphenol", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"],
+            ),
             "food:mext-8-2023:02003": ("grow", ["nutrient:kingram:glucomannan", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:09041": ("grow", ["nutrient:kingram:alginate"]),
             "food:mext-8-2023:12004": (None, []),
@@ -602,10 +729,15 @@ class RealTablesTests(unittest.TestCase):
                 self.assertEqual((foods_by_id[food_id].get("role"), foods_by_id[food_id]["nutrientIDs"]), (role, links))
 
     def test_rule_reproduces_lines_of_foods_added_on_2026_12_13(self):
-        # 2026-12-13 に成分表の値だけから線を決めて足した 27 品目 (Kingram/Resources/README.md)。同じ決まりで同じ線になる
+        # 2026-12-13 に成分表の値だけから線を決めて足した 27 品目 (Kingram/Resources/README.md)。同じ決まりで同じ線になる。
+        # 後から出典を開いて手で足した線 (ポリフェノール等。issue #169) は出典の一覧にあるため除いて比べる
         standard_by_number = {row["number"]: row for row in self.standard_rows}
         fiber_by_number = {row["number"]: row for row in self.fiber_rows}
-        foods_by_id = {food["id"]: food for food in self.master["foods"]}
+        hand_links = generate_foods.hand_links_by_food(json.loads(generate_foods.CONNECTION_SOURCES_PATH.read_text(encoding="utf-8")))
+        foods_by_id = {
+            food["id"]: {**food, "nutrientIDs": [link for link in food["nutrientIDs"] if link not in hand_links.get(food["id"], [])]}
+            for food in self.master["foods"]
+        }
         for number in "07012 07027 07116 01026 01039 01128 01064 06086 06233 06312 06182 06065 06191 06245 06049 06176 06016 06291 06226 06134 02019 02011 04024 04002 08016 08025 05014".split():
             with self.subTest(number=number):
                 self.assertEqual(

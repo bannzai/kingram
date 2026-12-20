@@ -102,6 +102,24 @@ class ConnectionSourcesTests(unittest.TestCase):
                     self.assertTrue(source.get("title"))
                     self.assertTrue(source.get("quote"))
 
+    def test_every_line_of_picker_foods_has_opened_sources(self):
+        """食材を選ぶ画面に出す食材 (`isPickable`) の栄養素への線と菌が減る方向の線が、どれも成分表の決まり (tableRule の出典) の線か、
+        出典の一覧で 1 件以上の出典を持つ線であることを確かめる。出典なしで残した線 (DIRECTION.md の 2026-12-16 の行) は画面に出す食材に置かない (issue #169)"""
+        opened = {(link["from"], link["to"], link.get("direction")) for link in self.sources["links"] if link["sources"]}
+        picker_foods = [food for food in self.master["foods"] if food["isPickable"]]
+        self.assertNotEqual(picker_foods, [])
+        self.assertEqual([
+            (food["id"], food["name"], target)
+            for food in picker_foods
+            for target in food["nutrientIDs"]
+            if (food["id"], target) not in self.table_rule_lines and (food["id"], target, None) not in opened
+        ] + [
+            (food["id"], food["name"], target)
+            for food in picker_foods
+            for target in food.get("decreasedBacteriumIDs", [])
+            if (food["id"], target, "decrease") not in opened
+        ], [], "食材を選ぶ画面に出す食材に、開いた出典の無い線がある")
+
     def test_every_node_is_reachable_from_some_food(self):
         """栄養素・菌・代謝物・健康への作用のどれもが、いずれかの食材から線をたどって届くことを確かめる。"""
         # どの食材からも届かない要素は、画面に出しても光らないため置かない

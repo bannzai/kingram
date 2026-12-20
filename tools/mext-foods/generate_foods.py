@@ -8,6 +8,7 @@
 Master.json の食材のうち `isCommon` が true のもの (1 品ずつ選んで入れた食材) は、手で書いた線を残したまま成分表の値から決める線
 (水溶性食物繊維・不溶性食物繊維・難消化でんぷん) と食物繊維の種類ごとの量を足し、育菌の印を付け直して残す (補菌の食材は成分表の線を外す)。ほかの食材は作り直す。
 成分表が調理の状態・皮の有無・産地などで分けている同じ食材の食品は、1 つの食材にまとめる (merged_foods)。
+成分表から作る食材にも、出典の一覧 (documents/connection-sources.json) に書いた手の線を引く。食材を選ぶ画面に出す食材は、表 (picker-foods.tsv) で選んだものだけにする (`isPickable`)。
 食材以外の段 (栄養素・菌・代謝物・作用) は読んだまま書き戻す。何回実行しても同じファイルになる。
 入れる食品と栄養素への線の決まりは tools/mext-foods/README.md。Python の標準ライブラリだけで動く。
 """
@@ -29,6 +30,8 @@ REPOSITORY_ROOT = TOOL_DIRECTORY.parent.parent
 MASTER_PATH = REPOSITORY_ROOT / "Kingram" / "Resources" / "Master.json"
 EXCLUDED_PATH = TOOL_DIRECTORY / "excluded-foods.tsv"
 MERGED_NAMES_PATH = TOOL_DIRECTORY / "merged-food-names.tsv"
+PICKER_FOODS_PATH = TOOL_DIRECTORY / "picker-foods.tsv"
+CONNECTION_SOURCES_PATH = REPOSITORY_ROOT / "documents" / "connection-sources.json"
 STANDARD_TABLE_PATH = TOOL_DIRECTORY / "source" / "standard-tables-2023-chapter2.xlsx"
 FIBER_TABLE_PATH = TOOL_DIRECTORY / "source" / "carbohydrate-tables-2023-fiber.xlsx"
 
@@ -193,6 +196,51 @@ def rule_name(source_name: str) -> tuple[str, tuple[str, ...]]:
 def read_name_rules(path: Path) -> list[tuple[str, str]]:
     """まとめた食材の名前の表 (merged-food-names.tsv) を、(食品番号か rule_name の名前の正規表現, まとめた食材の名前) の並びで返す。1 行目は見出し"""
     return [tuple(line.split("\t")) for line in path.read_text(encoding="utf-8").splitlines()[1:] if line]
+
+
+def read_picker_foods(path: Path) -> dict[str, str]:
+    """食材を選ぶ画面に出す食材の表 (picker-foods.tsv) を、食品番号から食材の名前への対応で返す。1 行目は見出しで、列は 食品番号・食材の名前・ふだん食べる理由。
+    理由が空の行・同じ食品番号が 2 回ある行があれば ValueError (選んだ理由を食材ごとに残す決まりのため。issue #169)"""
+    picker: dict[str, str] = {}
+    for line in [line for line in path.read_text(encoding="utf-8").splitlines()[1:] if line]:
+        number, name, reason = line.split("\t")
+        if not reason.strip():
+            raise ValueError(f"食材を選ぶ画面に出す理由が無い: {number} {name}")
+        if number in picker:
+            raise ValueError(f"食材を選ぶ画面に出す食材が 2 回書かれている: {number}")
+        picker[number] = name
+    return picker
+
+
+def hand_links_by_food(sources: dict) -> dict[str, list[str]]:
+    """出典の一覧 `sources` (documents/connection-sources.json の中身) の、食材から栄養素への菌が増える方向の線を、食材の ID から先の ID の並び (一覧の順) への対応で返す"""
+    links: dict[str, list[str]] = {}
+    for link in sources["links"]:
+        if link["from"].startswith(FOOD_ID_PREFIX) and link.get("direction") != "decrease":
+            links.setdefault(link["from"], []).append(link["to"])
+    return links
+
+
+def with_picker_marks(foods: list[dict], picker: dict[str, str], source_names: dict[str, str]) -> list[dict]:
+    """まとめた食材 `foods` (merged_foods の結果) の全てに、食材を選ぶ画面に出すか (`isPickable`) を付けて返す。出すのは表 `picker` の食品番号の食材。
+    出す食材のうち成分表の食品名 (`source_names`) を持つものには、その食材と、まとめた食品の成分表の名前 (display_name) のうち食材の名前と違うものを、
+    検索に当てる名前 (`searchNames`) として付ける (まとめた名前「小麦粉」を「薄力粉」で探せるようにするため。issue #169)。
+    表の食品番号の食材が無い時と、表の名前が食材の名前と違う時は ValueError (選んだ食材を取り違えないため)"""
+    mismatched = [f"{number} {name}" for number, name in picker.items() if f"{FOOD_ID_PREFIX}{number}" not in {food["id"] for food in foods if food["name"] == name}]
+    if mismatched:
+        raise ValueError(f"食材を選ぶ画面に出す表の食品番号と名前が、食材と合わない: {mismatched}")
+    marked = []
+    for food in foods:
+        is_pickable = food["id"].removeprefix(FOOD_ID_PREFIX) in picker
+        search_names = list(
+            dict.fromkeys(
+                display_name(source_names[number])
+                for number in [food_id.removeprefix(FOOD_ID_PREFIX) for food_id in [food["id"], *food.get("mergedFoodIDs", [])]]
+                if number in source_names and display_name(source_names[number]) != food["name"]
+            )
+        )
+        marked.append({**food, "isPickable": is_pickable, **({"searchNames": search_names} if is_pickable and search_names else {})})
+    return marked
 
 
 def table_name(number: str, name: str, name_rules: list[tuple[str, str]]) -> str | None:
@@ -367,10 +415,14 @@ def common_food_with_table_links(food: dict, standard_row: dict[str, str] | None
 
 
 def generated_foods(
-    standard_rows: list[dict[str, str]], fiber_rows: list[dict[str, str]], common_food_numbers: set[str]
+    standard_rows: list[dict[str, str]],
+    fiber_rows: list[dict[str, str]],
+    common_food_numbers: set[str],
+    hand_links: dict[str, list[str]],
 ) -> tuple[list[dict], list[tuple[str, str, str]]]:
     """成分表から作る食材と、食物繊維を含むと書かれているが入れない食品 (番号・成分表の名前・理由) を返す。
     入れるのは、調理済み流通食品類でなく、食物繊維総量が 0 より多い数の食品。1 品ずつ選んで入れた食材と同じ食品番号のものは作らない。
+    食材の ID から出典の一覧に書いた線への対応 `hand_links` (hand_links_by_food) の線は、成分表の決まりの線より前に引く (1 品ずつ選んだ食材と同じ並び)。
     どちらも食品番号の順に返す (成分表の掲載の順は食品番号の順と一致しないため)"""
     fiber_by_number = {row["number"]: row for row in fiber_rows}
     foods = []
@@ -384,9 +436,11 @@ def generated_foods(
             continue
         if total.value is None or total.value <= 0:
             continue
-        links = nutrient_ids(fiber_by_number.get(row["number"]), total.value)
+        food_id = f"{FOOD_ID_PREFIX}{row['number']}"
+        hand = hand_links.get(food_id, [])
+        links = hand + [link for link in nutrient_ids(fiber_by_number.get(row["number"]), total.value) if link not in hand]
         food: dict = {
-            "id": f"{FOOD_ID_PREFIX}{row['number']}",
+            "id": food_id,
             "name": display_name(row["name"]),
             "fiberGramsPer100g": float(total.value),
             **fiber_type_grams(fiber_by_number.get(row["number"])),
@@ -401,10 +455,16 @@ def generated_foods(
 
 
 def render_master(
-    master: dict, standard_rows: list[dict[str, str]], fiber_rows: list[dict[str, str]], name_rules: list[tuple[str, str]]
+    master: dict,
+    standard_rows: list[dict[str, str]],
+    fiber_rows: list[dict[str, str]],
+    name_rules: list[tuple[str, str]],
+    sources: dict,
+    picker: dict[str, str],
 ) -> tuple[str, str]:
     """今の Master.json の中身 `master` から、書き直した Master.json と excluded-foods.tsv の文字を返す。成分表から作った食材は、
-    まとめた食材の名前の表 `name_rules` と決まりで、同じ食材ごとに 1 つにまとめる (merged_foods)。
+    出典の一覧 `sources` の手の線を引き (hand_links_by_food)、まとめた食材の名前の表 `name_rules` と決まりで、同じ食材ごとに 1 つにまとめる (merged_foods)。
+    食材を選ぶ画面に出す食材の表 `picker` (read_picker_foods) で印を付ける (with_picker_marks)。
     `isCommon` が真偽値でない食材があれば ValueError (欠けた食材を生成し直す食材と取り違えて消さないため)"""
     malformed = [food.get("id") for food in master["foods"] if not isinstance(food.get("isCommon"), bool)]
     if malformed:
@@ -419,17 +479,13 @@ def render_master(
         if food.get("isCommon") is True
     ]
     common_food_numbers = {food["id"].removeprefix(FOOD_ID_PREFIX) for food in common_foods}
-    foods, excluded = generated_foods(standard_rows, fiber_rows, common_food_numbers)
+    foods, excluded = generated_foods(standard_rows, fiber_rows, common_food_numbers, hand_links_by_food(sources))
+    source_names = {row["number"]: row["name"] for row in standard_rows}
     return (
         json.dumps(
             {
                 **master,
-                "foods": merged_foods(
-                    common_foods,
-                    foods,
-                    {row["number"]: row["name"] for row in standard_rows},
-                    name_rules,
-                ),
+                "foods": with_picker_marks(merged_foods(common_foods, foods, source_names, name_rules), picker, source_names),
             },
             ensure_ascii=False,
             indent=2,
@@ -464,7 +520,12 @@ def main() -> int:
         read_first_sheet_rows(FIBER_TABLE_PATH), ["FIBSOL", "FIBINS", "FIB-SDFS", "FIB-SDFP", "FIB-IDF", "STARES"]
     )
     master_text, excluded_text = render_master(
-        json.loads(current_master_bytes.decode("utf-8")), standard_rows, fiber_rows, read_name_rules(MERGED_NAMES_PATH)
+        json.loads(current_master_bytes.decode("utf-8")),
+        standard_rows,
+        fiber_rows,
+        read_name_rules(MERGED_NAMES_PATH),
+        json.loads(CONNECTION_SOURCES_PATH.read_text(encoding="utf-8")),
+        read_picker_foods(PICKER_FOODS_PATH),
     )
 
     if arguments.check:
