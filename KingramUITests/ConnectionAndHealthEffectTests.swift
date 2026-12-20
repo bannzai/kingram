@@ -48,6 +48,33 @@ final class ConnectionAndHealthEffectTests: XCTestCase {
         attachScreenshot(app: app, name: "connection-3-natto-scrolled")
     }
 
+    /// issue #171 で足した線をたどれる。納豆を押すとイソフラボン → エクオールをつくる菌 → エクオールが光り、さば (食物繊維の無い青魚) を押すと
+    /// オメガ3 脂肪酸 → ロゼブリア → 酪酸が光る。腸内細菌の段に足した 7 種類が並ぶことをスクリーンショットで見る。
+    @MainActor
+    func testFoodsAddedInIssue171LightTheirPaths() {
+        let app = launchApp()
+        openTab(app: app, title: "つながり")
+        let selectedFoodName = app.staticTexts["connection_selected_food_name"]
+        XCTAssertTrue(selectedFoodName.waitForExistence(timeout: uiTestWaitTimeout))
+
+        app.buttons["connection_food_food:mext-8-2023:04046"].tap()
+        XCTAssertEqual(selectedFoodName.label, "納豆")
+        XCTAssertEqual(app.staticTexts["connection_node_nutrient:kingram:isoflavone"].value as? String, "光っている")
+        XCTAssertEqual(app.staticTexts["connection_node_bacterium:species:slackia-isoflavoniconvertens"].value as? String, "光っている")
+        XCTAssertEqual(app.staticTexts["connection_node_metabolite:kingram:equol"].value as? String, "光っている")
+        attachScreenshot(app: app, name: "connection-issue171-natto")
+
+        app.buttons["connection_food_food:mext-8-2023:10154"].tap()
+        XCTAssertEqual(selectedFoodName.label, "さば")
+        XCTAssertEqual(app.staticTexts["connection_node_nutrient:kingram:omega-3-fatty-acid"].value as? String, "光っている")
+        XCTAssertEqual(app.staticTexts["connection_node_bacterium:genus:roseburia"].value as? String, "光っている")
+        XCTAssertEqual(app.staticTexts["connection_node_metabolite:kingram:butyrate"].value as? String, "光っている")
+        XCTAssertEqual(app.staticTexts["connection_node_bacterium:species:slackia-isoflavoniconvertens"].value as? String, "薄い")
+        attachScreenshot(app: app, name: "connection-issue171-mackerel")
+        app.swipeUp()
+        attachScreenshot(app: app, name: "connection-issue171-mackerel-scrolled")
+    }
+
     /// 食物繊維の種類が違う食材は、光る道筋が違う。押麦 (水溶性が多い) を押すと水溶性食物繊維が光って不溶性食物繊維は薄く、
     /// キャベツ (不溶性が多い) を押すとその逆になる。食物繊維のカードに、成分表の種類ごとの量 (水溶性・不溶性) が出る。
     @MainActor

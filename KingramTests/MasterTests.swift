@@ -23,8 +23,8 @@ struct MasterTests {
         let firstGeneratedIndex = master.foods.firstIndex { !$0.isCommon } ?? master.foods.count
         #expect(master.foods[..<firstGeneratedIndex].allSatisfy { $0.isCommon })
         #expect(master.foods[firstGeneratedIndex...].allSatisfy { !$0.isCommon })
-        // 68 品目に、菌が減る方向の食材として 5 品 (牛肉・豚肉・ベーコン・ハム・ウインナー。issue #123) を足した数
-        #expect(firstGeneratedIndex == 73)
+        // 68 品目に、菌が減る方向の食材として 5 品 (牛肉・豚肉・ベーコン・ハム・ウインナー。issue #123) と、食物繊維が 0 で成分表から作らない青魚 3 品 (さば・いわし・さんま。issue #171) を足した数
+        #expect(firstGeneratedIndex == 76)
         #expect(master.foods.first?.id == "food:mext-8-2023:06084")
     }
 
@@ -125,6 +125,68 @@ struct MasterTests {
                 Dictionary(grouping: pickerFoods) { food in
                     [food.nutrientIDs.reduce(into: Set<Bacterium.ID>()) { $0.formUnion(bacteriumIDsByNutrientID[$1] ?? []) }, Set(food.decreasedBacteriumIDs ?? [])]
                 }.values.map(\.count).max()) * 2 <= pickerFoods.count)
+    }
+
+    /// 菌は 16 種類で、issue #171 で足した 7 種類 (アナエロスティペス・プレボテラ・エクオールをつくる菌・海苔を分解する菌・ゴルドニバクター・サーモフィルス菌・ロゼブリア) がある。
+    @Test func hasSixteenBacteriaIncludingTheOnesAddedInIssue171() {
+        #expect(master.bacteria.count == 16)
+        #expect(
+            Set(
+                [
+                    "bacterium:genus:anaerostipes", "bacterium:species:prevotella-copri", "bacterium:species:slackia-isoflavoniconvertens",
+                    "bacterium:species:phocaeicola-plebeius", "bacterium:genus:gordonibacter", "bacterium:species:streptococcus-thermophilus", "bacterium:genus:roseburia",
+                ]
+            ).isSubset(of: Set(master.bacteria.map(\.id))))
+    }
+
+    /// 栄養素に、アラビノキシラン・イソフラボン・ポルフィラン・エラジタンニン・オメガ3 脂肪酸と、ヨーグルトの生きた菌 (生きたサーモフィルス菌) がある (issue #171 の完了条件)。
+    @Test func hasTheNutrientsAddedInIssue171() {
+        let namesByID = Dictionary(uniqueKeysWithValues: master.nutrients.map { ($0.id, $0.name) })
+        #expect(namesByID["nutrient:kingram:arabinoxylan"] == "アラビノキシラン")
+        #expect(namesByID["nutrient:kingram:isoflavone"] == "イソフラボン")
+        #expect(namesByID["nutrient:kingram:porphyran"] == "ポルフィラン")
+        #expect(namesByID["nutrient:kingram:ellagitannin"] == "エラジタンニン")
+        #expect(namesByID["nutrient:kingram:omega-3-fatty-acid"] == "オメガ3 脂肪酸")
+        #expect(namesByID["nutrient:kingram:live-streptococcus-thermophilus"] == "生きたサーモフィルス菌")
+    }
+
+    /// 食材を選ぶ画面に出る 豆腐・納豆・海苔・小麦全粒粉・くるみ・ヨーグルト・さば を食べた記録 (量あり・量なし) で、それぞれ issue #171 で足した菌が集まる。
+    /// さば・いわし・さんま・鮭も食材を選ぶ画面に出る (issue #171 の完了条件)。期待する菌は issue の表の組で、集めた菌の計算 (`collectedBacteria`) を通して確かめる
+    @Test(
+        arguments: [
+            ("04032", "bacterium:species:slackia-isoflavoniconvertens"),
+            ("04046", "bacterium:species:slackia-isoflavoniconvertens"),
+            ("09003", "bacterium:species:phocaeicola-plebeius"),
+            ("01023", "bacterium:species:prevotella-copri"),
+            ("05014", "bacterium:genus:gordonibacter"),
+            ("13025", "bacterium:species:streptococcus-thermophilus"),
+            ("10154", "bacterium:genus:roseburia"),
+            ("10047", "bacterium:genus:roseburia"),
+            ("10173", "bacterium:genus:roseburia"),
+            ("10134", "bacterium:genus:roseburia"),
+        ])
+    func pickerFoodsCollectTheBacteriaAddedInIssue171(foodNumber: String, bacteriumID: Bacterium.ID) throws {
+        let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
+        let food = try #require(master.foods.first { $0.id == "food:mext-8-2023:\(foodNumber)" })
+        #expect(food.isPickable)
+        let date = Date(timeIntervalSince1970: 0)
+        #expect(
+            (collectedBacteria(meal: MealRecord(eatenDateTime: date, foodID: food.id, grams: 100), master: master, tuning: tuning)[bacteriumID] ?? 0) > 0,
+            "\(food.name) 100 g で \(bacteriumID) が集まらない")
+        #expect(
+            (collectedBacteria(meal: MealRecord(eatenDateTime: date, foodID: food.id, grams: nil), master: master, tuning: tuning)[bacteriumID] ?? 0) > 0,
+            "\(food.name) の量の無い記録で \(bacteriumID) が集まらない")
+    }
+
+    /// 食材を選ぶ画面に出す食材を、線の先の菌の組 (増える方向の菌の集まりと減る方向の菌の集まり) で分けた種類の数が、PR #170 の時の 13 より多い (issue #171 の完了条件)。
+    @Test func pickerFoodsHaveMoreBacteriaSetsThanThirteen() {
+        let bacteriumIDsByNutrientID = Dictionary(uniqueKeysWithValues: master.nutrients.map { ($0.id, Set($0.bacteriumIDs)) })
+        #expect(
+            Set(
+                master.foods.filter(\.isPickable).map { food in
+                    [food.nutrientIDs.reduce(into: Set<Bacterium.ID>()) { $0.formUnion(bacteriumIDsByNutrientID[$1] ?? []) }, Set(food.decreasedBacteriumIDs ?? [])]
+                }
+            ).count > 13)
     }
 
     /// 前の版でまとめる前に配った 1,366 品目の ID (`tools/mext-foods/test/fixtures/food-ids-before-merging.json` の全件) のどれを指す記録も、食材を選ぶ画面に出す・出さないに
