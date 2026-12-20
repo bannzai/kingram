@@ -149,17 +149,13 @@ func defaultGutPostCacheURL() -> URL {
 }
 
 /// その日の記録から自分の腸の投稿を作るもの。`DailyGutPostSource` が、作った投稿をその日の投稿に足していく。
-/// App Store で配るビルドは Private Cloud Compute (`PrivateCloudComputeGutPostGenerator`) だけを使う (issue #147)
+/// アプリは Private Cloud Compute (`PrivateCloudComputeGutPostGenerator`) だけを使い、単体テストは偽物を使う (issue #147)
 protocol GutPostGenerator {
-    /// 記録の一部を送る前に、利用者の許可を確かめる機能 (送り先ごとに分かれる)
+    /// 記録の一部を送る前に、利用者の許可を確かめる機能 (送り先への許可)
     var consentFeature: AIConsentFeature { get }
 
-    /// 作った投稿を、腸を公開している間にサーバーへ送って公開の投稿にしてもらうか。
-    /// false: 作る時にサーバーが公開の投稿への保存まで済ませる道 (開発者メニューで選ぶ Claude の道。送ると二重に保存される)
-    var submitsToPublicGut: Bool { get }
-
     /// `request` を話題にした投稿を新しい順に返す。`previousGenerationCount` はその日に既に作った回数 (回数ごとに違う話題で書かせる。issue #105)。
-    /// 作れない時 (使えない・1 日の枠を使い切った・失敗した・残してよい投稿が 0 件) は nil
+    /// 作れない時 (使えない・失敗した・残してよい投稿が 0 件) は nil
     func generatedPosts(request: GutPostRequest, previousGenerationCount: Int) async -> [GutPost]?
 }
 
@@ -179,9 +175,6 @@ struct PrivateCloudComputeGutPostGenerator: GutPostGenerator {
     /// Apple の Private Cloud Compute に送ることへの許可
     var consentFeature: AIConsentFeature { .gutPost }
 
-    /// true: Private Cloud Compute が書いた投稿は、端末が送るまでサーバーに無いため
-    var submitsToPublicGut: Bool { true }
-
     /// モデルが書いた投稿のうち、残してよいものを新しい順に返す。モデルが答えない時と、残してよい投稿が無い時は nil
     func generatedPosts(request: GutPostRequest, previousGenerationCount: Int) async -> [GutPost]? {
         guard
@@ -194,45 +187,17 @@ struct PrivateCloudComputeGutPostGenerator: GutPostGenerator {
     }
 }
 
-#if DEVELOPER_MENU
-    /// 自分のサーバー (`generateGutPosts`) を通して Claude に投稿を作ってもらう `GutPostGenerator`。開発者メニューで選んだ時だけ使う (issue #29・#147)
-    struct ServerGutPostGenerator: GutPostGenerator {
-        /// 投稿を作ってもらうサーバー
-        var server: any KingramServer
-
-        /// サーバーを通して Anthropic の Claude に送ることへの許可
-        var consentFeature: AIConsentFeature { .gutPostByClaude }
-
-        /// false: `generateGutPosts` は、腸を公開している時に公開の投稿への保存まで済ませるため
-        var submitsToPublicGut: Bool { false }
-
-        /// サーバーが作った投稿を返す。上限に達した答えと通信の失敗は nil
-        func generatedPosts(request: GutPostRequest, previousGenerationCount: Int) async -> [GutPost]? {
-            guard case .posts(let posts)? = try? await server.generateGutPosts(request: request, previousGenerationCount: previousGenerationCount) else { return nil }
-            return posts
-        }
-    }
-#endif
-
-/// `model` で投稿を作る `GutPostGenerator` を返す。`writer` は Private Cloud Compute のモデル (このビルド・端末で使えない時は nil)、`server` は自分のサーバー。
-/// 作れない時 (Private Cloud Compute を使えない・Claude の道でサーバーが無い) は nil
-func makeGutPostGenerator(model: GutPostModel, writer: (any GutPostWriter)?, server: (any KingramServer)?, master: Master, samplePosts: [GutPost]) -> (any GutPostGenerator)? {
-    switch model {
-    case .privateCloudCompute:
-        writer.map { PrivateCloudComputeGutPostGenerator(writer: $0, bacteria: master.bacteria, foods: master.foods, samplePosts: samplePosts) }
-    #if DEVELOPER_MENU
-        case .server:
-            server.map { ServerGutPostGenerator(server: $0) }
-    #endif
-    }
+/// Private Cloud Compute のモデル `writer` で投稿を作る `GutPostGenerator` を返す。`writer` が nil の時 (このビルド・端末で使えない時) は nil
+func makeGutPostGenerator(writer: (any GutPostWriter)?, master: Master, samplePosts: [GutPost]) -> (any GutPostGenerator)? {
+    writer.map { PrivateCloudComputeGutPostGenerator(writer: $0, bacteria: master.bacteria, foods: master.foods, samplePosts: samplePosts) }
 }
 
 /// 自分の腸の投稿を `generator` に作ってもらい、その日の投稿に足していく `GutPostSource` (issue #29・#147)。
 /// - 画面を開いただけの時は、その日に同じ依頼 (記録が変わっていない) で受け取った投稿があれば、作らずにそれを返す
 /// - 引っ張って更新した時と、記録が変わった時は、作った投稿を、その日に受け取った投稿の前に足して返す (issue #105)
-/// - 作れない時 (`generator` が nil・使えない・枠を使い切った・失敗した) と、短い間に引きすぎて作らない時 (`GutPostCache.reservePull(dateTime:)`) は、その日に受け取った投稿をそのまま、無ければ同梱の見本を返す
+/// - 作れない時 (`generator` が nil・使えない・失敗した) と、短い間に引きすぎて作らない時 (`GutPostCache.reservePull(dateTime:)`) は、その日に受け取った投稿をそのまま、無ければ同梱の見本を返す
 /// - 利用者が記録の一部を送ることを許可していない時 (`isSendingAllowed` が false) は、作らず、その日に受け取った投稿をそのまま、無ければ同梱の見本を返す (issue #144)
-/// - `generator` が公開の投稿を端末から送る道 (`submitsToPublicGut`) の時は、新しく足した投稿だけを、腸を公開している時だけ `server` に送る (同梱の見本と前に受け取った投稿は送らない。issue #147)
+/// - 新しく足した投稿だけを、腸を公開している時だけ `server` に送る (同梱の見本と前に受け取った投稿は送らない。issue #147)
 struct DailyGutPostSource: GutPostSource {
     /// 投稿を作るもの。このビルド・端末で作れない時は nil で、いつも代わりの投稿を返す
     var generator: (any GutPostGenerator)?
@@ -242,7 +207,7 @@ struct DailyGutPostSource: GutPostSource {
     var sampleSource: SampleGutPostSource
     /// その日に受け取った投稿の置き場所
     var cache: GutPostCache
-    /// 利用者がその日の記録の一部を、機能 (`GutPostGenerator.consentFeature`。送り先ごとに分かれる) で送ることを許可しているか (`AIConsentStore.isAllowed(feature:)`)。
+    /// 利用者がその日の記録の一部を、機能 (`GutPostGenerator.consentFeature`) で送ることを許可しているか (`AIConsentStore.isAllowed(feature:)`)。
     /// 受け取るたびに読む (記録の後の先読みも、許可の答えが変わった後に始めた受け取りも、その時の答えで送るかを決めるため)
     var isSendingAllowed: (AIConsentFeature) -> Bool
     /// 端末が確かめた自分の腸の公開の状態。公開していないと確かめてある時は、送る前にサーバーで確かめず送らない (issue #154 の費用の歯止め)。
@@ -278,11 +243,9 @@ struct DailyGutPostSource: GutPostSource {
         // 受け取りの途中 (公開の投稿を送るのを待つ間を含む) に日が変わった時は、受け取った投稿 (前の日の記録への投稿) を書かず出さない (日が変わったら持ち越さない。issue #29)
         if feltDate(dateTime: now(), timeZone: .current) == today, let generatedPosts {
             let postsOfDay = cache.add(posts: generatedPosts, request: request, receivedDate: today, receiving: receiving)
-            if generator.submitsToPublicGut {
-                // 同じ本文で足されなかった投稿は送らない (前に送ったものを重ねて保存させないため)
-                await submitToPublicGut(
-                    posts: generatedPosts.filter { generatedPost in postsOfDay.contains { $0.id == generatedPost.id } }, receiving: receiving)
-            }
+            // 同じ本文で足されなかった投稿は送らない (前に送ったものを重ねて保存させないため)
+            await submitToPublicGut(
+                posts: generatedPosts.filter { generatedPost in postsOfDay.contains { $0.id == generatedPost.id } }, receiving: receiving)
             if feltDate(dateTime: now(), timeZone: .current) == today {
                 return postsOfDay
             }

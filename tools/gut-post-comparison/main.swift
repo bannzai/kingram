@@ -1,8 +1,7 @@
 import Foundation
 
-// 同じ見本の記録から、Private Cloud Compute (PCC) の道で菌の投稿を作り、結果を JSON に書く比べるための実行 (issue #98)。
+// 同じ見本の記録から、Private Cloud Compute (PCC) の道で菌の投稿を作り、結果を JSON に書く実行 (issue #98)。
 // アプリの投稿を作る処理 (Kingram/GutPost/GutPostWriter.swift の指示の文・記録の文・残す判定) をそのまま一緒にコンパイルして使う。
-// Claude の道 (run-claude.sh が claude -p で呼ぶ) の答えにも、`filter` で同じ残す判定を当てる。
 // 使い方は tools/gut-post-comparison/README.md
 
 /// 見本の記録 1 件 (requests.json の 1 件)
@@ -62,28 +61,14 @@ func judge(drafts: [GutPostDraft], master: Master) -> (keptCount: Int, droppedTe
     )
 }
 
-/// Claude の道の 1 回の答え (run-claude.sh が書く claude-answers.json の 1 件)
-struct ClaudeAnswer: Decodable {
-    /// 見本の記録の名前
-    var requestID: String
-    /// 何回目か (1 から)
-    var attempt: Int
-    /// かかった秒
-    var seconds: Double
-    /// 答えの下書き (失敗した時は nil)
-    var drafts: [GutPostDraft]?
-    /// 失敗の文 (成功した時は nil)
-    var error: String?
-}
-
 /// コマンドの引数 (使い方は README.md)
 let arguments = CommandLine.arguments
 // プログラム名と 6 つの引数 (モード・モードの引数・3 つの JSON・出力先) で 7 個
 guard arguments.count >= 7 else {
-    FileHandle.standardError.write(Data("usage: gut-post-comparison (pcc <runs> | filter <claude-answers.json>) <Master.json> <SampleGutPosts.json> <requests.json> <out-dir>\n".utf8))
+    FileHandle.standardError.write(Data("usage: gut-post-comparison pcc <runs> <Master.json> <SampleGutPosts.json> <requests.json> <out-dir>\n".utf8))
     exit(2)
 }
-/// pcc (PCC で作る) か filter (Claude の道の答えに残す判定を当てる)
+/// 動かすモード。pcc (PCC で作る) だけ
 let mode = arguments[1]
 /// 同梱のデータ (書き手にしてよい菌の一覧と、名前を禁止する語に数えない食材の一覧)
 let master = try decodeJSONFile(type: Master.self, path: arguments[3])
@@ -101,11 +86,6 @@ case "pcc":
     guard let attempts = Int(arguments[2]), attempts >= 1 else {
         FileHandle.standardError.write(Data("pcc <runs> の runs は 1 以上の整数にする\n".utf8))
         exit(2)
-    }
-    // 2 つの道へ同じ文を渡すため、指示の文と記録の文をファイルにも書く (run-claude.sh が Claude の道に渡す)
-    try gutPostInstructions(bacteria: master.bacteria, samplePosts: samplePosts).write(toFile: "\(outDirectory)/instructions.txt", atomically: true, encoding: .utf8)
-    for comparisonRequest in requests {
-        try gutPostPrompt(request: comparisonRequest.request, previousGenerationCount: 0).write(toFile: "\(outDirectory)/prompt-\(comparisonRequest.id).txt", atomically: true, encoding: .utf8)
     }
     guard let writer = makePrivateCloudComputeGutPostWriter() else {
         FileHandle.standardError.write(Data("このビルドでは Private Cloud Compute を使えない (Xcode 27 の SDK と macOS 27 が要る)\n".utf8))
@@ -134,15 +114,6 @@ case "pcc":
         }
     }
     try writeJSONFile(value: runs, path: "\(outDirectory)/pcc-runs.json")
-case "filter":
-    // Claude の道の答え (run-claude.sh が書いた、実行ごとの下書きか失敗の文) に、同じ残す判定を当てる
-    let runs = try decodeJSONFile(type: [ClaudeAnswer].self, path: arguments[2]).map { answer in
-        let result = judge(drafts: answer.drafts ?? [], master: master)
-        return ComparisonRun(
-            requestID: answer.requestID, attempt: answer.attempt, seconds: answer.seconds, drafts: answer.drafts ?? [], keptCount: result.keptCount,
-            droppedTexts: result.droppedTexts, error: answer.error)
-    }
-    try writeJSONFile(value: runs, path: "\(outDirectory)/claude-runs.json")
 default:
     FileHandle.standardError.write(Data("unknown mode: \(mode)\n".utf8))
     exit(2)

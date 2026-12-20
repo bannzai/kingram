@@ -4,7 +4,7 @@ import Foundation
 /// 送るのは、その日の食べたもの (食材の名前と量)・歩いた分数の合計・うんちがあった時の旅立った菌の数だけで、うんちの形と実感は入れない (owner の決定。issue #21)。
 /// 依頼に入れるのはその日 (`interval`) の記録だけで、それより前の記録を渡しても数は変わらない (旅立った菌の数は `collectedBacteria(meals:stools:interval:master:tuning:)` が期間の中の記録だけで求める)。
 /// 同梱のデータに無い食材の記録は入れない。食べたものは食べた順に先頭から `gutPostRequestMealsLimit` 件まで、歩いた分数の合計は `walkMinutesUpperBound` 分までにする
-/// (記録の画面は 1 日の件数と合計を制限しないが、Functions は上限を超えた依頼を断り、その日は AI の投稿を作れなくなるため)。
+/// (記録の画面は 1 日の件数と合計を制限しないため、前に自分のサーバーで投稿を作っていた時に受け付けた範囲に収めたまま渡す)。
 func gutPostRequest(
     meals: [MealRecord], walks: [WalkRecord], stools: [StoolRecord], interval: DateInterval, master: Master, tuning: Tuning
 ) -> GutPostRequest {
@@ -23,7 +23,7 @@ func gutSNSPostRequest(
     gutPostRequest(meals: meals, walks: walks, stools: stools, interval: day, master: master ?? recordScreenMaster, tuning: tuning)
 }
 
-/// AI の投稿の依頼に入れる食べたものの数の上限。30: Functions が受け付ける上限 (`functions/src/gut_posts.ts` の GUT_POST_REQUEST_LIMITS.meals) と同じ数
+/// AI の投稿の依頼に入れる食べたものの数の上限。30: 前に自分のサーバーで投稿を作っていた時に受け付けた上限と同じ数のまま
 let gutPostRequestMealsLimit = 30
 
 /// その日の食べたものを、食べた順に、食材の名前と量にして、先頭から `gutPostRequestMealsLimit` 件まで返す。同梱のデータに無い食材の記録は入れない
