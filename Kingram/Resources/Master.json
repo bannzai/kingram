@@ -1384,7 +1384,10 @@
       "nutrientIDs": [
         "nutrient:kingram:soluble-fiber"
       ],
-      "isCommon": false
+      "isCommon": false,
+      "mergedFoodIDs": [
+        "food:mext-8-2023:01171"
+      ]
     },
     {
       "id": "food:mext-8-2023:01028",
@@ -1743,7 +1746,7 @@
     },
     {
       "id": "food:mext-8-2023:01091",
-      "name": "おかゆ",
+      "name": "半つき米がゆ",
       "fiberGramsPer100g": 0.3,
       "solubleFiberGramsPer100g": 0.1,
       "insolubleFiberGramsPer100g": 0.2,
@@ -1754,17 +1757,12 @@
       ],
       "isCommon": false,
       "mergedFoodIDs": [
-        "food:mext-8-2023:01092",
-        "food:mext-8-2023:01093",
-        "food:mext-8-2023:01095",
-        "food:mext-8-2023:01096",
-        "food:mext-8-2023:01097",
-        "food:mext-8-2023:01215"
+        "food:mext-8-2023:01095"
       ]
     },
     {
-      "id": "food:mext-8-2023:01098",
-      "name": "おもゆ",
+      "id": "food:mext-8-2023:01092",
+      "name": "七分つき米がゆ",
       "fiberGramsPer100g": 0.2,
       "solubleFiberGramsPer100g": 0.0,
       "insolubleFiberGramsPer100g": 0.2,
@@ -1774,8 +1772,48 @@
       ],
       "isCommon": false,
       "mergedFoodIDs": [
-        "food:mext-8-2023:01099"
+        "food:mext-8-2023:01096"
       ]
+    },
+    {
+      "id": "food:mext-8-2023:01093",
+      "name": "おかゆ",
+      "fiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.0,
+      "insolubleFiberGramsPer100g": 0.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
+      "isCommon": false,
+      "mergedFoodIDs": [
+        "food:mext-8-2023:01097",
+        "food:mext-8-2023:01215"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01098",
+      "name": "玄米おもゆ",
+      "fiberGramsPer100g": 0.2,
+      "solubleFiberGramsPer100g": 0.0,
+      "insolubleFiberGramsPer100g": 0.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
+      "isCommon": false
+    },
+    {
+      "id": "food:mext-8-2023:01099",
+      "name": "半つき米おもゆ",
+      "fiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.0,
+      "insolubleFiberGramsPer100g": 0.1,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
+      "isCommon": false
     },
     {
       "id": "food:mext-8-2023:01110",
@@ -2301,21 +2339,17 @@
       "isCommon": false
     },
     {
-      "id": "food:mext-8-2023:01171",
+      "id": "food:mext-8-2023:01172",
       "name": "天ぷらの衣",
-      "fiberGramsPer100g": 1.9,
-      "solubleFiberGramsPer100g": 0.6,
-      "insolubleFiberGramsPer100g": 0.4,
+      "fiberGramsPer100g": 3.3,
+      "solubleFiberGramsPer100g": 2.1,
+      "insolubleFiberGramsPer100g": 1.2,
       "resistantStarchGramsPer100g": 0.3,
       "role": "grow",
       "nutrientIDs": [
-        "nutrient:kingram:resistant-starch",
         "nutrient:kingram:soluble-fiber"
       ],
-      "isCommon": false,
-      "mergedFoodIDs": [
-        "food:mext-8-2023:01172"
-      ]
+      "isCommon": false
     },
     {
       "id": "food:mext-8-2023:01179",

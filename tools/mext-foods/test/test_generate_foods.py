@@ -639,10 +639,12 @@ class RealTablesTests(unittest.TestCase):
             for food in self.master["foods"]
             for food_id in [food["id"], *food.get("mergedFoodIDs", [])]
         }
-        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368"), ("01088", "01093"), ("01200", "01202"), ("01093", "01099"), ("06136", "06334"), ("09056", "09021"), ("06129", "06130"), ("06019", "06329")]:
+        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368"), ("01088", "01093"), ("01200", "01202"), ("01093", "01099"), ("06136", "06334"), ("09056", "09021"), ("06129", "06130"), ("06019", "06329"), ("01093", "01091"), ("01098", "01099"), ("01171", "01172")]:
             with self.subTest(first=first, second=second):
                 self.assertNotEqual(name_by_number[first], name_by_number[second])
         self.assertEqual(name_by_number["15132"], "メロンパン")
+        # おかゆの値は、半つき米ではなく精白米の全かゆ (01093) のもの
+        self.assertEqual(next(food["id"] for food in self.master["foods"] if food["name"] == "おかゆ"), "food:mext-8-2023:01093")
         # だいこんの葉の値は、別の野菜の葉だいこん (06129) ではなく、だいこんの葉 (06130) のもの
         self.assertEqual(
             next(food["id"] for food in self.master["foods"] if food["name"] == "だいこん 葉"), "food:mext-8-2023:06130"
