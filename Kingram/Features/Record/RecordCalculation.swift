@@ -26,8 +26,8 @@ func displayedCollectedBacteria(meal: MealRecord, master: Master, tuning: Tuning
     .filter { $0.count > 0 }
 }
 
-/// 食材の一覧を名前で絞り込み、`foods` の順のまま返す。空白 (全角を含む) で区切った語が全て名前に含まれる食材に当たる (「りんご じゃむ」で「りんご ジャム」に当たるように)。
-/// 空白だけの文字は絞り込まない。ひらがなとカタカナ、全角と半角、大文字と小文字を区別しない。
+/// 食材の一覧を名前で絞り込み、`foods` の順のまま返す。空白 (全角を含む) で区切った語が全て名前か、ほかの呼び名 (`Food.searchNames`) の 1 つに含まれる食材に当たる
+/// (「りんご じゃむ」で「りんご ジャム」に、「薄力粉」で「小麦粉」に当たるように)。空白だけの文字は絞り込まない。ひらがなとカタカナ、全角と半角、大文字と小文字を区別しない。
 func matchingFoods(query: String, foods: [Food]) -> [Food] {
     /// ひらがなをカタカナに寄せた文字を返す (「よーぐると」で「ヨーグルト」を見つけるため)
     func katakanaNormalized(text: String) -> String {
@@ -38,8 +38,9 @@ func matchingFoods(query: String, foods: [Food]) -> [Food] {
         return foods
     }
     return foods.filter { food in
-        let name = katakanaNormalized(text: food.name)
-        return words.allSatisfy { name.range(of: $0, options: [.caseInsensitive, .widthInsensitive]) != nil }
+        ([food.name] + (food.searchNames ?? [])).map { katakanaNormalized(text: $0) }.contains { name in
+            words.allSatisfy { name.range(of: $0, options: [.caseInsensitive, .widthInsensitive]) != nil }
+        }
     }
 }
 

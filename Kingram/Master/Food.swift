@@ -25,8 +25,14 @@ struct Food: Codable, Identifiable {
     /// 保存した記録がこの ID を指している時はこの食材として扱う (`food(id:master:)`)。まとめた食品の無い食材は nil
     var mergedFoodIDs: [Food.ID]?
     /// ふだん食べる物として 1 品ずつ選んで入れた食材か。false の食材は、日本食品標準成分表の食品から `tools/mext-foods/generate_foods.py` が作ったもの (issue #122)。
-    /// true の食材は、食材を選ぶ画面で先に並べ、つながりの画面の食材の段に食べていなくても並べる (`documents/DIRECTION.md` の 2026-12-15 の行)
+    /// true の食材は、食材を選ぶ画面 (`isPickable` が true の食材だけを出す) で先に並べ、つながりの画面の食材の段に食べていなくても並べる (`documents/DIRECTION.md` の 2026-12-15 の行)
     var isCommon: Bool
+    /// 食材を選ぶ画面に出す食材か。ふだん食べて菌との関係を出典つきで説明できる食材だけが true で、表 `tools/mext-foods/picker-foods.tsv` が決める (issue #169)。
+    /// false の食材も、保存した記録が指す時は名前・食物繊維の量・集めた菌を持って表示する (`food(id:master:)` は絞らない)
+    /// 既定値の false は、テストと Preview で作る食材のため。Master.json から読む時はこの値を使わず、キーが必須 (generate_foods.py が全ての食材に書く)
+    var isPickable: Bool = false
+    /// 食材を選ぶ画面の検索に当てる、名前のほかの呼び名 (この食材とまとめた食品の成分表の名前。「小麦粉」に対する「薄力粉 １等」など)。呼び名の無い食材は nil
+    var searchNames: [String]?
     /// 1 つ分の量の目安。出どころを確かめられた食材だけが持ち、ほかは nil (`Kingram/Resources/README.md` の「資料で確かめたこと」)
     var amountGuide: FoodAmountGuide?
 }

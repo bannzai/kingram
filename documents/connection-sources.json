@@ -127,8 +127,20 @@
     {
       "from": "food:mext-8-2023:07107",
       "to": "nutrient:kingram:resistant-starch",
-      "evidence": "出典なし (owner の決定で残した)。成分表の決まり (tableRule) には当たらない線。成分表の値は「バナナ　生: STARES (難消化性でん粉) は - (未測定)」。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
-      "sources": []
+      "evidence": "ヒトの試験。回腸瘻の人に熟し具合の違うバナナを食べさせ、小腸で吸収されずに出たでんぷんを測った。大腸へ届くでんぷんは食物繊維の最大 8 倍で、熟し具合で変わる。成分表の決まり (tableRule) には当たらない線 (成分表の STARES は未測定)。",
+      "sources": [
+        {
+          "title": "Digestion of the carbohydrates of banana (Musa paradisiaca sapientum) in the human small intestine.",
+          "authors": "Englyst HN, Cummings JH",
+          "year": 1986,
+          "journal": "Am J Clin Nutr",
+          "doi": "10.1093/ajcn/44.1.42",
+          "pmid": "3014853",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/3014853/",
+          "studyType": "human-intervention",
+          "quote": "The amount of banana starch not hydrolyzed and absorbed from the human \nsmall intestine and therefore passing into the colon may be up to 8 times more \nthan the NSP present in this food and depends on the state of ripeness when the \nfruit is eaten."
+        }
+      ]
     },
     {
       "from": "food:mext-8-2023:07148",
@@ -160,7 +172,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/23",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Pomes - Apple [Dessert], whole, raw Flavonoids Anthocyanins Cyanidin 3-O-arabinoside 0.06 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 200.96 mg/100 g FW"
         },
         {
           "title": "Identification of the 100 richest dietary sources of polyphenols: an application of the Phenol-Explorer database.",
@@ -222,7 +234,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/95",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Berries - Highbush blueberry, raw Flavonoids Anthocyanins"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 223.41 mg/100 g FW"
         }
       ]
     },
@@ -296,14 +308,39 @@
     {
       "from": "food:mext-8-2023:01088",
       "to": "nutrient:kingram:resistant-starch",
-      "evidence": "出典なし (owner の決定で残した)。成分表の決まり (tableRule) には当たらない線。成分表の値は「こめ　［水稲めし］　精白米　うるち米: STARES (難消化性でん粉) は 0.1 g、食物繊維総量は 1.5 g (第2章)」。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
-      "sources": []
+      "evidence": "炊きたての白米ごはんの難消化性でん粉を 100 g あたり 0.64 g と測った (冷ますと増える)。成分表の決まり (tableRule) には当たらない線。",
+      "sources": [
+        {
+          "title": "Effect of cooling of cooked white rice on resistant starch content and glycemic response.",
+          "authors": "Sonia S et al.",
+          "year": 2015,
+          "journal": "Asia Pac J Clin Nutr",
+          "doi": "10.6133/apjcn.2015.24.4.13",
+          "pmid": "26693746",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26693746/",
+          "studyType": "food-composition",
+          "quote": "The results showed that resistant starch contents in control rice, \ntest rice I, and test rice II were 0.64 g/100 g, 1.30 g/100 g, and 1.65 g/100 g, \nrespectively."
+        }
+      ]
     },
     {
       "from": "food:mext-8-2023:01085",
       "to": "nutrient:kingram:resistant-starch",
-      "evidence": "出典なし (owner の決定で残した)。成分表の決まり (tableRule) には当たらない線。成分表の値は「こめ　［水稲めし］　玄米: STARES (難消化性でん粉) は - (未測定)」。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
-      "sources": []
+      "evidence": "フィリピンの 4 品種を炊いた玄米の難消化性でん粉を 0.24〜1.61% (平均 1.05%) と測り、同じ品種の精白米 (平均 0.45%) より多い。成分表の決まり (tableRule) には当たらない線。",
+      "sources": [
+        {
+          "title": "Resistant starch levels and in vitro starch digestibility of selected cooked Philippine brown and milled rices varying in apparent amylose content and glycemic index.",
+          "authors": "Tuaño APP et al.",
+          "year": 2021,
+          "journal": "Food Chem (Oxf)",
+          "doi": "10.1016/j.fochms.2021.100010",
+          "pmid": "35415630",
+          "pmcid": "PMC8991604",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8991604/",
+          "studyType": "food-composition",
+          "quote": "Their \ncorresponding cooked brown rices had RS contents ranging from 0.24 to 1.61% \n(mean = 1.05%), with PSB Rc10 having the highest levels in both forms."
+        }
+      ]
     },
     {
       "from": "food:mext-8-2023:06214",
@@ -346,8 +383,20 @@
     {
       "from": "food:mext-8-2023:02007",
       "to": "nutrient:kingram:resistant-starch",
-      "evidence": "出典なし (owner の決定で残した)。成分表の決まり (tableRule) には当たらない線。成分表の値は「＜いも類＞　（さつまいも類）　さつまいも　塊根　皮なし　蒸し: STARES (難消化性でん粉) は - (未測定)」。冷めたでんぷんの食品に難消化性でん粉が含まれるという線の出典は取れていない。",
-      "sources": []
+      "evidence": "豆・穀物・いもを加熱した直後と、加熱と冷却を繰り返した後の難消化性でん粉を測った研究で、さつまいもを含むいもの平均は加熱直後に乾物の 1.51%。成分表の決まり (tableRule) には当たらない線。",
+      "sources": [
+        {
+          "title": "Studies on effect of multiple heating/cooling cycles on the resistant starch formation in cereals, legumes and tubers.",
+          "authors": "Yadav BS et al.",
+          "year": 2009,
+          "journal": "Int J Food Sci Nutr",
+          "doi": "10.1080/09637480902970975",
+          "pmid": "19562607",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/19562607/",
+          "studyType": "food-composition",
+          "quote": "The mean RS contents of the freshly cooked legumes, cereals and tubers \n(4.18%, 1.86% and 1.51% dry matter basis, respectively) increased to 8.16%, \n3.25% and 2.51%, respectively, after three heating/cooling cycles (P< or =0.05) \nwith a maximum increase of 114.8% in pea and a minimum of 62.1% in sweet potato"
+        }
+      ]
     },
     {
       "from": "food:mext-8-2023:02003",
@@ -2356,6 +2405,843 @@
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3957428/",
           "studyType": "human-intervention",
           "quote": "The animal-based diet increased the abundance of bile-tolerant microorganisms (Alistipes, Bilophila, and Bacteroides) and decreased the levels of Firmicutes that metabolize dietary plant polysaccharides (Roseburia, Eubacterium rectale, and Ruminococcus bromii)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06263",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Broccoli, raw』の表に、ポリフェノール総量 (Folin 法) が平均 198.55 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ブロッコリー (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Broccoli, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/263",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 198.55 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06267",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Spinach, raw』の表に、ポリフェノール総量 (Folin 法) が平均 248.14 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ほうれんそう (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Spinach, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/272",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 248.14 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07107",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Banana, raw』の表に、ポリフェノール総量 (Folin 法) が平均 154.70 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は バナナ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Banana, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/159",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 154.70 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07012",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Strawberry, raw』の表に、ポリフェノール総量 (Folin 法) が平均 289.20 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は いちご (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Strawberry, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/69",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 289.20 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07054",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Kiwi』の表に、ポリフェノール総量 (Folin 法) が平均 179.71 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は キウイフルーツ として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Kiwi",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/155",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 179.71 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07006",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Avocado, raw』の表に、ポリフェノール総量 (Folin 法) が平均 152.12 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は アボカド (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Avocado, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/154",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 152.12 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06049",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Pumpkin, raw』の表に、ポリフェノール総量 (Folin 法) が平均 109.98 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は かぼちゃ (生) として対応させた。この食材の代表の成分表の食品は「西洋かぼちゃ 果実 ゆで」で、Phenol-Explorer の値は生のかぼちゃを測ったもの。生のかぼちゃ (06046・06048) もこの食材にまとめているため、生の値をまとめた食材全体に当てた (ゆでた時の総量が 100 mg/100 g 以上かは確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Pumpkin, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/183",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 109.98 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06233",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Napa cabbage, raw』の表に、ポリフェノール総量 (Folin 法) が平均 116.55 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は はくさい (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Napa cabbage, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/323",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 116.55 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06245",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Sweet pepper [Green], raw』の表に、ポリフェノール総量 (Folin 法) が平均 181.52 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ピーマン (緑・生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Sweet pepper [Green], raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/701",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 181.52 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04002",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Adzuki bean, whole, raw』の表に、ポリフェノール総量 (Folin 法) が平均 8970.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は あずき (全粒・生) として対応させた。この食材の代表の成分表の食品は「あずき 全粒 ゆで」で、Phenol-Explorer の値は乾いた生の豆を測ったもの。乾いた豆 (04001) もこの食材にまとめているため、その値をまとめた食材全体に当てた (ゆでた時の総量は確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Adzuki bean, whole, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/563",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 8970.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05014",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Walnut』の表に、ポリフェノール総量 (Folin 法) が平均 1574.82 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は くるみ として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Walnut",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/184",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1574.82 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05001",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Almond』の表に、ポリフェノール総量 (Folin 法) が平均 287.09 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は アーモンド として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Almond",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/712",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 287.09 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07027",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Tangerine』の表に、ポリフェノール総量 (Folin 法) が平均 192.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は みかん (タンジェリン) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Tangerine",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/22",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 192.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07040",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Orange [Blond]』の表に、ポリフェノール総量 (Folin 法) が平均 278.59 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は オレンジ として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Orange [Blond]",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/8",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 278.59 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07091",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Pear, whole』の表に、ポリフェノール総量 (Folin 法) が平均 107.91 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は 西洋なし (皮付き) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Pear, whole",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/39",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 107.91 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07136",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Peach, peeled』の表に、ポリフェノール総量 (Folin 法) が平均 106.76 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は もも (皮なし) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Peach, peeled",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/45",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 106.76 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07070",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Sweet cherry, raw』の表に、ポリフェノール総量 (Folin 法) が平均 174.90 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は さくらんぼ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Sweet cherry, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/46",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 174.90 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07081",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Plum, fresh』の表に、ポリフェノール総量 (Folin 法) が平均 409.79 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は プルーン (生のすもも) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Plum, fresh",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/50",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 409.79 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07082",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Plum, prune』の表に、ポリフェノール総量 (Folin 法) が平均 1195.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ドライプルーン として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Plum, prune",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/51",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1195.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07132",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Mango』の表に、ポリフェノール総量 (Folin 法) が平均 144.77 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は マンゴー として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Mango",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/156",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 144.77 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07097",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Pineapple』の表に、ポリフェノール総量 (Folin 法) が平均 147.91 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は パインアップル として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Pineapple",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/161",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 147.91 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07117",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Grape, raisin』の表に、ポリフェノール総量 (Folin 法) が平均 1065.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は 干しぶどう として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Grape, raisin",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/146",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1065.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07096",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Date, dried』の表に、ポリフェノール総量 (Folin 法) が平均 484.93 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は なつめやし (乾) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Date, dried",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/913",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 484.93 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07146",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Red raspberry, raw』の表に、ポリフェノール総量 (Folin 法) が平均 154.65 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ラズベリー (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Red raspberry, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/67",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 154.65 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06064",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Common cabbage [Red], raw』の表に、ポリフェノール総量 (Folin 法) が平均 451.03 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は レッドキャベツ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Common cabbage [Red], raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/283",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 451.03 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06080",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Kale, raw』の表に、ポリフェノール総量 (Folin 法) が平均 176.67 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ケール (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Kale, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/276",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 176.67 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06283",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Brussel sprouts, raw』の表に、ポリフェノール総量 (Folin 法) が平均 220.75 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は めキャベツ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Brussel sprouts, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/333",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 220.75 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06160",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Pak choy, raw』の表に、ポリフェノール総量 (Folin 法) が平均 193.45 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は チンゲンサイ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Pak choy, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/322",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 193.45 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06247",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Sweet pepper [Red], raw』の表に、ポリフェノール総量 (Folin 法) が平均 229.04 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は パプリカ (赤・生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Sweet pepper [Red], raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/702",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 229.04 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06156",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Onion [Red], raw』の表に、ポリフェノール総量 (Folin 法) が平均 102.83 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は 赤たまねぎ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Onion [Red], raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/255",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 102.83 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06319",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Arugula, raw』の表に、ポリフェノール総量 (Folin 法) が平均 136.40 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ルッコラ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Arugula, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/435",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 136.40 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06243",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Red beetroot, raw』の表に、ポリフェノール総量 (Folin 法) が平均 164.10 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ビーツ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Red beetroot, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/499",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 164.10 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06103",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Ginger, fresh』の表に、ポリフェノール総量 (Folin 法) が平均 204.66 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は しょうが (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Ginger, fresh",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/775",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 204.66 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:06315",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Lettuce [Red], raw』の表に、ポリフェノール総量 (Folin 法) が平均 114.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は サニーレタス (赤いレタス・生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Lettuce [Red], raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/314",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 114.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01208",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Bread, common wheat, whole grain flour』の表に、ポリフェノール総量 (Folin 法) が平均 215.75 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は 全粒粉パン として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Bread, common wheat, whole grain flour",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/229",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 215.75 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01137",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Breakfast cereals, corn』の表に、ポリフェノール総量 (Folin 法) が平均 842.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は コーンフレーク として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Breakfast cereals, corn",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/976",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 842.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05034",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Peanut, dehulled』の表に、ポリフェノール総量 (Folin 法) が平均 101.31 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は らっかせい (薄皮付きの実) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Peanut, dehulled",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/716",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 101.31 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05037",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Peanut, butter』の表に、ポリフェノール総量 (Folin 法) が平均 183.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ピーナッツバター として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Peanut, butter",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/714",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 183.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05026",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Pistachio』の表に、ポリフェノール総量 (Folin 法) が平均 1420.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ピスタチオ として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Pistachio",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/711",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1420.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05005",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Cashew nut, raw』の表に、ポリフェノール総量 (Folin 法) が平均 232.90 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は カシューナッツ として対応させた。成分表のカシューナッツは「フライ 味付け」だけで、Phenol-Explorer の値は生のカシューナッツを測ったもの。生の値で代えた (フライにした時の総量は確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Cashew nut, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/709",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 232.90 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05029",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Hazelnut, raw』の表に、ポリフェノール総量 (Folin 法) が平均 671.80 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ヘーゼルナッツ として対応させた。成分表のヘーゼルナッツは「フライ 味付け」だけで、Phenol-Explorer の値は生のヘーゼルナッツを測ったもの。生の値で代えた (フライにした時の総量は確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Hazelnut, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/710",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 671.80 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05031",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Macadamia nut』の表に、ポリフェノール総量 (Folin 法) が平均 126.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は マカダミアナッツ として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Macadamia nut",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/723",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 126.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05030",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Pecan nut』の表に、ポリフェノール総量 (Folin 法) が平均 1284.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ペカン として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Pecan nut",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/707",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1284.00 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05010",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Chestnut, raw』の表に、ポリフェノール総量 (Folin 法) が平均 2756.67 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は くり (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Chestnut, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/467",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 2756.67 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04094",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Lentils, whole, raw』の表に、ポリフェノール総量 (Folin 法) が平均 3697.30 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は レンズまめ (全粒・生) として対応させた。この食材の代表の成分表の食品は「レンズまめ 全粒 ゆで」で、Phenol-Explorer の値は乾いた生の豆を測ったもの。乾いた豆 (04073) もこの食材にまとめているため、その値をまとめた食材全体に当てた (ゆでた時の総量は確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Lentils, whole, raw",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/470",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 3697.30 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:15116",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Chocolate, milk』の表に、ポリフェノール総量 (Folin 法) が平均 854.34 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ミルクチョコレート として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Chocolate, milk",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/440",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 854.34 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:15187",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Chocolate, dark』の表に、ポリフェノール総量 (Folin 法) が平均 1859.88 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は 高カカオ (ダーク) チョコレート として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Chocolate, dark",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/439",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1859.88 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:16048",
+      "to": "nutrient:kingram:polyphenol",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Cocoa, powder』の表に、ポリフェノール総量 (Folin 法) が平均 5624.23 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ピュアココア (粉) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "sources": [
+        {
+          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Cocoa, powder",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/food/536",
+          "studyType": "food-composition",
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 5624.23 mg/100 g FW"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:08016",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "弱い線。菌の側の出典は大麦のβグルカンのもので、構造の違うきのこのβグルカンの出典は取れていない。食用きのこ 6 種 (ぶなしめじ の Hypsizygus marmoreus を含む) の子実体から熱水とアルカリで抽出した (1→3)-β-D-グルカンを測り、すべてで検出した。抄録だけを確かめ、きのこごとの量は見ていない。",
+      "sources": [
+        {
+          "title": "Quantification of β-Glucan from Culinary-Medicinal Mushrooms Using Novel Artificial β-Glucan Recognition Protein.",
+          "authors": "Kanno T et al.",
+          "year": 2020,
+          "journal": "Int J Med Mushrooms",
+          "doi": "10.1615/IntJMedMushrooms.2020034003",
+          "pmid": "32479021",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32479021/",
+          "studyType": "food-composition",
+          "quote": "The glucans were extracted using hot water and alkaline \nsolution from the fruit body of the following edible mushrooms: Pleurotus \nostreatus, Grifola frondosa, Lentinus edodes, Hypsizygus marmoreus, Flammulina \nvelutipes, and Auricularia polytricha. All BGs extracted from edible mushrooms \nwere detectable"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:08026",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "弱い線。菌の側の出典は大麦のβグルカンのもので、構造の違うきのこのβグルカンの出典は取れていない。食用きのこ 6 種 (ひらたけ の Pleurotus ostreatus を含む) の子実体から熱水とアルカリで抽出した (1→3)-β-D-グルカンを測り、すべてで検出した。抄録だけを確かめ、きのこごとの量は見ていない。",
+      "sources": [
+        {
+          "title": "Quantification of β-Glucan from Culinary-Medicinal Mushrooms Using Novel Artificial β-Glucan Recognition Protein.",
+          "authors": "Kanno T et al.",
+          "year": 2020,
+          "journal": "Int J Med Mushrooms",
+          "doi": "10.1615/IntJMedMushrooms.2020034003",
+          "pmid": "32479021",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32479021/",
+          "studyType": "food-composition",
+          "quote": "The glucans were extracted using hot water and alkaline \nsolution from the fruit body of the following edible mushrooms: Pleurotus \nostreatus, Grifola frondosa, Lentinus edodes, Hypsizygus marmoreus, Flammulina \nvelutipes, and Auricularia polytricha. All BGs extracted from edible mushrooms \nwere detectable"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:08014",
+      "to": "nutrient:kingram:beta-glucan",
+      "evidence": "弱い線。菌の側の出典は大麦のβグルカンのもので、構造の違うきのこのβグルカンの出典は取れていない。食用きのこ 6 種 (乾しいたけ (しいたけ) の Lentinus edodes を含む) の子実体から熱水とアルカリで抽出した (1→3)-β-D-グルカンを測り、すべてで検出した。抄録だけを確かめ、きのこごとの量は見ていない。",
+      "sources": [
+        {
+          "title": "Quantification of β-Glucan from Culinary-Medicinal Mushrooms Using Novel Artificial β-Glucan Recognition Protein.",
+          "authors": "Kanno T et al.",
+          "year": 2020,
+          "journal": "Int J Med Mushrooms",
+          "doi": "10.1615/IntJMedMushrooms.2020034003",
+          "pmid": "32479021",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32479021/",
+          "studyType": "food-composition",
+          "quote": "The glucans were extracted using hot water and alkaline \nsolution from the fruit body of the following edible mushrooms: Pleurotus \nostreatus, Grifola frondosa, Lentinus edodes, Hypsizygus marmoreus, Flammulina \nvelutipes, and Auricularia polytricha. All BGs extracted from edible mushrooms \nwere detectable"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:09056",
+      "to": "nutrient:kingram:alginate",
+      "evidence": "極東の褐藻の成分を測った研究で、こんぶ (Laminaria japonica) のアルギン酸を乾物の 38.1% とし、比べた 2 種 (24.5〜27.2%) より多いと書く。ロシア語の論文で、英語の抄録だけを確かめた。",
+      "sources": [
+        {
+          "title": "[Biologically active agents of potential trade brown seaweed of the Far East Region].",
+          "authors": "Tabakaeva OV, Tabakaev AV",
+          "year": 2016,
+          "journal": "Vopr Pitan",
+          "doi": "10.24411/0042-8833-2016-00044",
+          "pmid": "30645912",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30645912/",
+          "studyType": "food-composition",
+          "quote": "It has been found that the studied brown seaweed \nof C. costata and U. pinnatifida have lower content of alginic acid, than \nLaminaria japonica (24.5-27.2% against 38.1%)"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:09047",
+      "to": "nutrient:kingram:alginate",
+      "evidence": "めかぶ (わかめの胞子葉) からアルギン酸ナトリウムを取り出し、ブタの盲腸の菌で発酵を調べた研究。めかぶにアルギン酸があることの出典で、量は抄録に無い。同じ研究は、めかぶのアルギン酸が腸の菌にあまり発酵されなかったと書く。",
+      "sources": [
+        {
+          "title": "Poor fermentability of \"mekabu\" (sporophyll of Undaria pinnatifida) alginic acid in batch culture using pig cecal bacteria.",
+          "authors": "Togari N et al.",
+          "year": 1995,
+          "journal": "J Nutr Sci Vitaminol (Tokyo)",
+          "doi": "10.3177/jnsv.41.179",
+          "pmid": "7562111",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/7562111/",
+          "studyType": "food-composition",
+          "quote": "Sodium alginate, mannuronic acid-rich and guluronic acid-rich fractions were \nprepared from \"Mekabu\" (sporophyll of Undaria pinnatifida)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:02005",
+      "to": "nutrient:kingram:glucomannan",
+      "evidence": "しらたき (成分表の 02005) は成分表で「こんにゃく しらたき」と、こんにゃくの 1 つとして書かれている。総説が、こんにゃく芋の精粉がグルコマンナン (KGM) を高い割合で含むと書く。2 つの資料をつないだ線で、しらたきそのもののグルコマンナンの量を測った資料ではない。",
+      "sources": [
+        {
+          "title": "Amorphophallus konjac: traditional uses, bioactive potential, and emerging health applications.",
+          "authors": "Jain A et al.",
+          "year": 2025,
+          "journal": "Front Plant Sci",
+          "doi": "10.3389/fpls.2025.1530814",
+          "pmid": "40061034",
+          "pmcid": "PMC11885276",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11885276/",
+          "studyType": "food-composition",
+          "quote": "The refined konjac flour, which contains a high percentage of KGM, has been introduced into Western markets as a food additive and dietary supplement"
+        },
+        {
+          "title": "日本食品標準成分表（八訂）増補2023年 第2章",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_02.xlsx",
+          "studyType": "food-composition",
+          "quote": "＜いも類＞　こんにゃく　しらたき"
         }
       ]
     }

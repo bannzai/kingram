@@ -592,8 +592,9 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertFalse(element(app: app, identifier: "record_food_food:mext-8-2023:06084").exists, "「よーぐると」でごぼうが残っている")
     }
 
-    /// 成分表から足した食材 (りんご ジャム) を、ひらがなと空白で区切った 2 語で検索して選ぶと、記録の画面に出る。
-    /// つながりの画面の食材の段には、食べたその食材が並び、食べていない成分表から足した食材 (めキャベツ) は並ばない (issue #122)。画面のスクリーンショットを添付する。
+    /// 食材を選ぶ画面に出さない食材 (成分表から足した りんご ジャム) は、ひらがなと空白で区切った 2 語で検索しても出ない (issue #169)。
+    /// 画面に出す成分表から足した食材 (パプリカ) を、ひらがなで検索して選ぶと、記録の画面に出る。つながりの画面の食材の段には、食べたその食材が並び、
+    /// 食べていない成分表から足した食材 (めキャベツ) は並ばない (issue #122)。画面のスクリーンショットを添付する。
     @MainActor
     func testGeneratedFoodCanBeSearchedRecordedAndShownInConnection() {
         let app = XCUIApplication()
@@ -604,17 +605,24 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
         searchField.tap()
         searchField.typeText("りんご じゃむ")
-        let generatedAppleJam = element(app: app, identifier: "record_food_food:mext-8-2023:07154")
-        XCTAssertTrue(generatedAppleJam.waitForExistence(timeout: timeout), "「りんご じゃむ」で成分表から足したりんごのジャムが出ない")
-        XCTAssertFalse(element(app: app, identifier: "record_food_food:mext-8-2023:07148").exists, "「ジャム」を含まない 1 品ずつ選んだりんごが残っている")
+        XCTAssertTrue(
+            XCTWaiter().wait(
+                for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 0"), object: app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'record_food_food:'")))],
+                timeout: timeout) == .completed,
+            "食材を選ぶ画面に出さない りんご ジャム が「りんご じゃむ」で出る")
+        attachScreenshot(app: app, name: "record-food-picker-hidden-food")
+        searchField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "りんご じゃむ".count) + "ぱぷりか")
+        let generatedPaprika = element(app: app, identifier: "record_food_food:mext-8-2023:06247")
+        XCTAssertTrue(generatedPaprika.waitForExistence(timeout: timeout), "「ぱぷりか」で成分表から足したパプリカが出ない")
+        XCTAssertFalse(element(app: app, identifier: "record_food_food:mext-8-2023:06245").exists, "「パプリカ」を含まない 1 品ずつ選んだピーマンが残っている")
         attachScreenshot(app: app, name: "record-food-picker-generated-food")
-        generatedAppleJam.tap()
+        generatedPaprika.tap()
         app.buttons.matching(identifier: "record_food_picker_done").firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["りんご ジャム"].waitForExistence(timeout: timeout), "選んだ成分表の食材が記録の画面に出ない")
+        XCTAssertTrue(app.staticTexts["パプリカ"].waitForExistence(timeout: timeout), "選んだ成分表の食材が記録の画面に出ない")
         attachScreenshot(app: app, name: "record-generated-food")
 
         openTab(app: app, title: "つながり")
-        XCTAssertTrue(app.buttons["connection_food_food:mext-8-2023:07154"].waitForExistence(timeout: timeout), "食べた成分表の食材がつながりの画面の食材の段に無い")
+        XCTAssertTrue(app.buttons["connection_food_food:mext-8-2023:06247"].waitForExistence(timeout: timeout), "食べた成分表の食材がつながりの画面の食材の段に無い")
         XCTAssertTrue(app.buttons["connection_food_food:mext-8-2023:06084"].exists, "1 品ずつ選んだ食材 (ごぼう) が食材の段に無い")
         XCTAssertFalse(app.buttons["connection_food_food:mext-8-2023:06283"].exists, "食べていない成分表の食材が食材の段に並んでいる")
         attachScreenshot(app: app, name: "connection-with-generated-food")
@@ -667,7 +675,7 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertFalse(decreaseCard.exists, "ごぼうを選んでも菌が減る方向のカードが残っている")
     }
 
-    /// 成分表から作った食材のうち名前の長いもの (グレープフルーツジュース: 12 文字) を食べても、つながりの画面の食材の段の要素が画面の幅からはみ出さない。画面のスクリーンショットを添付する。
+    /// 食材を選ぶ画面に出す成分表から作った食材のうち名前の最も長いもの (高カカオチョコレート: 10 文字) を食べても、つながりの画面の食材の段の要素が画面の幅からはみ出さない。画面のスクリーンショットを添付する。
     @MainActor
     func testLongGeneratedFoodNameFitsInConnectionTier() {
         let app = XCUIApplication()
@@ -677,14 +685,14 @@ final class RecordScreenTests: XCTestCase {
         let searchField = app.searchFields.firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: timeout), "食材を選ぶ画面が出ない")
         searchField.tap()
-        searchField.typeText("ぐれーぷふるーつじゅーす")
-        let longNameFood = element(app: app, identifier: "record_food_food:mext-8-2023:07063")
+        searchField.typeText("かかお ちょこ")
+        let longNameFood = element(app: app, identifier: "record_food_food:mext-8-2023:15187")
         XCTAssertTrue(longNameFood.waitForExistence(timeout: timeout), "名前の長い成分表の食材が検索で出ない")
         longNameFood.tap()
         app.buttons.matching(identifier: "record_food_picker_done").firstMatch.tap()
 
         openTab(app: app, title: "つながり")
-        let tierFood = app.buttons["connection_food_food:mext-8-2023:07063"]
+        let tierFood = app.buttons["connection_food_food:mext-8-2023:15187"]
         XCTAssertTrue(tierFood.waitForExistence(timeout: timeout), "食べた名前の長い食材が食材の段に無い")
         let windowFrame = app.windows.firstMatch.frame
         XCTAssertGreaterThanOrEqual(tierFood.frame.minX, windowFrame.minX, "食材の段の要素が画面の左にはみ出している: \(tierFood.frame)")
