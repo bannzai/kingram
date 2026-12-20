@@ -5,6 +5,8 @@ struct Tuning: Codable, Equatable {
     var bacteriaPerFiberGram: Double
     /// 補菌の食材 10 g あたりに集まる菌の数 (匹)
     var bacteriaPerTenGramsOfAddFood: Double
+    /// 食物繊維の無い育菌の食材 (魚) 10 g あたりに集まる菌の数 (匹)
+    var bacteriaPerTenGramsOfGrowFoodWithoutFiber: Double
     /// 量を入れずに記録した食べたもの 1 件で、関わる菌 1 種類ごとに集まる菌の数 (匹)
     var bacteriaPerBacteriumOfMealWithoutGrams: Double
     /// うんち 1 回で旅立つ菌の割合 (0〜1)

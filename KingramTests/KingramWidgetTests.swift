@@ -13,6 +13,7 @@ struct KingramWidgetTests {
     let tuning = Tuning(
         bacteriaPerFiberGram: 4,
         bacteriaPerTenGramsOfAddFood: 0.7,
+        bacteriaPerTenGramsOfGrowFoodWithoutFiber: 0.7,
         bacteriaPerBacteriumOfMealWithoutGrams: 1,
         stoolDepartureRatio: 0.3,
         lookbackDaysBeforeStool: 3,

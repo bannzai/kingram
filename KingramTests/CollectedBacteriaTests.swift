@@ -15,6 +15,7 @@ struct CollectedBacteriaTests {
             Food(id: "food:test:none", name: "印の無い食材", fiberGramsPer100g: 3, role: nil, nutrientIDs: ["n1"], isCommon: true),
             Food(id: "food:test:two-paths", name: "2 本の線で同じ菌に届く食材", fiberGramsPer100g: 10, role: .grow, nutrientIDs: ["n1", "n3"], isCommon: true),
             Food(id: "food:test:no-links", name: "印はあるが線の無い食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: [], isCommon: true),
+            Food(id: "food:test:grow-without-fiber", name: "食物繊維の無い育菌の食材", fiberGramsPer100g: 0, role: .grow, nutrientIDs: ["n1", "n2"], isCommon: true),
             Food(id: "food:test:missing-nutrient", name: "無い栄養素を指す線を持つ補菌の食材", fiberGramsPer100g: 0, role: .add, nutrientIDs: ["n-removed", "n2"], isCommon: true),
         ],
         nutrients: [
@@ -40,13 +41,15 @@ struct CollectedBacteriaTests {
         ]
     )
 
-    /// 計算に効く 4 つの調整値だけを、手で数えやすい値にした調整値。
+    /// 計算に効く 5 つの調整値だけを、手で数えやすい値にした調整値。
     func makeTuning(
-        bacteriaPerFiberGram: Double = 4, bacteriaPerTenGramsOfAddFood: Double = 0.7, bacteriaPerBacteriumOfMealWithoutGrams: Double = 1, stoolDepartureRatio: Double = 0.3
+        bacteriaPerFiberGram: Double = 4, bacteriaPerTenGramsOfAddFood: Double = 0.7, bacteriaPerTenGramsOfGrowFoodWithoutFiber: Double = 0.7,
+        bacteriaPerBacteriumOfMealWithoutGrams: Double = 1, stoolDepartureRatio: Double = 0.3
     ) -> Tuning {
         Tuning(
             bacteriaPerFiberGram: bacteriaPerFiberGram,
             bacteriaPerTenGramsOfAddFood: bacteriaPerTenGramsOfAddFood,
+            bacteriaPerTenGramsOfGrowFoodWithoutFiber: bacteriaPerTenGramsOfGrowFoodWithoutFiber,
             bacteriaPerBacteriumOfMealWithoutGrams: bacteriaPerBacteriumOfMealWithoutGrams,
             stoolDepartureRatio: stoolDepartureRatio,
             lookbackDaysBeforeStool: 3,
@@ -90,6 +93,19 @@ struct CollectedBacteriaTests {
     /// 補菌の食材は、食物繊維ではなく食べた量で決まる。45 g → 4.5 × 0.7 = 3.15 匹。
     @Test func addFoodCountsByEatenGrams() {
         expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:add", grams: 45), master: master, tuning: makeTuning()), expected: ["b3": 3.15])
+    }
+
+    /// 食物繊維の無い育菌の食材 (魚) は、食物繊維ではなく食べた量で決まり、たどれる菌に等分する。
+    /// 60 g → 6 × 0.7 = 4.2 匹 → b1・b2・b3 に 1.4 匹ずつ。食物繊維の量 (0 g) で数えると 0 匹になる。
+    @Test func growFoodWithoutFiberCountsByEatenGrams() {
+        expectClose(
+            actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow-without-fiber", grams: 60), master: master, tuning: makeTuning()),
+            expected: ["b1": 1.4, "b2": 1.4, "b3": 1.4])
+        expectClose(
+            actual: collectedBacteria(
+                meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow-without-fiber", grams: 60), master: master,
+                tuning: makeTuning(bacteriaPerTenGramsOfAddFood: 5, bacteriaPerTenGramsOfGrowFoodWithoutFiber: 3)),
+            expected: ["b1": 6, "b2": 6, "b3": 6])
     }
 
     /// 印の無い食材では、線が菌に届いていても集まらない。
