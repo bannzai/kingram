@@ -177,16 +177,16 @@ class RenderMasterTests(unittest.TestCase):
     def test_food_without_boolean_is_common_stops_before_writing(self):
         master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": []}]}
         with self.assertRaisesRegex(ValueError, "food:kingram:egg"):
-            generate_foods.render_master(master, [], [])
+            generate_foods.render_master(master, [], [], [])
 
     def test_string_is_common_stops_before_writing(self):
         master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": [], "isCommon": "true"}]}
         with self.assertRaisesRegex(ValueError, "food:kingram:egg"):
-            generate_foods.render_master(master, [], [])
+            generate_foods.render_master(master, [], [], [])
 
     def test_boolean_is_common_is_accepted(self):
         master = {"foods": [{"id": "food:kingram:egg", "name": "卵", "fiberGramsPer100g": 0, "nutrientIDs": [], "isCommon": True}]}
-        master_text, _ = generate_foods.render_master(master, [], [])
+        master_text, _ = generate_foods.render_master(master, [], [], [])
         self.assertEqual([food["id"] for food in json.loads(master_text)["foods"]], ["food:kingram:egg"])
 
 
@@ -401,6 +401,118 @@ class GeneratedFoodsTests(unittest.TestCase):
         self.assertEqual([number for number, _, _ in excluded], ["01204", "01207"])
 
 
+def generated_food(number: str) -> dict:
+    """成分表から作った食材 (generated_foods の結果の 1 件) の、まとめるテストに要る項目だけを持つもの"""
+    return {"id": f"food:mext-8-2023:{number}", "name": "成分表の名前", "fiberGramsPer100g": 1.0, "nutrientIDs": [], "isCommon": False}
+
+
+class RuleNameTests(unittest.TestCase):
+    """成分表の食品名から、同じ食材をまとめる決まりで作る名前"""
+
+    def test_state_words_category_and_part_are_removed(self):
+        self.assertEqual(generate_foods.rule_name("（だいこん類）　だいこん　根　皮つき　ゆで"), ("だいこん", ("根",)))
+        self.assertEqual(generate_foods.rule_name("ほうれんそう　葉　冬採り　生"), ("ほうれんそう", ("葉",)))
+
+    def test_word_that_names_a_different_food_is_kept(self):
+        # 漬物・ジャムは調理の状態ではなく別の食べ物
+        self.assertEqual(generate_foods.rule_name("かぶ　漬物　塩漬　根　皮つき"), ("かぶ 漬物 塩漬", ("根",)))
+        self.assertEqual(generate_foods.rule_name("りんご　ジャム"), ("りんご ジャム", ()))
+
+    def test_material_prefix_is_removed_only_before_a_product_name(self):
+        self.assertEqual(generate_foods.rule_name("こむぎ　［パン類］　ロールパン"), ("ロールパン", ()))
+        self.assertEqual(generate_foods.rule_name("そば　そば　生"), ("そば", ()))
+        self.assertEqual(generate_foods.rule_name("えだまめ　生"), ("えだまめ", ()))
+
+    def test_juice_ratio_is_removed(self):
+        self.assertEqual(generate_foods.rule_name("（かんきつ類）　グレープフルーツ　果実飲料　50%果汁入り飲料"), ("グレープフルーツ 果実飲料", ()))
+
+
+class TableNameTests(unittest.TestCase):
+    """まとめた食材の名前の表の当て方"""
+
+    def test_number_row_wins_over_pattern_row(self):
+        rules = [("かぼちゃ.*", "かぼちゃ"), ("05006", "かぼちゃの種")]
+        self.assertEqual(generate_foods.table_name("05006", "かぼちゃ", rules), "かぼちゃの種")
+        self.assertEqual(generate_foods.table_name("06046", "かぼちゃ", rules), "かぼちゃ")
+
+    def test_pattern_matches_the_whole_name_and_first_row_wins(self):
+        rules = [("わかめ くきわかめ", "くきわかめ"), ("わかめ.*", "わかめ"), ("(.+) 茶", r"\1")]
+        self.assertEqual(generate_foods.table_name("09046", "わかめ くきわかめ", rules), "くきわかめ")
+        self.assertEqual(generate_foods.table_name("09044", "わかめ カットわかめ", rules), "わかめ")
+        self.assertEqual(generate_foods.table_name("16033", "玉露 茶", rules), "玉露")
+        # 名前の途中だけに当たる行は使わない
+        self.assertIsNone(generate_foods.table_name("09050", "くきわかめ 茶漬け", rules))
+
+
+class MergedFoodsTests(unittest.TestCase):
+    """同じ食材の食品を 1 つの食材にまとめる"""
+
+    def test_variants_are_merged_into_the_raw_one_and_keep_their_ids(self):
+        foods = generate_foods.merged_foods(
+            [],
+            [generated_food("06283"), generated_food("06284"), generated_food("06285")],
+            {"06283": "めキャベツ　結球葉　ゆで", "06284": "めキャベツ　結球葉　生", "06285": "りんご　ジャム"},
+            [],
+        )
+        self.assertEqual(
+            [(food["id"], food["name"], food.get("mergedFoodIDs")) for food in foods],
+            [("food:mext-8-2023:06284", "めキャベツ", ["food:mext-8-2023:06283"]), ("food:mext-8-2023:06285", "りんご ジャム", None)],
+        )
+
+    def test_common_food_keeps_name_and_takes_same_rule_name_and_table_name(self):
+        foods = generate_foods.merged_foods(
+            [{"id": "food:mext-8-2023:06134", "name": "だいこん", "fiberGramsPer100g": 1.3, "nutrientIDs": [], "isCommon": True}],
+            [generated_food("06132"), generated_food("06130"), generated_food("06367")],
+            {
+                "06134": "（だいこん類）　だいこん　根　皮なし　生",
+                "06132": "（だいこん類）　だいこん　根　皮つき　生",
+                "06130": "（だいこん類）　だいこん　葉　生",
+                "06367": "（だいこん類）　だいこん　根　皮なし　生　おろし",
+            },
+            [("だいこん おろし.*", "だいこん")],
+        )
+        self.assertEqual(
+            [(food["id"], food["name"], food.get("mergedFoodIDs")) for food in foods],
+            [
+                ("food:mext-8-2023:06134", "だいこん", ["food:mext-8-2023:06132", "food:mext-8-2023:06367"]),
+                # 部位が違う食品はまとめず、名前の後ろに部位を付ける
+                ("food:mext-8-2023:06130", "だいこん 葉", None),
+            ],
+        )
+
+    def test_eaten_state_is_kept_as_the_value(self):
+        """乾いた状態とゆでた状態をまとめる時は、食べる時の状態 (ゆで) の値を残す。野菜は 生 を残す。"""
+        dry, boiled = {**generated_food("08006"), "fiberGramsPer100g": 57.4}, {**generated_food("08007"), "fiberGramsPer100g": 5.2}
+        raw, cooked = {**generated_food("06283"), "fiberGramsPer100g": 5.5}, {**generated_food("06284"), "fiberGramsPer100g": 5.2}
+        foods = generate_foods.merged_foods(
+            [],
+            [dry, boiled, raw, cooked],
+            {"08006": "（きくらげ類）　きくらげ　乾", "08007": "（きくらげ類）　きくらげ　ゆで", "06283": "めキャベツ　結球葉　生", "06284": "めキャベツ　結球葉　ゆで"},
+            [],
+        )
+        self.assertEqual(
+            [(food["id"], food["fiberGramsPer100g"]) for food in foods], [("food:mext-8-2023:06283", 5.5), ("food:mext-8-2023:08007", 5.2)]
+        )
+
+    def test_main_part_keeps_the_plain_name(self):
+        foods = generate_foods.merged_foods(
+            [], [generated_food("06034"), generated_food("06036")], {"06034": "かぶ　葉　生", "06036": "かぶ　根　皮つき　生"}, []
+        )
+        self.assertEqual([food["name"] for food in foods], ["かぶ 葉", "かぶ"])
+
+    def test_common_foods_with_the_same_rule_name_stop(self):
+        with self.assertRaisesRegex(ValueError, "だいこん"):
+            generate_foods.merged_foods(
+                [
+                    {"id": f"food:mext-8-2023:{number}", "name": name, "fiberGramsPer100g": 1.0, "nutrientIDs": [], "isCommon": True}
+                    for number, name in [("06132", "だいこん"), ("06134", "大根")]
+                ],
+                [],
+                {"06132": "（だいこん類）　だいこん　根　皮つき　生", "06134": "（だいこん類）　だいこん　根　皮なし　生"},
+                [],
+            )
+
+
 class RealTablesTests(unittest.TestCase):
     """同梱の Master.json と、リポジトリに置いた成分表の Excel との突き合わせ"""
 
@@ -415,14 +527,16 @@ class RealTablesTests(unittest.TestCase):
             ["FIBSOL", "FIBINS", "FIB-SDFS", "FIB-SDFP", "FIB-IDF", "STARES"],
         )
         cls.master = json.loads(generate_foods.MASTER_PATH.read_text(encoding="utf-8"))
-        cls.food_ids = {food["id"] for food in cls.master["foods"]}
+        cls.food_ids = {food_id for food in cls.master["foods"] for food_id in [food["id"], *food.get("mergedFoodIDs", [])]}
 
     def test_table_has_all_foods(self):
         # 収載食品の総数 2,538 (農林水産省の資料 https://www.maff.go.jp/j/syokuiku/r5/r5_h/book/part2/chap7/b2_c7_3_02.html )
         self.assertEqual(len(self.standard_rows), 2538)
 
     def test_master_and_excluded_list_are_up_to_date(self):
-        master_text, excluded_text = generate_foods.render_master(self.master, self.standard_rows, self.fiber_rows)
+        master_text, excluded_text = generate_foods.render_master(
+            self.master, self.standard_rows, self.fiber_rows, generate_foods.read_name_rules(generate_foods.MERGED_NAMES_PATH)
+        )
         # 改行の違い (CRLF) も差分として扱うため、バイト列で比べる
         self.assertEqual(generate_foods.MASTER_PATH.read_bytes(), master_text.encode("utf-8"), "generate_foods.py を実行し直していない")
         self.assertEqual(generate_foods.EXCLUDED_PATH.read_bytes(), excluded_text.encode("utf-8"), "generate_foods.py を実行し直していない")
@@ -498,6 +612,51 @@ class RealTablesTests(unittest.TestCase):
                     generate_foods.nutrient_ids(fiber_by_number[number], generate_foods.parse_amount(standard_by_number[number]["FIB-"]).value),
                     foods_by_id[f"food:mext-8-2023:{number}"]["nutrientIDs"],
                 )
+
+    def test_no_id_before_merging_is_lost_and_names_are_unique(self):
+        """まとめる前 (origin/main 3f10703) に配った 1,366 品目の ID が、食材の ID かまとめた食品の ID のどちらかに 1 回ずつ残り、名前が重ならないことを確かめる。"""
+        before = json.loads((FIXTURE_DIRECTORY / "food-ids-before-merging.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(before), 1366)
+        self.assertEqual(
+            sorted(food_id for food in self.master["foods"] for food_id in [food["id"], *food.get("mergedFoodIDs", [])]), sorted(before)
+        )
+        names = [food["name"] for food in self.master["foods"]]
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_trivial_variants_are_one_food(self):
+        """owner が挙げた形 (食材は同じで、調理の状態や皮の有無だけが違う食品) が 1 つの食材になっていることを、だいこん・にんじん・キャベツで確かめる。"""
+        foods_by_name = {food["name"]: food for food in self.master["foods"]}
+        for name, merged_number in [("だいこん", "06133"), ("にんじん", "06213"), ("キャベツ", "06062")]:
+            with self.subTest(name=name):
+                self.assertIn(f"food:mext-8-2023:{merged_number}", foods_by_name[name]["mergedFoodIDs"])
+        self.assertEqual([name for name in foods_by_name if " ゆで" in name or " 皮つき" in name or " 皮なし" in name or name.endswith(" 生")], [])
+
+    def test_different_foods_and_parts_are_not_merged(self):
+        """名前が似ているだけの別の食べ物 (メロンとメロンパン)、食物繊維の量が大きく違う部位や干したもの (ゆずの果汁と果皮・バナナと干したバナナ・
+        かぶの根の漬物と葉の漬物) が、1 つの食材にまとまっていないことを確かめる。"""
+        name_by_number = {
+            food_id.removeprefix("food:mext-8-2023:"): food["name"]
+            for food in self.master["foods"]
+            for food_id in [food["id"], *food.get("mergedFoodIDs", [])]
+        }
+        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368"), ("01088", "01093"), ("01200", "01202"), ("01093", "01099"), ("06136", "06334"), ("09056", "09021"), ("06129", "06130"), ("06019", "06329"), ("01093", "01091"), ("01098", "01099"), ("01171", "01172")]:
+            with self.subTest(first=first, second=second):
+                self.assertNotEqual(name_by_number[first], name_by_number[second])
+        self.assertEqual(name_by_number["15132"], "メロンパン")
+        # おかゆの値は、半つき米ではなく精白米の全かゆ (01093) のもの
+        self.assertEqual(next(food["id"] for food in self.master["foods"] if food["name"] == "おかゆ"), "food:mext-8-2023:01093")
+        # だいこんの葉の値は、別の野菜の葉だいこん (06129) ではなく、だいこんの葉 (06130) のもの
+        self.assertEqual(
+            next(food["id"] for food in self.master["foods"] if food["name"] == "だいこん 葉"), "food:mext-8-2023:06130"
+        )
+        # 番号で名前を付けた食材の、調理の状態だけが違う食品も同じ食材になる
+        for first, second in [("05032", "05033"), ("06329", "06330"), ("06169", "06170")]:
+            with self.subTest(first=first, second=second):
+                self.assertEqual(name_by_number[first], name_by_number[second])
+        # 食物繊維は衣のもので、魚の名前だけにすると生の魚に食物繊維があるように見える
+        self.assertEqual(name_by_number["10400"], "きすの天ぷら")
+        # 残した値は浸出液ではなく茶葉のものなので、飲み物の名前にしない
+        self.assertEqual(name_by_number["16043"], "紅茶（茶葉）")
 
     def test_fiber_of_every_food_equals_the_table(self):
         standard_by_number = {row["number"]: row for row in self.standard_rows}

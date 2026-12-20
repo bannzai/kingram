@@ -21,6 +21,9 @@ struct Food: Codable, Identifiable {
     /// 研究でこの食べ物を多く含む食事のあとに減ったと報告された腸内細菌への線 (菌が減る方向。issue #123)。線を持つ食材だけが持ち、ほかは nil。
     /// 集めた菌の数と育菌・補菌の印には使わず、つながりの画面に見せるだけにする (`documents/DIRECTION.md` の 2026-12-17 の行)
     var decreasedBacteriumIDs: [Bacterium.ID]?
+    /// この食材にまとめた、日本食品標準成分表の同じ食材の食品 (調理の状態・皮の有無などだけが違う食品) の ID。前の版が別の食材として配った ID で、
+    /// 保存した記録がこの ID を指している時はこの食材として扱う (`food(id:master:)`)。まとめた食品の無い食材は nil
+    var mergedFoodIDs: [Food.ID]?
     /// ふだん食べる物として 1 品ずつ選んで入れた食材か。false の食材は、日本食品標準成分表の食品から `tools/mext-foods/generate_foods.py` が作ったもの (issue #122)。
     /// true の食材は、食材を選ぶ画面で先に並べ、つながりの画面の食材の段に食べていなくても並べる (`documents/DIRECTION.md` の 2026-12-15 の行)
     var isCommon: Bool

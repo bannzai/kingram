@@ -125,11 +125,11 @@ struct RecordCalculationTests {
         #expect(matchingFoods(query: "  ", foods: master.foods).map(\.id) == master.foods.map(\.id))
     }
 
-    /// 名前の一部で絞り込み、同梱のデータの順 (1 品ずつ選んだ食材が先、成分表から作った食材は食品番号の順: 06085・06295・06405) のまま返す。
+    /// 名前の一部で絞り込み、同梱のデータの順 (1 品ずつ選んだ食材が先、成分表から作った食材は食品番号の順: 06295・06405)。成分表が調理の状態で分けた食品 (ごぼう 根 ゆで) は、ごぼうにまとまって出ない。
     @Test func queryMatchesPartOfName() {
         #expect(
             matchingFoods(query: "ごぼ", foods: master.foods).map(\.name)
-                == ["ごぼう", "（ごぼう類） ごぼう 根 ゆで", "やまごぼう みそ漬", "（ごぼう類） 堀川ごぼう 根 生"])
+                == ["ごぼう", "やまごぼう みそ漬", "堀川ごぼう"])
     }
 
     /// 空白 (半角・全角) で区切った語が全て名前に含まれる食材だけに当たる。語の順は問わない。

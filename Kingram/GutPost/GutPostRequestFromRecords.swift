@@ -33,7 +33,7 @@ private func requestMeals(meals: [MealRecord], interval: DateInterval, master: M
             .filter { (meal: MealRecord) -> Bool in isWithinDay(dateTime: meal.eatenDateTime, interval: interval) }
             .sorted { (left: MealRecord, right: MealRecord) -> Bool in left.eatenDateTime < right.eatenDateTime }
             .compactMap { (meal: MealRecord) -> GutPostRequest.Meal? in
-                master.foods.first { $0.id == meal.foodID }.map { (food: Food) -> GutPostRequest.Meal in GutPostRequest.Meal(foodName: food.name, grams: meal.grams) }
+                food(id: meal.foodID, master: master).map { (food: Food) -> GutPostRequest.Meal in GutPostRequest.Meal(foodName: food.name, grams: meal.grams) }
             }
             .prefix(gutPostRequestMealsLimit))
 }

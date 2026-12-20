@@ -72,7 +72,7 @@ struct ConnectionScreen: View {
     /// 集めた菌のカード、選んでいる起点の名前、5 段のつながり、選んでいる食材の食物繊維の量と、その食材に菌が減る方向の線があれば減る方向の報告のカード。画面の名前はつながりのタブのナビゲーションバー (`ConnectionTabScreen`) が出す
     var body: some View {
         let interval = period.interval(now: now, calendar: .current)
-        let periodEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
+        let periodEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval, master: master)
         let pathFoodIDs = foodIDsWithPath(foodIDs: periodEatenFoodIDs, master: master)
         let tierFoods = connectionTierFoods(master: master, eatenFoodIDs: periodEatenFoodIDs)
         let shownSelection = shownConnectionSelection(selectedFoodID: selectedFoodID, tierFoodIDs: Set(tierFoods.map(\.id)), pathFoodIDs: pathFoodIDs, firstFoodID: master.foods.first?.id)
@@ -459,7 +459,7 @@ struct ConnectionFlowLayout: Layout {
 }
 
 /// 大きさ `sizes` の要素を横に並べ、幅 `width` に収まらない時は次の行へ折り返し、各行を幅の中で真ん中にそろえた時の、各要素の枠を `sizes` の順に返す。
-/// 要素の間と行の間は `spacing` 空ける。1 つで幅を超える要素は、幅を `width` に縮めてその要素だけの行に置く (成分表の食材の名前は 55 文字まであり、縮めずに置くと画面の外へはみ出すため。縮めた幅を提案された文字は 1 行に切り詰める)。
+/// 要素の間と行の間は `spacing` 空ける。1 つで幅を超える要素は、幅を `width` に縮めてその要素だけの行に置く (名前の長い食材を縮めずに置くと画面の外へはみ出すため。縮めた幅を提案された文字は 1 行に切り詰める)。
 /// `width` が無限の時は真ん中が無いため、各行を左端から並べる。
 nonisolated func flowLayoutFrames(sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> [CGRect] {
     var rows: [[CGSize]] = [[]]

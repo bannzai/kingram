@@ -2,7 +2,7 @@ import Foundation
 
 /// 食べたもの 1 件に含まれる食物繊維の量 (g) を、画面に出す小数 1 桁の文字で返す。同梱のデータに無い食材の記録と、量を入れずに記録した食べたものは nil。
 func fiberGramsText(meal: MealRecord, master: Master) -> String? {
-    guard let food = master.foods.first(where: { $0.id == meal.foodID }), let grams = meal.grams else {
+    guard let food = food(id: meal.foodID, master: master), let grams = meal.grams else {
         return nil
     }
     return String(format: "%.1f", fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: grams))
@@ -12,7 +12,7 @@ func fiberGramsText(meal: MealRecord, master: Master) -> String? {
 /// 数は `collectedBacteria(meal:master:tuning:)` の端数を四捨五入した整数。四捨五入で 0 匹になる菌 (ごく少ない量) は、集まったと読めないよう返さない。
 /// 集まらない食材 (印の無い食材・同梱のデータに無い食材) は空。
 func displayedCollectedBacteria(meal: MealRecord, master: Master, tuning: Tuning) -> [(bacterium: Bacterium, count: Int)] {
-    guard let food = master.foods.first(where: { $0.id == meal.foodID }) else {
+    guard let food = food(id: meal.foodID, master: master) else {
         return []
     }
     // 菌ごとに引く数の表。クロージャの中に畳むと菌の数だけ計算し直すため、先に 1 回だけ求める
@@ -26,7 +26,7 @@ func displayedCollectedBacteria(meal: MealRecord, master: Master, tuning: Tuning
     .filter { $0.count > 0 }
 }
 
-/// 食材の一覧を名前で絞り込み、`foods` の順のまま返す。空白 (全角を含む) で区切った語が全て名前に含まれる食材に当たる (「じゃがいも 生」で「じゃがいも 塊茎 皮なし 生」に当たるように)。
+/// 食材の一覧を名前で絞り込み、`foods` の順のまま返す。空白 (全角を含む) で区切った語が全て名前に含まれる食材に当たる (「りんご じゃむ」で「りんご ジャム」に当たるように)。
 /// 空白だけの文字は絞り込まない。ひらがなとカタカナ、全角と半角、大文字と小文字を区別しない。
 func matchingFoods(query: String, foods: [Food]) -> [Food] {
     /// ひらがなをカタカナに寄せた文字を返す (「よーぐると」で「ヨーグルト」を見つけるため)

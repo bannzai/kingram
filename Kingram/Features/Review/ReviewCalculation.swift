@@ -30,7 +30,7 @@ func fiberGrams(meals: [MealRecord], interval: DateInterval, master: Master) -> 
     meals
         .filter { isInDayInterval(date: $0.eatenDateTime, interval: interval) }
         .reduce(0) { total, meal in
-            guard let food = master.foods.first(where: { $0.id == meal.foodID }), let grams = meal.grams else {
+            guard let food = food(id: meal.foodID, master: master), let grams = meal.grams else {
                 return total
             }
             return total + fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: grams)
