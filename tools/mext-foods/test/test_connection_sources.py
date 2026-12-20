@@ -9,10 +9,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import generate_foods  # noqa: E402
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-MASTER_PATH = REPOSITORY_ROOT / "Kingram" / "Resources" / "Master.json"
-SOURCES_PATH = REPOSITORY_ROOT / "documents" / "connection-sources.json"
-
 
 def master_links(master: dict) -> list[tuple[str, str]]:
     """Master.json の菌を増やす方向の線 (元の ID, 先の ID) を、食材 → 栄養素 → 腸内細菌 → 代謝物 → 健康への作用 の段の順に返す"""
@@ -35,9 +31,9 @@ class ConnectionSourcesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """Master.json と出典の一覧を 1 回だけ読む"""
-        cls.master = json.loads(MASTER_PATH.read_text(encoding="utf-8"))
-        cls.sources = json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
-        total_by_number = {
+        cls.master = json.loads(generate_foods.MASTER_PATH.read_text(encoding="utf-8"))
+        cls.sources = json.loads(generate_foods.CONNECTION_SOURCES_PATH.read_text(encoding="utf-8"))
+        total_fiber_by_number = {
             row["number"]: generate_foods.parse_amount(row["FIB-"]).value
             for row in generate_foods.food_rows_by_identifier(generate_foods.read_first_sheet_rows(generate_foods.STANDARD_TABLE_PATH), ["FIB-"])
         }
@@ -52,8 +48,8 @@ class ConnectionSourcesTests(unittest.TestCase):
             (food["id"], link)
             for food in cls.master["foods"]
             for number in [food["id"].removeprefix(generate_foods.FOOD_ID_PREFIX)]
-            if total_by_number.get(number) is not None and total_by_number[number] > 0
-            for link in generate_foods.nutrient_ids(fiber_by_number.get(number), total_by_number[number])
+            if total_fiber_by_number.get(number) is not None and total_fiber_by_number[number] > 0
+            for link in generate_foods.nutrient_ids(fiber_by_number.get(number), total_fiber_by_number[number])
         }
 
     def test_every_line_has_sources_and_every_sourced_line_is_drawn(self):

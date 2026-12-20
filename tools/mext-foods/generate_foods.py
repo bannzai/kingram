@@ -393,16 +393,16 @@ def common_food_with_table_links(food: dict, standard_row: dict[str, str] | None
     成分表の線を足すと食材に含まれる菌 (納豆菌等) の取り分が減るため。
     それ以外は線があれば育菌の印を付け、無ければ外す (成分表から作る食材と同じ)。
     手で書いた菌が減る方向の線 (`decreasedBacteriumIDs`。出典は documents/connection-sources.json の direction が decrease の線) はそのまま残し、印の決め方には使わない"""
-    total = parse_amount(standard_row["FIB-"]).value if standard_row is not None else None
+    total_fiber = parse_amount(standard_row["FIB-"]).value if standard_row is not None else None
     if food.get("role") == "add":
         links = [link for link in food["nutrientIDs"] if link not in TABLE_LINK_IDS]
         role = "add"
     else:
         links = food["nutrientIDs"] + [
-            link for link in (nutrient_ids(fiber_row, total) if total is not None and total > 0 else []) if link not in food["nutrientIDs"]
+            link for link in (nutrient_ids(fiber_row, total_fiber) if total_fiber is not None and total_fiber > 0 else []) if link not in food["nutrientIDs"]
         ]
         role = "grow" if links else None
-    # 鍵の並びは成分表から作る食材と同じ (id・name・fiberGramsPer100g・食物繊維の種類ごとの量・role・nutrientIDs・amountGuide・isCommon)。
+    # 鍵の並びは成分表から作る食材と同じにする。
     # 菌が減る方向の線は、ほかの段への線 (nutrientIDs) の後ろに置く
     return {
         "id": food["id"],

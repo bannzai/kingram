@@ -252,6 +252,7 @@ class WriteReplacingTests(unittest.TestCase):
 class CommonFoodWithTableLinksTests(unittest.TestCase):
     """1 品ずつ選んだ食材に、成分表の決まりの線を足すこと"""
 
+    # 手で書いた線 (難消化でんぷん・イヌリン) と量の目安を持つ、1 品ずつ選んだ食材の見本 (ごぼう)
     BURDOCK = {
         "id": "food:mext-8-2023:06084",
         "name": "ごぼう",
