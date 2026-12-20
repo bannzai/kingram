@@ -39,7 +39,7 @@ struct MasterTests {
     }
 
     /// 前の版でまとめる前の食品 (だいこん 根 皮つき ゆで: 06133) を選んで保存した記録は、だいこん (06134) の記録と同じ食物繊維の量の表示と集めた菌になり、
-    /// つながりの画面の食べた食材にもだいこんとして入る。
+    /// つながりの画面の食べた食材にもだいこんとして入る。腸内SNS の投稿の依頼にも、だいこんの名前で入る。
     @Test func recordOfMergedFoodIDCountsAsTheFoodItWasMergedInto() throws {
         let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
         let date = Date(timeIntervalSince1970: 0)
@@ -50,6 +50,9 @@ struct MasterTests {
         #expect(collectedBacteria(meal: merged, master: master, tuning: tuning) == collectedBacteria(meal: representative, master: master, tuning: tuning))
         #expect(!collectedBacteria(meal: merged, master: master, tuning: tuning).isEmpty)
         #expect(eatenFoodIDs(meals: [merged], interval: DateInterval(start: date, duration: 1), master: master) == ["food:mext-8-2023:06134"])
+        #expect(
+            gutPostRequest(meals: [merged], walks: [], stools: [], interval: DateInterval(start: date, duration: 86_400), master: master, tuning: tuning)
+                .meals.map(\.foodName) == ["だいこん"])
     }
 
     /// 同梱の Master.json を読む時間を、成分表から作った食材を足す前の形 (1 品ずつ選んだ食材だけ) と比べて記録する (issue #122 の「読み込みの時間が延びないか」)。
