@@ -4158,7 +4158,7 @@
     },
     {
       "id": "food:mext-8-2023:06019",
-      "name": "豆苗",
+      "name": "豆苗 茎葉",
       "fiberGramsPer100g": 3.3,
       "solubleFiberGramsPer100g": 0.2,
       "insolubleFiberGramsPer100g": 3.1,
@@ -4166,12 +4166,7 @@
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
       ],
-      "isCommon": false,
-      "mergedFoodIDs": [
-        "food:mext-8-2023:06329",
-        "food:mext-8-2023:06330",
-        "food:mext-8-2023:06331"
-      ]
+      "isCommon": false
     },
     {
       "id": "food:mext-8-2023:06020",
@@ -4974,7 +4969,7 @@
     },
     {
       "id": "food:mext-8-2023:06129",
-      "name": "だいこん 葉",
+      "name": "葉だいこん",
       "fiberGramsPer100g": 2.6,
       "solubleFiberGramsPer100g": 0.5,
       "insolubleFiberGramsPer100g": 2.1,
@@ -4982,9 +4977,20 @@
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
       ],
+      "isCommon": false
+    },
+    {
+      "id": "food:mext-8-2023:06130",
+      "name": "だいこん 葉",
+      "fiberGramsPer100g": 4.0,
+      "solubleFiberGramsPer100g": 0.8,
+      "insolubleFiberGramsPer100g": 3.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
       "isCommon": false,
       "mergedFoodIDs": [
-        "food:mext-8-2023:06130",
         "food:mext-8-2023:06131"
       ]
     },
@@ -6444,6 +6450,22 @@
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": false
+    },
+    {
+      "id": "food:mext-8-2023:06329",
+      "name": "豆苗",
+      "fiberGramsPer100g": 2.2,
+      "solubleFiberGramsPer100g": 0.2,
+      "insolubleFiberGramsPer100g": 2.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
+      "isCommon": false,
+      "mergedFoodIDs": [
+        "food:mext-8-2023:06330",
+        "food:mext-8-2023:06331"
+      ]
     },
     {
       "id": "food:mext-8-2023:06334",
