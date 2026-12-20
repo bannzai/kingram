@@ -639,10 +639,14 @@ class RealTablesTests(unittest.TestCase):
             for food in self.master["foods"]
             for food_id in [food["id"], *food.get("mergedFoodIDs", [])]
         }
-        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368"), ("01088", "01093"), ("01200", "01202")]:
+        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368"), ("01088", "01093"), ("01200", "01202"), ("01093", "01099"), ("06136", "06334")]:
             with self.subTest(first=first, second=second):
                 self.assertNotEqual(name_by_number[first], name_by_number[second])
         self.assertEqual(name_by_number["15132"], "メロンパン")
+        # 番号で名前を付けた食材の、調理の状態だけが違う食品も同じ食材になる
+        for first, second in [("05032", "05033"), ("06329", "06330"), ("06169", "06170")]:
+            with self.subTest(first=first, second=second):
+                self.assertEqual(name_by_number[first], name_by_number[second])
         # 食物繊維は衣のもので、魚の名前だけにすると生の魚に食物繊維があるように見える
         self.assertEqual(name_by_number["10400"], "きすの天ぷら")
         # 残した値は浸出液ではなく茶葉のものなので、飲み物の名前にしない

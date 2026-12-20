@@ -732,11 +732,7 @@
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
       ],
-      "isCommon": true,
-      "mergedFoodIDs": [
-        "food:mext-8-2023:06334",
-        "food:mext-8-2023:06335"
-      ]
+      "isCommon": true
     },
     {
       "id": "food:mext-8-2023:06134",
@@ -1742,7 +1738,6 @@
       "isCommon": false,
       "mergedFoodIDs": [
         "food:mext-8-2023:01094",
-        "food:mext-8-2023:01098",
         "food:mext-8-2023:01214"
       ]
     },
@@ -1764,8 +1759,22 @@
         "food:mext-8-2023:01095",
         "food:mext-8-2023:01096",
         "food:mext-8-2023:01097",
-        "food:mext-8-2023:01099",
         "food:mext-8-2023:01215"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:01098",
+      "name": "おもゆ",
+      "fiberGramsPer100g": 0.2,
+      "solubleFiberGramsPer100g": 0.0,
+      "insolubleFiberGramsPer100g": 0.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber"
+      ],
+      "isCommon": false,
+      "mergedFoodIDs": [
+        "food:mext-8-2023:01099"
       ]
     },
     {
@@ -3969,19 +3978,10 @@
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
       ],
-      "isCommon": false
-    },
-    {
-      "id": "food:mext-8-2023:05033",
-      "name": "まつ",
-      "fiberGramsPer100g": 6.9,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 6.4,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
-      ],
-      "isCommon": false
+      "isCommon": false,
+      "mergedFoodIDs": [
+        "food:mext-8-2023:05033"
+      ]
     },
     {
       "id": "food:mext-8-2023:05034",
@@ -4168,7 +4168,9 @@
       ],
       "isCommon": false,
       "mergedFoodIDs": [
-        "food:mext-8-2023:06329"
+        "food:mext-8-2023:06329",
+        "food:mext-8-2023:06330",
+        "food:mext-8-2023:06331"
       ]
     },
     {
@@ -5277,19 +5279,10 @@
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
       ],
-      "isCommon": false
-    },
-    {
-      "id": "food:mext-8-2023:06170",
-      "name": "とうがらし 葉･果実",
-      "fiberGramsPer100g": 6.3,
-      "solubleFiberGramsPer100g": 0.8,
-      "insolubleFiberGramsPer100g": 5.5,
-      "role": "grow",
-      "nutrientIDs": [
-        "nutrient:kingram:insoluble-fiber"
-      ],
-      "isCommon": false
+      "isCommon": false,
+      "mergedFoodIDs": [
+        "food:mext-8-2023:06170"
+      ]
     },
     {
       "id": "food:mext-8-2023:06171",
@@ -6453,18 +6446,18 @@
       "isCommon": false
     },
     {
-      "id": "food:mext-8-2023:06330",
-      "name": "トウミョウ",
-      "fiberGramsPer100g": 3.5,
-      "solubleFiberGramsPer100g": 0.5,
-      "insolubleFiberGramsPer100g": 3.0,
+      "id": "food:mext-8-2023:06334",
+      "name": "切り干し大根（ゆで）",
+      "fiberGramsPer100g": 3.7,
+      "solubleFiberGramsPer100g": 0.6,
+      "insolubleFiberGramsPer100g": 3.2,
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": false,
       "mergedFoodIDs": [
-        "food:mext-8-2023:06331"
+        "food:mext-8-2023:06335"
       ]
     },
     {

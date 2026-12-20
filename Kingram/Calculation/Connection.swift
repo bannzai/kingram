@@ -85,7 +85,7 @@ func connectionLinesInDrawingOrder(master: Master, shownFoodIDs: Set<Food.ID>, l
 }
 
 /// `interval` の中 (始まりを含み、終わりを含まない) に食べたものの記録がある食材の ID を返す。つながりの画面の集めた菌からたどる道筋の起点と、健康への作用の画面の内訳の食材に使う。
-/// 記録が食材にまとめた食品の ID を指す時は、まとめた先の食材の ID を返す (`food(id:master:)`)。同梱のデータに無い ID の記録は入れない。
+/// 記録が食材にまとめた食品の ID を指す時は、まとめた先の食材の ID を返す (`food(id:master:)`)。
 func eatenFoodIDs(meals: [MealRecord], interval: DateInterval, master: Master) -> Set<Food.ID> {
-    Set(meals.filter { interval.start <= $0.eatenDateTime && $0.eatenDateTime < interval.end }.compactMap { food(id: $0.foodID, master: master)?.id })
+    Set(meals.filter { interval.start <= $0.eatenDateTime && $0.eatenDateTime < interval.end }.map { food(id: $0.foodID, master: master)?.id ?? $0.foodID })
 }

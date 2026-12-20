@@ -218,7 +218,8 @@ struct ConnectionTests {
                     MealRecord(eatenDateTime: interval.end, foodID: "f3", grams: nil),
                     MealRecord(eatenDateTime: interval.end.addingTimeInterval(-1), foodID: "f-removed", grams: nil),
                 ],
-                interval: interval
+                interval: interval,
+                master: master
             ) == ["f1", "f-removed"])
     }
 }
