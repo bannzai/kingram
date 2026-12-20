@@ -16,9 +16,8 @@ PCC は GitHub Actions の macOS の runner (仮想マシン) では動かない
 # 余った Mac で、リポジトリの直下から (GUI ログインで起動した tmux サーバーの下で動かす。Keychain の証明書を読むため)
 PCC_PROFILE=<profile のパス> PCC_IDENTITY=<証明書の SHA-1> bash tools/gut-post-comparison/build.sh out/GutPostComparison.app
 ./out/GutPostComparison.app/Contents/MacOS/gut-post-comparison pcc 3 Kingram/Resources/Master.json Kingram/Resources/SampleGutPosts.json tools/gut-post-comparison/requests.json out
-
 ```
 
 `out/pcc-runs.json` に、実行ごとのかかった秒・下書き・残した数・捨てた本文・失敗の文が入る。
 
-Claude の道と比べる実行 (`run-claude.sh` と `filter`) は、Claude の道をアプリとサーバーから消した (issue #154) ため消した。
+Claude の道と比べる実行は、Claude の道をアプリとサーバーから消した (issue #154) ため消した。
