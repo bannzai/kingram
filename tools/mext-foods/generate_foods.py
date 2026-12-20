@@ -213,10 +213,13 @@ def read_picker_foods(path: Path) -> dict[str, str]:
 
 
 def hand_links_by_food(sources: dict) -> dict[str, list[str]]:
-    """出典の一覧 `sources` (documents/connection-sources.json の中身) の、食材から栄養素への菌が増える方向の線を、食材の ID から先の ID の並び (一覧の順) への対応で返す"""
+    """出典の一覧 `sources` (documents/connection-sources.json の中身) の、食材から栄養素への菌が増える方向の線を、食材の ID から先の ID の並び (一覧の順) への対応で返す。
+    食材からの菌が増える方向の線の先が栄養素でない時は ValueError (食材の `nutrientIDs` に菌の ID を入れないため)"""
     links: dict[str, list[str]] = {}
     for link in sources["links"]:
         if link["from"].startswith(FOOD_ID_PREFIX) and link.get("direction") != "decrease":
+            if not link["to"].startswith("nutrient:"):
+                raise ValueError(f"食材から栄養素でないものへの菌が増える方向の線: {link['from']} → {link['to']}")
             links.setdefault(link["from"], []).append(link["to"])
     return links
 
