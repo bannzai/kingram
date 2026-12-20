@@ -29,7 +29,7 @@ struct MasterTests {
     }
 
     /// 成分表が調理の状態・皮の有無で分けた同じ食材の食品 (だいこん 根 皮つき ゆで: 06133) は食材の一覧に無く、その ID はだいこん (06134) として引ける。
-    /// 似ているが別の食材 (だいこん 葉: 06130) はまとめず、自分の ID で引ける。同梱のデータに無い ID は nil (owner の指示。`documents/DIRECTION.md` の 2026-12-20 の行)。
+    /// 部位が違う食品 (だいこん 葉: 06130) は、だいこんにまとめない。同梱のデータに無い ID は nil (owner の指示。`documents/DIRECTION.md` の 2026-12-20 の行)。
     @Test func mergedFoodIDResolvesToTheFoodItWasMergedInto() {
         #expect(!master.foods.contains { $0.id == "food:mext-8-2023:06133" })
         #expect(food(id: "food:mext-8-2023:06133", master: master)?.id == "food:mext-8-2023:06134")

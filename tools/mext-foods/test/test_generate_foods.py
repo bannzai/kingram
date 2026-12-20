@@ -480,6 +480,20 @@ class MergedFoodsTests(unittest.TestCase):
             ],
         )
 
+    def test_eaten_state_is_kept_as_the_value(self):
+        """乾いた状態とゆでた状態をまとめる時は、食べる時の状態 (ゆで) の値を残す。野菜は 生 を残す。"""
+        dry, boiled = {**generated_food("08006"), "fiberGramsPer100g": 57.4}, {**generated_food("08007"), "fiberGramsPer100g": 5.2}
+        raw, cooked = {**generated_food("06283"), "fiberGramsPer100g": 5.5}, {**generated_food("06284"), "fiberGramsPer100g": 5.2}
+        foods = generate_foods.merged_foods(
+            [],
+            [dry, boiled, raw, cooked],
+            {"08006": "（きくらげ類）　きくらげ　乾", "08007": "（きくらげ類）　きくらげ　ゆで", "06283": "めキャベツ　結球葉　生", "06284": "めキャベツ　結球葉　ゆで"},
+            [],
+        )
+        self.assertEqual(
+            [(food["id"], food["fiberGramsPer100g"]) for food in foods], [("food:mext-8-2023:06283", 5.5), ("food:mext-8-2023:08007", 5.2)]
+        )
+
     def test_main_part_keeps_the_plain_name(self):
         foods = generate_foods.merged_foods(
             [], [generated_food("06034"), generated_food("06036")], {"06034": "かぶ　葉　生", "06036": "かぶ　根　皮つき　生"}, []
@@ -625,10 +639,12 @@ class RealTablesTests(unittest.TestCase):
             for food in self.master["foods"]
             for food_id in [food["id"], *food.get("mergedFoodIDs", [])]
         }
-        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368")]:
+        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368"), ("01088", "01093"), ("01200", "01202")]:
             with self.subTest(first=first, second=second):
                 self.assertNotEqual(name_by_number[first], name_by_number[second])
         self.assertEqual(name_by_number["15132"], "メロンパン")
+        # 食物繊維は衣のもので、魚の名前だけにすると生の魚に食物繊維があるように見える
+        self.assertEqual(name_by_number["10400"], "きすの天ぷら")
         # 残した値は浸出液ではなく茶葉のものなので、飲み物の名前にしない
         self.assertEqual(name_by_number["16043"], "紅茶（茶葉）")
 

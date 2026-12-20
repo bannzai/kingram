@@ -667,7 +667,7 @@ final class RecordScreenTests: XCTestCase {
         XCTAssertFalse(decreaseCard.exists, "ごぼうを選んでも菌が減る方向のカードが残っている")
     }
 
-    /// 成分表から作った食材のうち名前の最も長いもの (グレープフルーツジュース: 12 文字) を食べても、つながりの画面の食材の段の要素が画面の幅からはみ出さない。画面のスクリーンショットを添付する。
+    /// 成分表から作った食材のうち名前の長いもの (グレープフルーツジュース: 12 文字) を食べても、つながりの画面の食材の段の要素が画面の幅からはみ出さない。画面のスクリーンショットを添付する。
     @MainActor
     func testLongGeneratedFoodNameFitsInConnectionTier() {
         let app = XCUIApplication()

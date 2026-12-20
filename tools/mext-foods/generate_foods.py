@@ -212,7 +212,7 @@ def merged_foods(common_foods: list[dict], foods: list[dict], source_names: dict
     `source_names` は食品番号から成分表の食品名への対応。まとめる先の名前は、表 `name_rules` が付ける名前、無ければ決まりで作った名前 (rule_name) で、
     同じ名前で部位が違う食品は、ふだんその名前で指す部位 (1 品ずつ選んだ食材の部位、無ければ MAIN_PART_WORDS を含む部位、無ければ先の部位) だけを名前のままにし、ほかは名前の後ろに部位を付ける。
     1 品ずつ選んだ食材は名前・値・線を変えず、同じ名前になった成分表の食品をまとめる先になる (その食材の成分表の食品名から決まりで作った名前と同じ食品も、その食材にまとめる)。
-    ほかは、名前ごとに 生 の食品 (無ければ食品番号の最も小さい食品) の値と線を残して名前を付け直す。まとめた食品の ID は、残した食材の `mergedFoodIDs` に食品番号の順で入れる
+    ほかは、名前ごとに食べる時の状態の食品 (eaten_state_words の語を名前に持つ食品。無ければ食品番号の最も小さい食品) の値と線を残して名前を付け直す。まとめた食品の ID は、残した食材の `mergedFoodIDs` に食品番号の順で入れる
     (前の版が別の食材として配った ID で、保存した記録が指すため消さない)。1 品ずつ選んだ食材を先に、ほかは残した食品の食品番号の順に返す"""
     common_names = {food["name"] for food in common_foods}
     common_name_by_rule_name: dict[tuple[str, tuple[str, ...]], str] = {}
@@ -254,7 +254,15 @@ def merged_foods(common_foods: list[dict], foods: list[dict], source_names: dict
     for name, members in members_by_name.items():
         if name in common_names:
             continue
-        representative = next((food for food in members if "生" in display_name(source_names[food["id"].removeprefix(FOOD_ID_PREFIX)]).split()), members[0])
+        representative = next(
+            (
+                food
+                for words in eaten_state_words(members[0]["id"].removeprefix(FOOD_ID_PREFIX))
+                for food in members
+                if words.intersection(re.split(r"[ ［］]", display_name(source_names[food["id"].removeprefix(FOOD_ID_PREFIX)])))
+            ),
+            members[0],
+        )
         representatives.append(
             {
                 **representative,
@@ -263,6 +271,14 @@ def merged_foods(common_foods: list[dict], foods: list[dict], source_names: dict
             }
         )
     return merged + sorted(representatives, key=lambda food: food["id"])
+
+
+def eaten_state_words(number: str) -> list[frozenset[str]]:
+    """食品番号 `number` の食品をまとめた食材で、値と線を残す食品を選ぶ時に探す語を、先に探す順で返す。食べる時の状態の食品を残すためのもので、
+    穀類 (01) と豆類 (04) は炊いた・ゆでた状態を 生 (生めん・乾いた豆) より先に、ほかは 生 を先に、無ければゆでた・戻した状態を探す
+    (乾いた状態は 100 g あたりの食物繊維の量がゆでた状態の数倍から十数倍になり、食べた重さで記録すると多く数えるため)"""
+    cooked = [frozenset({"水稲めし", "ゆで"}), frozenset({"調理後全体", "水煮", "水戻し"})]
+    return [*cooked, frozenset({"生"})] if number[:2] in ("01", "04") else [frozenset({"生"}), *cooked]
 
 
 def soluble_and_insoluble(fiber_row: dict[str, str]) -> tuple[Decimal | None, Decimal | None]:
