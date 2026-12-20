@@ -234,7 +234,7 @@ launched_at:
 | 固定費の月額上限 (USD) | 0 |
 | 従量の費用の月額上限 (USD) | 10 (最初は Claude の API の上限として決めた。owner の答え https://github.com/bannzai/kingram/issues/21 ) |
 
-課金を持たないため売上は 0。サーバー (Firebase) は固定費を持たず、使った分だけの従量課金になる。Claude の道は 2026-12-20 にアプリとサーバーから消した (`documents/adr/0006-remove-claude-path.md`) ため、Claude の API の費用は 0。インフラ費用の取得元は、本番の Firebase のプロジェクトを作るまで `echo 0` のままにし、作った後に GCP の請求の値に替える。
+課金を持たないため売上は 0。サーバー (Firebase) は固定費を持たず、使った分だけの従量課金になる。Claude の道はアプリとサーバーから消すと 2026-12-20 に決めた (`documents/adr/0006-remove-claude-path.md`)。本番の `generateGutPosts` と `analyzeMealPhoto` を消した後は、Claude の API の費用は 0 になる。インフラ費用の取得元は、本番の Firebase のプロジェクトを作るまで `echo 0` のままにし、作った後に GCP の請求の値に替える。
 
 ## 用語
 
