@@ -68,7 +68,7 @@ launched_at:
 | 上限 | 何を決めるか | 値 | 置き場 |
 | --- | --- | --- | --- |
 | 引っ張って更新で投稿を足せる回数 | 1 分の間に引っ張って新しい投稿を足せる回数。超えた分は空振りにする | 10 回 | `Kingram/GutPost/DailyGutPostSource.swift` の `gutPostPullLimit` |
-| 1 人が 1 日に公開の投稿として送れる数 | サーバーが 1 人から 1 日 (日本時間) に受け取って保存する投稿の数 | 80 件 (1 人 1 日の AI の呼び出しの上限 × 1 回で作る投稿の最大の数) | `functions/src/public_gut.ts` の `DAILY_SUBMITTED_GUT_POST_LIMIT` |
+| 1 人が 1 日に公開の投稿として送れる数 | サーバーが 1 人から 1 日 (日本時間) に受け取って保存する投稿の数 | 80 件 (Claude の道で 1 人が 1 日に作れた投稿の数 (呼び出しの上限 10 回 × 1 回の投稿の上限 8 件) と同じにし、公開の投稿の量を前より増やさないため。Claude の道を消した後も同じ数のままにする) | `functions/src/public_gut.ts` の `DAILY_SUBMITTED_GUT_POST_LIMIT` |
 | 公開の投稿として残す数 | 公開している腸ごとにサーバーに残す投稿の数。超えた古い投稿は消す | 30 件 | `functions/src/public_gut.ts` の `FOLLOWING_POSTS_PER_GUT` |
 | フォローできる人の数 | 1 人がフォローできる、公開中の腸の数。6 人目のフォローを断る (owner の指定。issue #154) | 5 人 | `functions/src/public_gut.ts` の `MAX_FOLLOWINGS` |
 | 1 人が 1 日に送れるうんちの知らせの数 | サーバーが 1 人から 1 日 (日本時間) に受け取って保存する知らせの数。超えた分は保存せずに成功を返す (前の版のアプリは設定を見ずに知らせを送るため、断って失敗の表示を出さない) | 5 件 (agent の案。issue #154) | `functions/src/public_gut.ts` の `DAILY_STOOL_NOTICE_LIMIT` |
