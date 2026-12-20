@@ -74,7 +74,7 @@
         private var copy: (title: String, subtitle: String) {
             switch tab {
             case .record: ("食べたものとうんちを\n1 画面で記録", "歩いた時間とその日の実感もいっしょに")
-            case .connection: ("食べた繊維と菌の\nつながりを眺める", "人での試験で報告された菌を線で結ぶ")
+            case .connection: ("食べたものと菌の\nつながりを眺める", "研究で報告された関係を線で結ぶ")
             case .bacteria: ("記録するたびに\n菌のキャラクターが集まる", "うんちがあると一部が旅立つ")
             case .review: ("1 週間の記録を\n日ごとにふりかえる", "食物繊維と歩いた時間とうんちを並べて見る")
             case .gutSNS: ("集めた菌たちが\nその日の記録をつぶやく", "友だちの腸をフォローして眺める")
