@@ -335,7 +335,7 @@ struct MealRow: View {
 
     /// 上の段に食材と量・食物繊維の量、下の段に印と菌の札
     var body: some View {
-        let food = master.foods.first { $0.id == meal.foodID }
+        let food = food(id: meal.foodID, master: master)
         // 札には集まる菌の名前だけを出す
         let bacteria = displayedCollectedBacteria(meal: meal, master: master, tuning: tuning)
         VStack(alignment: .leading, spacing: 4) {

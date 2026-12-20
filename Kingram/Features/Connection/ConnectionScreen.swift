@@ -72,7 +72,7 @@ struct ConnectionScreen: View {
     /// 集めた菌のカード、選んでいる起点の名前、5 段のつながり、選んでいる食材の食物繊維の量と、その食材に菌が減る方向の線があれば減る方向の報告のカード。画面の名前はつながりのタブのナビゲーションバー (`ConnectionTabScreen`) が出す
     var body: some View {
         let interval = period.interval(now: now, calendar: .current)
-        let periodEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
+        let periodEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval, master: master)
         let pathFoodIDs = foodIDsWithPath(foodIDs: periodEatenFoodIDs, master: master)
         let tierFoods = connectionTierFoods(master: master, eatenFoodIDs: periodEatenFoodIDs)
         let shownSelection = shownConnectionSelection(selectedFoodID: selectedFoodID, tierFoodIDs: Set(tierFoods.map(\.id)), pathFoodIDs: pathFoodIDs, firstFoodID: master.foods.first?.id)

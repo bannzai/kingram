@@ -89,7 +89,7 @@ struct MealAmountSheet: View {
 
     /// 量の入力欄と、目安と、入れた量に含まれる食物繊維の量
     var body: some View {
-        let food = master.foods.first { $0.id == meal.foodID }
+        let food = food(id: meal.foodID, master: master)
         NavigationStack {
             Form {
                 Section {

@@ -104,7 +104,7 @@ export async function analyzeMealPhoto({
   if (!(await isAICallAvailable({ uid, dependencies }))) {
     return { status: "limitReached" };
   }
-  // 候補は 1 品ずつ選んだ食材だけにする。成分表から作った 1,300 品目を超える食材を全て渡すと、1 回の依頼の文と答えの形の enum が大きくなり、似た名前の食材の取り違えも増えるため (issue #122。documents/DIRECTION.md の 2026-12-15 の行)
+  // 候補は 1 品ずつ選んだ食材だけにする。成分表から作った 600 品目を超える食材を全て渡すと、1 回の依頼の文と答えの形の enum が大きくなり、似た名前の食材の取り違えも増えるため (issue #122。documents/DIRECTION.md の 2026-12-15 の行)
   const foods = dependencies.master.foods.filter((food) => food.isCommon);
   const answer = await dependencies.callClaudeJSON(mealPhotoClaudeRequest({ imageBase64: request.imageBase64, foods }));
   if (answer === null) {

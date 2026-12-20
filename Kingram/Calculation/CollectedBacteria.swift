@@ -8,7 +8,7 @@ import Foundation
 /// 量を入れずに記録した食べたもの (`meal.grams` が nil) は、食材の印によらず、たどれる菌のそれぞれに `tuning.bacteriaPerBacteriumOfMealWithoutGrams` 匹を足す。
 /// 「匹」は記録から決める見せ方上の数で、端数を持つ。整数にするのは画面に出す時。
 func collectedBacteria(meal: MealRecord, master: Master, tuning: Tuning) -> [Bacterium.ID: Double] {
-    guard let food = master.foods.first(where: { $0.id == meal.foodID }), let role = food.role else {
+    guard let food = food(id: meal.foodID, master: master), let role = food.role else {
         return [:]
     }
     let bacteriumIDs = reachableBacteriumIDs(food: food, master: master)
