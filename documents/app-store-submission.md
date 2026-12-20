@@ -25,7 +25,7 @@ gh run download <run ID> -n screenshots -D tmp/screenshots
 
 取り出した画像を `fastlane/screenshots/ja/` に `01_record.png` のような番号付きの名前で置き、`fastlane metadata_upload` で送る。
 
-紹介ページ (`docs/index.html`) も同じ 5 枚を使う。GitHub Pages が公開するのは `docs/` の下だけのため、撮り直した時は次で `docs/images/` にも写す。
+紹介ページ (`docs/index.html`) も同じ 5 枚を使う。GitHub Pages が公開するのは main の `docs/` の下だけのため (`gh api repos/bannzai/kingram/pages` の `source` が `main` の `/docs`。2026-12-21 に確認)、撮り直した時は次で `docs/images/` にも写す。
 
 ```sh
 for n in 1 2 3 4 5; do cp fastlane/screenshots/ja/0${n}_*.png docs/images/screenshot-0${n}.png; done
