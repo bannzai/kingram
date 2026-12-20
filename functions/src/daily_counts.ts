@@ -93,7 +93,7 @@ export async function deleteUserKeepingDailyCounts({ firestore, uid, now }: { fi
     const keptCounts = Object.values(DAILY_COUNT_FIELDS).flatMap((field) => {
       const dailyCount = user.get(field.userField) as DailyCount | undefined;
       // YYYY-MM-DD の文字列は、文字列の順が日付の順と同じ
-      return dailyCount !== undefined && dailyCount.date >= jstDateString(now) ? [{ field, dailyCount }] : [];
+      return dailyCount !== undefined && dailyCount.date > jstDateString(now) ? [{ field, dailyCount }] : [];
     });
     // transaction は書く前に読み終える必要があるため、移す先 (回数の日付ごとの文書) を先に全部読む
     for (const dailyCounts of keptCounts.length === 0

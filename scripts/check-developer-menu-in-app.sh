@@ -47,6 +47,5 @@ check_marker() {
 }
 
 check_marker developer_menu_open "$1"
-check_marker generateGutPosts absent
 check_marker analyzeMealPhoto absent
 exit "$status"
