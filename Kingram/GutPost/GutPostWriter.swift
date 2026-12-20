@@ -55,7 +55,7 @@ nonisolated let particlesBeforeFoodName = Set("はのをがでにともやへ".u
 /// `preceding` (語の前に書いた UTF-16 の並び) の後ろに書いた語を、食材の名前と見なしてよいかを返す
 /// (`functions/src/gut_posts.ts` の canPrecedeFoodNameWord の /[\s\p{P}\p{S}]$/u と同じ)。最後の字はコードポイントで見る
 /// (絵文字 🥣 のようなサロゲートの対を、後ろ半分の 1 単位だけで見ると記号と分からないため)。対になっていないサロゲートは当たらない
-nonisolated func canPrecedeFoodNameWord(_ preceding: [UTF16.CodeUnit]) -> Bool {
+nonisolated func canPrecedeFoodNameWord(preceding: [UTF16.CodeUnit]) -> Bool {
     guard let last = preceding.last else { return true }
     if particlesBeforeFoodName.contains(last) {
         return true
@@ -77,14 +77,14 @@ nonisolated func canPrecedeFoodNameWord(_ preceding: [UTF16.CodeUnit]) -> Bool {
     }
 }
 
-/// `value` の中の `foodNameWord` のうち、直前の字が `canPrecedeFoodNameWord(_:)` に当たるものを空白 1 つに置き換えた並びを返す
+/// `value` の中の `foodNameWord` のうち、直前の字が `canPrecedeFoodNameWord(preceding:)` に当たるものを空白 1 つに置き換えた並びを返す
 /// (`functions/src/gut_posts.ts` の replacingFoodNameWord と同じく、左から重ならずに探す)
-nonisolated func replacingFoodNameWord(_ value: [UTF16.CodeUnit], _ foodNameWord: [UTF16.CodeUnit]) -> [UTF16.CodeUnit] {
+nonisolated func replacingFoodNameWord(value: [UTF16.CodeUnit], foodNameWord: [UTF16.CodeUnit]) -> [UTF16.CodeUnit] {
     var result: [UTF16.CodeUnit] = []
     var rest = value[...]
     while let range = rest.firstRange(of: foodNameWord) {
         result += rest[..<range.lowerBound]
-        result += canPrecedeFoodNameWord(result) ? Array(" ".utf16) : foodNameWord
+        result += canPrecedeFoodNameWord(preceding: result) ? Array(" ".utf16) : foodNameWord
         rest = rest[range.upperBound...]
     }
     return result + rest
@@ -98,7 +98,7 @@ nonisolated func containsForbiddenGutPostWord(text: String, authorName: String, 
     return [text, authorName].contains { value in
         // gut_posts.ts の split と includes と同じく UTF-16 の並びで探して置き換える。String の比べ方は文字 (書記素) の単位のため、
         // 「病」の後ろに異体字セレクタ (U+FE0F) が付いた本文を見逃す (2026-12-13 に Xcode 27 の Swift と Node で実測)
-        let valueWithoutFoodNames = foodNameWords.reduce(Array(value.utf16)) { replacingFoodNameWord($0, Array($1.utf16)) }
+        let valueWithoutFoodNames = foodNameWords.reduce(Array(value.utf16)) { replacingFoodNameWord(value: $0, foodNameWord: Array($1.utf16)) }
         return forbiddenGutPostWords.contains { valueWithoutFoodNames.contains(Array($0.utf16)) }
     }
 }
