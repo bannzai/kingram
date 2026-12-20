@@ -25,6 +25,12 @@ gh run download <run ID> -n screenshots -D tmp/screenshots
 
 取り出した画像を `fastlane/screenshots/ja/` に `01_record.png` のような番号付きの名前で置き、`fastlane metadata_upload` で送る。
 
+紹介ページ (`docs/index.html`) も同じ 5 枚を使う。GitHub Pages が公開するのは main の `docs/` の下だけのため (`gh api repos/bannzai/kingram/pages` の `source` が `main` の `/docs`。2026-12-21 に確認)、撮り直した時は次で `docs/images/` にも写す。
+
+```sh
+for n in 1 2 3 4 5; do cp fastlane/screenshots/ja/0${n}_*.png docs/images/screenshot-0${n}.png; done
+```
+
 ## 認証
 
 App Store Connect API key を環境変数 `ASC_API_KEY_ID`・`ASC_API_KEY_ISSUER_ID`・`ASC_API_KEY_P8_BASE64` で渡す。App Privacy の回答だけは API key で書けないため、Apple ID の fastlane のセッションを使う (castle の appstore-app-privacy skill)。
