@@ -183,7 +183,7 @@ struct CollectedBacteriaTests {
             expected: ["b1": 20, "b2": 20])
     }
 
-    /// 同梱のデータで、量の無いごぼうはイヌリンと不溶性食物繊維からたどれる 6 つの菌 (乳酸菌は両方から届くが 1 つに数える) に 1 匹ずつ集まる (量を入れた 100 g の 3.8 匹ずつより少ない)。
+    /// 同梱のデータで、量の無いごぼうはイヌリンと不溶性食物繊維からたどれる 7 つの菌 (乳酸菌は両方から届くが 1 つに数える) に 1 匹ずつ集まる (量を入れた 100 g の 3.257… 匹ずつより少ない)。
     @Test func burdockWithoutGramsWithBundledMaster() throws {
         expectClose(
             actual: collectedBacteria(
@@ -198,10 +198,11 @@ struct CollectedBacteriaTests {
                 "bacterium:genus:blautia": 1,
                 "bacterium:genus:bacteroides": 1,
                 "bacterium:genus:faecalibacterium": 1,
+                "bacterium:genus:anaerostipes": 1,
             ])
     }
 
-    /// 同梱のデータで、見本のごぼう 100 g は 食物繊維 5.7 g × 4 = 22.8 匹 を、イヌリンと不溶性食物繊維からたどれる 6 つの菌に 3.8 匹ずつ分ける。
+    /// 同梱のデータで、見本のごぼう 100 g は 食物繊維 5.7 g × 4 = 22.8 匹 を、イヌリンと不溶性食物繊維からたどれる 7 つの菌に 22.8 / 7 匹ずつ分ける。
     @Test func burdockWithBundledMaster() throws {
         expectClose(
             actual: collectedBacteria(
@@ -210,12 +211,13 @@ struct CollectedBacteriaTests {
                 tuning: makeTuning()
             ),
             expected: [
-                "bacterium:genus:bifidobacterium": 3.8,
-                "bacterium:genus:lactobacillus": 3.8,
-                "bacterium:genus:ruminococcus": 3.8,
-                "bacterium:genus:blautia": 3.8,
-                "bacterium:genus:bacteroides": 3.8,
-                "bacterium:genus:faecalibacterium": 3.8,
+                "bacterium:genus:bifidobacterium": 22.8 / 7,
+                "bacterium:genus:lactobacillus": 22.8 / 7,
+                "bacterium:genus:ruminococcus": 22.8 / 7,
+                "bacterium:genus:blautia": 22.8 / 7,
+                "bacterium:genus:bacteroides": 22.8 / 7,
+                "bacterium:genus:faecalibacterium": 22.8 / 7,
+                "bacterium:genus:anaerostipes": 22.8 / 7,
             ])
     }
 

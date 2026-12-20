@@ -78,37 +78,40 @@ struct RecordCalculationTests {
 
     // MARK: - 集まる菌と数
 
-    /// 量の無いごぼうは、たどれる 6 つの菌に調整値の 1 匹ずつを、線の順に出す。
+    /// 量の無いごぼうは、たどれる 7 つの菌に調整値の 1 匹ずつを、線の順に出す。
     @Test func burdockWithoutGramsShowsOneOfEachBacterium() {
         #expect(
             displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: nil), master: master, tuning: tuning).map { "\($0.bacterium.id) \($0.count)" }
-                == ["bacterium:genus:bifidobacterium 1", "bacterium:genus:lactobacillus 1", "bacterium:genus:faecalibacterium 1", "bacterium:genus:ruminococcus 1", "bacterium:genus:blautia 1", "bacterium:genus:bacteroides 1"])
+                == [
+                    "bacterium:genus:bifidobacterium 1", "bacterium:genus:lactobacillus 1", "bacterium:genus:faecalibacterium 1", "bacterium:genus:anaerostipes 1",
+                    "bacterium:genus:ruminococcus 1", "bacterium:genus:blautia 1", "bacterium:genus:bacteroides 1",
+                ])
     }
 
-    /// ごぼう 100 g → 食物繊維 5.7 g × 4 = 22.8 匹 → イヌリン (ビフィズス菌・乳酸菌・フィーカリバクテリウム) と不溶性食物繊維 (ルミノコッカス・ブラウティア・バクテロイデス・乳酸菌) の重複を除いた 6 つに 3.8 匹ずつ → 四捨五入で 4 匹。線の順に並ぶ。
-    @Test func burdockShowsSixBacteriaInLinkOrder() {
+    /// ごぼう 100 g → 食物繊維 5.7 g × 4 = 22.8 匹 → イヌリン (ビフィズス菌・乳酸菌・フィーカリバクテリウム・アナエロスティペス) と不溶性食物繊維 (ルミノコッカス・ブラウティア・バクテロイデス・乳酸菌) の重複を除いた 7 つに 3.257… 匹ずつ → 四捨五入で 3 匹。線の順に並ぶ。
+    @Test func burdockShowsSevenBacteriaInLinkOrder() {
         let shown = displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:06084", grams: 100), master: master, tuning: tuning)
-        #expect(shown.map(\.bacterium.name) == ["ビフィズス菌", "乳酸菌", "フィーカリバクテリウム", "ルミノコッカス", "ブラウティア", "バクテロイデス"])
-        #expect(shown.map(\.count) == [4, 4, 4, 4, 4, 4])
+        #expect(shown.map(\.bacterium.name) == ["ビフィズス菌", "乳酸菌", "フィーカリバクテリウム", "アナエロスティペス", "ルミノコッカス", "ブラウティア", "バクテロイデス"])
+        #expect(shown.map(\.count) == [3, 3, 3, 3, 3, 3, 3])
     }
 
-    /// 納豆 45 g → 4.5 × 0.7 = 3.15 匹 → 納豆菌に 3 匹。
+    /// 納豆 45 g → 4.5 × 0.7 = 3.15 匹 → 生きた納豆菌 (納豆菌) とイソフラボン (エクオールをつくる菌) の 2 つに 1.575 匹ずつ → 2 匹ずつ。
     @Test func nattoShowsNattoBacteria() {
         let shown = displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 45), master: master, tuning: tuning)
-        #expect(shown.map(\.bacterium.name) == ["納豆菌"])
-        #expect(shown.map(\.count) == [3])
+        #expect(shown.map(\.bacterium.name) == ["納豆菌", "エクオールをつくる菌"])
+        #expect(shown.map(\.count) == [2, 2])
     }
 
-    /// 端数の 0.5 は切り上げる。納豆 50 g → 5 × 0.7 = 3.5 匹 → 4 匹。
+    /// 端数の 0.5 は切り上げる。納豆 100 g → 10 × 0.7 = 7 匹 → 2 つの菌に 3.5 匹ずつ → 4 匹ずつ。
     @Test func halfCountRoundsUp() {
-        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 50), master: master, tuning: tuning).map(\.count) == [4])
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 100), master: master, tuning: tuning).map(\.count) == [4, 4])
     }
 
-    /// 四捨五入で 0 匹になる菌は返さない (札にしない)。納豆 5 g → 0.5 × 0.7 = 0.35 匹 → 0 匹。
-    /// 似ているが返す側: 納豆 10 g → 0.7 匹 → 1 匹。
+    /// 四捨五入で 0 匹になる菌は返さない (札にしない)。納豆 10 g → 0.7 匹 → 2 つの菌に 0.35 匹ずつ → 0 匹。
+    /// 似ているが返す側: 納豆 20 g → 1.4 匹 → 0.7 匹ずつ → 1 匹ずつ。
     @Test func bacteriumRoundedToZeroIsNotShown() {
-        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 5), master: master, tuning: tuning).isEmpty)
-        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 10), master: master, tuning: tuning).map(\.count) == [1])
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 10), master: master, tuning: tuning).isEmpty)
+        #expect(displayedCollectedBacteria(meal: MealRecord(eatenDateTime: .now, foodID: "food:mext-8-2023:04046", grams: 20), master: master, tuning: tuning).map(\.count) == [1, 1])
     }
 
     /// 印の無い食材 (鶏むね肉)、菌が減る方向の線だけを持つ食材 (牛肉) と、同梱のデータに無い食材では菌を出さない (減る方向の線は集めた菌に数えない)。

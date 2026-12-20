@@ -338,16 +338,16 @@ struct DeveloperMenuTests {
         func total() -> Double {
             collectedBacteria(meal: meal, master: master, tuning: store.tuning).values.reduce(0, +)
         }
-        // 6: 同梱のデータでごぼうからたどれる菌の種類の数 × 既定値の 1 匹
-        #expect(total() == 6)
+        // 7: 同梱のデータでごぼうからたどれる菌の種類の数 × 既定値の 1 匹
+        #expect(total() == 7)
         var tuning = store.tuning
         tuning.bacteriaPerBacteriumOfMealWithoutGrams = 3
         try writeTuningOverrides(tuning: tuning, defaults: defaults)
         try store.reload()
-        #expect(total() == 18)
+        #expect(total() == 21)
         removeTuningOverrides(defaults: defaults)
         try store.reload()
-        #expect(total() == 6)
+        #expect(total() == 7)
     }
 
     /// 見本の実感の ID は日ごとに違い、同じ日なら同じで、ほかの見本の記録の ID とぶつからない。
