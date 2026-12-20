@@ -11,9 +11,6 @@ extension AIConsentFeature {
     var title: String {
         switch self {
         case .gutPost: "腸内SNS の投稿を作る"
-        #if DEVELOPER_MENU
-            case .gutPostByClaude: "腸内SNS の投稿を Claude で作る"
-        #endif
         }
     }
 
@@ -21,9 +18,6 @@ extension AIConsentFeature {
     var destination: String {
         switch self {
         case .gutPost: "Apple の Private Cloud Compute\nApple のサーバーで動く Apple の AI に\nこの端末から送ります"
-        #if DEVELOPER_MENU
-            case .gutPostByClaude: "Anthropic の Claude\nきんぐらむのサーバーを通して\nAnthropic のサーバーへ送ります"
-        #endif
         }
     }
 

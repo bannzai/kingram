@@ -10,9 +10,8 @@ import {
   type DailyCountField,
   deleteUserKeepingDailyCounts,
   jstDateString,
-  USER_DAILY_AI_CALL_LIMIT,
-} from "./ai_call_limit";
-import { containsForbiddenGutPostWord, type GeneratedGutPost, keepAllowedGutPosts, MAX_GENERATED_GUT_POSTS } from "./gut_posts";
+} from "./daily_counts";
+import { containsForbiddenGutPostWord, type GeneratedGutPost, keepAllowedGutPosts } from "./gut_posts";
 import type { Food, Master } from "./master";
 
 // 腸の公開・フォロー・うんちの知らせ・通報・ブロック・データの削除 (issue #30)。保存する形は owner が承認した型 (issue #30 の本文) のとおり。
@@ -50,9 +49,10 @@ export const FOLLOWING_POSTS_PER_GUT = 30;
 
 /**
  * 端末が作った投稿を受け取る数 (`submitGutPosts`) の、1 人 1 日 (日本時間) の上限。
- * Claude の道で 1 人が 1 日に作れた投稿の数 (呼び出しの上限 10 回 × 1 回の投稿の上限 8 件 = 80 件) と同じにし、公開の投稿の量を前より増やさないため (issue #147)
+ * 80: Claude の道で 1 人が 1 日に作れた投稿の数 (呼び出しの上限 10 回 × 1 回の投稿の上限 8 件) と同じにし、公開の投稿の量を前より増やさないため (issue #147)。
+ * Claude の道を消した後も (owner の決定。issue #154 の 2026-12-20 の返信) 同じ数のままにする
  */
-export const DAILY_SUBMITTED_GUT_POST_LIMIT = USER_DAILY_AI_CALL_LIMIT * MAX_GENERATED_GUT_POSTS;
+export const DAILY_SUBMITTED_GUT_POST_LIMIT = 80;
 
 /**
  * 1 人がフォローできる人の数の上限。5: owner の指定 (issue #154)。フォロー中のタイムラインを開くたびの読み出しが
@@ -270,7 +270,7 @@ export async function changeFollowCode({ firestore, uid, data }: { firestore: Fi
 
 /**
  * 自分の腸の公開をやめる。`PublicGut` と、その下の `PublicGutPost`・`StoolNotice` を消す。公開していなくても成功する (冪等)。
- * 先に親の `PublicGut` を消し、その後に下の文書を消す: 投稿と知らせの保存 (`savePublishedGutPosts`・`noticeStool`) は親があることを
+ * 先に親の `PublicGut` を消し、その後に下の文書を消す: 投稿と知らせの保存 (`submitGutPosts`・`noticeStool`) は親があることを
  * transaction で確かめてから書くため、親を消した後に書かれることはなく、親を消す前に書かれた分は後の削除で消える。
  * 後の削除は、親を消した時刻までに書かれた下の文書だけにし、親を消し直さない: 下を消している間に公開し直した時 (`publishGut`)、
  * 作り直した `PublicGut` と、その後に書かれた投稿と知らせを消さないため (読んだ後に書き直された文書は lastUpdateTime の前提条件で消さない)
@@ -297,36 +297,6 @@ export async function unpublishGut({ firestore, uid }: { firestore: Firestore; u
       ),
     bulkWriter.close(),
   ]);
-}
-
-/**
- * 公開中の人なら、AI が作った投稿を `PublicGutPost` に保存する。公開していなければ何もしない。公開しているかの確かめと保存を 1 つの transaction で行う (`unpublishGut` の説明)。
- * 投稿を作り始めた日時 (`generationStartedDateTime`) より後に公開し直した人にも保存しない: 公開をやめる前に作り始めた投稿を、公開し直した腸に載せないため
- */
-export async function savePublishedGutPosts({
-  firestore,
-  uid,
-  posts,
-  generationStartedDateTime,
-}: {
-  firestore: Firestore;
-  uid: string;
-  posts: GeneratedGutPost[];
-  generationStartedDateTime: Date;
-}): Promise<void> {
-  if (posts.length === 0) {
-    return;
-  }
-  const publicGutReference = firestore.collection("publicGuts").doc(uid);
-  await firestore.runTransaction(async (transaction) => {
-    const publicGut = await transaction.get(publicGutReference);
-    if (!publicGut.exists || (publicGut.get("publishedDateTime") as Timestamp).toMillis() > generationStartedDateTime.getTime()) {
-      return;
-    }
-    for (const post of posts) {
-      setPublicGutPost({ transaction, publicGut, post });
-    }
-  });
 }
 
 /** `publicGut` (読んだ `PublicGut`) の公開の投稿として `post` を書く。書くのは `transaction` の中 */
@@ -410,7 +380,7 @@ export interface SubmittedGutPostsResult {
 
 /**
  * 腸を公開している人の端末が Private Cloud Compute で作った投稿 (data の `posts`) を受け取り、公開の投稿 (`PublicGutPost`) に保存する (issue #147)。
- * Claude の答えと同じ検査 (`keepAllowedGutPosts`) を通った投稿だけを、1 回に `MAX_GENERATED_GUT_POSTS` 件まで、`now` から 1 分ずつ前の日時で保存する。
+ * 投稿の検査 (`keepAllowedGutPosts`) を通った投稿だけを、1 回に `MAX_GENERATED_GUT_POSTS` 件まで、`now` から 1 分ずつ前の日時で保存する。
  * 保存しない時: 公開していない、その日 (日本時間) に保存した数が `DAILY_SUBMITTED_GUT_POST_LIMIT` に達した (上限までの分だけ保存する。
  * データを全部消す前に保存した数も数える。`deleteUserKeepingDailyCounts`)。
  * 公開しているかの確かめ・その日の数の読み書き・保存を 1 つの transaction で行う (`unpublishGut` の説明)。`users/{uid}` が無ければ作る (createdDateTime を入れる)。
@@ -782,8 +752,8 @@ export async function fetchFollowingStoolNotices({
 
 /**
  * 自分のデータを全部消す: `users/{uid}` (その下の `Following`・`Block` を含む) と `publicGuts/{uid}` (その下の投稿と知らせを含む)。冪等。
- * `User` を消す時に、その日の回数 (AI の呼び出し・受け取った投稿・うんちの知らせ・通報) を `aiDailyCounts/{日付}` に移す (`deleteUserKeepingDailyCounts`): 消した後も同じ利用者の 1 人 1 日の上限を数え続け、
- * データを消すたびに回数を戻して上限をすり抜けさせないため (`reserveAICall`・`submitGutPosts` 等。documents/DIRECTION.md「決めたこと」)
+ * `User` を消す時に、その日の回数 (受け取った投稿・うんちの知らせ・通報) を `aiDailyCounts/{日付}` に移す (`deleteUserKeepingDailyCounts`): 消した後も同じ利用者の 1 人 1 日の上限を数え続け、
+ * データを消すたびに回数を戻して上限をすり抜けさせないため (`submitGutPosts` 等。documents/DIRECTION.md「決めたこと」)
  */
 export async function deleteMyData({ firestore, uid, now }: { firestore: Firestore; uid: string; now: Date }): Promise<void> {
   const userReference = firestore.collection("users").doc(uid);

@@ -91,7 +91,7 @@
         }
     }
 
-    /// `UITestGutPostWriter` が書く投稿の本文。サーバーの道と同梱の見本の投稿には無い文にし、端末のモデルの道を通ったことを UI テストから見分ける
+    /// `UITestGutPostWriter` が書く投稿の本文。同梱の見本の投稿には無い文にし、端末のモデルの道を通ったことを UI テストから見分ける
     nonisolated let uiTestGutPostWriterText = "端末のモデルの道で書いた UI テストの投稿"
 
     /// UI テストが、最初の受け取りを待っている間の画面の表示を確かめるための `GutPostSource`。DEBUG ビルドだけにある。

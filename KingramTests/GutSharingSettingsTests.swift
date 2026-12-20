@@ -74,7 +74,7 @@ struct GutSharingSettingsTests {
 
     /// うんちを知らせる設定が切の時は、公開していても `noticeStool` を呼ばない。
     @Test func noticeOffDoesNotCallNoticeStool() async {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         await noticeStoolIfAllowed(
             server: server, settings: publishedSettings(isStoolNoticeEnabled: false, isStoolFormNoticeEnabled: false), departedCount: 3, form: .banana)
         #expect(server.noticedStools.isEmpty)
@@ -82,7 +82,7 @@ struct GutSharingSettingsTests {
 
     /// うんちを知らせる設定でも、公開していない時と公開をまだ確かめていない時は `noticeStool` を呼ばない。
     @Test func notPublishedDoesNotCallNoticeStool() async {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         let unknown = GutSharingSettings(userDefaults: nil)
         unknown.setStoolNoticeEnabled(isEnabled: true)
         await noticeStoolIfAllowed(server: server, settings: unknown, departedCount: 3, form: .banana)
@@ -94,7 +94,7 @@ struct GutSharingSettingsTests {
 
     /// うんちを知らせる設定で形も知らせる設定が切の時は、旅立った菌の数だけを送り、形を送らない。
     @Test func formOffSendsNoForm() async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         await noticeStoolIfAllowed(
             server: server, settings: publishedSettings(isStoolNoticeEnabled: true, isStoolFormNoticeEnabled: false), departedCount: 3, form: .banana)
         let noticed = try #require(server.noticedStools.first)
@@ -105,7 +105,7 @@ struct GutSharingSettingsTests {
 
     /// 形も知らせる設定の時は、記録した形を送る。
     @Test func formOnSendsForm() async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         await noticeStoolIfAllowed(
             server: server, settings: publishedSettings(isStoolNoticeEnabled: true, isStoolFormNoticeEnabled: true), departedCount: 0, form: .watery)
         let noticed = try #require(server.noticedStools.first)
@@ -117,7 +117,7 @@ struct GutSharingSettingsTests {
 
     /// アプリが前に出た時は、知らせだけの受け取りを呼び、投稿を読む受け取り (`fetchFollowingFeed`) を呼ばない。受け取ったフォローしている人の数を覚える。
     @Test func foregroundReadsOnlyNotices() async {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.followingStoolNotices = FollowingStoolNotices(
             followCodes: ["FRND2345"],
             stoolNotices: [FollowingFeed.StoolNotice(id: "n1", departedCount: 2, noticedDateTime: .now, form: .hard)])
@@ -132,7 +132,7 @@ struct GutSharingSettingsTests {
 
     /// フォローしている人が 0 人と確かめてある時は、アプリが前に出てもサーバーを呼ばない。まだ確かめていない時は呼び、0 人を覚えた後は呼ばない。
     @Test func foregroundSkipsWhenFollowingNobody() async {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.followingStoolNotices = FollowingStoolNotices(followCodes: [], stoolNotices: [])
         let center = StoolNoticeCenter(userDefaults: nil)
         await presentFollowingStoolNotices(server: server, noticeCenter: center)
@@ -155,7 +155,7 @@ struct GutSharingSettingsTests {
 
     /// フォローの状態を変えると、0 人と覚えていた数を確かめていない状態に戻し、次にアプリが前に出た時は知らせを読む (フォローした後の読み直しに失敗しても止めたままにしないため)。
     @Test func changingFollowsForgetsZeroFollowingCount() async {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.followingStoolNotices = FollowingStoolNotices(followCodes: [], stoolNotices: [])
         let center = StoolNoticeCenter(userDefaults: nil)
         await presentFollowingStoolNotices(server: server, noticeCenter: center)
@@ -170,7 +170,7 @@ struct GutSharingSettingsTests {
 
     /// 公開していないと端末で確かめてある時は、投稿を作っても公開の状態をサーバーで確かめず、送らない。
     @Test func notPublishedSkipsFetchMyPublicGut() async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.myPublicGut = MyPublicGut(followCode: "MYGUT234")
         let settings = GutSharingSettings(userDefaults: nil)
         settings.recordPublished(isPublished: false)
@@ -181,7 +181,7 @@ struct GutSharingSettingsTests {
 
     /// 公開の状態をまだ確かめていない時は、サーバーで確かめ、公開していれば送り、確かめた結果を覚える。
     @Test func unknownPublicationChecksServerAndRemembers() async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.myPublicGut = MyPublicGut(followCode: "MYGUT234")
         let settings = GutSharingSettings(userDefaults: nil)
         _ = try await source(writer: FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "今日の投稿")]), server: server, settings: settings).posts(request: request, isPulled: false)
@@ -192,7 +192,7 @@ struct GutSharingSettingsTests {
 
     /// 公開していないと確かめた結果を覚え、次の投稿からはサーバーで確かめない。
     @Test func rememberedUnpublishedStopsLaterChecks() async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.myPublicGut = MyPublicGut(followCode: nil)
         let settings = GutSharingSettings(userDefaults: nil)
         let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "1 回目")])

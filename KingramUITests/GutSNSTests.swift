@@ -292,22 +292,4 @@ final class GutSNSTests: XCTestCase {
     func testLoadingShowsProgress() {
         assertOnlyPhaseShown(launchArguments: ["-uiTestGutPostSourceNeverReturning"], identifier: "gut_sns_loading")
     }
-
-    /// 開発者メニューで Claude の道 (`server`) を選んだ状態では、Private Cloud Compute ではなくサーバーの `generateGutPosts` で投稿を受け取る
-    /// (開発者メニューのあるビルドで 2 つの道を読み比べられることを確かめる。issue #98・#147)。端末のモデルは `-uiTestGutPostWriter` で決まった投稿を書くものに差し替え、
-    /// その本文が並ばず、差し替えのサーバー (`-uiTestServer`) の投稿だけが並ぶことを確かめる。
-    /// 選んだ状態は UserDefaults の起動引数 (`-<キー> <値>`) で渡す。この渡し方はその起動の間だけ効いて保存されず、
-    /// 開発者メニューで選び直すと端末に選択が残ってほかのテストが Claude の道で動くため
-    @MainActor
-    func testServerSelectionUsesClaudePathInDeveloperMenuBuild() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore", "-uiTestAIConsentAllowed", "-uiTestServer", "-uiTestGutPostWriter", "-selectedGutPostModel", "server"]
-        app.launch()
-        openTab(app: app, title: "腸内SNS")
-        // UITestKingramServer.generatedPostText。UI テストのターゲットからアプリの定義を読めないため書き写す
-        XCTAssertTrue(postElement(app: app, text: "AI が作った 今日の投稿").waitForExistence(timeout: uiTestWaitTimeout), "Claude の道の投稿が並ばない")
-        // KingramApp の UITestGutPostWriter が書く本文 (uiTestGutPostWriterText)
-        XCTAssertFalse(postElement(app: app, text: "端末のモデルの道で書いた UI テストの投稿").exists, "Private Cloud Compute の道を通った")
-        XCTAssertFalse(app.descendants(matching: .any)["gut_sns_failed"].exists, "失敗の表示が出ている")
-    }
 }

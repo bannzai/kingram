@@ -13,7 +13,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    // User: 本人だけが読める。書くのは Functions だけ (AI の呼び出しの回数を利用者に書き換えさせない)
+    // User: 本人だけが読める。書くのは Functions だけ (1 日の回数を利用者に書き換えさせない)
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow write: if false;

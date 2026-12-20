@@ -4,21 +4,9 @@
     /// UI テストがサーバーを呼ばずに画面を確かめるための `KingramServer`。DEBUG ビルドだけにある。
     /// 起動引数で答え方を決める (`makeUITestKingramServerIfRequested()`)。公開・フォロー・ブロックの状態はアプリを閉じるまでメモリに持つ。
     final class UITestKingramServer: KingramServer {
-        /// AI を使う操作 (開発者メニューで Claude の道を選んだ時の投稿の生成) の答え方
-        enum AIAnswerMode {
-            /// 決まった答えを返す
-            case answer
-            /// 上限に達した答えを返す
-            case limitReached
-            /// 通信に失敗する。自分の腸の公開の状態を読む操作も、1 回目だけ失敗する (読めなかった後に読み直せることを UI テストで確かめるため)
-            case failing
-        }
-
         /// 通信の失敗
         struct Failure: Error {}
 
-        /// 投稿の生成が返す投稿の本文
-        static let generatedPostText = "AI が作った 今日の投稿"
         /// 自分の腸を公開した時のフォローの ID
         static let myFollowCode = "MYGUT234"
         /// フォローできる人のフォローの ID
@@ -32,8 +20,8 @@
         /// フォローできる人の投稿の本文
         static let friendPostText = "フォロー先の菌の 投稿"
 
-        /// AI を使う操作の答え方
-        private let aiAnswerMode: AIAnswerMode
+        /// 通信に失敗させるか。true の時は、公開の投稿の送信が失敗し、自分の腸の公開の状態を読む操作も 1 回目だけ失敗する (読めなかった後に読み直せることを UI テストで確かめるため)
+        private let isFailing: Bool
         /// フォローできる人の投稿にする下書き。空の時は `friendPostText` の 1 件にする。
         /// 録った Private Cloud Compute の下書きを渡すと、フォロー中の画面をその文で確かめられる (`UITestRecordedGutPostWriter`)
         private let friendPostDrafts: [GutPostDraft]
@@ -54,35 +42,17 @@
         /// 通報した回数。2 回目からは 1 日の上限に達したとして断る (1 回: 通報できた時と上限の時の両方の表示を、1 回の起動で確かめるため。issue #154)
         private var reportCount = 0
 
-        /// `aiAnswerMode` の答え方と、フォローできる人の投稿 `friendPostDrafts` で作る。class には memberwise init が無いため書く (状態を持つため class にしている)
-        init(aiAnswerMode: AIAnswerMode, friendPostDrafts: [GutPostDraft]) {
-            self.aiAnswerMode = aiAnswerMode
+        /// 通信に失敗させるか `isFailing` と、フォローできる人の投稿 `friendPostDrafts` で作る。class には memberwise init が無いため書く (状態を持つため class にしている)
+        init(isFailing: Bool, friendPostDrafts: [GutPostDraft]) {
+            self.isFailing = isFailing
             self.friendPostDrafts = friendPostDrafts
             // 1 回: 読めなかった時の表示と、読み直して読めた時の表示の両方を 1 回の起動で確かめるため
-            fetchMyPublicGutFailureCount = aiAnswerMode == .failing ? 1 : 0
+            fetchMyPublicGutFailureCount = isFailing ? 1 : 0
         }
 
-        #if DEVELOPER_MENU
-            /// 答え方に従って、決まった投稿 1 件・上限・失敗を返す。その日の 2 回目からは、本文の後ろに何回目かを付ける (引っ張って更新で足されたことを UI テストで見分けるため)
-            func generateGutPosts(request: GutPostRequest, previousGenerationCount: Int) async throws -> GutPostAnswer {
-                switch aiAnswerMode {
-                case .answer:
-                    return .posts([
-                        GutPost(
-                            id: UUID(),
-                            author: GutPostAuthor(name: "ビフィズス菌@意識高い系", handle: "bifido", bacteriumID: nil),
-                            text: Self.generatedPostText + (previousGenerationCount == 0 ? "" : " \(previousGenerationCount + 1) 回目"),
-                            postedDateTime: Date())
-                    ])
-                case .limitReached: return .limitReached
-                case .failing: throw Failure()
-                }
-            }
-        #endif
-
-        /// 受け取った投稿の数を返す。失敗する答え方の時は失敗する (UI テストは送ったかを画面で見ず、送る条件は単体テストが確かめる)
+        /// 受け取った投稿の数を返す。`isFailing` の時は失敗する (UI テストは送ったかを画面で見ず、送る条件は単体テストが確かめる)
         func submitGutPosts(posts: [GutPostDraft]) async throws -> Int {
-            if aiAnswerMode == .failing { throw Failure() }
+            if isFailing { throw Failure() }
             return posts.count
         }
 

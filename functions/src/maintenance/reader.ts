@@ -1,4 +1,4 @@
-// きんぐらむがメンテナンス中かを読む、Functions で 1 つだけの読み手。Claude を呼ぶ関数が、呼ぶ前に読む。
+// きんぐらむがメンテナンス中かを読む、Functions で 1 つだけの読み手。腸内SNS の関数が、動く前に読む (sns_maintenance.ts)。
 // 状態の切り替えは owner が `service-maintenance on kingram` / `off kingram` で行う (castle の service-maintenance-setup skill)。
 
 import { createMaintenanceReader } from "./maintenance-state";

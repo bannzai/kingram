@@ -24,7 +24,7 @@ beforeEach(async () => {
   await testEnvironment.clearFirestore();
   await testEnvironment.withSecurityRulesDisabled(async (context) => {
     const firestore = context.firestore();
-    await setDoc(doc(firestore, "users/alice"), { id: "alice", createdDateTime: Timestamp.now(), dailyAICall: { date: "2026-12-05", count: 1 } });
+    await setDoc(doc(firestore, "users/alice"), { id: "alice", createdDateTime: Timestamp.now(), dailyReports: { date: "2026-12-05", count: 1 } });
     await setDoc(doc(firestore, "users/alice/following/bob"), { id: "bob", followCode: "ABCDEFGH", followedDateTime: Timestamp.now() });
     await setDoc(doc(firestore, "users/alice/blocks/carol"), { id: "carol", blockedDateTime: Timestamp.now() });
     await setDoc(doc(firestore, "aiDailyCounts/2026-12-05"), { id: "2026-12-05", count: 1 });
@@ -61,11 +61,11 @@ describe("User", () => {
     await assertFails(getDoc(doc(testEnvironment.authenticatedContext("bob").firestore(), "users/alice")));
   });
 
-  it("本人も User を書けない (AI の呼び出しの回数を書き換えられない)", async () => {
+  it("本人も User を書けない (1 日の回数を書き換えられない)", async () => {
     await assertFails(
       setDoc(doc(testEnvironment.authenticatedContext("alice").firestore(), "users/alice"), {
         id: "alice",
-        dailyAICall: { date: "2026-12-05", count: 0 },
+        dailyReports: { date: "2026-12-05", count: 0 },
       }),
     );
   });
