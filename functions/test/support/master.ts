@@ -1,6 +1,6 @@
 import type { Master } from "../../src/master";
 
-/** 単体テストで使う小さな同梱のデータ。1 品ずつ選んだ食材 2 つと成分表から作った食材 1 つ・菌 2 つ・見本の投稿 1 件。 */
+/** 単体テストで使う小さな同梱のデータ。食材 3 つ・菌 2 つ・見本の投稿 1 件。 */
 export const TEST_MASTER: Master = {
   foods: [
     { id: "food:test:burdock", name: "ごぼう" },

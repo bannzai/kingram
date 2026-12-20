@@ -30,7 +30,7 @@ export interface SampleGutPost {
 
 /** 同梱のデータのうち、Functions が使う一覧。 */
 export interface Master {
-  /** 同梱の全ての食材。腸内SNS の投稿の依頼で、記録の食材名がこの一覧にあるかを確かめる */
+  /** 同梱の全ての食材。投稿の禁止する語を数える時に、食材の名前の中の語を数えないために使う */
   foods: Food[];
   /** 投稿の書き手にしてよい菌の一覧 */
   bacteria: Bacterium[];
