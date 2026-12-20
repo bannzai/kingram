@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import generate_foods  # noqa: E402
 
+# 前の版で配った食材と ID を写した JSON の置き場所
 FIXTURE_DIRECTORY = Path(__file__).resolve().parent / "fixtures"
 
 
@@ -153,6 +154,7 @@ class DisplayNameTests(unittest.TestCase):
 class RichTextTests(unittest.TestCase):
     """xlsx の文字列の要素の読み方"""
 
+    # テストで組み立てる xlsx の要素に付ける名前空間
     NAMESPACE = generate_foods.SPREADSHEET_NAMESPACE
 
     def test_phonetic_reading_is_not_part_of_the_text(self):
@@ -252,7 +254,7 @@ class WriteReplacingTests(unittest.TestCase):
 class CommonFoodWithTableLinksTests(unittest.TestCase):
     """1 品ずつ選んだ食材に、成分表の決まりの線を足すこと"""
 
-    # 手で書いた線 (難消化でんぷん・イヌリン) と量の目安を持つ、1 品ずつ選んだ食材の見本 (ごぼう)
+    # 手で書いた線と量の目安を持つ、1 品ずつ選んだ食材の見本
     BURDOCK = {
         "id": "food:mext-8-2023:06084",
         "name": "ごぼう",

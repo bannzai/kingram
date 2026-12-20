@@ -402,8 +402,6 @@ def common_food_with_table_links(food: dict, standard_row: dict[str, str] | None
             link for link in (nutrient_ids(fiber_row, total_fiber) if total_fiber is not None and total_fiber > 0 else []) if link not in food["nutrientIDs"]
         ]
         role = "grow" if links else None
-    # 鍵の並びは成分表から作る食材と同じにする。
-    # 菌が減る方向の線は、ほかの段への線 (nutrientIDs) の後ろに置く
     return {
         "id": food["id"],
         "name": food["name"],
@@ -433,19 +431,19 @@ def generated_foods(
     for row in sorted(standard_rows, key=lambda row: row["number"]):
         if row["group"] == PREPARED_FOODS_GROUP or row["number"] in common_food_numbers:
             continue
-        total = parse_amount(row["FIB-"])
-        if total.is_trace:
+        total_fiber = parse_amount(row["FIB-"])
+        if total_fiber.is_trace:
             excluded.append((row["number"], row["name"], "食物繊維総量が Tr (最小記載量の 0.1 g に達しない) で、量の計算に使う数が無い"))
             continue
-        if total.value is None or total.value <= 0:
+        if total_fiber.value is None or total_fiber.value <= 0:
             continue
         food_id = f"{FOOD_ID_PREFIX}{row['number']}"
         food_hand_links = hand_links.get(food_id, [])
-        links = food_hand_links + [link for link in nutrient_ids(fiber_by_number.get(row["number"]), total.value) if link not in food_hand_links]
+        links = food_hand_links + [link for link in nutrient_ids(fiber_by_number.get(row["number"]), total_fiber.value) if link not in food_hand_links]
         food: dict = {
             "id": food_id,
             "name": display_name(row["name"]),
-            "fiberGramsPer100g": float(total.value),
+            "fiberGramsPer100g": float(total_fiber.value),
             **fiber_type_grams(fiber_by_number.get(row["number"])),
         }
         # 栄養素への線が無い食材は、菌までたどれないため育菌の印を付けない (同梱のデータの 木綿豆腐 と同じ)
