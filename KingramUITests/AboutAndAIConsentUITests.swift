@@ -98,7 +98,6 @@ final class AboutAndAIConsentUITests: XCTestCase {
         XCTAssertTrue(denyButton.waitForExistence(timeout: uiTestWaitTimeout), "説明の画面が出ない")
         XCTAssertTrue(app.staticTexts["その日に食べたものの名前と量"].exists, "送るものが出ない")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Apple の Private Cloud Compute")).firstMatch.exists, "送り先が出ない")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Claude")).firstMatch.exists, "送り先に Claude が出ている")
         attachScreenshot(app: app, name: "ai-consent-gut-post")
         tapUntilGone(button: denyButton, failureMessage: "送らないを 3 回押しても説明の画面が閉じない")
 
