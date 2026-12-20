@@ -145,6 +145,27 @@ struct RecordCalculationTests {
         #expect(matchingFoods(query: "じゃがいも 焼き", foods: foods).isEmpty)
     }
 
+    /// まとめた食品の成分表の呼び名で検索しても、まとめた先の食材を選ぶ画面の食材が出る: 「薄力粉」で小麦粉、「赤ピーマン」でパプリカ (issue #169)。
+    @Test func alternateNamesFindPickerFoods() {
+        let pickerFoods = master.foods.filter(\.isPickable)
+        #expect(matchingFoods(query: "薄力粉", foods: pickerFoods).map(\.name) == ["小麦粉"])
+        #expect(matchingFoods(query: "赤ピーマン", foods: pickerFoods).map(\.name) == ["パプリカ"])
+        #expect(matchingFoods(query: "九条ねぎ", foods: pickerFoods).map(\.name) == ["葉ねぎ"])
+    }
+
+    /// 空白で区切った語は、名前かほかの呼び名のどれか 1 つに全て含まれる時だけ当たる。名前とほかの呼び名にまたがって含まれても当たらない。
+    @Test func queryWordsMustAllMatchOneOfTheNames() {
+        let foods = [
+            Food(id: "food:test:1", name: "小麦粉", fiberGramsPer100g: 1, role: nil, nutrientIDs: [], isCommon: false, searchNames: ["薄力粉 1等", "強力粉 1等"]),
+            Food(id: "food:test:2", name: "そば粉", fiberGramsPer100g: 1, role: nil, nutrientIDs: [], isCommon: false),
+        ]
+        #expect(matchingFoods(query: "強力粉", foods: foods).map(\.id) == ["food:test:1"])
+        #expect(matchingFoods(query: "薄力粉 1等", foods: foods).map(\.id) == ["food:test:1"])
+        #expect(matchingFoods(query: "粉", foods: foods).map(\.id) == ["food:test:1", "food:test:2"])
+        #expect(matchingFoods(query: "小麦粉 薄力粉", foods: foods).isEmpty)
+        #expect(matchingFoods(query: "薄力粉 強力粉", foods: foods).isEmpty)
+    }
+
     /// ひらがなで入れてもカタカナの名前に当たる。
     @Test func hiraganaQueryMatchesKatakanaName() {
         #expect(matchingFoods(query: "よーぐると", foods: master.foods).map(\.name) == ["ヨーグルト"])

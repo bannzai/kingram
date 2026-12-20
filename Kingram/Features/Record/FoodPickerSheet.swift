@@ -18,7 +18,7 @@ struct FoodPickerSheet: View {
     /// 食材の一覧
     var body: some View {
         NavigationStack {
-            List(matchingFoods(query: query, foods: master.foods)) { food in
+            List(matchingFoods(query: query, foods: master.foods.filter(\.isPickable))) { food in
                 let isMarked = markedFoodIDs.contains(food.id)
                 Button {
                     markedFoodIDs = foodIDsAfterTap(markedFoodIDs: markedFoodIDs, tappedFoodID: food.id)

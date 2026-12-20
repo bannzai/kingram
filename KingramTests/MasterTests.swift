@@ -101,6 +101,57 @@ struct MasterTests {
         #expect(master.foods.first { $0.id == "food:mext-8-2023:11219" }?.decreasedBacteriumIDs == nil)
     }
 
+    /// 食材を選ぶ画面に出す食材 (`isPickable`) は 100 品目以上 250 品目以下 (issue #169 の完了条件。issue に書いた幅で、ふだん食べて菌との関係を出典つきで説明できる食材だけに絞る)。
+    @Test func pickerFoodsAreBetweenOneHundredAndTwoHundredFifty() {
+        #expect((100...250).contains(master.foods.filter(\.isPickable).count))
+    }
+
+    /// 食材を選ぶ画面に出す食材のどれもが、栄養素への線か菌が減る方向の線を 1 本以上持つ (issue #169。菌が減る方向の線だけを持つ牛肉などを残すのは、
+    /// 起票元の答え https://github.com/bannzai/kingram/issues/169#issuecomment-7881868899 による)。似ているが画面に出さない側: 線の無い卵 (12004) は出さない。
+    @Test func everyPickerFoodHasSomeLine() throws {
+        #expect(master.foods.filter(\.isPickable).filter { $0.nutrientIDs.isEmpty && ($0.decreasedBacteriumIDs ?? []).isEmpty }.map(\.name) == [])
+        let egg = try #require(master.foods.first { $0.id == "food:mext-8-2023:12004" })
+        #expect(egg.nutrientIDs.isEmpty && egg.decreasedBacteriumIDs == nil)
+        #expect(!egg.isPickable)
+    }
+
+    /// 食材を選ぶ画面に出す食材を、線の先の菌の組 (増える方向の菌の集まりと減る方向の菌の集まり) で分けた時、最も多い組の食材が半分以下 (issue #169 の完了条件。
+    /// 前は成分表から作った 722 品目のうち 444 品目が同じ組だった)。
+    @Test func noBacteriaSetCoversMoreThanHalfOfPickerFoods() throws {
+        let bacteriumIDsByNutrientID = Dictionary(uniqueKeysWithValues: master.nutrients.map { ($0.id, Set($0.bacteriumIDs)) })
+        let pickerFoods = master.foods.filter(\.isPickable)
+        #expect(
+            try #require(
+                Dictionary(grouping: pickerFoods) { food in
+                    [food.nutrientIDs.reduce(into: Set<Bacterium.ID>()) { $0.formUnion(bacteriumIDsByNutrientID[$1] ?? []) }, Set(food.decreasedBacteriumIDs ?? [])]
+                }.values.map(\.count).max()) * 2 <= pickerFoods.count)
+    }
+
+    /// 前の版でまとめる前に配った 1,366 品目の ID (`tools/mext-foods/test/fixtures/food-ids-before-merging.json` の全件) のどれを指す記録も、食材を選ぶ画面に出す・出さないに
+    /// かかわらず、名前と食物繊維の量を持って表示され、まとめた先の食材を選んだ記録と同じ菌を集める (issue #169。食材を選ぶ画面に出さないだけで、データと ID は消さない)。
+    /// 線の無い食材 (あおさ等) は菌を集めないのが正しいため、集めた菌が空でないことは確かめない
+    @Test func recordsOfEveryReleasedFoodIDAreShown() throws {
+        let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
+        // テストのファイルの場所からリポジトリの直下を求め、Python のテストと同じ一覧のファイルを読む (同じ一覧を 2 か所に置かないため)
+        let releasedFoodIDs = try JSONDecoder().decode(
+            [Food.ID].self,
+            from: Data(
+                contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                    .appendingPathComponent("tools/mext-foods/test/fixtures/food-ids-before-merging.json")))
+        #expect(releasedFoodIDs.count == 1366)
+        let date = Date(timeIntervalSince1970: 0)
+        for releasedFoodID in releasedFoodIDs {
+            let resolved = try #require(food(id: releasedFoodID, master: master), "\(releasedFoodID) が食材として引けない")
+            let meal = MealRecord(eatenDateTime: date, foodID: releasedFoodID, grams: 100)
+            #expect(!resolved.name.isEmpty)
+            #expect(fiberGramsText(meal: meal, master: master) != nil, "\(releasedFoodID) の食物繊維の量が出ない")
+            #expect(
+                collectedBacteria(meal: meal, master: master, tuning: tuning)
+                    == collectedBacteria(meal: MealRecord(eatenDateTime: date, foodID: resolved.id, grams: 100), master: master, tuning: tuning))
+        }
+        #expect(releasedFoodIDs.contains { food(id: $0, master: master)?.isPickable == false })
+    }
+
     /// 表示名が重なる食材が無い (食材を選ぶ画面で見分けられなくなるため)。
     @Test func foodNamesAreUnique() {
         #expect(Set(master.foods.map(\.name)).count == master.foods.count)
