@@ -248,6 +248,16 @@ struct PrivateCloudComputeGutPostGeneratorTests {
             #expect(makePrivateCloudComputeGutPostWriter() == nil)
         #endif
     }
+
+    #if compiler(>=6.4)
+        /// Private Cloud Compute に対応していない端末では writer を作らず、使える端末と、対応しているが準備ができていない端末では作る
+        @available(iOS 27.0, *)
+        @Test func writerIsNotMadeOnlyOnIneligibleDevice() {
+            #expect(privateCloudComputeGutPostWriter(availability: .unavailable(.deviceNotEligible)) == nil)
+            #expect(privateCloudComputeGutPostWriter(availability: .unavailable(.systemNotReady)) != nil)
+            #expect(privateCloudComputeGutPostWriter(availability: .available) != nil)
+        }
+    #endif
 }
 
 /// モデルに渡す記録の文 (`gutPostPrompt` の返り値) を読み戻したもの。

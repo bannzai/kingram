@@ -374,7 +374,7 @@ function writeDailyCount({
 
 /** 端末が作った投稿を受け取った結果 (callable `submitGutPosts` の答え)。 */
 export interface SubmittedGutPostsResult {
-  /** 公開の投稿に保存した数。公開していない・1 日の上限に達した・どの投稿も検査を通らなかった時は 0 */
+  /** 公開の投稿に保存した数。公開していない・1 日の上限に達した・その日より後の日の数を既に書いていた・どの投稿も検査を通らなかった時は 0 */
   savedCount: number;
 }
 
@@ -382,7 +382,7 @@ export interface SubmittedGutPostsResult {
  * 腸を公開している人の端末が Private Cloud Compute で作った投稿 (data の `posts`) を受け取り、公開の投稿 (`PublicGutPost`) に保存する (issue #147)。
  * 投稿の検査 (`keepAllowedGutPosts`) を通った投稿だけを、1 回に `MAX_GENERATED_GUT_POSTS` 件まで、`now` から 1 分ずつ前の日時で保存する。
  * 保存しない時: 公開していない、その日 (日本時間) に保存した数が `DAILY_SUBMITTED_GUT_POST_LIMIT` に達した (上限までの分だけ保存する。
- * データを全部消す前に保存した数も数える。`deleteUserKeepingDailyCounts`)。
+ * データを全部消す前に保存した数も数える。`deleteUserKeepingDailyCounts`)、0 時の前に受けた依頼が次の日の数を書いた後に届いた (`currentDailyCount` の null)。
  * 公開しているかの確かめ・その日の数の読み書き・保存を 1 つの transaction で行う (`unpublishGut` の説明)。`users/{uid}` が無ければ作る (createdDateTime を入れる)。
  * 保存した後、新しい順で `FOLLOWING_POSTS_PER_GUT` 件より古い公開の投稿を消す (通報された投稿の本文は `Report` に写してあるため、消しても読める)。
  * 冪等ではない: 同じ投稿を 2 回送ると、別の ID で 2 回保存し、2 回数える
@@ -436,7 +436,8 @@ export async function submitGutPosts({
 /**
  * 公開中の人のうんちを知らせる (`StoolNotice` を 1 件足す)。保存するのは旅立った菌の数と日時と、data の `form` があればうんちの形 (`STOOL_FORMS`) で、
  * 形は知らせた人が「うんちの形も知らせる」を入にした時だけアプリが送る (issue #154)。
- * 何もしない時: 公開していない、その日 (日本時間) の知らせが `DAILY_STOOL_NOTICE_LIMIT` 件に達した (データを全部消す前の知らせも数える)。
+ * 何もしない時: 公開していない、その日 (日本時間) の知らせが `DAILY_STOOL_NOTICE_LIMIT` 件に達した (データを全部消す前の知らせも数える)、
+ * 0 時の前に受けた依頼が次の日の数を書いた後に届いた (`currentDailyCount` の null)。
  * 上限で断らずに何もしないのは、配った版のアプリが失敗を見ずに呼ぶため。
  * 公開しているかの確かめ・その日の数の読み書き・保存を 1 つの transaction で行う (`unpublishGut` の説明)。
  * 旅立った菌の数が範囲の外か、形が `STOOL_FORMS` に無ければ HttpsError("invalid-argument") を投げる
@@ -588,7 +589,8 @@ export async function blockGut({ firestore, uid, data, now }: { firestore: Fires
 /**
  * フォローの ID の人か、その人の投稿を通報する (`Report` を 1 件足す)。投稿の ID は、その人の公開の投稿にある時だけ受け付ける。
  * 投稿を通報した時は、その時の本文を `reportedPostText` に写す (公開の投稿は古いものから消すため。`submitGutPosts`)。
- * その日 (日本時間) の通報が `DAILY_REPORT_LIMIT` 件に達していれば (データを全部消す前の通報も数える) HttpsError("resource-exhausted") を投げる。
+ * その日 (日本時間) の通報が `DAILY_REPORT_LIMIT` 件に達している時 (データを全部消す前の通報も数える) と、
+ * 0 時の前に受けた依頼が次の日の数を書いた後に届いた時 (`currentDailyCount` の null) は HttpsError("resource-exhausted") を投げる。
  * その日の数の読み書きと保存を 1 つの transaction で行う
  */
 export async function reportGut({ firestore, uid, data, now }: { firestore: Firestore; uid: string; data: unknown; now: Date }): Promise<void> {
