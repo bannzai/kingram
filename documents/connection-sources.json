@@ -172,7 +172,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/23",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Pomes - Apple [Dessert], whole, raw Flavonoids Anthocyanins Cyanidin 3-O-arabinoside 0.06 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 200.96 mg/100 g FW"
         },
         {
           "title": "Identification of the 100 richest dietary sources of polyphenols: an application of the Phenol-Explorer database.",
@@ -234,7 +234,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/95",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Berries - Highbush blueberry, raw Flavonoids Anthocyanins"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 223.41 mg/100 g FW"
         }
       ]
     },
@@ -2419,7 +2419,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/263",
           "studyType": "food-composition",
-          "quote": "Vegetables - Cabbages - Broccoli, raw Polyphenols, total 198.55 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 198.55 mg/100 g FW"
         }
       ]
     },
@@ -2434,7 +2434,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/272",
           "studyType": "food-composition",
-          "quote": "Vegetables - Leaf vegetables - Spinach, raw Polyphenols, total 248.14 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 248.14 mg/100 g FW"
         }
       ]
     },
@@ -2449,7 +2449,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/159",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Tropical fruits - Banana, raw Polyphenols, total 154.70 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 154.70 mg/100 g FW"
         }
       ]
     },
@@ -2464,7 +2464,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/69",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Berries - Strawberry, raw Polyphenols, total 289.20 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 289.20 mg/100 g FW"
         }
       ]
     },
@@ -2479,7 +2479,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/155",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Tropical fruits - Kiwi Polyphenols, total 179.71 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 179.71 mg/100 g FW"
         }
       ]
     },
@@ -2494,7 +2494,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/154",
           "studyType": "food-composition",
-          "quote": "Vegetables - Fruit vegetables - Avocado, raw Polyphenols, total 152.12 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 152.12 mg/100 g FW"
         }
       ]
     },
@@ -2509,7 +2509,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/183",
           "studyType": "food-composition",
-          "quote": "Vegetables - Gourds - Pumpkin, raw Polyphenols, total 109.98 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 109.98 mg/100 g FW"
         }
       ]
     },
@@ -2524,7 +2524,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/323",
           "studyType": "food-composition",
-          "quote": "Vegetables - Cabbages - Chinese cabbages - Napa cabbage, raw Polyphenols, total 116.55 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 116.55 mg/100 g FW"
         }
       ]
     },
@@ -2539,22 +2539,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/701",
           "studyType": "food-composition",
-          "quote": "Vegetables - Fruit vegetables - Sweet pepper [Green], raw Polyphenols, total 181.52 mg/100 g FW"
-        }
-      ]
-    },
-    {
-      "from": "food:mext-8-2023:06084",
-      "to": "nutrient:kingram:polyphenol",
-      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Burdock root, raw』の表に、ポリフェノール総量 (Folin 法) が平均 141.20 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ごぼう (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
-      "sources": [
-        {
-          "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Burdock root, raw",
-          "authors": "Phenol-Explorer",
-          "journal": "Phenol-Explorer database",
-          "url": "http://phenol-explorer.eu/contents/food/507",
-          "studyType": "food-composition",
-          "quote": "Vegetables - Root vegetables - Burdock root, raw Polyphenols, total 141.20 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 181.52 mg/100 g FW"
         }
       ]
     },
@@ -2569,7 +2554,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/563",
           "studyType": "food-composition",
-          "quote": "Seeds - Pulses - Beans - Other beans - Adzuki bean, whole, raw Polyphenols, total 8970.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 8970.00 mg/100 g FW"
         }
       ]
     },
@@ -2584,7 +2569,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/184",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Walnut Polyphenols, total 1574.82 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1574.82 mg/100 g FW"
         }
       ]
     },
@@ -2599,7 +2584,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/712",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Almond Polyphenols, total 287.09 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 287.09 mg/100 g FW"
         }
       ]
     },
@@ -2614,7 +2599,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/22",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Citrus - Tangerine Polyphenols, total 192.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 192.00 mg/100 g FW"
         }
       ]
     },
@@ -2629,7 +2614,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/8",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Citrus - Orange [Blond] Polyphenols, total 278.59 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 278.59 mg/100 g FW"
         }
       ]
     },
@@ -2644,7 +2629,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/39",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Pomes - Pear, whole Polyphenols, total 107.91 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 107.91 mg/100 g FW"
         }
       ]
     },
@@ -2659,7 +2644,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/45",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Drupes - Peach, peeled Polyphenols, total 106.76 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 106.76 mg/100 g FW"
         }
       ]
     },
@@ -2674,7 +2659,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/46",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Drupes - Sweet cherry, raw Polyphenols, total 174.90 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 174.90 mg/100 g FW"
         }
       ]
     },
@@ -2689,7 +2674,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/50",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Drupes - Plum, fresh Polyphenols, total 409.79 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 409.79 mg/100 g FW"
         }
       ]
     },
@@ -2704,7 +2689,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/51",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Dried fruits - Dried drupes - Plum, prune Polyphenols, total 1195.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1195.00 mg/100 g FW"
         }
       ]
     },
@@ -2719,7 +2704,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/156",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Tropical fruits - Mango Polyphenols, total 144.77 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 144.77 mg/100 g FW"
         }
       ]
     },
@@ -2734,7 +2719,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/161",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Tropical fruits - Pineapple Polyphenols, total 147.91 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 147.91 mg/100 g FW"
         }
       ]
     },
@@ -2749,7 +2734,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/146",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Dried fruits - Dried berries - Grape, raisin Polyphenols, total 1065.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1065.00 mg/100 g FW"
         }
       ]
     },
@@ -2764,7 +2749,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/913",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Dried fruits - Dried other fruits - Date, dried Polyphenols, total 484.93 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 484.93 mg/100 g FW"
         }
       ]
     },
@@ -2779,7 +2764,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/67",
           "studyType": "food-composition",
-          "quote": "Fruits and fruit products - Fruits - Berries - Red raspberry, raw Polyphenols, total 154.65 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 154.65 mg/100 g FW"
         }
       ]
     },
@@ -2794,7 +2779,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/283",
           "studyType": "food-composition",
-          "quote": "Vegetables - Cabbages - Common cabbage [Red], raw Polyphenols, total 451.03 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 451.03 mg/100 g FW"
         }
       ]
     },
@@ -2809,7 +2794,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/276",
           "studyType": "food-composition",
-          "quote": "Vegetables - Cabbages - Kale, raw Polyphenols, total 176.67 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 176.67 mg/100 g FW"
         }
       ]
     },
@@ -2824,7 +2809,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/333",
           "studyType": "food-composition",
-          "quote": "Vegetables - Cabbages - Brussel sprouts, raw Polyphenols, total 220.75 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 220.75 mg/100 g FW"
         }
       ]
     },
@@ -2839,7 +2824,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/322",
           "studyType": "food-composition",
-          "quote": "Vegetables - Cabbages - Chinese cabbages - Pak choy, raw Polyphenols, total 193.45 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 193.45 mg/100 g FW"
         }
       ]
     },
@@ -2854,7 +2839,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/702",
           "studyType": "food-composition",
-          "quote": "Vegetables - Fruit vegetables - Sweet pepper [Red], raw Polyphenols, total 229.04 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 229.04 mg/100 g FW"
         }
       ]
     },
@@ -2869,7 +2854,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/255",
           "studyType": "food-composition",
-          "quote": "Vegetables - Onion-family vegetables - Onion [Red], raw Polyphenols, total 102.83 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 102.83 mg/100 g FW"
         }
       ]
     },
@@ -2884,7 +2869,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/435",
           "studyType": "food-composition",
-          "quote": "Vegetables - Leaf vegetables - Arugula, raw Polyphenols, total 136.40 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 136.40 mg/100 g FW"
         }
       ]
     },
@@ -2899,7 +2884,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/499",
           "studyType": "food-composition",
-          "quote": "Vegetables - Root vegetables - Red beetroot, raw Polyphenols, total 164.10 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 164.10 mg/100 g FW"
         }
       ]
     },
@@ -2914,7 +2899,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/775",
           "studyType": "food-composition",
-          "quote": "Seasonings - Spices - Ginger, fresh Polyphenols, total 204.66 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 204.66 mg/100 g FW"
         }
       ]
     },
@@ -2929,7 +2914,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/314",
           "studyType": "food-composition",
-          "quote": "Vegetables - Leaf vegetables - Lettuce [Red], raw Polyphenols, total 114.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 114.00 mg/100 g FW"
         }
       ]
     },
@@ -2944,7 +2929,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/229",
           "studyType": "food-composition",
-          "quote": "Cereals and cereal products - Cereal products - Bread, common wheat, whole grain flour Polyphenols, total 215.75 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 215.75 mg/100 g FW"
         }
       ]
     },
@@ -2959,7 +2944,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/976",
           "studyType": "food-composition",
-          "quote": "Cereals and cereal products - Cereal products - Breakfast cereals, corn Polyphenols, total 842.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 842.00 mg/100 g FW"
         }
       ]
     },
@@ -2974,7 +2959,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/716",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Peanut, dehulled Polyphenols, total 101.31 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 101.31 mg/100 g FW"
         }
       ]
     },
@@ -2989,7 +2974,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/714",
           "studyType": "food-composition",
-          "quote": "Oils - Oils - Nut oils - Peanut, butter Polyphenols, total 183.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 183.00 mg/100 g FW"
         }
       ]
     },
@@ -3004,7 +2989,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/711",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Pistachio Polyphenols, total 1420.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1420.00 mg/100 g FW"
         }
       ]
     },
@@ -3019,7 +3004,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/709",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Cashew nut, raw Polyphenols, total 232.90 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 232.90 mg/100 g FW"
         }
       ]
     },
@@ -3034,7 +3019,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/710",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Hazelnut, raw Polyphenols, total 671.80 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 671.80 mg/100 g FW"
         }
       ]
     },
@@ -3049,7 +3034,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/723",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Macadamia nut Polyphenols, total 126.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 126.00 mg/100 g FW"
         }
       ]
     },
@@ -3064,7 +3049,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/707",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Pecan nut Polyphenols, total 1284.00 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1284.00 mg/100 g FW"
         }
       ]
     },
@@ -3079,7 +3064,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/467",
           "studyType": "food-composition",
-          "quote": "Seeds - Nuts - Chestnut, raw Polyphenols, total 2756.67 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 2756.67 mg/100 g FW"
         }
       ]
     },
@@ -3094,7 +3079,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/470",
           "studyType": "food-composition",
-          "quote": "Seeds - Pulses - Lentils - Lentils, whole, raw Polyphenols, total 3697.30 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 3697.30 mg/100 g FW"
         }
       ]
     },
@@ -3109,7 +3094,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/440",
           "studyType": "food-composition",
-          "quote": "Coffee and cocoa - Cocoa - Chocolate - Chocolate, milk Polyphenols, total 854.34 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 854.34 mg/100 g FW"
         }
       ]
     },
@@ -3124,7 +3109,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/439",
           "studyType": "food-composition",
-          "quote": "Coffee and cocoa - Cocoa - Chocolate - Chocolate, dark Polyphenols, total 1859.88 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 1859.88 mg/100 g FW"
         }
       ]
     },
@@ -3139,7 +3124,7 @@
           "journal": "Phenol-Explorer database",
           "url": "http://phenol-explorer.eu/contents/food/536",
           "studyType": "food-composition",
-          "quote": "Coffee and cocoa - Cocoa - Cocoa powders - Cocoa, powder Polyphenols, total 5624.23 mg/100 g FW"
+          "quote": "Polyphenols, total Polyphenols, total Polyphenols, total 5624.23 mg/100 g FW"
         }
       ]
     },
@@ -3256,7 +3241,7 @@
           "year": 2023,
           "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_02.xlsx",
           "studyType": "food-composition",
-          "quote": "＜いも類＞　こんにゃく　しらたき (食品番号 02005)"
+          "quote": "＜いも類＞　こんにゃく　しらたき"
         }
       ]
     }

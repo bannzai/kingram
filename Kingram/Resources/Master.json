@@ -9,7 +9,6 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:inulin",
-        "nutrient:kingram:polyphenol",
         "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],

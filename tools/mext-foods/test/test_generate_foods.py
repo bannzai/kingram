@@ -715,10 +715,7 @@ class RealTablesTests(unittest.TestCase):
                 "grow",
                 ["nutrient:kingram:beta-glucan", "nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"],
             ),
-            "food:mext-8-2023:06084": (
-                "grow",
-                ["nutrient:kingram:inulin", "nutrient:kingram:polyphenol", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"],
-            ),
+            "food:mext-8-2023:06084": ("grow", ["nutrient:kingram:inulin", "nutrient:kingram:insoluble-fiber", "nutrient:kingram:soluble-fiber"]),
             "food:mext-8-2023:02003": ("grow", ["nutrient:kingram:glucomannan", "nutrient:kingram:insoluble-fiber"]),
             "food:mext-8-2023:09041": ("grow", ["nutrient:kingram:alginate"]),
             "food:mext-8-2023:12004": (None, []),
