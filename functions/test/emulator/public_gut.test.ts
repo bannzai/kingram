@@ -82,6 +82,7 @@ describe("データを全部消した時の 1 日の回数 (deleteUserKeepingDai
   }
 
   /** alice が `followCode` の腸を `reportNow` の時刻に通報する。断られた時は false */
+  // reportNow の既定を now にするのは、この describe のほとんどのテストが、データを消した日と同じ日の通報を数えるため
   async function reportByAlice(followCode: string, reportNow: Date = now): Promise<boolean> {
     return reportGut({ firestore, uid: "alice", data: { followCode, postID: null }, now: reportNow }).then(
       () => true,
