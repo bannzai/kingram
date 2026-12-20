@@ -216,6 +216,7 @@ launched_at:
 | 2026-12-19 | 同じ issue の「2026-12-19 11:35 の owner の答えで変わったこと」 | 上の行の owner の答えに無い細部: メンテナンス中も自分の公開の状態の読み出し (`fetchMyPublicGut`) は通す (公開をやめる画面が、今の公開の状態を読んでから出すため)。全削除しても、その日のうんちの知らせと通報の数も戻さない (投稿の数と同じく、消して数え直させないため。上限の数は上の「上限の値」) | agent |
 | 2026-12-19 | 同じ issue (ローカルの Codex のレビューの指摘) | 上の行の「知らせの受け取りを断る」は、`fetchFollowingStoolNotices` を断らず、メンテナンス中は知らせを読まずにフォローの ID だけを返す形にする。腸の公開とフォローの画面が、フォローをやめる操作 (メンテナンス中にも通す) に使うフォローの ID の一覧をこの callable から読むため、断るとアプリを開いたままメンテナンスに入った時にフォローをやめられなくなる。知らせの読み出しの費用は止まる | agent |
 | 2026-12-19 | 審査の前の直しの待ち ( https://github.com/bannzai/kingram/issues/154 ) | ビルド・テスト・Simulator・ブラウザをどのマシンで動かすかは、このリポジトリで決めず、ユーザー設定に従う (iOS のビルドとテストは、GitHub の CI を待たずに作業用の Mac を先に使う)。立ち上げの時の「外部マシンで行う」(2026-12-05 の行) を置き換える (`documents/adr/0005-follow-user-settings-for-where-to-build-and-verify.md`) | bannzai |
+| 2026-12-20 | AI の残り方の確認 ( https://github.com/bannzai/kingram/issues/154 の Reply Browser の返信) | Claude の道をアプリとサーバーから全部消す。開発者メニューの投稿を作るモデルの選択・Claude に送る許可・本番の関数 `generateGutPosts` と `analyzeMealPhoto`・Claude を呼ぶコードと依存を消し、投稿は Private Cloud Compute だけで作る (TestFlight 版との読み比べはできなくなる。`documents/adr/0006-remove-claude-path.md`)。2026-12-18 の行の「開発者メニューで Claude の道を選べる」と、0004 の「サーバーの関数を消さない」を置き換える | bannzai |
 
 ## agent に任せること
 
@@ -231,9 +232,9 @@ launched_at:
 | 月間売上の取得元 | `echo 0` |
 | インフラ費用の取得元 | `echo 0` |
 | 固定費の月額上限 (USD) | 0 |
-| 従量の費用の月額上限 (USD) | 10 (Claude の API。owner の答え https://github.com/bannzai/kingram/issues/21 ) |
+| 従量の費用の月額上限 (USD) | 10 (最初は Claude の API の上限として決めた。owner の答え https://github.com/bannzai/kingram/issues/21 ) |
 
-課金を持たないため売上は 0。サーバー (Firebase) は固定費を持たず、使った分だけの従量課金で、Claude の API の呼び出しを月 10 USD に収まる回数の上限で止める (`documents/adr/0003-firebase-server-for-ai.md`)。App Store で配るビルドは Claude を呼ばないため (2026-12-18 の owner の行。`documents/adr/0004-private-cloud-compute-for-app-store-build.md`)、Claude の API の費用は開発者メニューのあるビルドで Claude の道を選んだ分と、写真の解析を残した TestFlight のビルド 1.0 (2) からの呼び出しだけになる。インフラ費用の取得元は、本番の Firebase のプロジェクトを作るまで `echo 0` のままにし、作った後に GCP の請求の値に替える。
+課金を持たないため売上は 0。サーバー (Firebase) は固定費を持たず、使った分だけの従量課金になる。Claude の道は 2026-12-20 にアプリとサーバーから消した (`documents/adr/0006-remove-claude-path.md`) ため、Claude の API の費用は 0。インフラ費用の取得元は、本番の Firebase のプロジェクトを作るまで `echo 0` のままにし、作った後に GCP の請求の値に替える。
 
 ## 用語
 
