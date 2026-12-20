@@ -208,6 +208,31 @@ struct BacteriaScreenCountsTests {
                 == startOfToday.addingTimeInterval(24 * 60 * 60))
     }
 
+    /// 日付が変わった通知は OS がメインではないスレッドで送るため、そこから届いても落ちずに、メインのスレッドで読んだ時刻を流す。
+    @MainActor
+    @Test func dayChangedNotificationFromBackgroundThreadReadsDateOnMainThread() {
+        let notificationCenter = NotificationCenter()
+        let nextDay = startOfToday.addingTimeInterval(24 * 60 * 60 + 60)
+        var wasReadOnMainThread: [Bool] = []
+        var received: [Date] = []
+        let cancellable = bacteriaDayChangedPublisher(
+            notificationCenter: notificationCenter,
+            currentDate: {
+                wasReadOnMainThread.append(Thread.isMainThread)
+                return nextDay
+            }
+        ).sink { received.append($0) }
+        defer { cancellable.cancel() }
+        Thread.detachNewThread { notificationCenter.post(name: .NSCalendarDayChanged, object: nil) }
+        // 別のスレッドから届き、メインの RunLoop に流れ込むまで待つ。条件が成り立つまでの待ちで、10 秒は混んだ CI の runner での余裕
+        let deadline = Date.now.addingTimeInterval(10)
+        while received.isEmpty && Date.now < deadline {
+            RunLoop.main.run(until: Date.now.addingTimeInterval(0.01))
+        }
+        #expect(received == [nextDay])
+        #expect(wasReadOnMainThread == [true])
+    }
+
     // MARK: - 期間のうんち
 
     /// 「旅立った」の行を出すかは、期間の始まり (0 時ちょうど) を含み、終わり (明日の 0 時ちょうど) を含まない。

@@ -146,12 +146,13 @@ func bacteriaDepartureText(period: BacteriaPeriod, departedCount: Int) -> String
     return departedCount > 0 ? "\(periodName)のうんちで 菌が旅立った" : "\(periodName)のうんちで 旅立った菌はいません"
 }
 
-/// 端末の日付が変わった時 (`NSCalendarDayChanged`) に、その時の時刻 (`currentDate` が返す値) をメインのスレッドで流す。
+/// 端末の日付が変わった時 (`NSCalendarDayChanged`) に、その時の時刻 (`currentDate` が返す値) をメインのスレッドで読んで流す。
+/// 通知はメインではないスレッドから届くことがある (2026-12-21 のクラッシュの記録。issue #176)。`currentDate` はメインのスレッドでだけ呼ぶ。
 /// 菌の画面が開いたまま 0 時をまたいだ時に、期間を読み直すために使う。
 func bacteriaDayChangedPublisher(notificationCenter: NotificationCenter, currentDate: @escaping () -> Date) -> AnyPublisher<Date, Never> {
     notificationCenter.publisher(for: .NSCalendarDayChanged)
-        .map { _ in currentDate() }
         .receive(on: RunLoop.main)
+        .map { _ in currentDate() }
         .eraseToAnyPublisher()
 }
 
