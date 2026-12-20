@@ -24,7 +24,7 @@ struct HealthEffectScreen: View {
         let interval = oneWeekInterval(now: now, calendar: .current)
         // 1 度しか書いていないが、ForEach の各行の中に畳むと 10 行ぶん同じ集計をやり直すため、行を作る前に 1 回だけ求めて持つ
         let collected = collectedBacteria(meals: meals, stools: stools, interval: interval, master: master, tuning: tuningStore.tuning)
-        let weekEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval)
+        let weekEatenFoodIDs = eatenFoodIDs(meals: meals, interval: interval, master: master)
         let effectBacteriumCountsByEffect = master.effects.map { effectBacteriumCounts(effect: $0, collected: collected, master: master) }
         // 領域の棒の長さの基準 (今週最も多く集めた領域の合計)
         // 同梱のデータに領域が無い時の 0 は、bacteriumAmountFraction が割り算をせず棒を塗らない値

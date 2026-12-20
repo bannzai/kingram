@@ -28,6 +28,33 @@ struct MasterTests {
         #expect(master.foods.first?.id == "food:mext-8-2023:06084")
     }
 
+    /// 成分表が調理の状態・皮の有無で分けた同じ食材の食品 (だいこん 根 皮つき ゆで: 06133) は食材の一覧に無く、その ID はだいこん (06134) として引ける。
+    /// 部位が違う食品 (だいこん 葉: 06130) は、だいこんにまとめない。同梱のデータに無い ID は nil (owner の指示。`documents/DIRECTION.md` の 2026-12-20 の行)。
+    @Test func mergedFoodIDResolvesToTheFoodItWasMergedInto() {
+        #expect(!master.foods.contains { $0.id == "food:mext-8-2023:06133" })
+        #expect(food(id: "food:mext-8-2023:06133", master: master)?.id == "food:mext-8-2023:06134")
+        #expect(food(id: "food:mext-8-2023:06134", master: master)?.name == "だいこん")
+        #expect(food(id: "food:mext-8-2023:06130", master: master)?.name == "だいこん 葉")
+        #expect(food(id: "food:mext-8-2023:99999", master: master) == nil)
+    }
+
+    /// 前の版でまとめる前の食品 (だいこん 根 皮つき ゆで: 06133) を選んで保存した記録は、だいこん (06134) の記録と同じ食物繊維の量の表示と集めた菌になり、
+    /// つながりの画面の食べた食材にもだいこんとして入る。腸内SNS の投稿の依頼にも、だいこんの名前で入る。
+    @Test func recordOfMergedFoodIDCountsAsTheFoodItWasMergedInto() throws {
+        let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
+        let date = Date(timeIntervalSince1970: 0)
+        let merged = MealRecord(eatenDateTime: date, foodID: "food:mext-8-2023:06133", grams: 100)
+        let representative = MealRecord(eatenDateTime: date, foodID: "food:mext-8-2023:06134", grams: 100)
+        #expect(fiberGramsText(meal: merged, master: master) == fiberGramsText(meal: representative, master: master))
+        #expect(fiberGramsText(meal: merged, master: master) != nil)
+        #expect(collectedBacteria(meal: merged, master: master, tuning: tuning) == collectedBacteria(meal: representative, master: master, tuning: tuning))
+        #expect(!collectedBacteria(meal: merged, master: master, tuning: tuning).isEmpty)
+        #expect(eatenFoodIDs(meals: [merged], interval: DateInterval(start: date, duration: 1), master: master) == ["food:mext-8-2023:06134"])
+        #expect(
+            gutPostRequest(meals: [merged], walks: [], stools: [], interval: DateInterval(start: date, duration: 86_400), master: master, tuning: tuning)
+                .meals.map(\.foodName) == ["だいこん"])
+    }
+
     /// 同梱の Master.json を読む時間を、成分表から作った食材を足す前の形 (1 品ずつ選んだ食材だけ) と比べて記録する (issue #122 の「読み込みの時間が延びないか」)。
     /// 上限の 0.5 秒は、アプリが最初の画面を出すまでに読み終えてほしい長さとして置いた目安で、CI の実測 (PR 本文) より十分大きい
     @Test func decodingTimeIsRecorded() throws {

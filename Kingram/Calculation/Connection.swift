@@ -30,7 +30,7 @@ func reachableConnectionNodeIDs(foodIDs: Set<Food.ID>, master: Master) -> Set<St
 /// 食材でない段 (栄養素・腸内細菌・代謝物) から出る線は全て返す。`shownFoodIDs` が空の時は食材の段から出る線を返さない。
 /// 食材の段の線を絞るのは、食材の全ての線が食材の段の上に重なって道筋が読めなくなるため (`documents/DIRECTION.md` の「決めたこと」)。
 func drawnConnectionLines(master: Master, shownFoodIDs: Set<Food.ID>) -> [(from: String, to: String)] {
-    // 食材の ID を集合にして引く (食材が成分表から作った 1,300 品目を超え、線ごとに食材の並びをなめると描くたびに遅くなるため)
+    // 食材の ID を集合にして引く (食材が成分表から作ったものを含めて 700 品目を超え、線ごとに食材の並びをなめると描くたびに遅くなるため)
     let foodIDs = Set(master.foods.map(\.id))
     return connectionLines(master: master).filter { line in shownFoodIDs.contains(line.from) || !foodIDs.contains(line.from) }
 }
@@ -68,7 +68,7 @@ func decreasedBacteria(food: Food, master: Master) -> [Bacterium] {
 }
 
 /// つながりの画面の食材の段に並べる食材を、同梱のデータの順で返す。1 品ずつ選んで入れた食材 (`Food.isCommon`) の全てと、見ている期間に食べた食材 `eatenFoodIDs` を並べる。
-/// 成分表から作った食材の全てを並べないのは、1,300 品目を超える名前が 1 つの画面に並んで読めなくなるため (`documents/DIRECTION.md` の 2026-12-15 の行)。
+/// 成分表から作った食材の全てを並べないのは、700 品目を超える名前が 1 つの画面に並んで読めなくなるため (`documents/DIRECTION.md` の 2026-12-15 の行)。
 func connectionTierFoods(master: Master, eatenFoodIDs: Set<Food.ID>) -> [Food] {
     master.foods.filter { $0.isCommon || eatenFoodIDs.contains($0.id) }
 }
@@ -85,6 +85,7 @@ func connectionLinesInDrawingOrder(master: Master, shownFoodIDs: Set<Food.ID>, l
 }
 
 /// `interval` の中 (始まりを含み、終わりを含まない) に食べたものの記録がある食材の ID を返す。つながりの画面の集めた菌からたどる道筋の起点と、健康への作用の画面の内訳の食材に使う。
-func eatenFoodIDs(meals: [MealRecord], interval: DateInterval) -> Set<Food.ID> {
-    Set(meals.filter { interval.start <= $0.eatenDateTime && $0.eatenDateTime < interval.end }.map(\.foodID))
+/// 記録が食材にまとめた食品の ID を指す時は、まとめた先の食材の ID を返す (`food(id:master:)`)。
+func eatenFoodIDs(meals: [MealRecord], interval: DateInterval, master: Master) -> Set<Food.ID> {
+    Set(meals.filter { interval.start <= $0.eatenDateTime && $0.eatenDateTime < interval.end }.map { food(id: $0.foodID, master: master)?.id ?? $0.foodID })
 }

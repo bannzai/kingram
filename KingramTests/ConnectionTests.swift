@@ -218,7 +218,8 @@ struct ConnectionTests {
                     MealRecord(eatenDateTime: interval.end, foodID: "f3", grams: nil),
                     MealRecord(eatenDateTime: interval.end.addingTimeInterval(-1), foodID: "f-removed", grams: nil),
                 ],
-                interval: interval
+                interval: interval,
+                master: master
             ) == ["f1", "f-removed"])
     }
 }
@@ -269,8 +270,8 @@ struct ShownConnectionSelectionTests {
         let meals = [(0, natto), (-6, burdock), (-7, "food:mext-8-2023:06236")].map { daysAgo, foodID in
             MealRecord(eatenDateTime: calendar.date(byAdding: .day, value: daysAgo, to: now)!, foodID: foodID, grams: nil)
         }
-        #expect(eatenFoodIDs(meals: meals, interval: BacteriaPeriod.today.interval(now: now, calendar: calendar)) == [natto])
-        #expect(eatenFoodIDs(meals: meals, interval: BacteriaPeriod.week.interval(now: now, calendar: calendar)) == [natto, burdock])
+        #expect(eatenFoodIDs(meals: meals, interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master) == [natto])
+        #expect(eatenFoodIDs(meals: meals, interval: BacteriaPeriod.week.interval(now: now, calendar: calendar), master: master) == [natto, burdock])
         // 量なしの納豆は納豆菌の 1 種類、ごぼうはほかの 6 種類に届く
         let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
         /// 期間 `period` に集めた菌の種類の数

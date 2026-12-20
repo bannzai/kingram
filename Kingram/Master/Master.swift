@@ -12,3 +12,8 @@ struct Master: Codable {
     /// 5 段目の健康への作用
     var effects: [Effect]
 }
+
+/// ID が `id` の食材を返す。`id` が、食材にまとめた食品の ID (`Food.mergedFoodIDs`) の時は、まとめた先の食材を返す。同梱のデータに無い ID は nil。
+func food(id: Food.ID, master: Master) -> Food? {
+    master.foods.first { $0.id == id } ?? master.foods.first { ($0.mergedFoodIDs ?? []).contains(id) }
+}
