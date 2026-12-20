@@ -764,7 +764,6 @@
         "food:mext-8-2023:06133",
         "food:mext-8-2023:06135",
         "food:mext-8-2023:06367",
-        "food:mext-8-2023:06368",
         "food:mext-8-2023:06369"
       ]
     },
@@ -4653,8 +4652,7 @@
       ],
       "isCommon": false,
       "mergedFoodIDs": [
-        "food:mext-8-2023:06365",
-        "food:mext-8-2023:06366"
+        "food:mext-8-2023:06365"
       ]
     },
     {
@@ -6380,6 +6378,28 @@
       "isCommon": false
     },
     {
+      "id": "food:mext-8-2023:06366",
+      "name": "しょうが おろし汁",
+      "fiberGramsPer100g": 0.3,
+      "solubleFiberGramsPer100g": 0.2,
+      "insolubleFiberGramsPer100g": 0.2,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
+      ],
+      "isCommon": false
+    },
+    {
+      "id": "food:mext-8-2023:06368",
+      "name": "だいこん おろし汁",
+      "fiberGramsPer100g": 0.1,
+      "solubleFiberGramsPer100g": 0.0,
+      "insolubleFiberGramsPer100g": 0.0,
+      "nutrientIDs": [],
+      "isCommon": false
+    },
+    {
       "id": "food:mext-8-2023:06370",
       "name": "ドライトマト",
       "fiberGramsPer100g": 21.7,
@@ -7637,7 +7657,6 @@
       "isCommon": false,
       "mergedFoodIDs": [
         "food:mext-8-2023:07138",
-        "food:mext-8-2023:07139",
         "food:mext-8-2023:07175",
         "food:mext-8-2023:07184"
       ]
@@ -7651,6 +7670,18 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:insoluble-fiber",
+        "nutrient:kingram:soluble-fiber"
+      ],
+      "isCommon": false
+    },
+    {
+      "id": "food:mext-8-2023:07139",
+      "name": "もも 液汁",
+      "fiberGramsPer100g": 0.3,
+      "solubleFiberGramsPer100g": 0.3,
+      "insolubleFiberGramsPer100g": 0.0,
+      "role": "grow",
+      "nutrientIDs": [
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false
@@ -9953,7 +9984,7 @@
     },
     {
       "id": "food:mext-8-2023:16033",
-      "name": "玉露",
+      "name": "玉露（茶葉）",
       "fiberGramsPer100g": 43.9,
       "solubleFiberGramsPer100g": 5.0,
       "insolubleFiberGramsPer100g": 38.9,
@@ -9977,7 +10008,7 @@
     },
     {
       "id": "food:mext-8-2023:16036",
-      "name": "せん茶",
+      "name": "せん茶（茶葉）",
       "fiberGramsPer100g": 46.5,
       "solubleFiberGramsPer100g": 3.0,
       "insolubleFiberGramsPer100g": 43.5,
@@ -9989,7 +10020,7 @@
     },
     {
       "id": "food:mext-8-2023:16043",
-      "name": "紅茶",
+      "name": "紅茶（茶葉）",
       "fiberGramsPer100g": 38.1,
       "solubleFiberGramsPer100g": 4.4,
       "insolubleFiberGramsPer100g": 33.7,
@@ -10037,7 +10068,7 @@
     },
     {
       "id": "food:mext-8-2023:16051",
-      "name": "昆布茶",
+      "name": "昆布茶（粉末）",
       "fiberGramsPer100g": 2.8,
       "solubleFiberGramsPer100g": 2.0,
       "insolubleFiberGramsPer100g": 0.8,
@@ -10049,7 +10080,7 @@
     },
     {
       "id": "food:mext-8-2023:16056",
-      "name": "青汁",
+      "name": "青汁（粉末）",
       "fiberGramsPer100g": 28.0,
       "solubleFiberGramsPer100g": 12.8,
       "insolubleFiberGramsPer100g": 15.2,
@@ -10071,7 +10102,7 @@
     },
     {
       "id": "food:mext-8-2023:16062",
-      "name": "番茶",
+      "name": "番茶（茶葉）",
       "fiberGramsPer100g": 38.5,
       "solubleFiberGramsPer100g": 7.8,
       "insolubleFiberGramsPer100g": 30.7,
@@ -10083,7 +10114,7 @@
     },
     {
       "id": "food:mext-8-2023:16063",
-      "name": "ほうじ茶",
+      "name": "ほうじ茶（茶葉）",
       "fiberGramsPer100g": 49.3,
       "solubleFiberGramsPer100g": 8.9,
       "insolubleFiberGramsPer100g": 40.4,

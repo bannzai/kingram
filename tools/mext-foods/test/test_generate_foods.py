@@ -625,10 +625,12 @@ class RealTablesTests(unittest.TestCase):
             for food in self.master["foods"]
             for food_id in [food["id"], *food.get("mergedFoodIDs", [])]
         }
-        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089")]:
+        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368")]:
             with self.subTest(first=first, second=second):
                 self.assertNotEqual(name_by_number[first], name_by_number[second])
         self.assertEqual(name_by_number["15132"], "メロンパン")
+        # 残した値は浸出液ではなく茶葉のものなので、飲み物の名前にしない
+        self.assertEqual(name_by_number["16043"], "紅茶（茶葉）")
 
     def test_fiber_of_every_food_equals_the_table(self):
         standard_by_number = {row["number"]: row for row in self.standard_rows}
