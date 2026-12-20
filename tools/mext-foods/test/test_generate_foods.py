@@ -617,6 +617,19 @@ class RealTablesTests(unittest.TestCase):
                 self.assertIn(f"food:mext-8-2023:{merged_number}", foods_by_name[name]["mergedFoodIDs"])
         self.assertEqual([name for name in foods_by_name if " ゆで" in name or " 皮つき" in name or " 皮なし" in name or name.endswith(" 生")], [])
 
+    def test_different_foods_and_parts_are_not_merged(self):
+        """名前が似ているだけの別の食べ物 (メロンとメロンパン)、食物繊維の量が大きく違う部位や干したもの (ゆずの果汁と果皮・バナナと干したバナナ・
+        かぶの根の漬物と葉の漬物) が、1 つの食材にまとまっていないことを確かめる。"""
+        name_by_number = {
+            food_id.removeprefix("food:mext-8-2023:"): food["name"]
+            for food in self.master["foods"]
+            for food_id in [food["id"], *food.get("mergedFoodIDs", [])]
+        }
+        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089")]:
+            with self.subTest(first=first, second=second):
+                self.assertNotEqual(name_by_number[first], name_by_number[second])
+        self.assertEqual(name_by_number["15132"], "メロンパン")
+
     def test_fiber_of_every_food_equals_the_table(self):
         standard_by_number = {row["number"]: row for row in self.standard_rows}
         for food in self.master["foods"]:
