@@ -43,6 +43,42 @@ final class BacteriaScreenTests: XCTestCase {
         add(attachment)
     }
 
+    /// 記録の画面で食材を名前で絞り込んで印を付け、「完了」で閉じて量を入れずに記録する。
+    @MainActor
+    private func recordFoodWithoutGrams(app: XCUIApplication, query: String, foodID: String) {
+        app.descendants(matching: .any).matching(identifier: "record_add_meal").firstMatch.tap()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: uiTestWaitTimeout), "食材を選ぶ画面が出ない")
+        searchField.tap()
+        searchField.typeText(query)
+        let food = app.descendants(matching: .any).matching(identifier: "record_food_\(foodID)").firstMatch
+        XCTAssertTrue(food.waitForExistence(timeout: uiTestWaitTimeout), "絞り込んだ一覧に \(foodID) が無い")
+        food.tap()
+        app.buttons.matching(identifier: "record_food_picker_done").firstMatch.tap()
+        XCTAssertTrue(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"), object: searchField)], timeout: uiTestWaitTimeout) == .completed,
+            "「完了」を押しても食材を選ぶ画面が閉じない")
+    }
+
+    /// issue #171 で足した菌が菌の画面に出る。納豆を記録するとエクオールをつくる菌、さばを記録するとロゼブリアの行が出る。
+    @MainActor
+    func testBacteriaAddedInIssue171AppearAfterRecordingNattoAndMackerel() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-inMemoryStore"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "record_add_meal").firstMatch.waitForExistence(timeout: uiTestWaitTimeout), "記録の画面が出ない")
+        recordFoodWithoutGrams(app: app, query: "納豆", foodID: "food:mext-8-2023:04046")
+        recordFoodWithoutGrams(app: app, query: "さば", foodID: "food:mext-8-2023:10154")
+        openBacteriaScreen(app: app)
+        for bacteriumID in ["bacterium:species:slackia-isoflavoniconvertens", "bacterium:genus:roseburia"] {
+            XCTAssertTrue(
+                app.descendants(matching: .any).matching(identifier: "bacteria_count_\(bacteriumID)").firstMatch.waitForExistence(timeout: uiTestWaitTimeout),
+                "菌の画面に \(bacteriumID) の行が出ない")
+        }
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "bacteria_count_bacterium:genus:gordonibacter").firstMatch.exists, "くるみを記録していないのにゴルドニバクターの行が出た")
+        attachScreenshot(app: app, name: "bacteria-issue171-natto-mackerel")
+    }
+
     /// 記録が無い時は、菌ごとの多さの一覧と旅立った行の代わりに記録を促す 1 行が出る。
     @MainActor
     func testEmptyStateShowsPromptLine() {

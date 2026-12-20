@@ -272,7 +272,7 @@ struct ShownConnectionSelectionTests {
         }
         #expect(eatenFoodIDs(meals: meals, interval: BacteriaPeriod.today.interval(now: now, calendar: calendar), master: master) == [natto])
         #expect(eatenFoodIDs(meals: meals, interval: BacteriaPeriod.week.interval(now: now, calendar: calendar), master: master) == [natto, burdock])
-        // 量なしの納豆は納豆菌の 1 種類、ごぼうはほかの 6 種類に届く
+        // 量なしの納豆は納豆菌とエクオールをつくる菌の 2 種類、ごぼうはほかの 7 種類に届く
         let tuning = try loadBundledJSON(type: Tuning.self, resource: "Tuning")
         /// 期間 `period` に集めた菌の種類の数
         func collectedKindCount(period: BacteriaPeriod) -> Int {
@@ -280,7 +280,7 @@ struct ShownConnectionSelectionTests {
                 collected: collectedBacteria(meals: meals, stools: [], interval: period.interval(now: now, calendar: calendar), master: master, tuning: tuning), master: master
             ).count
         }
-        #expect(collectedKindCount(period: .today) == 1)
-        #expect(collectedKindCount(period: .week) == 7)
+        #expect(collectedKindCount(period: .today) == 2)
+        #expect(collectedKindCount(period: .week) == 9)
     }
 }

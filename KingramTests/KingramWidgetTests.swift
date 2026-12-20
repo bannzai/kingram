@@ -7,12 +7,13 @@ import WidgetKit
 
 /// Widget に描く中身 (菌の数・描く菌・置き方・出す文・タイムライン) と、記録を変えた時の描き直しの依頼のテスト。
 struct KingramWidgetTests {
-    /// 同梱のデータ。見本のごぼう 100 g が 6 つの菌に 3.8 匹ずつ届く (`CollectedBacteriaTests.burdockWithBundledMaster`)
+    /// 同梱のデータ。見本のごぼう 100 g が 7 つの菌に 22.8 / 7 匹ずつ届く (`CollectedBacteriaTests.burdockWithBundledMaster`)
     let master: Master
     /// 計算に効く値を、`documents/DIRECTION.md` の「調整値」の既定値にした調整値。同梱の Tuning.json を後で調整してもテストの期待値が変わらないよう、ここに書く
     let tuning = Tuning(
         bacteriaPerFiberGram: 4,
         bacteriaPerTenGramsOfAddFood: 0.7,
+        bacteriaPerTenGramsOfGrowFoodWithoutFiber: 0.7,
         bacteriaPerBacteriumOfMealWithoutGrams: 1,
         stoolDepartureRatio: 0.3,
         lookbackDaysBeforeStool: 3,
@@ -72,19 +73,20 @@ struct KingramWidgetTests {
                 .map { "\($0.bacterium.id)=\($0.count)" } == screenRows.map { "\($0.bacterium.id)=\($0.count)" })
     }
 
-    /// 今日のごぼう 100 g だけの日は、菌の画面と同じく 6 つの菌が 4 匹ずつで、腸には合計の 24 匹を描く。昨日の記録は混ざらない。
-    @Test func burdockTodayDrawsTwentyFourBacteria() {
+    /// 今日のごぼう 100 g だけの日は、菌の画面と同じく 7 つの菌が 3 匹ずつで、腸には合計の 21 匹を描く。昨日の記録は混ざらない。
+    @Test func burdockTodayDrawsTwentyOneBacteria() {
         let entry = kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: tuning)
         #expect(
             entry.rows.map { "\($0.bacterium.id)=\($0.count)" } == [
-                "bacterium:genus:bifidobacterium=4",
-                "bacterium:genus:lactobacillus=4",
-                "bacterium:genus:ruminococcus=4",
-                "bacterium:genus:blautia=4",
-                "bacterium:genus:bacteroides=4",
-                "bacterium:genus:faecalibacterium=4",
+                "bacterium:genus:bifidobacterium=3",
+                "bacterium:genus:lactobacillus=3",
+                "bacterium:genus:ruminococcus=3",
+                "bacterium:genus:blautia=3",
+                "bacterium:genus:bacteroides=3",
+                "bacterium:genus:faecalibacterium=3",
+                "bacterium:genus:anaerostipes=3",
             ])
-        #expect(entry.drawnBacteria.count == 24)
+        #expect(entry.drawnBacteria.count == 21)
         #expect(entry.hasMeal)
         #expect(entry.bacteriumScale == 2)
         #expect(kingramWidgetMessage(entry: entry) == nil)
@@ -95,10 +97,10 @@ struct KingramWidgetTests {
         var limitedTuning = tuning
         limitedTuning.widgetDrawnBacteriaLimit = 10
         let entry = kingramWidgetEntry(date: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: limitedTuning)
-        #expect(entry.rows.map(\.count).reduce(0, +) == 24)
+        #expect(entry.rows.map(\.count).reduce(0, +) == 21)
         #expect(entry.drawnBacteria.count <= 10)
-        // 6 つの菌の 4 匹ずつに 10 / 24 を掛けて切り捨て、1 匹ずつ描く
-        #expect(entry.drawnBacteria.count == 6)
+        // 7 つの菌の 3 匹ずつに 10 / 21 を掛けて切り捨て、1 匹ずつ描く
+        #expect(entry.drawnBacteria.count == 7)
     }
 
     // MARK: - 記録が無い時の文
@@ -191,7 +193,7 @@ struct KingramWidgetTests {
         let startOfTomorrow = today(hours: 24)
         let timeline = kingramWidgetTimeline(now: now, meals: mealsOfYesterdayAndToday, stools: [], calendar: calendar, master: master, tuning: tuning)
         #expect(timeline.entries.map(\.date) == [now, startOfTomorrow])
-        #expect(timeline.entries[0].drawnBacteria.count == 24)
+        #expect(timeline.entries[0].drawnBacteria.count == 21)
         #expect(timeline.entries[1].drawnBacteria.isEmpty)
         #expect(!timeline.entries[1].hasMeal)
         #expect(timeline.policy == .after(startOfTomorrow))
@@ -312,7 +314,7 @@ struct KingramWidgetTests {
         let timeline = loadKingramWidgetTimeline(
             now: now, makeContainer: { container }, loadTuningValue: { tuning }, calendar: calendar, master: master)
         #expect(timeline.entries.map(\.date) == [now, today(hours: 24)])
-        #expect(timeline.entries[0].drawnBacteria.count == 24)
+        #expect(timeline.entries[0].drawnBacteria.count == 21)
         #expect(timeline.policy == .after(today(hours: 24)))
     }
 
@@ -331,7 +333,7 @@ struct KingramWidgetTests {
                 now: now,
                 makeContainer: { try ModelContainer(for: Schema(recordModelTypes), configurations: ModelConfiguration(schema: Schema(recordModelTypes), url: url)) },
                 loadTuningValue: { tuning }, calendar: calendar, master: master
-            ).entries[0].drawnBacteria.count == 24)
+            ).entries[0].drawnBacteria.count == 21)
     }
 
     /// Widget の入れ物は、App Group の場所が取れない時に既定の場所へ戻さずに投げる (空の保存データを開いて、記録が無いと誤って描かないため)。場所がある時はその場所の記録を読める。

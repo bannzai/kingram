@@ -15,6 +15,7 @@ struct CollectedBacteriaTests {
             Food(id: "food:test:none", name: "印の無い食材", fiberGramsPer100g: 3, role: nil, nutrientIDs: ["n1"], isCommon: true),
             Food(id: "food:test:two-paths", name: "2 本の線で同じ菌に届く食材", fiberGramsPer100g: 10, role: .grow, nutrientIDs: ["n1", "n3"], isCommon: true),
             Food(id: "food:test:no-links", name: "印はあるが線の無い食材", fiberGramsPer100g: 5, role: .grow, nutrientIDs: [], isCommon: true),
+            Food(id: "food:test:grow-without-fiber", name: "食物繊維の無い育菌の食材", fiberGramsPer100g: 0, role: .grow, nutrientIDs: ["n1", "n2"], isCommon: true),
             Food(id: "food:test:missing-nutrient", name: "無い栄養素を指す線を持つ補菌の食材", fiberGramsPer100g: 0, role: .add, nutrientIDs: ["n-removed", "n2"], isCommon: true),
         ],
         nutrients: [
@@ -40,13 +41,15 @@ struct CollectedBacteriaTests {
         ]
     )
 
-    /// 計算に効く 4 つの調整値だけを、手で数えやすい値にした調整値。
+    /// 計算に効く 5 つの調整値だけを、手で数えやすい値にした調整値。
     func makeTuning(
-        bacteriaPerFiberGram: Double = 4, bacteriaPerTenGramsOfAddFood: Double = 0.7, bacteriaPerBacteriumOfMealWithoutGrams: Double = 1, stoolDepartureRatio: Double = 0.3
+        bacteriaPerFiberGram: Double = 4, bacteriaPerTenGramsOfAddFood: Double = 0.7, bacteriaPerTenGramsOfGrowFoodWithoutFiber: Double = 0.7,
+        bacteriaPerBacteriumOfMealWithoutGrams: Double = 1, stoolDepartureRatio: Double = 0.3
     ) -> Tuning {
         Tuning(
             bacteriaPerFiberGram: bacteriaPerFiberGram,
             bacteriaPerTenGramsOfAddFood: bacteriaPerTenGramsOfAddFood,
+            bacteriaPerTenGramsOfGrowFoodWithoutFiber: bacteriaPerTenGramsOfGrowFoodWithoutFiber,
             bacteriaPerBacteriumOfMealWithoutGrams: bacteriaPerBacteriumOfMealWithoutGrams,
             stoolDepartureRatio: stoolDepartureRatio,
             lookbackDaysBeforeStool: 3,
@@ -90,6 +93,19 @@ struct CollectedBacteriaTests {
     /// 補菌の食材は、食物繊維ではなく食べた量で決まる。45 g → 4.5 × 0.7 = 3.15 匹。
     @Test func addFoodCountsByEatenGrams() {
         expectClose(actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:add", grams: 45), master: master, tuning: makeTuning()), expected: ["b3": 3.15])
+    }
+
+    /// 食物繊維の無い育菌の食材 (魚) は、食物繊維ではなく食べた量で決まり、たどれる菌に等分する。
+    /// 60 g → 6 × 0.7 = 4.2 匹 → b1・b2・b3 に 1.4 匹ずつ。食物繊維の量 (0 g) で数えると 0 匹になる。
+    @Test func growFoodWithoutFiberCountsByEatenGrams() {
+        expectClose(
+            actual: collectedBacteria(meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow-without-fiber", grams: 60), master: master, tuning: makeTuning()),
+            expected: ["b1": 1.4, "b2": 1.4, "b3": 1.4])
+        expectClose(
+            actual: collectedBacteria(
+                meal: MealRecord(eatenDateTime: start, foodID: "food:test:grow-without-fiber", grams: 60), master: master,
+                tuning: makeTuning(bacteriaPerTenGramsOfAddFood: 5, bacteriaPerTenGramsOfGrowFoodWithoutFiber: 3)),
+            expected: ["b1": 6, "b2": 6, "b3": 6])
     }
 
     /// 印の無い食材では、線が菌に届いていても集まらない。
@@ -167,7 +183,7 @@ struct CollectedBacteriaTests {
             expected: ["b1": 20, "b2": 20])
     }
 
-    /// 同梱のデータで、量の無いごぼうはイヌリンと不溶性食物繊維からたどれる 6 つの菌 (乳酸菌は両方から届くが 1 つに数える) に 1 匹ずつ集まる (量を入れた 100 g の 3.8 匹ずつより少ない)。
+    /// 同梱のデータで、量の無いごぼうはイヌリンと不溶性食物繊維からたどれる 7 つの菌 (乳酸菌は両方から届くが 1 つに数える) に 1 匹ずつ集まる (量を入れた 100 g の 3.257… 匹ずつより少ない)。
     @Test func burdockWithoutGramsWithBundledMaster() throws {
         expectClose(
             actual: collectedBacteria(
@@ -182,10 +198,11 @@ struct CollectedBacteriaTests {
                 "bacterium:genus:blautia": 1,
                 "bacterium:genus:bacteroides": 1,
                 "bacterium:genus:faecalibacterium": 1,
+                "bacterium:genus:anaerostipes": 1,
             ])
     }
 
-    /// 同梱のデータで、見本のごぼう 100 g は 食物繊維 5.7 g × 4 = 22.8 匹 を、イヌリンと不溶性食物繊維からたどれる 6 つの菌に 3.8 匹ずつ分ける。
+    /// 同梱のデータで、見本のごぼう 100 g は 食物繊維 5.7 g × 4 = 22.8 匹 を、イヌリンと不溶性食物繊維からたどれる 7 つの菌に 22.8 / 7 匹ずつ分ける。
     @Test func burdockWithBundledMaster() throws {
         expectClose(
             actual: collectedBacteria(
@@ -194,12 +211,13 @@ struct CollectedBacteriaTests {
                 tuning: makeTuning()
             ),
             expected: [
-                "bacterium:genus:bifidobacterium": 3.8,
-                "bacterium:genus:lactobacillus": 3.8,
-                "bacterium:genus:ruminococcus": 3.8,
-                "bacterium:genus:blautia": 3.8,
-                "bacterium:genus:bacteroides": 3.8,
-                "bacterium:genus:faecalibacterium": 3.8,
+                "bacterium:genus:bifidobacterium": 22.8 / 7,
+                "bacterium:genus:lactobacillus": 22.8 / 7,
+                "bacterium:genus:ruminococcus": 22.8 / 7,
+                "bacterium:genus:blautia": 22.8 / 7,
+                "bacterium:genus:bacteroides": 22.8 / 7,
+                "bacterium:genus:faecalibacterium": 22.8 / 7,
+                "bacterium:genus:anaerostipes": 22.8 / 7,
             ])
     }
 

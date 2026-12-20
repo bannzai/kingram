@@ -721,7 +721,7 @@ class RealTablesTests(unittest.TestCase):
         """1 品ずつ選んだ代表の食材の印と線が、成分表の値から決めた期待値と一致することを確かめる。"""
         # 1 品ずつ選んだ食材の線と印。成分表の値 (総量・水溶性・不溶性・難消化性でん粉) から手で決めた期待値で、
         # 決まりに合わない手書きの難消化でんぷんも残る (ごはん)・難消化でんぷんも (食パン・麦ごはん)・手で書いた線が前 (ごぼう・こんにゃく)・
-        # 成分表が水溶性と不溶性を分けていないため手で書いたアルギン酸だけ (わかめ)・食物繊維が 0 (卵)・補菌は成分表の線を付けない (みそ・納豆) を並べる
+        # 成分表が水溶性と不溶性を分けていないため手で書いたアルギン酸だけ (わかめ)・食物繊維が 0 (卵)・補菌は成分表の線を付けず手で書いた線だけ (みそ・納豆) を並べる
         foods_by_id = {food["id"]: food for food in self.master["foods"]}
         for food_id, (role, links) in {
             "food:mext-8-2023:01088": ("grow", ["nutrient:kingram:resistant-starch", "nutrient:kingram:insoluble-fiber"]),
@@ -735,7 +735,7 @@ class RealTablesTests(unittest.TestCase):
             "food:mext-8-2023:09041": ("grow", ["nutrient:kingram:alginate"]),
             "food:mext-8-2023:12004": (None, []),
             "food:mext-8-2023:17045": ("add", ["nutrient:kingram:live-lactic-acid-bacteria"]),
-            "food:mext-8-2023:04046": ("add", ["nutrient:kingram:live-natto-bacteria"]),
+            "food:mext-8-2023:04046": ("add", ["nutrient:kingram:live-natto-bacteria", "nutrient:kingram:isoflavone"]),
         }.items():
             with self.subTest(id=food_id):
                 self.assertEqual((foods_by_id[food_id].get("role"), foods_by_id[food_id]["nutrientIDs"]), (role, links))
@@ -758,11 +758,13 @@ class RealTablesTests(unittest.TestCase):
                 )
 
     def test_no_id_before_merging_is_lost_and_names_are_unique(self):
-        """まとめる前 (origin/main 3f10703) に配った 1,366 品目の ID が、食材の ID かまとめた食品の ID のどちらかに 1 回ずつ残り、名前が重ならないことを確かめる。"""
+        """まとめる前 (origin/main 3f10703) に配った 1,366 品目の ID が、食材の ID かまとめた食品の ID のどちらかに 1 回ずつ残り、
+        それ以外の ID は後から手で足した食物繊維が 0 の魚 (issue #171) だけで、名前が重ならないことを確かめる。"""
         before = json.loads((FIXTURE_DIRECTORY / "food-ids-before-merging.json").read_text(encoding="utf-8"))
         self.assertEqual(len(before), 1366)
         self.assertEqual(
-            sorted(food_id for food in self.master["foods"] for food_id in [food["id"], *food.get("mergedFoodIDs", [])]), sorted(before)
+            sorted(food_id for food in self.master["foods"] for food_id in [food["id"], *food.get("mergedFoodIDs", [])]),
+            sorted(before + ["food:mext-8-2023:10047", "food:mext-8-2023:10154", "food:mext-8-2023:10173"]),
         )
         names = [food["name"] for food in self.master["foods"]]
         self.assertEqual(len(names), len(set(names)))

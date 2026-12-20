@@ -3244,6 +3244,704 @@
           "quote": "＜いも類＞　こんにゃく　しらたき"
         }
       ]
+    },
+    {
+      "from": "food:mext-8-2023:04024",
+      "to": "nutrient:kingram:isoflavone",
+      "evidence": "国立医薬品食品衛生研究所が、日本で手に入る大豆 11 種と大豆の加工食品 12 種のイソフラボンを測った。100 g あたりの量は要旨に無い。",
+      "sources": [
+        {
+          "title": "Determination of the levels of isoflavonoids in soybeans and soy-derived foods and estimation of isoflavonoids in the Japanese daily intake.",
+          "authors": "Nakamura Y et al.",
+          "year": 2000,
+          "journal": "J AOAC Int",
+          "pmid": "10868587",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10868587/",
+          "studyType": "food-composition",
+          "quote": "The levels of 6 kinds of isoflavonoids found in 11 domestic and imported soybeans, and 12 kinds of soybean-based processed foods in Japan were systematically analyzed, and the Japanese daily intake of isoflavonoids from those foods was estimated."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04032",
+      "to": "nutrient:kingram:isoflavone",
+      "evidence": "日本人 1,232 人の食事の記録で、ダイゼインとゲニステイン (イソフラボン) のとり方の約 9 割が豆腐・みそ・納豆・油揚げの 4 品からだった。Phenol-Explorer で、豆腐のダイジン (ダイゼインに糖が付いた形) が平均 6.19 mg/100 g (24 件)。",
+      "sources": [
+        {
+          "title": "Dietary intake and sources of isoflavones among Japanese.",
+          "authors": "Wakai K et al.",
+          "year": 1999,
+          "journal": "Nutr Cancer",
+          "doi": "10.1207/S15327914NC330204",
+          "pmid": "10368808",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10368808/",
+          "studyType": "human-observational",
+          "quote": "The top four foods (tofu, miso, natto, and fried tofu) covered about 90% of the population intake of daidzein and genistein."
+        },
+        {
+          "title": "Showing all foods in which the polyphenol Daidzin is found - Phenol-Explorer",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/polyphenol/403",
+          "studyType": "food-composition",
+          "quote": "Soy, tofu 6.19 mg/100 g FW 0.75 45.30 8.37 24 118 6"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04046",
+      "to": "nutrient:kingram:isoflavone",
+      "evidence": "日本人 1,232 人の食事の記録で、ダイゼインとゲニステイン (イソフラボン) のとり方の約 9 割が豆腐・みそ・納豆・油揚げの 4 品からだった。Phenol-Explorer で、納豆のダイジン (ダイゼインに糖が付いた形) が平均 37.32 mg/100 g (2 件)。",
+      "sources": [
+        {
+          "title": "Dietary intake and sources of isoflavones among Japanese.",
+          "authors": "Wakai K et al.",
+          "year": 1999,
+          "journal": "Nutr Cancer",
+          "doi": "10.1207/S15327914NC330204",
+          "pmid": "10368808",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10368808/",
+          "studyType": "human-observational",
+          "quote": "The top four foods (tofu, miso, natto, and fried tofu) covered about 90% of the population intake of daidzein and genistein."
+        },
+        {
+          "title": "Showing all foods in which the polyphenol Daidzin is found - Phenol-Explorer",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/polyphenol/403",
+          "studyType": "food-composition",
+          "quote": "Soy paste, nato 37.32 mg/100 g FW 34.65 56.01 15.10 2 8 2"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04086",
+      "to": "nutrient:kingram:isoflavone",
+      "evidence": "日本人 1,232 人の食事の記録で、ダイゼインとゲニステイン (イソフラボン) のとり方の約 9 割が豆腐・みそ・納豆・油揚げ (fried tofu) の 4 品からだった。100 g あたりの量は要旨に無い。",
+      "sources": [
+        {
+          "title": "Dietary intake and sources of isoflavones among Japanese.",
+          "authors": "Wakai K et al.",
+          "year": 1999,
+          "journal": "Nutr Cancer",
+          "doi": "10.1207/S15327914NC330204",
+          "pmid": "10368808",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10368808/",
+          "studyType": "human-observational",
+          "quote": "The top four foods (tofu, miso, natto, and fried tofu) covered about 90% of the population intake of daidzein and genistein."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04039",
+      "to": "nutrient:kingram:isoflavone",
+      "evidence": "日本人 1,232 人の食事の記録で、ダイゼインとゲニステイン (イソフラボン) のとり方の約 9 割が豆腐・みそ・納豆・揚げた豆腐 (fried tofu) の 4 品からだった。要旨は油揚げと生揚げを分けていない。100 g あたりの量は要旨に無い。",
+      "sources": [
+        {
+          "title": "Dietary intake and sources of isoflavones among Japanese.",
+          "authors": "Wakai K et al.",
+          "year": 1999,
+          "journal": "Nutr Cancer",
+          "doi": "10.1207/S15327914NC330204",
+          "pmid": "10368808",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10368808/",
+          "studyType": "human-observational",
+          "quote": "The top four foods (tofu, miso, natto, and fried tofu) covered about 90% of the population intake of daidzein and genistein."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04052",
+      "to": "nutrient:kingram:isoflavone",
+      "evidence": "香港の大豆食品 47 品のイソフラボンを測った研究で、豆乳の群が平均 9.99 mg/100 g (調べた群の中で最も少ない)。",
+      "sources": [
+        {
+          "title": "Isoflavonoid content of Hong Kong soy foods.",
+          "authors": "Chan SG et al.",
+          "year": 2009,
+          "journal": "J Agric Food Chem",
+          "doi": "10.1021/jf803870k",
+          "pmid": "19530716",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/19530716/",
+          "studyType": "food-composition",
+          "quote": "Among our food groups, mean isoflavone concentrations were lowest in the soy milk group (9.99 mg of aglucon equivalents/100 g of wet weight) and highest in the bean curd skin group (40 mg of aglucon equivalents/100 g of wet weight)."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:04029",
+      "to": "nutrient:kingram:isoflavone",
+      "evidence": "国立医薬品食品衛生研究所が日本の大豆と大豆の加工食品のイソフラボンを測り、最も多かったのがきな粉だった。100 g あたりの量は要旨に無い。",
+      "sources": [
+        {
+          "title": "Determination of the levels of isoflavonoids in soybeans and soy-derived foods and estimation of isoflavonoids in the Japanese daily intake.",
+          "authors": "Nakamura Y et al.",
+          "year": 2000,
+          "journal": "J AOAC Int",
+          "pmid": "10868587",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10868587/",
+          "studyType": "food-composition",
+          "quote": "The highest content of isoflavonoids was found in kinako (a roasted soybean powder) and the lowest was found in soy sauce."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:09003",
+      "to": "nutrient:kingram:porphyran",
+      "evidence": "ポルフィランはアマノリ属 (Porphyra。海苔) の紅藻がもつ硫酸化多糖で、同じ論文が海苔を日本で最も大事な食用の海藻と書く。海苔 100 g あたりのポルフィランの量は開いた出典に無い。",
+      "sources": [
+        {
+          "title": "Transfer of carbohydrate-active enzymes from marine bacteria to Japanese gut microbiota.",
+          "authors": "Hehemann JH et al.",
+          "year": 2010,
+          "journal": "Nature",
+          "doi": "10.1038/nature08937",
+          "pmid": "20376150",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/20376150/",
+          "studyType": "in-vitro",
+          "quote": "Here we characterize the first porphyranases from a member of the marine Bacteroidetes, Zobellia galactanivorans, active on the sulphated polysaccharide porphyran from marine red algae of the genus Porphyra."
+        },
+        {
+          "title": "Transfer of carbohydrate-active enzymes from marine bacteria to Japanese gut microbiota.",
+          "authors": "Hehemann JH et al.",
+          "year": 2010,
+          "journal": "Nature",
+          "doi": "10.1038/nature08937",
+          "pmid": "20376150",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/20376150/",
+          "studyType": "in-vitro",
+          "quote": "(nori) is the most important nutritional seaweed, traditionally used to prepare sushi."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01023",
+      "to": "nutrient:kingram:arabinoxylan",
+      "evidence": "小麦の品種を広く測った研究で、ふすま (全粒粉に残る外皮) のアラビノキシランが小麦の食物繊維の約 29% を占める。全粒粉 100 g あたりの量は開いた出典に無い。",
+      "sources": [
+        {
+          "title": "Variation in the content of dietary fiber and components thereof in wheats in the HEALTHGRAIN Diversity Screen.",
+          "authors": "Gebruers K et al.",
+          "year": 2008,
+          "journal": "J Agric Food Chem",
+          "doi": "10.1021/jf800975w",
+          "pmid": "18921978",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/18921978/",
+          "studyType": "food-composition",
+          "quote": "On average, bran arabinoxylan made up ca. 29% of the total dietary fiber content of wheat."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:01208",
+      "to": "nutrient:kingram:arabinoxylan",
+      "evidence": "小麦の品種を広く測った研究で、ふすま (全粒粉に残る外皮) のアラビノキシランが小麦の食物繊維の約 29% を占める。全粒粉パンは全粒粉を使ったパンで、パン 100 g あたりの量は開いた出典に無い。",
+      "sources": [
+        {
+          "title": "Variation in the content of dietary fiber and components thereof in wheats in the HEALTHGRAIN Diversity Screen.",
+          "authors": "Gebruers K et al.",
+          "year": 2008,
+          "journal": "J Agric Food Chem",
+          "doi": "10.1021/jf800975w",
+          "pmid": "18921978",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/18921978/",
+          "studyType": "food-composition",
+          "quote": "On average, bran arabinoxylan made up ca. 29% of the total dietary fiber content of wheat."
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05014",
+      "to": "nutrient:kingram:ellagitannin",
+      "evidence": "授乳中の母親にウロリチンのもと (エラジタンニン) をとる食べ物としてくるみを食べてもらった試験と、Phenol-Explorer の加水分解して測ったエラグ酸 (エラジタンニンが分かれてできる) の量 (くるみ 平均 252.50 mg/100 g)。",
+      "sources": [
+        {
+          "title": "Urolithins in Human Breast Milk after Walnut Intake and Kinetics of Gordonibacter Colonization in Newly Born: The Role of Mothers' Urolithin Metabotypes.",
+          "authors": "Cortés-Martín A et al.",
+          "year": 2020,
+          "journal": "J Agric Food Chem",
+          "doi": "10.1021/acs.jafc.0c04821",
+          "pmid": "33135412",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/33135412/",
+          "studyType": "human-intervention",
+          "quote": "Two trials (proof-of-concept study: n = 11; validation study: n = 30) were conducted, where breastfeeding mothers consumed walnuts as a dietary source of urolithin precursors."
+        },
+        {
+          "title": "Showing all foods in which the polyphenol Ellagic acid is found - Phenol-Explorer",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/polyphenol/417",
+          "studyType": "food-composition",
+          "quote": "Walnut 252.50 mg/100 g FW 222.00 283.00 43.13 2 2 1"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:05010",
+      "to": "nutrient:kingram:ellagitannin",
+      "evidence": "Phenol-Explorer で、生の栗のエラグ酸が平均 735.44 mg/100 g (9 件)。加水分解しないで測った表の値で、エラジタンニンそのものの量ではない。",
+      "sources": [
+        {
+          "title": "Showing all foods in which the polyphenol Ellagic acid is found - Phenol-Explorer",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/polyphenol/417",
+          "studyType": "food-composition",
+          "quote": "Chestnut, raw 735.44 mg/100 g FW 271.00 1052.00 240.69 9 9 1"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:07012",
+      "to": "nutrient:kingram:ellagitannin",
+      "evidence": "Phenol-Explorer で、生のいちごを加水分解して測ったエラグ酸 (エラジタンニンが分かれてできる) が平均 36.95 mg/100 g (32 件)。",
+      "sources": [
+        {
+          "title": "Showing all foods in which the polyphenol Ellagic acid is found - Phenol-Explorer",
+          "authors": "Phenol-Explorer",
+          "journal": "Phenol-Explorer database",
+          "url": "http://phenol-explorer.eu/contents/polyphenol/417",
+          "studyType": "food-composition",
+          "quote": "Strawberry, raw 36.95 mg/100 g FW 0.00 58.60 15.49 32 35 4"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:10134",
+      "to": "nutrient:kingram:omega-3-fatty-acid",
+      "evidence": "日本食品標準成分表の脂肪酸成分表編で、しろさけ 生 の n-3 系多価不飽和脂肪酸が 0.92 g/100 g。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 脂肪酸成分表編 第1表 可食部 100 g 当たりの脂肪酸成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_09.xlsx",
+          "studyType": "food-composition",
+          "quote": "食品番号 10134 しろさけ 生 の列 FAPUN3 (n-3系多価不飽和脂肪酸) 0.92 g/100 g"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:10154",
+      "to": "nutrient:kingram:omega-3-fatty-acid",
+      "evidence": "日本食品標準成分表の脂肪酸成分表編で、まさば 生 の n-3 系多価不飽和脂肪酸が 2.12 g/100 g。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 脂肪酸成分表編 第1表 可食部 100 g 当たりの脂肪酸成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_09.xlsx",
+          "studyType": "food-composition",
+          "quote": "食品番号 10154 まさば 生 の列 FAPUN3 (n-3系多価不飽和脂肪酸) 2.12 g/100 g"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:10047",
+      "to": "nutrient:kingram:omega-3-fatty-acid",
+      "evidence": "日本食品標準成分表の脂肪酸成分表編で、まいわし 生 の n-3 系多価不飽和脂肪酸が 2.10 g/100 g。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 脂肪酸成分表編 第1表 可食部 100 g 当たりの脂肪酸成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_09.xlsx",
+          "studyType": "food-composition",
+          "quote": "食品番号 10047 まいわし 生 の列 FAPUN3 (n-3系多価不飽和脂肪酸) 2.10 g/100 g"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:10173",
+      "to": "nutrient:kingram:omega-3-fatty-acid",
+      "evidence": "日本食品標準成分表の脂肪酸成分表編で、さんま 皮つき 生 の n-3 系多価不飽和脂肪酸が 5.59 g/100 g。",
+      "sources": [
+        {
+          "title": "日本食品標準成分表 (八訂) 増補 2023 年 脂肪酸成分表編 第1表 可食部 100 g 当たりの脂肪酸成分表",
+          "authors": "文部科学省 科学技術・学術審議会 資源調査分科会",
+          "year": 2023,
+          "url": "https://www.mext.go.jp/content/20260327-mxt_kagsei-mext-000029402_09.xlsx",
+          "studyType": "food-composition",
+          "quote": "食品番号 10173 さんま 皮つき 生 の列 FAPUN3 (n-3系多価不飽和脂肪酸) 5.59 g/100 g"
+        }
+      ]
+    },
+    {
+      "from": "food:mext-8-2023:13025",
+      "to": "nutrient:kingram:live-streptococcus-thermophilus",
+      "evidence": "サーモフィルス菌はヨーグルトとチーズを作る主な種菌 (総説)。日本で売るヨーグルトの全てがこの菌を使うかは開いた出典に無い。",
+      "sources": [
+        {
+          "title": "New insights in the molecular biology and physiology of Streptococcus thermophilus revealed by comparative genomics.",
+          "authors": "Hols P et al.",
+          "year": 2005,
+          "journal": "FEMS Microbiol Rev",
+          "doi": "10.1016/j.femsre.2005.04.008",
+          "pmid": "16125007",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16125007/",
+          "studyType": "review-human",
+          "quote": "Streptococcus thermophilus is a major dairy starter used for the manufacture of yoghurt and cheese."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:inulin",
+      "to": "bacterium:genus:anaerostipes",
+      "evidence": "便秘ぎみの健康な成人のクロスオーバー試験 (二重盲検) で、イヌリン型フルクタンをとった期間に Anaerostipes の割合が変わった (増えた)。",
+      "sources": [
+        {
+          "title": "Prebiotic inulin-type fructans induce specific changes in the human gut microbiota.",
+          "authors": "Vandeputte D et al.",
+          "year": 2017,
+          "journal": "Gut",
+          "doi": "10.1136/gutjnl-2016-313271",
+          "pmid": "28213610",
+          "pmcid": "PMC5739857",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5739857/",
+          "studyType": "human-intervention",
+          "quote": "While faecal metabolite profiles were not significantly altered by inulin consumption, our analyses did detect a modest effect on global microbiota composition and specific inulin-induced changes in relative abundances of Anaerostipes, Bilophila and Bifidobacterium were identified."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:arabinoxylan",
+      "to": "bacterium:species:prevotella-copri",
+      "evidence": "過体重の成人 31 人の試験で、とうもろこしのふすまのアラビノキシランを 1 日 25〜35 g とった群で Prevotella copri に近い菌が増えた。大麦の粒のパンを 3 日食べて血糖の反応が良くなった人の腸で P. copri が多かった研究もある (アラビノキシランだけを与えた試験ではない)。",
+      "sources": [
+        {
+          "title": "Gut microbiota modulation with long-chain corn bran arabinoxylan in adults with overweight and obesity is linked to an individualized temporal increase in fecal propionate.",
+          "authors": "Nguyen NK et al.",
+          "year": 2020,
+          "journal": "Microbiome",
+          "doi": "10.1186/s40168-020-00887-w",
+          "pmid": "32814582",
+          "pmcid": "PMC7439537",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7439537/",
+          "studyType": "human-intervention",
+          "quote": "Arabinoxylan resulted in a global shift in fecal bacterial community composition, reduced α-diversity, and the promotion of specific taxa, including operational taxonomic units related to Bifidobacterium longum, Blautia obeum, and Prevotella copri."
+        },
+        {
+          "title": "Dietary Fiber-Induced Improvement in Glucose Metabolism Is Associated with Increased Abundance of Prevotella.",
+          "authors": "Kovatcheva-Datchary P et al.",
+          "year": 2015,
+          "journal": "Cell Metab",
+          "doi": "10.1016/j.cmet.2015.10.001",
+          "pmid": "26552345",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26552345/",
+          "studyType": "human-intervention",
+          "quote": "Metagenomic analysis showed that the gut microbiota of responders was enriched in Prevotella copri and had increased potential to ferment complex polysaccharides after BKB."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:arabinoxylan",
+      "to": "bacterium:genus:bifidobacterium",
+      "evidence": "過体重の成人 31 人の試験で、とうもろこしのふすまのアラビノキシランを 1 日 25〜35 g とった群で Bifidobacterium longum に近い菌が増えた。",
+      "sources": [
+        {
+          "title": "Gut microbiota modulation with long-chain corn bran arabinoxylan in adults with overweight and obesity is linked to an individualized temporal increase in fecal propionate.",
+          "authors": "Nguyen NK et al.",
+          "year": 2020,
+          "journal": "Microbiome",
+          "doi": "10.1186/s40168-020-00887-w",
+          "pmid": "32814582",
+          "pmcid": "PMC7439537",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7439537/",
+          "studyType": "human-intervention",
+          "quote": "Arabinoxylan resulted in a global shift in fecal bacterial community composition, reduced α-diversity, and the promotion of specific taxa, including operational taxonomic units related to Bifidobacterium longum, Blautia obeum, and Prevotella copri."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:arabinoxylan",
+      "to": "bacterium:genus:blautia",
+      "evidence": "過体重の成人 31 人の試験で、とうもろこしのふすまのアラビノキシランを 1 日 25〜35 g とった群で Blautia obeum に近い菌が増えた。",
+      "sources": [
+        {
+          "title": "Gut microbiota modulation with long-chain corn bran arabinoxylan in adults with overweight and obesity is linked to an individualized temporal increase in fecal propionate.",
+          "authors": "Nguyen NK et al.",
+          "year": 2020,
+          "journal": "Microbiome",
+          "doi": "10.1186/s40168-020-00887-w",
+          "pmid": "32814582",
+          "pmcid": "PMC7439537",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7439537/",
+          "studyType": "human-intervention",
+          "quote": "Arabinoxylan resulted in a global shift in fecal bacterial community composition, reduced α-diversity, and the promotion of specific taxa, including operational taxonomic units related to Bifidobacterium longum, Blautia obeum, and Prevotella copri."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:isoflavone",
+      "to": "bacterium:species:slackia-isoflavoniconvertens",
+      "evidence": "ヒトの腸から分けた Slackia isoflavoniconvertens が、大豆のイソフラボン (ダイゼイン・ゲニステイン) をエクオールなどに変える (培養の研究)。食べて菌が増えた研究ではなく、菌がイソフラボンを変える線。日本の健康な人 91 人では、尿にエクオールが多い人の便からエクオールをつくる菌の遺伝子が見つかった。",
+      "sources": [
+        {
+          "title": "Identification and expression of genes involved in the conversion of daidzein and genistein by the equol-forming bacterium Slackia isoflavoniconvertens.",
+          "authors": "Schröder C et al.",
+          "year": 2013,
+          "journal": "Appl Environ Microbiol",
+          "doi": "10.1128/aem.03693-12",
+          "pmid": "23542626",
+          "pmcid": "PMC3648055",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3648055/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "The human intestinal bacterium Slackia isoflavoniconvertens converts the main soybean isoflavones daidzein and genistein to equol and 5-hydroxy-equol, respectively."
+        },
+        {
+          "title": "Quantitative assessment of urinary equol levels, equol-producing bacteria, and the faecal microbiota in healthy Japanese individuals.",
+          "authors": "Kodera M et al.",
+          "year": 2023,
+          "journal": "Benef Microbes",
+          "doi": "10.1163/18762891-20230038",
+          "pmid": "38656099",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/38656099/",
+          "studyType": "human-observational",
+          "quote": "Equol producers, who were defined as individuals with >1000 nmol/l equol in their urine, exhibited 4-8 log10 copies of dhdr/g faeces of equol-producing bacteria."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:porphyran",
+      "to": "bacterium:species:phocaeicola-plebeius",
+      "evidence": "海苔のポルフィランを分解する酵素の遺伝子が、日本人から分けた腸の菌 Bacteroides plebeius (今の学名は Phocaeicola plebeius。ID は今の学名で付けた) に移っていた。このしくみは東アジアの人の腸の菌にだけ 1% を超えて見つかる。食べて菌が増えた研究ではなく、菌がポルフィランを分解する線。",
+      "sources": [
+        {
+          "title": "Transfer of carbohydrate-active enzymes from marine bacteria to Japanese gut microbiota.",
+          "authors": "Hehemann JH et al.",
+          "year": 2010,
+          "journal": "Nature",
+          "doi": "10.1038/nature08937",
+          "pmid": "20376150",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/20376150/",
+          "studyType": "in-vitro",
+          "quote": "Furthermore, we show that genes coding for these porphyranases, agarases and associated proteins have been transferred to the gut bacterium Bacteroides plebeius isolated from Japanese individuals."
+        },
+        {
+          "title": "The porphyran degradation system is complete, phylogenetically and geographically diverse across the gut microbiota of East Asian populations.",
+          "authors": "Ségurel L et al.",
+          "year": 2025,
+          "journal": "PLoS One",
+          "doi": "10.1371/journal.pone.0329457",
+          "pmid": "40748897",
+          "pmcid": "PMC12316285",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12316285/",
+          "studyType": "human-observational",
+          "quote": "We then analyzed the prevalence of this porphyran PUL across 32 countries and showed that it exists in appreciable frequencies (>1%) only in East Asia (Japan, China, Korea)."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:ellagitannin",
+      "to": "bacterium:genus:gordonibacter",
+      "evidence": "健康な人の便から分けた Gordonibacter の新しい種が、エラグ酸 (エラジタンニンが分かれてできる) をウロリチンに変える (培養の研究)。くるみを食べた母親の試験は、赤ちゃんの腸への Gordonibacter の定着を調べた。食べて菌が増えた研究ではなく、菌がエラジタンニンを変える線。",
+      "sources": [
+        {
+          "title": "Gordonibacter urolithinfaciens sp. nov., a urolithin-producing bacterium isolated from the human gut.",
+          "authors": "Selma MV et al.",
+          "year": 2014,
+          "journal": "Int J Syst Evol Microbiol",
+          "doi": "10.1099/ijs.0.055095-0",
+          "pmid": "24744017",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/24744017/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "We report here a novel bacterium, strain CEBAS 1/15P(T), capable of metabolizing EA to urolithins, that was isolated from healthy human faeces and characterized by determining phenotypic, biochemical and molecular methods."
+        },
+        {
+          "title": "Urolithins in Human Breast Milk after Walnut Intake and Kinetics of Gordonibacter Colonization in Newly Born: The Role of Mothers' Urolithin Metabotypes.",
+          "authors": "Cortés-Martín A et al.",
+          "year": 2020,
+          "journal": "J Agric Food Chem",
+          "doi": "10.1021/acs.jafc.0c04821",
+          "pmid": "33135412",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/33135412/",
+          "studyType": "human-intervention",
+          "quote": "Two trials (proof-of-concept study: n = 11; validation study: n = 30) were conducted, where breastfeeding mothers consumed walnuts as a dietary source of urolithin precursors."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:live-streptococcus-thermophilus",
+      "to": "bacterium:species:streptococcus-thermophilus",
+      "evidence": "健康な 10 人にヨーグルトか乳酸菌の製剤をとってもらい、便のサーモフィルス菌を PCR で数えた試験で、とり始めて 3 日後に見つかり、やめた後 6 日間残った。",
+      "sources": [
+        {
+          "title": "PCR detection of Bifidobacterium strains and Streptococcus thermophilus in feces of human subjects after oral bacteriotherapy and yogurt consumption.",
+          "authors": "Brigidi P et al.",
+          "year": 2003,
+          "journal": "Int J Food Microbiol",
+          "doi": "10.1016/s0168-1605(02)00245-3",
+          "pmid": "12485746",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/12485746/",
+          "studyType": "human-intervention",
+          "quote": "Streptococcal population was detected after 3 days of administration and persisted for 6 days after the treatment suspension."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:omega-3-fatty-acid",
+      "to": "bacterium:genus:bifidobacterium",
+      "evidence": "中年の健康な 22 人の試験で、オメガ3 脂肪酸 (EPA・DHA 1 日 4 g のカプセルか飲み物。魚そのものではない) をとった期間に Bifidobacterium が増え、やめると戻った。",
+      "sources": [
+        {
+          "title": "A randomised trial of the effect of omega-3 polyunsaturated fatty acid supplements on the human intestinal microbiota.",
+          "authors": "Watson H et al.",
+          "year": 2018,
+          "journal": "Gut",
+          "doi": "10.1136/gutjnl-2017-314968",
+          "pmid": "28951525",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/28951525/",
+          "studyType": "human-intervention",
+          "quote": "However, a reversible increased abundance of several genera, including Bifidobacterium, Roseburia and Lactobacillus was observed with one or both omega-3 PUFA interventions."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:omega-3-fatty-acid",
+      "to": "bacterium:genus:roseburia",
+      "evidence": "中年の健康な 22 人の試験で、オメガ3 脂肪酸 (EPA・DHA 1 日 4 g のカプセルか飲み物。魚そのものではない) をとった期間に Roseburia が増え、やめると戻った。",
+      "sources": [
+        {
+          "title": "A randomised trial of the effect of omega-3 polyunsaturated fatty acid supplements on the human intestinal microbiota.",
+          "authors": "Watson H et al.",
+          "year": 2018,
+          "journal": "Gut",
+          "doi": "10.1136/gutjnl-2017-314968",
+          "pmid": "28951525",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/28951525/",
+          "studyType": "human-intervention",
+          "quote": "However, a reversible increased abundance of several genera, including Bifidobacterium, Roseburia and Lactobacillus was observed with one or both omega-3 PUFA interventions."
+        }
+      ]
+    },
+    {
+      "from": "nutrient:kingram:omega-3-fatty-acid",
+      "to": "bacterium:genus:lactobacillus",
+      "evidence": "中年の健康な 22 人の試験で、オメガ3 脂肪酸 (EPA・DHA 1 日 4 g のカプセルか飲み物。魚そのものではない) をとった期間に Lactobacillus が増え、やめると戻った。",
+      "sources": [
+        {
+          "title": "A randomised trial of the effect of omega-3 polyunsaturated fatty acid supplements on the human intestinal microbiota.",
+          "authors": "Watson H et al.",
+          "year": 2018,
+          "journal": "Gut",
+          "doi": "10.1136/gutjnl-2017-314968",
+          "pmid": "28951525",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/28951525/",
+          "studyType": "human-intervention",
+          "quote": "However, a reversible increased abundance of several genera, including Bifidobacterium, Roseburia and Lactobacillus was observed with one or both omega-3 PUFA interventions."
+        }
+      ]
+    },
+    {
+      "from": "bacterium:genus:anaerostipes",
+      "to": "metabolite:kingram:butyrate",
+      "evidence": "ヒトの便から分けた、乳酸を使って酪酸をつくる菌 9 株のうち 2 株が Anaerostipes caccae だった (培養の研究)。",
+      "sources": [
+        {
+          "title": "Lactate-utilizing bacteria, isolated from human feces, that produce butyrate as a major fermentation product.",
+          "authors": "Duncan SH et al.",
+          "year": 2004,
+          "journal": "Appl Environ Microbiol",
+          "doi": "10.1128/aem.70.10.5810-5817.2004",
+          "pmid": "15466518",
+          "pmcid": "PMC522113",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC522113/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "Out of nine such strains identified, four were found to be related to Eubacterium hallii and two to Anaerostipes caccae, while the remaining three represent a new species within clostridial cluster XIVa based on their 16S rRNA sequences."
+        }
+      ]
+    },
+    {
+      "from": "bacterium:species:prevotella-copri",
+      "to": "metabolite:kingram:acetate",
+      "evidence": "Prevotella copri を培養して代謝を調べ、主な道筋はコハク酸をつくる道で、ピルビン酸から酢酸とギ酸もつくる。",
+      "sources": [
+        {
+          "title": "Physiology and central carbon metabolism of the gut bacterium Prevotella copri.",
+          "authors": "Franke T et al.",
+          "year": 2018,
+          "journal": "Mol Microbiol",
+          "doi": "10.1111/mmi.14058",
+          "pmid": "29995973",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29995973/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "In addition, pyruvate can be degraded to acetate and formate."
+        }
+      ]
+    },
+    {
+      "from": "bacterium:species:slackia-isoflavoniconvertens",
+      "to": "metabolite:kingram:equol",
+      "evidence": "Slackia isoflavoniconvertens がダイゼインをエクオールに変える (培養の研究)。",
+      "sources": [
+        {
+          "title": "Identification and expression of genes involved in the conversion of daidzein and genistein by the equol-forming bacterium Slackia isoflavoniconvertens.",
+          "authors": "Schröder C et al.",
+          "year": 2013,
+          "journal": "Appl Environ Microbiol",
+          "doi": "10.1128/aem.03693-12",
+          "pmid": "23542626",
+          "pmcid": "PMC3648055",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3648055/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "The human intestinal bacterium Slackia isoflavoniconvertens converts the main soybean isoflavones daidzein and genistein to equol and 5-hydroxy-equol, respectively."
+        }
+      ]
+    },
+    {
+      "from": "bacterium:genus:gordonibacter",
+      "to": "metabolite:kingram:urolithin",
+      "evidence": "健康な人の便から分けた Gordonibacter の新しい種が、エラグ酸をウロリチンに変える (培養の研究)。",
+      "sources": [
+        {
+          "title": "Gordonibacter urolithinfaciens sp. nov., a urolithin-producing bacterium isolated from the human gut.",
+          "authors": "Selma MV et al.",
+          "year": 2014,
+          "journal": "Int J Syst Evol Microbiol",
+          "doi": "10.1099/ijs.0.055095-0",
+          "pmid": "24744017",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/24744017/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "We report here a novel bacterium, strain CEBAS 1/15P(T), capable of metabolizing EA to urolithins, that was isolated from healthy human faeces and characterized by determining phenotypic, biochemical and molecular methods."
+        }
+      ]
+    },
+    {
+      "from": "bacterium:species:streptococcus-thermophilus",
+      "to": "metabolite:kingram:lactate",
+      "evidence": "サーモフィルス菌の代謝のモデルで、ピルビン酸の行き先が少なく、ホモ乳酸発酵 (糖から主に乳酸をつくる発酵) で育つと書く。乳酸の量を測った出典は開いていない。",
+      "sources": [
+        {
+          "title": "Genome-scale model of Streptococcus thermophilus LMG18311 for metabolic comparison of lactic acid bacteria.",
+          "authors": "Pastink MI et al.",
+          "year": 2009,
+          "journal": "Appl Environ Microbiol",
+          "doi": "10.1128/AEM.00138-09",
+          "pmid": "19346354",
+          "pmcid": "PMC2687286",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2687286/",
+          "studyType": "in-vitro",
+          "quote": "It also revealed the limited number of pyruvate branches, forcing this strain to use the homofermentative metabolism for growth optimization."
+        }
+      ]
+    },
+    {
+      "from": "bacterium:genus:roseburia",
+      "to": "metabolite:kingram:butyrate",
+      "evidence": "ヒトの便から分けた Roseburia intestinalis の新しい種 5 株が、酪酸をつくる (培養の研究)。",
+      "sources": [
+        {
+          "title": "Roseburia intestinalis sp. nov., a novel saccharolytic, butyrate-producing bacterium from human faeces.",
+          "authors": "Duncan SH et al.",
+          "year": 2002,
+          "journal": "Int J Syst Evol Microbiol",
+          "doi": "10.1099/00207713-52-5-1615",
+          "pmid": "12361264",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/12361264/",
+          "studyType": "culture-of-human-isolates",
+          "quote": "Five strains of butyrate-producing, anaerobic, gram-positive bacteria were isolated from human faecal material."
+        }
+      ]
     }
   ]
 }

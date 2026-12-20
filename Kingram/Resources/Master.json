@@ -207,6 +207,7 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:polyphenol",
+        "nutrient:kingram:ellagitannin",
         "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
@@ -1161,6 +1162,7 @@
       "insolubleFiberGramsPer100g": 5.8,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:isoflavone",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true,
@@ -1438,6 +1440,7 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:polyphenol",
+        "nutrient:kingram:ellagitannin",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": true,
@@ -1478,7 +1481,8 @@
       "insolubleFiberGramsPer100g": 4.4,
       "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:live-natto-bacteria"
+        "nutrient:kingram:live-natto-bacteria",
+        "nutrient:kingram:isoflavone"
       ],
       "isCommon": true,
       "mergedFoodIDs": [
@@ -1496,7 +1500,8 @@
       "fiberGramsPer100g": 0.0,
       "role": "add",
       "nutrientIDs": [
-        "nutrient:kingram:live-lactic-acid-bacteria"
+        "nutrient:kingram:live-lactic-acid-bacteria",
+        "nutrient:kingram:live-streptococcus-thermophilus"
       ],
       "isCommon": true,
       "isPickable": true,
@@ -1577,6 +1582,7 @@
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:isoflavone",
         "nutrient:kingram:insoluble-fiber"
       ],
       "amountGuide": {
@@ -1621,9 +1627,57 @@
       "id": "food:mext-8-2023:10134",
       "name": "鮭",
       "fiberGramsPer100g": 0.0,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:omega-3-fatty-acid"
+      ],
       "isCommon": true,
-      "isPickable": false
+      "isPickable": true,
+      "searchNames": [
+        "（さけ・ます類） しろさけ 生"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:10154",
+      "name": "さば",
+      "fiberGramsPer100g": 0.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:omega-3-fatty-acid"
+      ],
+      "isCommon": true,
+      "isPickable": true,
+      "searchNames": [
+        "（さば類） まさば 生"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:10047",
+      "name": "いわし",
+      "fiberGramsPer100g": 0.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:omega-3-fatty-acid"
+      ],
+      "isCommon": true,
+      "isPickable": true,
+      "searchNames": [
+        "（いわし類） まいわし 生"
+      ]
+    },
+    {
+      "id": "food:mext-8-2023:10173",
+      "name": "さんま",
+      "fiberGramsPer100g": 0.0,
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:omega-3-fatty-acid"
+      ],
+      "isCommon": true,
+      "isPickable": true,
+      "searchNames": [
+        "さんま 皮つき 生"
+      ]
     },
     {
       "id": "food:mext-8-2023:11051",
@@ -1838,10 +1892,14 @@
       "insolubleFiberGramsPer100g": 9.7,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:arabinoxylan",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": false,
-      "isPickable": false
+      "isPickable": true,
+      "searchNames": [
+        "こむぎ ［小麦粉］ 強力粉 全粒粉"
+      ]
     },
     {
       "id": "food:mext-8-2023:01024",
@@ -3079,6 +3137,7 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:polyphenol",
+        "nutrient:kingram:arabinoxylan",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": false,
@@ -3805,6 +3864,7 @@
       "insolubleFiberGramsPer100g": 15.4,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:isoflavone",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": false,
@@ -3927,6 +3987,7 @@
       "insolubleFiberGramsPer100g": 0.5,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:isoflavone",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": false,
@@ -4019,6 +4080,7 @@
       "resistantStarchGramsPer100g": 0.0,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:isoflavone",
         "nutrient:kingram:soluble-fiber"
       ],
       "isCommon": false,
@@ -4251,6 +4313,7 @@
       "insolubleFiberGramsPer100g": 0.4,
       "role": "grow",
       "nutrientIDs": [
+        "nutrient:kingram:isoflavone",
         "nutrient:kingram:insoluble-fiber",
         "nutrient:kingram:soluble-fiber"
       ],
@@ -4560,6 +4623,7 @@
       "role": "grow",
       "nutrientIDs": [
         "nutrient:kingram:polyphenol",
+        "nutrient:kingram:ellagitannin",
         "nutrient:kingram:insoluble-fiber"
       ],
       "isCommon": false,
@@ -9765,13 +9829,21 @@
       "id": "food:mext-8-2023:09003",
       "name": "のり",
       "fiberGramsPer100g": 31.2,
-      "nutrientIDs": [],
+      "role": "grow",
+      "nutrientIDs": [
+        "nutrient:kingram:porphyran"
+      ],
       "isCommon": false,
       "mergedFoodIDs": [
         "food:mext-8-2023:09004",
         "food:mext-8-2023:09005"
       ],
-      "isPickable": false
+      "isPickable": true,
+      "searchNames": [
+        "あまのり ほしのり",
+        "あまのり 焼きのり",
+        "あまのり 味付けのり"
+      ]
     },
     {
       "id": "food:mext-8-2023:09006",
@@ -12425,7 +12497,8 @@
       "bacteriumIDs": [
         "bacterium:genus:bifidobacterium",
         "bacterium:genus:lactobacillus",
-        "bacterium:genus:faecalibacterium"
+        "bacterium:genus:faecalibacterium",
+        "bacterium:genus:anaerostipes"
       ]
     },
     {
@@ -12511,6 +12584,52 @@
       "name": "生きた納豆菌",
       "bacteriumIDs": [
         "bacterium:species:bacillus-subtilis"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:arabinoxylan",
+      "name": "アラビノキシラン",
+      "bacteriumIDs": [
+        "bacterium:species:prevotella-copri",
+        "bacterium:genus:bifidobacterium",
+        "bacterium:genus:blautia"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:isoflavone",
+      "name": "イソフラボン",
+      "bacteriumIDs": [
+        "bacterium:species:slackia-isoflavoniconvertens"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:porphyran",
+      "name": "ポルフィラン",
+      "bacteriumIDs": [
+        "bacterium:species:phocaeicola-plebeius"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:ellagitannin",
+      "name": "エラジタンニン",
+      "bacteriumIDs": [
+        "bacterium:genus:gordonibacter"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:omega-3-fatty-acid",
+      "name": "オメガ3 脂肪酸",
+      "bacteriumIDs": [
+        "bacterium:genus:bifidobacterium",
+        "bacterium:genus:roseburia",
+        "bacterium:genus:lactobacillus"
+      ]
+    },
+    {
+      "id": "nutrient:kingram:live-streptococcus-thermophilus",
+      "name": "生きたサーモフィルス菌",
+      "bacteriumIDs": [
+        "bacterium:species:streptococcus-thermophilus"
       ]
     }
   ],
@@ -12600,6 +12719,67 @@
         "metabolite:kingram:propionate",
         "metabolite:kingram:acetate"
       ]
+    },
+    {
+      "id": "bacterium:genus:anaerostipes",
+      "name": "アナエロスティペス",
+      "colorHex": "#5BAF8C",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:butyrate"
+      ]
+    },
+    {
+      "id": "bacterium:species:prevotella-copri",
+      "name": "プレボテラ",
+      "colorHex": "#C46A3C",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:acetate"
+      ]
+    },
+    {
+      "id": "bacterium:species:slackia-isoflavoniconvertens",
+      "name": "エクオールをつくる菌",
+      "colorHex": "#8C9E2F",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:equol"
+      ]
+    },
+    {
+      "id": "bacterium:species:phocaeicola-plebeius",
+      "name": "海苔を分解する菌",
+      "colorHex": "#2E6B5E",
+      "shape": "rod",
+      "metaboliteIDs": []
+    },
+    {
+      "id": "bacterium:genus:gordonibacter",
+      "name": "ゴルドニバクター",
+      "colorHex": "#A3485A",
+      "shape": "coccus",
+      "metaboliteIDs": [
+        "metabolite:kingram:urolithin"
+      ]
+    },
+    {
+      "id": "bacterium:species:streptococcus-thermophilus",
+      "name": "サーモフィルス菌",
+      "colorHex": "#E07A5F",
+      "shape": "coccus",
+      "metaboliteIDs": [
+        "metabolite:kingram:lactate"
+      ]
+    },
+    {
+      "id": "bacterium:genus:roseburia",
+      "name": "ロゼブリア",
+      "colorHex": "#3D5A80",
+      "shape": "rod",
+      "metaboliteIDs": [
+        "metabolite:kingram:butyrate"
+      ]
     }
   ],
   "metabolites": [
@@ -12661,6 +12841,16 @@
       "effectIDs": [
         "effect:kingram:mind-and-brain"
       ]
+    },
+    {
+      "id": "metabolite:kingram:equol",
+      "name": "エクオール",
+      "effectIDs": []
+    },
+    {
+      "id": "metabolite:kingram:urolithin",
+      "name": "ウロリチン",
+      "effectIDs": []
     }
   ],
   "effects": [

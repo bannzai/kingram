@@ -3,6 +3,7 @@ import Foundation
 /// 食べたもの 1 件で集まる菌の数 (匹) を、菌ごとに返す。
 ///
 /// 集まる数の合計は、育菌の食材なら食物繊維の量 × 調整値の「食物繊維 1 g あたりに集まる菌の数」、
+/// 食物繊維の無い育菌の食材 (オメガ3 脂肪酸の線がある魚) なら食べた量 (10 g 単位) × 調整値の「食物繊維の無い育菌の食材 10 g あたりに集まる菌の数」、
 /// 補菌の食材なら食べた量 (10 g 単位) × 調整値の「補菌の食材 10 g あたりに集まる菌の数」。印の無い食材では集まらない。
 /// 合計を、食材 → 栄養素 → 腸内細菌 の線でたどれる菌に等分する。
 /// 量を入れずに記録した食べたもの (`meal.grams` が nil) は、食材の印によらず、たどれる菌のそれぞれに `tuning.bacteriaPerBacteriumOfMealWithoutGrams` 匹を足す。
@@ -20,8 +21,11 @@ func collectedBacteria(meal: MealRecord, master: Master, tuning: Tuning) -> [Bac
     }
     let total: Double
     switch role {
-    case .grow:
+    case .grow where food.fiberGramsPer100g > 0:
         total = fiberGrams(fiberGramsPer100g: food.fiberGramsPer100g, eatenGrams: grams) * tuning.bacteriaPerFiberGram
+    case .grow:
+        // 10: 調整値の単位 (食物繊維の無い育菌の食材 10 g あたり) に合わせるための換算で、調整する数ではない
+        total = grams / 10 * tuning.bacteriaPerTenGramsOfGrowFoodWithoutFiber
     case .add:
         // 10: 調整値の単位 (補菌の食材 10 g あたり) に合わせるための換算で、調整する数ではない
         total = grams / 10 * tuning.bacteriaPerTenGramsOfAddFood
