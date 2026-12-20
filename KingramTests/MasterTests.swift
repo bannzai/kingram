@@ -145,11 +145,19 @@ struct MasterTests {
             let meal = MealRecord(eatenDateTime: date, foodID: releasedFoodID, grams: 100)
             #expect(!resolved.name.isEmpty)
             #expect(fiberGramsText(meal: meal, master: master) != nil, "\(releasedFoodID) の食物繊維の量が出ない")
+            // 期待する菌は collectedBacteria を通さず、食材の栄養素への線から求める (画面に出さない食材で空を返すように壊れても落ちるように)
             #expect(
-                collectedBacteria(meal: meal, master: master, tuning: tuning)
-                    == collectedBacteria(meal: MealRecord(eatenDateTime: date, foodID: resolved.id, grams: 100), master: master, tuning: tuning))
+                Set(collectedBacteria(meal: meal, master: master, tuning: tuning).keys)
+                    == (resolved.role == nil
+                        ? Set<Bacterium.ID>()
+                        : Set(master.nutrients.filter { resolved.nutrientIDs.contains($0.id) }.flatMap(\.bacteriumIDs))),
+                "\(releasedFoodID) の集めた菌が違う")
         }
         #expect(releasedFoodIDs.contains { food(id: $0, master: master)?.isPickable == false })
+        // 画面に出さない食材 (りんご ジャム) の記録も菌を集める
+        let jam = try #require(food(id: "food:mext-8-2023:07154", master: master))
+        #expect(!jam.isPickable)
+        #expect(!collectedBacteria(meal: MealRecord(eatenDateTime: date, foodID: jam.id, grams: 100), master: master, tuning: tuning).isEmpty)
     }
 
     /// 表示名が重なる食材が無い (食材を選ぶ画面で見分けられなくなるため)。

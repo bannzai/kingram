@@ -432,7 +432,9 @@ class HandLinksByFoodTests(unittest.TestCase):
     """出典の一覧から食材ごとの手の線を引く"""
 
     def test_only_increase_lines_from_foods_in_order(self):
-        links = generate_foods.hand_links_by_food(
+        """食材からの菌が増える方向の線だけを、一覧の順に食材ごとに集める (菌が減る方向の線と栄養素からの線は入れない)"""
+        self.assertEqual(
+            generate_foods.hand_links_by_food(
             {
                 "links": [
                     {"from": "food:mext-8-2023:06084", "to": "nutrient:kingram:inulin"},
@@ -441,10 +443,12 @@ class HandLinksByFoodTests(unittest.TestCase):
                     {"from": "food:mext-8-2023:06084", "to": "nutrient:kingram:polyphenol"},
                 ]
             }
+            ),
+            {"food:mext-8-2023:06084": ["nutrient:kingram:inulin", "nutrient:kingram:polyphenol"]},
         )
-        self.assertEqual(links, {"food:mext-8-2023:06084": ["nutrient:kingram:inulin", "nutrient:kingram:polyphenol"]})
 
     def test_empty_links(self):
+        """線の無い一覧からは何も集めない"""
         self.assertEqual(generate_foods.hand_links_by_food({"links": []}), {})
 
 
@@ -459,19 +463,23 @@ class ReadPickerFoodsTests(unittest.TestCase):
             return generate_foods.read_picker_foods(path)
 
     def test_reads_rows_after_header(self):
+        """見出しの行の後の行を、食品番号から食材の名前への対応として読む"""
         self.assertEqual(
             self.read("食品番号\t食材の名前\tふだん食べる理由\n06084\tごぼう\t煮物で食べる\n07107\tバナナ\tそのまま食べる\n"),
             {"06084": "ごぼう", "07107": "バナナ"},
         )
 
     def test_header_only_is_empty(self):
+        """見出しの行だけの表は空として読む"""
         self.assertEqual(self.read("食品番号\t食材の名前\tふだん食べる理由\n"), {})
 
     def test_blank_reason_is_error(self):
+        """ふだん食べる理由が空白の行があると失敗する"""
         with self.assertRaisesRegex(ValueError, "理由が無い: 06084"):
             self.read("食品番号\t食材の名前\tふだん食べる理由\n06084\tごぼう\t \n")
 
     def test_duplicate_number_is_error(self):
+        """同じ食品番号が 2 回書かれていると失敗する"""
         with self.assertRaisesRegex(ValueError, "2 回書かれている: 06084"):
             self.read("食品番号\t食材の名前\tふだん食べる理由\n06084\tごぼう\ta\n06084\tごぼう\tb\n")
 
@@ -480,15 +488,15 @@ class WithPickerMarksTests(unittest.TestCase):
     """食材を選ぶ画面に出す印と検索に当てる名前"""
 
     def test_marks_picked_foods_and_adds_other_source_names(self):
-        foods = [
+        """表にある食材だけに印を付け、成分表の名前のうち食材の名前と違うものを検索に当てる名前にする"""
+        marked = generate_foods.with_picker_marks(
+            [
             {"id": "food:mext-8-2023:01015", "name": "小麦粉", "mergedFoodIDs": ["food:mext-8-2023:01016", "food:mext-8-2023:01018"]},
             {"id": "food:mext-8-2023:06247", "name": "パプリカ"},
             {"id": "food:mext-8-2023:06084", "name": "ごぼう"},
             {"id": "food:mext-8-2023:09001", "name": "あおさ"},
             {"id": "food:mext-8-2023:09099", "name": "こんぶ"},
-        ]
-        marked = generate_foods.with_picker_marks(
-            foods,
+            ],
             {"01015": "小麦粉", "06247": "パプリカ", "06084": "ごぼう", "09099": "こんぶ"},
             {
                 "01015": "＜小麦粉＞　薄力粉　１等",
@@ -512,10 +520,12 @@ class WithPickerMarksTests(unittest.TestCase):
         self.assertNotIn("searchNames", marked[4])
 
     def test_unknown_number_is_error(self):
+        """表の食品番号が食材に無いと失敗する"""
         with self.assertRaisesRegex(ValueError, "99999"):
             generate_foods.with_picker_marks([{"id": "food:mext-8-2023:06084", "name": "ごぼう"}], {"99999": "ごぼう"}, {})
 
     def test_mismatched_name_is_error(self):
+        """表の食材の名前が食材の名前と違うと失敗する"""
         with self.assertRaisesRegex(ValueError, "06084 にんじん"):
             generate_foods.with_picker_marks([{"id": "food:mext-8-2023:06084", "name": "ごぼう"}], {"06084": "にんじん"}, {})
 

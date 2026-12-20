@@ -437,8 +437,8 @@ def generated_foods(
         if total.value is None or total.value <= 0:
             continue
         food_id = f"{FOOD_ID_PREFIX}{row['number']}"
-        hand = hand_links.get(food_id, [])
-        links = hand + [link for link in nutrient_ids(fiber_by_number.get(row["number"]), total.value) if link not in hand]
+        food_hand_links = hand_links.get(food_id, [])
+        links = food_hand_links + [link for link in nutrient_ids(fiber_by_number.get(row["number"]), total.value) if link not in food_hand_links]
         food: dict = {
             "id": food_id,
             "name": display_name(row["name"]),
