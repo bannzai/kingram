@@ -2501,7 +2501,7 @@
     {
       "from": "food:mext-8-2023:06049",
       "to": "nutrient:kingram:polyphenol",
-      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Pumpkin, raw』の表に、ポリフェノール総量 (Folin 法) が平均 109.98 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は かぼちゃ (生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Pumpkin, raw』の表に、ポリフェノール総量 (Folin 法) が平均 109.98 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は かぼちゃ (生) として対応させた。この食材の代表の成分表の食品は「西洋かぼちゃ 果実 ゆで」で、Phenol-Explorer の値は生のかぼちゃを測ったもの。生のかぼちゃ (06046・06048) もこの食材にまとめているため、生の値をまとめた食材全体に当てた (ゆでた時の総量が 100 mg/100 g 以上かは確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
       "sources": [
         {
           "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Pumpkin, raw",
@@ -2546,7 +2546,7 @@
     {
       "from": "food:mext-8-2023:04002",
       "to": "nutrient:kingram:polyphenol",
-      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Adzuki bean, whole, raw』の表に、ポリフェノール総量 (Folin 法) が平均 8970.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は あずき (全粒・生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Adzuki bean, whole, raw』の表に、ポリフェノール総量 (Folin 法) が平均 8970.00 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は あずき (全粒・生) として対応させた。この食材の代表の成分表の食品は「あずき 全粒 ゆで」で、Phenol-Explorer の値は乾いた生の豆を測ったもの。乾いた豆 (04001) もこの食材にまとめているため、その値をまとめた食材全体に当てた (ゆでた時の総量は確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
       "sources": [
         {
           "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Adzuki bean, whole, raw",
@@ -2996,7 +2996,7 @@
     {
       "from": "food:mext-8-2023:05005",
       "to": "nutrient:kingram:polyphenol",
-      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Cashew nut, raw』の表に、ポリフェノール総量 (Folin 法) が平均 232.90 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は カシューナッツ として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Cashew nut, raw』の表に、ポリフェノール総量 (Folin 法) が平均 232.90 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は カシューナッツ として対応させた。成分表のカシューナッツは「フライ 味付け」だけで、Phenol-Explorer の値は生のカシューナッツを測ったもの。生の値で代えた (フライにした時の総量は確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
       "sources": [
         {
           "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Cashew nut, raw",
@@ -3011,7 +3011,7 @@
     {
       "from": "food:mext-8-2023:05029",
       "to": "nutrient:kingram:polyphenol",
-      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Hazelnut, raw』の表に、ポリフェノール総量 (Folin 法) が平均 671.80 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ヘーゼルナッツ として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Hazelnut, raw』の表に、ポリフェノール総量 (Folin 法) が平均 671.80 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は ヘーゼルナッツ として対応させた。成分表のヘーゼルナッツは「フライ 味付け」だけで、Phenol-Explorer の値は生のヘーゼルナッツを測ったもの。生の値で代えた (フライにした時の総量は確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
       "sources": [
         {
           "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Hazelnut, raw",
@@ -3071,7 +3071,7 @@
     {
       "from": "food:mext-8-2023:04094",
       "to": "nutrient:kingram:polyphenol",
-      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Lentils, whole, raw』の表に、ポリフェノール総量 (Folin 法) が平均 3697.30 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は レンズまめ (全粒・生) として対応させた。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
+      "evidence": "Phenol-Explorer (食品のポリフェノール含有量のデータベース) の『Lentils, whole, raw』の表に、ポリフェノール総量 (Folin 法) が平均 3697.30 mg/100 g とある。成分表の食品と Phenol-Explorer の食品は レンズまめ (全粒・生) として対応させた。この食材の代表の成分表の食品は「レンズまめ 全粒 ゆで」で、Phenol-Explorer の値は乾いた生の豆を測ったもの。乾いた豆 (04073) もこの食材にまとめているため、その値をまとめた食材全体に当てた (ゆでた時の総量は確かめていない)。総量が 100 mg/100 g 以上の食品にだけ線を引く (documents/DIRECTION.md の 2026-12-20 の行)",
       "sources": [
         {
           "title": "Phenol-Explorer 3.6: Showing all polyphenols found in Lentils, whole, raw",
