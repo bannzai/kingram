@@ -5,13 +5,12 @@
 # 次の文字列が、アプリの実行ファイルに入っているかで見分ける。
 # - developer_menu_open: 開発者メニューを開くボタンの accessibilityIdentifier。#if DEVELOPER_MENU の内側
 #   (Kingram/Features/DeveloperMenu/DeveloperMenuScreen.swift) にしか無い
-# - generateGutPosts: Claude に投稿を作らせる callable の名前。#if DEVELOPER_MENU の内側
-#   (Kingram/Server/FirebaseKingramServer.swift) にしか無い。App Store で配るビルドが Claude を呼ばないことを確かめる (issue #147)
-# - analyzeMealPhoto: 写真を Claude に送る callable の名前。外した機能のため、どちらの構成にも入っていないことを確かめる (issue #147)
+# - generateGutPosts・analyzeMealPhoto: Claude に投稿を作らせる callable・写真を Claude に送る callable の名前。
+#   アプリとサーバーから消した (issue #147・#154) ため、どちらの構成にも入っていないことを確かめる
 #
 # Usage:
 #   bash scripts/check-developer-menu-in-app.sh present <.app のパス>
-#     開発者メニューと generateGutPosts が入っていて、analyzeMealPhoto が入っていないことを確かめる。
+#     開発者メニューが入っていて、generateGutPosts と analyzeMealPhoto が入っていないことを確かめる。
 #   bash scripts/check-developer-menu-in-app.sh absent <.app のパス>
 #     開発者メニューも generateGutPosts も analyzeMealPhoto も入っていないことを確かめる。
 # exit code: 0 = 期待どおり / 1 = 期待と違う・実行ファイルが無い / 2 = 引数の誤り
@@ -48,6 +47,6 @@ check_marker() {
 }
 
 check_marker developer_menu_open "$1"
-check_marker generateGutPosts "$1"
+check_marker generateGutPosts absent
 check_marker analyzeMealPhoto absent
 exit "$status"

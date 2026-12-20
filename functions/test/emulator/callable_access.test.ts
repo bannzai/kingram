@@ -56,8 +56,6 @@ async function callFunction({
 const ALL_CALLABLES_TIMEOUT_MS = 60_000;
 
 const callableNames = [
-  "analyzeMealPhoto",
-  "generateGutPosts",
   "submitGutPosts",
   "fetchMyPublicGut",
   "publishGut",

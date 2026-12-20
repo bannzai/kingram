@@ -2,29 +2,20 @@ import Foundation
 import Observation
 
 /// 利用者のデータを外部の AI に送る機能。送るものと送り先が機能ごとに違うため、許可も機能ごとに聞く
-/// (写真から食材を選ぶ機能は、Claude を使わない版にするため外した。issue #147)
+/// (写真から食材を選ぶ機能は外した。issue #147)
 nonisolated enum AIConsentFeature: String, CaseIterable, Identifiable {
     /// 腸内SNS の自分の腸の投稿を Apple の Private Cloud Compute に作ってもらう。その日の記録の一部 (`GutPostRequest`) を端末から送る
     case gutPost
-    #if DEVELOPER_MENU
-        /// 腸内SNS の自分の腸の投稿を、自分のサーバーを通して Anthropic の Claude に作ってもらう。開発者メニューで Claude の道を選んだ時だけ使う。
-        /// 送り先が `gutPost` と違うため、許可を分けて聞く (Apple に送る許可で Claude に送らないため)
-        case gutPostByClaude
-    #endif
 
     /// 機能を見分ける名前
     var id: String { rawValue }
 
     /// 答えを書く UserDefaults のキー。変えると前に答えた許可を読めなくなるため、この形を変えない。
-    /// `gutPost` は送り先の名前を含める: 送り先を Anthropic の Claude (キーは `aiConsent.gutPost`) から Apple の Private Cloud Compute に変えた時 (issue #147)、
-    /// Claude に送ることへの許可を Apple に送ることへの許可として使わず、聞き直すため。
-    /// `gutPostByClaude` は、送り先が Claude だった時の許可のキーをそのまま読む (同じ送り先への許可のため)
+    /// `gutPost` は送り先の名前を含める: 送り先を前の送り先 (キーは `aiConsent.gutPost`) から Apple の Private Cloud Compute に変えた時 (issue #147)、
+    /// 前の送り先に送ることへの許可を Apple に送ることへの許可として使わず、聞き直すため
     var userDefaultsKey: String {
         switch self {
         case .gutPost: "aiConsent.gutPost.privateCloudCompute"
-        #if DEVELOPER_MENU
-            case .gutPostByClaude: "aiConsent.gutPost"
-        #endif
         }
     }
 }

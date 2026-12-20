@@ -26,7 +26,7 @@ nonisolated final class FakeGutPostWriter: GutPostWriter, @unchecked Sendable {
     }
 }
 
-/// 投稿を作るモデルを選ぶ処理と、Private Cloud Compute に投稿を書かせる `PrivateCloudComputeGutPostGenerator` のテスト (issue #98・#147)。
+/// Private Cloud Compute に投稿を書かせる `PrivateCloudComputeGutPostGenerator` と、それを作る処理のテスト (issue #98・#147)。
 struct PrivateCloudComputeGutPostGeneratorTests {
     /// 同梱の菌の一覧
     let bacteria: [Bacterium]
@@ -50,22 +50,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
         PrivateCloudComputeGutPostGenerator(writer: writer, bacteria: bacteria, foods: foods, samplePosts: samplePosts, now: { [now] in now })
     }
 
-    /// App Store で配るビルド (開発者メニューが無い) は、保存してある値を見ずに Private Cloud Compute で作る (Claude を呼ばない。issue #147)
-    @Test func buildWithoutDeveloperMenuAlwaysUsesPrivateCloudCompute() {
-        for savedRawValue in [nil, "server", "privateCloudCompute", "unknown"] {
-            #expect(selectedGutPostModel(savedRawValue: savedRawValue, hasDeveloperMenu: false) == .privateCloudCompute)
-        }
-    }
-
-    /// 開発者メニューのあるビルドは、保存した値のモデルを使い、選んでいない時と知らない値の時は Private Cloud Compute で作る (issue #147)
-    @Test func buildWithDeveloperMenuUsesSavedModel() {
-        #expect(selectedGutPostModel(savedRawValue: "privateCloudCompute", hasDeveloperMenu: true) == .privateCloudCompute)
-        #expect(selectedGutPostModel(savedRawValue: "server", hasDeveloperMenu: true) == .server)
-        #expect(selectedGutPostModel(savedRawValue: nil, hasDeveloperMenu: true) == .privateCloudCompute)
-        #expect(selectedGutPostModel(savedRawValue: "unknown", hasDeveloperMenu: true) == .privateCloudCompute)
-    }
-
-    /// モデルには、菌の一覧と見本を含む指示の文と、サーバーへ送るのと同じ JSON の記録を渡す。うんちの無い日は stool を null で書く
+    /// モデルには、菌の一覧と見本を含む指示の文と、`GutPostRequest` の JSON の記録を渡す。うんちの無い日は stool を null で書く
     @Test func writerReceivesInstructionsAndRequestJSON() async throws {
         let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft()])
         _ = await generator(writer: writer).generatedPosts(
@@ -85,7 +70,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
         #expect(arguments.instructions.contains("記録の stool.departedCount は、その日のうんちで腸から外へ旅立った菌の数の合計です。うんちの回数ではありません。"))
         // 1 件の投稿の話題を 1 つか 2 つまでにする (owner の指定。issue #154)
         #expect(arguments.instructions.contains("1 件の投稿に書く話題は 1 つか 2 つまでにしてください。"))
-        // 菌でない投稿者 (腸内ニュース速報など) の見本は渡さない (gut_posts.ts と同じ)
+        // 菌でない投稿者 (腸内ニュース速報など) の見本は渡さない (下書きの形 `GutPostDraft` は菌の ID を必ず持つため)
         for post in samplePosts where post.author.bacteriumID == nil {
             #expect(!arguments.instructions.contains(post.author.handle))
         }
@@ -98,8 +83,7 @@ struct PrivateCloudComputeGutPostGeneratorTests {
                 == ["meals": [], "walkMinutes": 0, "stool": ["departedCount": 12]] as NSDictionary)
     }
 
-    /// その日の最初の回は記録だけを渡し、2 回目からは、前と違う話題を回数の順に 1 つ選んで書かせる文を足す。話題を全部使った次の回は最初の話題に戻る
-    /// (サーバーの Claude の道 `gut_posts.ts` と同じ。issue #105・#147)
+    /// その日の最初の回は記録だけを渡し、2 回目からは、前と違う話題を回数の順に 1 つ選んで書かせる文を足す。話題を全部使った次の回は最初の話題に戻る (issue #105・#147)
     @Test func promptAddsTopicFromSecondGeneration() throws {
         let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
         #expect(try decodedGutPostPrompt(prompt: gutPostPrompt(request: request, previousGenerationCount: 0)) == DecodedGutPostPrompt(request: request, topicSentence: nil))
@@ -241,8 +225,8 @@ struct PrivateCloudComputeGutPostGeneratorTests {
     /// このビルド・端末で Private Cloud Compute を使えない時は、投稿を作るものを作らない (`DailyGutPostSource` が代わりの投稿を出す)
     @Test func noGeneratorWhenWriterIsUnavailable() throws {
         let master = try loadBundledJSON(type: Master.self, resource: "Master")
-        #expect(makeGutPostGenerator(model: .privateCloudCompute, writer: nil, server: nil, master: master, samplePosts: samplePosts) == nil)
-        #expect(makeGutPostGenerator(model: .privateCloudCompute, writer: FakeGutPostWriter(answer: nil), server: nil, master: master, samplePosts: samplePosts) is PrivateCloudComputeGutPostGenerator)
+        #expect(makeGutPostGenerator(writer: nil, master: master, samplePosts: samplePosts) == nil)
+        #expect(makeGutPostGenerator(writer: FakeGutPostWriter(answer: nil), master: master, samplePosts: samplePosts) is PrivateCloudComputeGutPostGenerator)
     }
 
     /// モデルが答えなかった時と、残してよい投稿が 1 件も無い時は nil (作れなかった) を返す
@@ -284,7 +268,7 @@ func decodedGutPostPrompt(prompt: String) throws -> DecodedGutPostPrompt {
         request: try JSONDecoder().decode(GutPostRequest.self, from: Data(try #require(lines.dropFirst().first).utf8)), topicSentence: lines.dropFirst(2).first)
 }
 
-/// Private Cloud Compute で作る道の `DailyGutPostSource` のテスト。App Store で配るビルドで Claude (`generateGutPosts`) を呼ばないこと、作れない時に代わりの投稿を出すこと、
+/// Private Cloud Compute で作る道の `DailyGutPostSource` のテスト。作れない時に代わりの投稿を出すこと、
 /// 腸を公開している時だけ新しく作った投稿を公開の投稿として送ること (issue #147)。
 @MainActor
 struct DailyGutPostSourceTests {
@@ -320,34 +304,6 @@ struct DailyGutPostSourceTests {
         PrivateCloudComputeGutPostGenerator(writer: writer, bacteria: master.bacteria, foods: master.foods, samplePosts: samplePosts, now: { [now] in now })
     }
 
-    /// App Store で配るビルド (開発者メニューが無い) は、Claude の道を保存していても、開く・引っ張る・開き直す・記録を変えて開くのどの道でも `generateGutPosts` を呼ばない。
-    /// Private Cloud Compute を使える時はそれで作り、使えない時は同梱の見本を出す
-    @Test func appStoreBuildNeverCallsGenerateGutPosts() async throws {
-        let server = CountingKingramServer(gutPostAnswer: .posts([GutPost(id: UUID(), author: GutPostAuthor(name: "Claude の道", handle: "claude", bacteriumID: nil), text: "Claude", postedDateTime: now)]))
-        let model = selectedGutPostModel(savedRawValue: GutPostModel.server.rawValue, hasDeveloperMenu: false)
-        let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "Private Cloud Compute 1")])
-        let cache = temporaryCache()
-        let makeSource = {
-            source(generator: makeGutPostGenerator(model: model, writer: writer, server: server, master: master, samplePosts: samplePosts), server: server, cache: cache)
-        }
-        #expect(try await makeSource().posts(request: request, isPulled: false).map(\.text) == ["Private Cloud Compute 1"])
-        writer.answer = [bifidobacteriumGutPostDraft(text: "Private Cloud Compute 2")]
-        #expect(try await makeSource().posts(request: request, isPulled: true).map(\.text) == ["Private Cloud Compute 2", "Private Cloud Compute 1"])
-        #expect(try await makeSource().posts(request: request, isPulled: false).map(\.text) == ["Private Cloud Compute 2", "Private Cloud Compute 1"])
-        // 記録を変えて開くと、もう一度 Private Cloud Compute で作る
-        writer.answer = [bifidobacteriumGutPostDraft(text: "Private Cloud Compute 3")]
-        #expect(
-            try await makeSource().posts(request: GutPostRequest(meals: [], walkMinutes: 30, stool: nil), isPulled: false).map(\.text)
-                == ["Private Cloud Compute 3", "Private Cloud Compute 2", "Private Cloud Compute 1"])
-        #expect(writer.receivedArguments.count == 3)
-        let unavailableSource = source(
-            generator: makeGutPostGenerator(model: model, writer: nil, server: server, master: master, samplePosts: samplePosts), server: server, cache: temporaryCache())
-        for isPulled in [false, true] {
-            #expect(Set(try await unavailableSource.posts(request: request, isPulled: isPulled).map(\.id)).isSubset(of: Set(samplePosts.map(\.id))))
-        }
-        #expect(server.receivedRequests.isEmpty)
-    }
-
     /// Private Cloud Compute を使えない時 (generator が nil) は、送る許可を聞かず、その日に受け取った投稿をそのまま、無ければ同梱の見本を出す
     @Test func unavailableModelShowsTodaysPostsOrSamples() async throws {
         let cache = temporaryCache()
@@ -378,7 +334,7 @@ struct DailyGutPostSourceTests {
 
     /// 腸を公開している時は、新しく足した投稿だけを公開の投稿として送る。開き直した時 (作らない時) と、前に足した投稿と同じ本文の投稿は送らない
     @Test func newPostsAreSubmittedOnlyWhilePublished() async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.myPublicGut = MyPublicGut(followCode: "kingram01")
         let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "1 件目"), bifidobacteriumGutPostDraft(text: "2 件目")])
         let gutPostSource = source(generator: privateCloudComputeGenerator(writer: writer), server: server, cache: temporaryCache())
@@ -391,12 +347,11 @@ struct DailyGutPostSourceTests {
         // 新しい投稿が 1 件も無い回は送らない
         _ = try await gutPostSource.posts(request: request, isPulled: true)
         #expect(server.submittedPosts.count == 2)
-        #expect(server.receivedRequests.isEmpty)
     }
 
     /// 公開の投稿を送れなかった時も、作った投稿は自分の画面に出す。送れなかった投稿は送り直さず、次に足した投稿だけを送る
     @Test func failedSubmissionStillShowsPostsAndIsNotRetried() async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.myPublicGut = MyPublicGut(followCode: "kingram01")
         server.failsSubmittingGutPosts = true
         let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "1 件目")])
@@ -412,7 +367,7 @@ struct DailyGutPostSourceTests {
 
     /// 受け取りを始めた後に置き場所を空にした時 (公開しているかを確かめる間に腸を公開した時) は、その受け取りで作った投稿を公開の投稿として送らず、自分の画面には出す
     @Test func postsMadeBeforePublishingAreNotSubmitted() async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.myPublicGut = MyPublicGut(followCode: "kingram01")
         let cache = temporaryCache()
         server.onFetchingMyPublicGut = { cache.clear() }
@@ -426,7 +381,7 @@ struct DailyGutPostSourceTests {
     /// 公開の投稿を送るのを待つ間に日が変わった時は、前の日の記録への投稿を出さず、新しい日の投稿 (無ければ見本) を出す
     @Test func dayChangedWhileSubmittingDoesNotShowPreviousDayPosts() async throws {
         var currentDateTime = now
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.myPublicGut = MyPublicGut(followCode: "kingram01")
         // 24 時間: テストを動かす端末の時間帯にかかわらず、日付を 1 日進めるため
         server.onSubmittingGutPosts = { currentDateTime = currentDateTime.addingTimeInterval(24 * 60 * 60) }
@@ -441,19 +396,11 @@ struct DailyGutPostSourceTests {
 
     /// 腸を公開していない時と、公開しているかを確かめられない時は送らない
     @Test(arguments: [MyPublicGut(followCode: nil), nil]) func postsAreNotSubmittedWithoutPublishedGut(myPublicGut: MyPublicGut?) async throws {
-        let server = CountingKingramServer(gutPostAnswer: nil)
+        let server = CountingKingramServer()
         server.myPublicGut = myPublicGut
         #expect(
             try await source(generator: privateCloudComputeGenerator(writer: FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "1 件目")])), server: server, cache: temporaryCache())
                 .posts(request: request, isPulled: false).map(\.text) == ["1 件目"])
-        #expect(server.submittedPosts.isEmpty)
-    }
-
-    /// 開発者メニューで選ぶ Claude の道は、サーバーが公開の投稿への保存まで済ませるため、腸を公開していても送らない (二重に保存させない)
-    @Test func serverGeneratedPostsAreNotSubmitted() async throws {
-        let server = CountingKingramServer(gutPostAnswer: .posts([GutPost(id: UUID(), author: GutPostAuthor(name: "ビフィズス菌", handle: "bifido", bacteriumID: "bacterium:genus:bifidobacterium"), text: "Claude", postedDateTime: now)]))
-        server.myPublicGut = MyPublicGut(followCode: "kingram01")
-        #expect(try await source(generator: ServerGutPostGenerator(server: server), server: server, cache: temporaryCache()).posts(request: request, isPulled: false).map(\.text) == ["Claude"])
         #expect(server.submittedPosts.isEmpty)
     }
 }

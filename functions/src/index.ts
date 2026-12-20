@@ -3,15 +3,10 @@ import { getFirestore } from "firebase-admin/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/v2/https";
 
-import type { AICallDependencies } from "./ai_call_dependencies";
-import { reserveAICall } from "./ai_call_limit";
-import { createAnthropicClient } from "./anthropic";
 import { ENFORCE_APP_CHECK } from "./app_check";
-import { createCallClaudeJSON } from "./claude";
-import { GUT_POST_REQUEST_LIMITS, generateGutPosts as generateGutPostsWith } from "./gut_posts";
+import { MAX_DEPARTED_COUNT } from "./gut_posts";
 import { readMaintenanceState } from "./maintenance/reader";
 import { loadMaster } from "./master";
-import { analyzeMealPhoto as analyzeMealPhotoWith } from "./meal_photo";
 import {
   blockGut as blockGutWith,
   changeFollowCode as changeFollowCodeWith,
@@ -23,7 +18,6 @@ import {
   noticeStool as noticeStoolWith,
   publishGut as publishGutWith,
   reportGut as reportGutWith,
-  savePublishedGutPosts,
   submitGutPosts as submitGutPostsWith,
   unfollowGut as unfollowGutWith,
   unpublishGut as unpublishGutWith,
@@ -36,21 +30,15 @@ initializeApp();
 setGlobalOptions({
   // asia-northeast1 (東京): 利用者が日本にいるため。Firestore の場所と同じにする (documents/adr/0003)
   region: "asia-northeast1",
-  // Emulator では実行のサービスアカウントを使わない (WIF は本番だけで使う)
+  // Emulator では実行のサービスアカウントを使わない (本番のプロジェクトのサービスアカウントのため)
   ...(process.env.FUNCTIONS_EMULATOR === "true" ? {} : { serviceAccount: FUNCTIONS_SERVICE_ACCOUNT }),
-  // 10: 費用の上限は呼び出しの回数の上限 (ai_call_limit.ts) が決め、インスタンスの数は急な呼び出しの増え方を抑えるだけでよいため
+  // 10: 費用の上限は 1 人 1 日の回数の上限 (public_gut.ts) が決め、インスタンスの数は急な呼び出しの増え方を抑えるだけでよいため
   maxInstances: 10,
 });
 
 const firestore = getFirestore();
 
-const aiCallDependencies: AICallDependencies = {
-  readMaintenanceState,
-  reserveAICall: (uid) => reserveAICall({ firestore, uid, now: new Date() }),
-  callClaudeJSON: createCallClaudeJSON(() => createAnthropicClient({ env: process.env, fetchFunction: fetch })),
-  master: loadMaster(),
-  now: () => new Date(),
-};
+const master = loadMaster();
 
 /** 匿名ログインした利用者の uid を返す。ログインしていなければ HttpsError("unauthenticated") を投げる */
 function requireUID(request: CallableRequest): string {
@@ -73,33 +61,11 @@ function snsCallable<Result>(name: string, run: (request: CallableRequest) => Pr
   });
 }
 
-/** 写真の JPEG を受け取り、写っている食材の ID の並びを返す (issue #28) */
-export const analyzeMealPhoto = onCall(
-  // 60 秒: Claude の応答 (画像 1 枚と短い出力) に余裕を持たせるため
-  { ...callableOptions, timeoutSeconds: 60 },
-  (request) => analyzeMealPhotoWith({ uid: requireUID(request), data: request.data, dependencies: aiCallDependencies }),
-);
-
-/** その日の記録の一部を受け取り、菌たちの投稿を作って返す。公開中なら公開の投稿にも保存する (issue #29・#30) */
-export const generateGutPosts = onCall(
-  // 60 秒: Claude の応答 (投稿 8 件) に余裕を持たせるため
-  { ...callableOptions, timeoutSeconds: 60 },
-  (request) =>
-    generateGutPostsWith({
-      uid: requireUID(request),
-      data: request.data,
-      dependencies: aiCallDependencies,
-      savePublishedGutPosts: (uid, posts, generationStartedDateTime) =>
-        savePublishedGutPosts({ firestore, uid, posts, generationStartedDateTime }),
-    }),
-);
-
 /**
- * 腸を公開している人の端末が Private Cloud Compute で作った投稿を受け取り、公開の投稿に保存する (issue #147)。
- * AI を呼ばないため、AI の呼び出しの回数の上限 (ai_call_limit.ts) では数えない
+ * 腸を公開している人の端末が Private Cloud Compute で作った投稿を受け取り、公開の投稿に保存する (issue #147)
  */
 export const submitGutPosts = snsCallable("submitGutPosts", (request) =>
-  submitGutPostsWith({ firestore, uid: requireUID(request), data: request.data, master: aiCallDependencies.master, now: new Date() }),
+  submitGutPostsWith({ firestore, uid: requireUID(request), data: request.data, master, now: new Date() }),
 );
 
 /** 自分の腸の公開の状態を返す (issue #30) */
@@ -124,7 +90,7 @@ export const noticeStool = snsCallable("noticeStool", async (request) => {
     uid: requireUID(request),
     data: request.data,
     now: new Date(),
-    maxDepartedCount: GUT_POST_REQUEST_LIMITS.departedCount,
+    maxDepartedCount: MAX_DEPARTED_COUNT,
   });
   return {};
 });
@@ -155,7 +121,7 @@ export const reportGut = snsCallable("reportGut", async (request) => {
 
 /** フォロー中の投稿と、期限の内側のうんちの知らせを返す (issue #30) */
 export const fetchFollowingFeed = snsCallable("fetchFollowingFeed", (request) =>
-  fetchFollowingFeedWith({ firestore, uid: requireUID(request), foods: aiCallDependencies.master.foods, now: new Date() }),
+  fetchFollowingFeedWith({ firestore, uid: requireUID(request), foods: master.foods, now: new Date() }),
 );
 
 /** フォローしている人のフォローの ID と、期限の内側のうんちの知らせだけを返す。アプリが前に出た時に読む。メンテナンス中は知らせを読まずフォローの ID だけを返す (issue #154) */

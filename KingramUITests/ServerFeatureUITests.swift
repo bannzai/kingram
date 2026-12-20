@@ -67,7 +67,7 @@ final class ServerFeatureUITests: XCTestCase {
 
     // MARK: - AI の投稿 (issue #29)
 
-    /// Private Cloud Compute が書いた投稿がタイムラインに並ぶ。開発者メニューで何も選んでいない時は、Claude の道 (`generateGutPosts`) を通らない。画面を添付する。
+    /// Private Cloud Compute が書いた投稿がタイムラインに並ぶ。画面を添付する。
     @MainActor
     func testGutSNSShowsPrivateCloudComputePosts() {
         let app = launch(launchArgument: "-uiTestServer", additionalLaunchArguments: ["-uiTestGutPostWriter"])
@@ -75,8 +75,6 @@ final class ServerFeatureUITests: XCTestCase {
         // KingramApp の UITestGutPostWriter が書く本文 (uiTestGutPostWriterText)。UI テストのターゲットからアプリの定義を読めないため書き写す
         XCTAssertTrue(postElement(app: app, text: "端末のモデルの道で書いた UI テストの投稿").waitForExistence(timeout: timeout), "AI の投稿が並ばない")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "gut_post").count, 1)
-        // UITestKingramServer.generatedPostText。Claude の道の投稿
-        XCTAssertFalse(postElement(app: app, text: "AI が作った 今日の投稿").exists, "Claude の道の投稿が出ている")
         attachScreenshot(app: app, name: "gut-sns-ai-posts")
     }
 
@@ -105,7 +103,7 @@ final class ServerFeatureUITests: XCTestCase {
     }
 
     /// Private Cloud Compute を使えない時 (UI テストの起動では本物のモデルを作らず、`-uiTestGutPostWriter` も渡さない) は、
-    /// サーバーが答えられても Claude の道を呼ばず、同梱の見本の投稿 (既定の 12 件) が並ぶ。
+    /// 差し替えのサーバー (`-uiTestServer`) があっても、同梱の見本の投稿 (既定の 12 件) が並ぶ。
     @MainActor
     func testGutSNSFallsBackToSamplePostsWithoutPrivateCloudCompute() {
         let app = launch(launchArgument: "-uiTestServer")
@@ -114,7 +112,6 @@ final class ServerFeatureUITests: XCTestCase {
         let posts = app.descendants(matching: .any).matching(identifier: "gut_post")
         XCTAssertTrue(posts.firstMatch.waitForExistence(timeout: timeout), "見本の投稿が並ばない")
         XCTAssertEqual(posts.count, 12)
-        XCTAssertFalse(postElement(app: app, text: "AI が作った").exists, "Claude の道の投稿が出ている")
         XCTAssertFalse(element(app: app, identifier: "gut_sns_failed").exists, "失敗の表示が出ている")
     }
 

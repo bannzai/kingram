@@ -8,12 +8,12 @@ import Foundation
     /// Private Cloud Compute のモデルに書かせる投稿の組。モデルの出力をこの形に絞るために使う
     @Generable
     nonisolated struct GeneratedGutPosts {
-        /// 投稿。5〜8 件は `gutPostInstructions(bacteria:samplePosts:)` の指示 (gut_posts.ts の指示と同じ件数) に合わせる
+        /// 投稿。5〜8 件は `gutPostInstructions(bacteria:samplePosts:)` の指示の件数に合わせる
         @Guide(description: "SNS posts written by gut bacteria about the host's record today", .count(5...8))
         var posts: [GeneratedGutPost]
     }
 
-    /// Private Cloud Compute のモデルに書かせる投稿 1 件 (`functions/src/gut_posts.ts` の schema の posts の 1 件と同じ 4 項目)
+    /// Private Cloud Compute のモデルに書かせる投稿 1 件 (`GutPostDraft` と同じ 4 項目)
     @Generable
     nonisolated struct GeneratedGutPost {
         /// 投稿した菌の名前

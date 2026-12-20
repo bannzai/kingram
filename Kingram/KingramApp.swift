@@ -34,8 +34,6 @@ struct KingramApp: App {
     @State private var gutSharingSettings: GutSharingSettings
     /// うんちの絵文字の雨を降らせるもの
     @State private var stoolRainCenter = StoolRainCenter()
-    /// 開発者メニューで選んだ、自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil。App Store で配るビルドでは読んでも使わない (`selectedGutPostModel(savedRawValue:hasDeveloperMenu:)`)
-    @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
 
     /// 保存データの入れ物・調整値・同梱のデータ・腸内SNS の見本の投稿を用意する。用意できない時はアプリを止める
     init() {
@@ -93,10 +91,7 @@ struct KingramApp: App {
                     .environment(gutSharingSettings)
                     .environment(stoolRainCenter)
                     // 件数の調整値を init ではなく body で読み、開発者メニューの上書きの後に作り直される source を渡すため
-                    .environment(
-                        \.gutPostSource,
-                        uiTestGutPostSource
-                            ?? gutPostSource(model: selectedGutPostModel(savedRawValue: savedGutPostModelRawValue, hasDeveloperMenu: hasGutPostModelDeveloperMenu)))
+                    .environment(\.gutPostSource, uiTestGutPostSource ?? gutPostSource())
             }
             .onOpenURL { url in
                 invitationInbox.followCode = followCode(invitationURL: url)
@@ -120,11 +115,10 @@ struct KingramApp: App {
         #endif
     }
 
-    /// `model` で自分の腸の投稿を作る `GutPostSource` を返す。件数の調整値を読むため body から呼ぶ
-    private func gutPostSource(model: GutPostModel) -> any GutPostSource {
+    /// Private Cloud Compute で自分の腸の投稿を作る `GutPostSource` を返す。件数の調整値を読むため body から呼ぶ
+    private func gutPostSource() -> any GutPostSource {
         DailyGutPostSource(
-            generator: makeGutPostGenerator(
-                model: model, writer: gutPostWriter, server: server, master: master, samplePosts: sampleGutPosts),
+            generator: makeGutPostGenerator(writer: gutPostWriter, master: master, samplePosts: sampleGutPosts),
             server: server,
             sampleSource: SampleGutPostSource(samplePosts: sampleGutPosts, postsPerOpen: tuningStore.tuning.gutPostsPerOpen),
             cache: gutPostCache,
@@ -212,17 +206,16 @@ private func makeUITestGutPostSourceIfRequested() -> (any GutPostSource)? {
 }
 
 /// UI テストが起動引数で頼んだ時だけ、サーバーを呼ばない `KingramServer` を作る。頼んでいない時は nil。
-/// `-uiTestServer` は決まった答えを返し、`-uiTestServerLimitReached` は AI の操作に上限に達した答えを返し、`-uiTestServerFailing` は AI の操作で通信に失敗する。
+/// `-uiTestServer` は決まった答えを返し、`-uiTestServerFailing` は公開の投稿の送信と、1 回目の自分の腸の公開の状態の読み出しで通信に失敗する。
 /// 腸内SNS の画面が最初に開かれる前にサーバーを決める必要があり、開発者メニューでは最初の呼び出しを差し替えられないため、起動引数で受け取る。DEBUG ビルドだけで効く。
 private func makeUITestKingramServerIfRequested() -> (any KingramServer)? {
     #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-uiTestServer") {
             // ?? []: 録った下書きを渡していない UI テストでは、フォローできる人の投稿を決まった 1 件にするため
-            return UITestKingramServer(aiAnswerMode: .answer, friendPostDrafts: recordedGutPostRunsFromLaunchArguments()?.last ?? [])
+            return UITestKingramServer(isFailing: false, friendPostDrafts: recordedGutPostRunsFromLaunchArguments()?.last ?? [])
         }
-        if arguments.contains("-uiTestServerLimitReached") { return UITestKingramServer(aiAnswerMode: .limitReached, friendPostDrafts: []) }
-        if arguments.contains("-uiTestServerFailing") { return UITestKingramServer(aiAnswerMode: .failing, friendPostDrafts: []) }
+        if arguments.contains("-uiTestServerFailing") { return UITestKingramServer(isFailing: true, friendPostDrafts: []) }
         return nil
     #else
         return nil

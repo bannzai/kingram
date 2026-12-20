@@ -115,44 +115,6 @@ struct AIConsentTests {
         #expect(writer.receivedArguments.count == 1)
     }
 
-    #if DEVELOPER_MENU
-        /// 送る許可は送り先ごとに読む。開発者メニューで Claude の道を選んだ時は、Apple の Private Cloud Compute に送る許可 (`gutPost`) だけではサーバーに送らず、
-        /// Claude に送る許可 (`gutPostByClaude`) がある時だけ送る。Private Cloud Compute の道は Claude に送る許可だけでは送らない
-        @Test func consentIsReadPerDestination() async throws {
-            let server = CountingKingramServer(gutPostAnswer: .posts([]))
-            let request = GutPostRequest(meals: [], walkMinutes: 10, stool: nil)
-            let claudeSource = { (allowedFeature: AIConsentFeature) in
-                DailyGutPostSource(
-                    generator: ServerGutPostGenerator(server: server), server: server, sampleSource: SampleGutPostSource(samplePosts: self.samplePosts, postsPerOpen: 3),
-                    cache: GutPostCache(fileURL: URL.temporaryDirectory.appending(path: "AIConsentTests-\(UUID().uuidString).json")),
-                    isSendingAllowed: { $0 == allowedFeature })
-            }
-            #expect(claudeSource(.gutPost).sendingConsentFeature == .gutPostByClaude)
-            _ = try await claudeSource(.gutPost).posts(request: request, isPulled: false)
-            #expect(server.receivedRequests.isEmpty)
-            _ = try await claudeSource(.gutPostByClaude).posts(request: request, isPulled: false)
-            #expect(server.receivedRequests == [request])
-
-            let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "AI の投稿")])
-            _ = try await source(writer: writer, isSendingAllowed: { $0 == .gutPostByClaude }).posts(request: request, isPulled: false)
-            #expect(writer.receivedArguments.isEmpty)
-            _ = try await source(writer: writer, isSendingAllowed: { $0 == .gutPost }).posts(request: request, isPulled: false)
-            #expect(writer.receivedArguments.count == 1)
-        }
-
-        /// Claude に送る許可は、送り先が Claude だった時のキー (`aiConsent.gutPost`) をそのまま読み、Private Cloud Compute の許可とは別に残る
-        @Test func consentForClaudeIsKeptSeparately() throws {
-            let userDefaults = try temporaryUserDefaults()
-            userDefaults.set(AIConsentAnswer.allowed.rawValue, forKey: "aiConsent.gutPost")
-            let aiConsentStore = AIConsentStore(userDefaults: userDefaults)
-            #expect(aiConsentStore.isAllowed(feature: .gutPostByClaude))
-            aiConsentStore.record(answer: .allowed, feature: .gutPost)
-            aiConsentStore.record(answer: .denied, feature: .gutPostByClaude)
-            #expect(aiConsentStore.isAllowed(feature: .gutPost))
-            #expect(!aiConsentStore.isAllowed(feature: .gutPostByClaude))
-        }
-    #endif
-
     /// 記録の後の先読み (腸内SNS の画面を開く前に画面の裏で受け取る道) も、許可していない時はモデルに送らない。
     @Test func prefetchDoesNotSendWithoutConsent() async throws {
         let writer = FakeGutPostWriter(answer: [bifidobacteriumGutPostDraft(text: "AI の投稿")])

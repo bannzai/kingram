@@ -23,15 +23,6 @@ struct AboutScreen: View {
                 } footer: {
                     Text("オンの時だけ Apple の Private Cloud Compute に送ります\n送るものはプライバシーポリシーに書いています")
                 }
-                #if DEVELOPER_MENU
-                    Section {
-                        consentToggle(feature: .gutPostByClaude)
-                    } header: {
-                        Text("Anthropic の Claude に送る (開発者メニュー)")
-                    } footer: {
-                        Text("開発者メニューで投稿を作るモデルに Claude を選んだ時だけ使います")
-                    }
-                #endif
                 Section {
                     Link("プライバシーポリシー", destination: kingramPrivacyPolicyURL)
                         .accessibilityIdentifier("about_privacy_policy")

@@ -119,31 +119,6 @@ final class DeveloperMenuUITests: XCTestCase {
         XCTAssertEqual(elementCount(app: app, identifier: "record_meal_row"), mealRowCount, "2 回入れると記録の画面の食べたものの行の数が変わった")
     }
 
-    /// 開発者メニューに、腸内SNS の投稿を作るモデルを選ぶ欄と、Private Cloud Compute を使えるかの説明が出ることを確かめ、スクリーンショットを添付する。
-    @MainActor
-    func testGutPostModelPickerAppears() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore"]
-        app.launch()
-        XCTAssertTrue(app.buttons["developer_menu_open"].waitForExistence(timeout: uiTestWaitTimeout), "記録の画面に開発者メニューを開くボタンが無い")
-        openDeveloperMenu(app: app, navigationBarTitle: "記録")
-
-        let picker = app.descendants(matching: .any)["developer_menu_gut_post_model"]
-        let privateCloudComputeNote = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Private Cloud Compute")).firstMatch
-        // 6 回: 投稿を作るモデルの欄は記録・集めた菌・調整値・日付の変化の 4 つの節の下にある。節ごとに 1 回なぞれば届く見込みに、2 回の余裕を足した。
-        // 説明は欄の下にあり、欄が画面の下の端に出た時は画面の外に残るため、説明が出るまでなぞる
-        for _ in 0..<6 where !(picker.exists && privateCloudComputeNote.exists) {
-            app.swipeUp()
-        }
-        XCTAssertTrue(picker.exists, "開発者メニューに投稿を作るモデルの欄が無い")
-        XCTAssertTrue(privateCloudComputeNote.exists, "投稿を作るモデルの欄に Private Cloud Compute の説明が無い")
-
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "developer-menu-gut-post-model"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     /// 見本の記録を入れて菌の画面の今日の菌の行を数え、開発者メニューで調整値「食物繊維 1 g あたりに集まる菌の数」を 0 まで減らすと、
     /// 食物繊維だけで集まる菌の行が菌の画面から消える (アプリを作り直さずに菌の画面に効く) ことを確かめる。
     /// 菌の画面は菌の個数を数字で出さない (issue #121) ため、合計の数ではなく、0 匹になった菌の行が出なくなることで見る

@@ -107,8 +107,6 @@
         @State private var master = try? loadBundledJSON(type: Master.self, resource: "Master")
         /// 直前の操作が失敗した理由。失敗していなければ nil
         @State private var errorMessage: String?
-        /// 選んだ自分の腸の投稿を作るモデル (`GutPostModel` の生の値)。選んでいない時は nil
-        @AppStorage(selectedGutPostModelUserDefaultsKey) private var savedGutPostModelRawValue: String?
         #if DEBUG
             /// ヘルスケアの前の日に見本の歩数を書き終えたか。UI テストが書き終わりを待つために出す
             @State private var isSampleHealthStepsWritten = false
@@ -201,26 +199,6 @@
                             NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
                         }
                         .accessibilityIdentifier("developer_menu_post_significant_time_change")
-                    }
-                    Section {
-                        Picker(
-                            "モデル",
-                            selection: Binding(
-                                get: { selectedGutPostModel(savedRawValue: savedGutPostModelRawValue, hasDeveloperMenu: hasGutPostModelDeveloperMenu) },
-                                set: { savedGutPostModelRawValue = $0.rawValue })
-                        ) {
-                            ForEach(GutPostModel.allCases) { model in
-                                Text(model.title).tag(model)
-                            }
-                        }
-                        .accessibilityIdentifier("developer_menu_gut_post_model")
-                    } header: {
-                        Text("腸内SNS の投稿を作るモデル")
-                    } footer: {
-                        Text(
-                            makePrivateCloudComputeGutPostWriter() == nil
-                                ? "このビルドか端末では Private Cloud Compute を使えない (Xcode 27 でのビルドと iOS 27 以降が要る)"
-                                : "Private Cloud Compute は今日の記録の一部を Apple のサーバーへ送る。選んだ後は腸内SNS を引いて読み直す")
                     }
                     Section("ヘルスケア") {
                         Button("記録の画面に見本の歩数を出す") {

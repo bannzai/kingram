@@ -1,8 +1,8 @@
 import Foundation
 
-/// 言語モデルが書いた投稿 1 件。モデルの答えの形 (`functions/src/gut_posts.ts` の schema の posts の 1 件と同じ 4 項目) で、
+/// 言語モデルが書いた投稿 1 件。モデルの答えの形 (`GeneratedGutPost` と同じ 4 項目) で、
 /// `allowedGutPosts(drafts:bacteria:foods:now:makeID:)` が残してよいものだけを `GutPost` にする。
-/// 指示の文に入れる見本の投稿 (gutPostClaudeRequest の samplePosts の 1 件) も同じ 4 項目の形なので、この型で JSON にする
+/// 指示の文に入れる見本の投稿 (`gutPostInstructions(bacteria:samplePosts:)` の見本の 1 件) も同じ 4 項目の形なので、この型で JSON にする
 nonisolated struct GutPostDraft: Codable, Equatable, Sendable {
     /// 投稿した菌の名前 (例: ビフィズス菌@意識高い系)
     var authorName: String
@@ -25,10 +25,10 @@ nonisolated protocol GutPostWriter: Sendable {
     func drafts(instructions: String, prompt: String) async throws -> [GutPostDraft]
 }
 
-/// 1 回に返す投稿の数の上限 (`functions/src/gut_posts.ts` の MAX_GENERATED_GUT_POSTS と同じ。2 つの道の投稿を同じ条件で比べるため)
+/// 1 回に返す投稿の数の上限 (`functions/src/gut_posts.ts` の MAX_GENERATED_GUT_POSTS と同じ。端末が残した投稿を、サーバーが公開の投稿として受け取る時 (`submitGutPosts`) にも捨てさせないため)
 nonisolated let maxGeneratedGutPosts = 8
 
-/// 投稿の文の長さの上限 (文字。`functions/src/gut_posts.ts` の MAX_GUT_POST_TEXT_LENGTH と同じ。2 つの道の投稿を同じ条件で比べるため)
+/// 投稿の文の長さの上限 (文字。`functions/src/gut_posts.ts` の MAX_GUT_POST_TEXT_LENGTH と同じ。端末が残した投稿を、サーバーが公開の投稿として受け取る時 (`submitGutPosts`) にも捨てさせないため)
 nonisolated let maxGutPostTextLength = 140
 
 /// 投稿に含めてはいけない語 (`functions/src/gut_posts.ts` の FORBIDDEN_GUT_POST_WORDS と同じ。`documents/PROJECT.md`「表現の制約」を文字列で見分けられる形にしたものと、菌の個数の単位「匹」(issue #121))。
@@ -103,8 +103,8 @@ nonisolated func containsForbiddenGutPostWord(text: String, authorName: String, 
     }
 }
 
-/// 投稿を書かせる指示の文を返す。`functions/src/gut_posts.ts` の gutPostClaudeRequest の system と同じ文で、菌の一覧は `bacteria`、
-/// 見本は `samplePosts` のうち菌の投稿 (bacteriumID のあるもの) を使う。2 つの道を同じ指示で比べるため、文を変える時は gut_posts.ts も同じに変える
+/// 投稿を書かせる指示の文を返す。菌の一覧は `bacteria`、見本は `samplePosts` のうち菌の投稿 (bacteriumID のあるもの) を使う。
+/// 文は、前に自分のサーバーで投稿を作っていた時の指示の文と同じものから始めている (issue #147)
 nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPost]) throws -> String {
     let encoder = JSONEncoder()
     // JSON.stringify と同じく / を \/ にしない
@@ -128,7 +128,7 @@ nonisolated func gutPostInstructions(bacteria: [Bacterium], samplePosts: [GutPos
     ].joined(separator: "\n")
 }
 
-/// その日の 2 回目からの生成で書かせる話題 (`functions/src/gut_posts.ts` の ADDITIONAL_GUT_POST_TOPICS と同じ並び。開発者メニューで 2 つの道を同じ指示で比べるため)。
+/// その日の 2 回目からの生成で書かせる話題 (並びは、前に自分のサーバーで投稿を作っていた時の話題と同じもののまま)。
 /// 引っ張って投稿を足す道で、同じ話題の投稿が同じ本文として足されずに終わらないようにする (issue #147)
 nonisolated let additionalGutPostTopics = [
     "菌どうしの言い合い",
@@ -142,7 +142,7 @@ nonisolated let additionalGutPostTopics = [
     "明日の食事の予想",
 ]
 
-/// 宿主の今日の記録 `request` を、モデルに渡す文にする (`functions/src/gut_posts.ts` の gutPostClaudeRequest の content と同じ文)。
+/// 宿主の今日の記録 `request` を、モデルに渡す文にする。
 /// `previousGenerationCount` はその日に既に作った回数で、1 以上の時は `additionalGutPostTopics` から回数で選んだ話題で書かせる文を足す
 nonisolated func gutPostPrompt(request: GutPostRequest, previousGenerationCount: Int) throws -> String {
     let encoder = JSONEncoder()
@@ -162,7 +162,7 @@ nonisolated func allowedGutPosts(drafts: [GutPostDraft], bacteria: [Bacterium], 
         drafts
         .filter { draft in
             // 名前の 40 文字と @ の後ろの 30 文字は keepAllowedGutPosts と同じ上限 (見本の一番長いものの倍より長い)。
-            // 長さは JavaScript の String.length と同じく UTF-16 の単位で数える (絵文字を含む投稿で 2 つの道の判定を揃えるため)
+            // 長さは JavaScript の String.length と同じく UTF-16 の単位で数える (絵文字を含む投稿で、サーバーが受け取る時 (`submitGutPosts`) の判定と揃えるため)
             !draft.authorName.isEmpty && draft.authorName.utf16.count <= 40
                 && draft.authorHandle.wholeMatch(of: /[a-z0-9_]{1,30}/) != nil
                 && knownBacteriumIDs.contains(draft.authorBacteriumID)

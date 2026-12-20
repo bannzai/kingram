@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted。`documents/adr/0003-firebase-server-for-ai.md` のうち、AI・サーバーへ送る情報・写真の解析・腸を公開した人の投稿の作り方を置き換える。サーバー (Firebase)・認証・費用の止め方・本番の準備は 0003 のまま。
+Accepted。`documents/adr/0003-firebase-server-for-ai.md` のうち、AI・サーバーへ送る情報・写真の解析・腸を公開した人の投稿の作り方を置き換える。サーバー (Firebase)・認証・費用の止め方・本番の準備は 0003 のまま。開発者メニューの Claude の道・サーバーの関数 `generateGutPosts` と `analyzeMealPhoto`・Claude の呼び出しの上限を残すことは `documents/adr/0006-remove-claude-path.md` が置き換えた (2026-12-20)。
 
 ## Context
 
