@@ -639,7 +639,7 @@ class RealTablesTests(unittest.TestCase):
             for food in self.master["foods"]
             for food_id in [food["id"], *food.get("mergedFoodIDs", [])]
         }
-        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368"), ("01088", "01093"), ("01200", "01202"), ("01093", "01099"), ("06136", "06334")]:
+        for first, second in [("07134", "15132"), ("07142", "07143"), ("07078", "07079"), ("07107", "07108"), ("06040", "06041"), ("04051", "04089"), ("07138", "07139"), ("06134", "06368"), ("01088", "01093"), ("01200", "01202"), ("01093", "01099"), ("06136", "06334"), ("09056", "09021")]:
             with self.subTest(first=first, second=second):
                 self.assertNotEqual(name_by_number[first], name_by_number[second])
         self.assertEqual(name_by_number["15132"], "メロンパン")

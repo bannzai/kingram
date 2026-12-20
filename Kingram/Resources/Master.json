@@ -8417,6 +8417,20 @@
       "isCommon": false
     },
     {
+      "id": "food:mext-8-2023:09020",
+      "name": "刻み昆布",
+      "fiberGramsPer100g": 39.1,
+      "nutrientIDs": [],
+      "isCommon": false
+    },
+    {
+      "id": "food:mext-8-2023:09021",
+      "name": "とろろ昆布・おぼろ昆布",
+      "fiberGramsPer100g": 28.2,
+      "nutrientIDs": [],
+      "isCommon": false
+    },
+    {
       "id": "food:mext-8-2023:09022",
       "name": "塩昆布",
       "fiberGramsPer100g": 13.1,
@@ -8550,9 +8564,7 @@
         "food:mext-8-2023:09016",
         "food:mext-8-2023:09017",
         "food:mext-8-2023:09018",
-        "food:mext-8-2023:09019",
-        "food:mext-8-2023:09020",
-        "food:mext-8-2023:09021"
+        "food:mext-8-2023:09019"
       ]
     },
     {
