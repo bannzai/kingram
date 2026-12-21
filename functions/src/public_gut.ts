@@ -300,7 +300,7 @@ export async function unpublishGut({ firestore, uid }: { firestore: Firestore; u
 }
 
 /** `publicGut` (読んだ `PublicGut`) の公開の投稿として `post` を書く。書くのは `transaction` の中 */
-function setPublicGutPost({ transaction, publicGut, post }: { transaction: Transaction; publicGut: DocumentSnapshot; post: GeneratedGutPost }): void {
+export function setPublicGutPost({ transaction, publicGut, post }: { transaction: Transaction; publicGut: DocumentSnapshot; post: GeneratedGutPost }): void {
   transaction.set(publicGut.ref.collection("posts").doc(post.id), {
     id: post.id,
     followCode: publicGut.get("followCode") as string,
