@@ -22,6 +22,7 @@ import {
   noticeStool,
   publishGut,
   reportGut,
+  setPublicGutPost,
   submitGutPosts,
   unfollowGut,
   unpublishGut,
@@ -57,22 +58,16 @@ function allowedPost(text: string) {
 }
 
 /**
- * 公開している `uid` の公開の投稿として `posts` を Firestore に直接書く (submitGutPosts と同じ形)。
+ * 公開している `uid` の公開の投稿として `posts` を Firestore に書く (書き込みは submitGutPosts と同じ `setPublicGutPost`)。
  * 受け取りの検査 (`keepAllowedGutPosts`) と ID・日時の付け直しを通さずに、決まった ID・日時・本文の保存済みの投稿を作るため
  */
 async function writePublicGutPosts({ uid, posts }: { uid: string; posts: GeneratedGutPost[] }): Promise<void> {
-  const publicGut = await firestore.doc(`publicGuts/${uid}`).get();
-  for (const post of posts) {
-    await publicGut.ref.collection("posts").doc(post.id).set({
-      id: post.id,
-      followCode: publicGut.get("followCode") as string,
-      publicationID: (publicGut.get("publicationID") as string | undefined) ?? null,
-      authorName: post.authorName,
-      authorBacteriumID: post.authorBacteriumID,
-      text: post.text,
-      postedDateTime: Timestamp.fromDate(new Date(post.postedDateTime)),
-    });
-  }
+  await firestore.runTransaction(async (transaction) => {
+    const publicGut = await transaction.get(firestore.doc(`publicGuts/${uid}`));
+    for (const post of posts) {
+      setPublicGutPost({ transaction, publicGut, post });
+    }
+  });
 }
 
 describe("データを全部消した時の 1 日の回数 (deleteUserKeepingDailyCounts)", () => {
